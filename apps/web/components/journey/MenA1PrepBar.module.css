@@ -1,0 +1,41 @@
+.prep {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.plan,
+.text {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan {
+  color: var(--color-text-secondary, #a6a9b2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.text {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text, #f3f1ed);
+}

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IkigaiItemEditor } from '@/components/ikigai/item-editor';
 import { IkigaiSheet } from '@/components/ikigai/sheet';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
 import type { IkigaiFieldKey } from '@/lib/ikigai-api';
 import { trackIkigai } from '@/lib/ikigai-ui/analytics';
 import { BANK_TITLE, EXPLORE_ALL, EXPLORE_SEARCH, FIELD_UI } from '@/lib/ikigai-ui/copy';
@@ -77,36 +79,28 @@ export function IkigaiIdeaLibrary({
       ) : (
         <>
           <div className="ik-library__tools">
-            <label className="ik-search">
-              <span className="sr-only">{EXPLORE_SEARCH}</span>
-              <input
-                id="ik-idea-search"
-                className="ik-input"
-                type="search"
-                placeholder={EXPLORE_SEARCH}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
+            <TextField
+              id="ik-idea-search"
+              hideLabel
+              label={EXPLORE_SEARCH}
+              type="search"
+              placeholder={EXPLORE_SEARCH}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             <div className="ik-filters" role="group" aria-label="Categorías">
-              <button
-                type="button"
-                className={`ik-chip${categoryId == null ? ' is-on' : ''}`}
-                aria-pressed={categoryId == null}
-                onClick={() => setCategoryId(null)}
-              >
+              <Button variant="secondary" aria-pressed={categoryId == null} onClick={() => setCategoryId(null)}>
                 {EXPLORE_ALL}
-              </button>
+              </Button>
               {chips.map((chip) => (
-                <button
+                <Button
                   key={chip.id}
-                  type="button"
-                  className={`ik-chip${categoryId === chip.id ? ' is-on' : ''}`}
+                  variant="secondary"
                   aria-pressed={categoryId === chip.id}
                   onClick={() => setCategoryId(chip.id)}
                 >
                   {chip.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -117,9 +111,9 @@ export function IkigaiIdeaLibrary({
                 {categoryId ? null : <h2>{group.label}</h2>}
                 <div className="ik-idea-list">
                   {group.ideas.map((row) => (
-                    <button type="button" key={row.id} onClick={() => setPicked(row)}>
+                    <Button key={row.id} variant="ghost" block onClick={() => setPicked(row)}>
                       {row.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </section>

@@ -7,6 +7,7 @@ import type { DiagnosticState, QuestionDto } from '@/lib/api';
 import { JourneyApiError, type AlignmentReading, type SynthesisPayload } from '@/lib/journey-api';
 
 const pushMock = vi.hoisted(() => vi.fn());
+const searchParamsMock = vi.hoisted(() => vi.fn(() => new URLSearchParams()));
 const stateMock = vi.hoisted(() => vi.fn());
 const submitMock = vi.hoisted(() => vi.fn());
 const outroMock = vi.hoisted(() => vi.fn());
@@ -22,10 +23,11 @@ const previewMock = vi.hoisted(() => vi.fn());
 const closeMock = vi.hoisted(() => vi.fn());
 const recordMock = vi.hoisted(() => vi.fn());
 const purposeMock = vi.hoisted(() => vi.fn());
+const occasionSummaryMock = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParamsMock(),
 }));
 
 vi.mock('next/link', () => ({
@@ -33,8 +35,20 @@ vi.mock('next/link', () => ({
 }));
 
 vi.mock('@/components/auth-session-provider', () => ({
-  useAuthSession: () => ({ status: 'member', user: { email: 'a@fixtures.mk.invalid' } }),
+  useAuthSession: () => ({ status: 'member', user: { id: 'user-fix', email: 'a@fixtures.mk.invalid' } }),
 }));
+
+const weekEntryMock = vi.hoisted(() => vi.fn());
+const weekViewMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/week-plan-api', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/week-plan-api')>('@/lib/week-plan-api');
+  return {
+    ...actual,
+    fetchWeekPlanEntry: weekEntryMock,
+    fetchWeekPlanWeek: weekViewMock,
+  };
+});
 
 vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
@@ -64,11 +78,11 @@ vi.mock('@/lib/journey-api', async () => {
     closeWeek: closeMock,
     saveRecord: recordMock,
     journeyPurpose: purposeMock,
+    fetchOccasionSummary: occasionSummaryMock,
   };
 });
 
 import { DiagnosticPlayer } from '@/components/diagnostico/DiagnosticPlayer';
-import { AmbitStage } from '@/components/journey/AmbitStage';
 import { CalendarScreen } from '@/components/journey/CalendarScreen';
 import { WeekReviewScreen } from '@/components/journey/WeekReviewScreen';
 import { IkigaiCross } from '@/components/journey/IkigaiCross';
@@ -202,6 +216,7 @@ function openCalendar(done: boolean) {
   return {
     timezone: 'America/Santiago',
     weekStart: '2026-10-12',
+    today: '2026-10-12',
     plans: [{
       id: 'plan-1',
       title: 'Un ensayo',
@@ -228,10 +243,16 @@ function openCalendar(done: boolean) {
 afterEach(() => cleanup());
 
 beforeEach(() => {
+  searchParamsMock.mockImplementation(() => new URLSearchParams());
   pushMock.mockReset();
   stateMock.mockReset();
   submitMock.mockReset();
   outroMock.mockReset();
+  calendarMock.mockClear();
+  weeksMock.mockClear();
+  recordMock.mockReset();
+  weekEntryMock.mockClear();
+  weekViewMock.mockClear();
   plansMock.mockResolvedValue([]);
   contractMock.mockResolvedValue(emptyContract);
   synthesisMock.mockResolvedValue(null);
@@ -244,6 +265,22 @@ beforeEach(() => {
   closeMock.mockReset();
   recordMock.mockResolvedValue({});
   purposeMock.mockResolvedValue(null);
+  weekEntryMock.mockResolvedValue({ entry: null });
+  weekViewMock.mockResolvedValue({ weekStart: '2026-10-12', organization: null, registrableActionIds: [] });
+  occasionSummaryMock.mockResolvedValue({
+    weekStart: '2026-10-12',
+    weekEnd: '2026-10-18',
+    planId: null,
+    scope: 'all',
+    done: 0,
+    skipped: 0,
+    noInformation: 0,
+    dueUnmarked: 0,
+    upcoming: 0,
+    notApplicable: 0,
+    totalCounted: 0,
+    countingVersion: 'conteo-semanal@1',
+  });
 });
 
 describe('player without a browser', () => {
@@ -688,9 +725,10 @@ describe('cross, plan and review without a browser', () => {
     expect(screen.getByText('Resultado de esa semana: Hay un párrafo.')).toBeTruthy();
     expect(screen.getByText(/Resultado: El ánimo no cambió/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Caminar diez minutos' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    await user.click(screen.getByRole('button', { name: /Miércoles/ }));
     expect(await screen.findByRole('heading', { name: 'Sentarme cinco minutos' })).toBeTruthy();
-    expect(screen.getByText('Resultado vigente: Un párrafo que se puede usar.')).toBeTruthy();
+    expect(screen.getByText('Un párrafo que se puede usar.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Caminar diez minutos' })).toBeNull();
   });
 });
@@ -705,36 +743,23 @@ describe('alignment card without a browser', () => {
     expect(screen.getByText('0')).toBeTruthy();
     cleanup();
 
-    render(<AmbitStage />);
-    expect(await screen.findByText(/Revisión 2/)).toBeTruthy();
-    expect(screen.getByText(/12 oct 2026/)).toBeTruthy();
-    expect(screen.getByText('50')).toBeTruthy();
-    expect(screen.getByText(/Espíritu 100/)).toBeTruthy();
-    cleanup();
-
     render(<PurposeScreen />);
     expect(await screen.findByText(/Medición guardada: 50/)).toBeTruthy();
-    expect(screen.getByText(/Cobertura 9 de 9/)).toBeTruthy();
+    expect(screen.getByText(/Progreso de exploración 9 de 9/)).toBeTruthy();
     expect(screen.getByText(/12 oct 2026/)).toBeTruthy();
     expect(screen.getByText(/Revisión 2/)).toBeTruthy();
     cleanup();
 
     render(<CalendarScreen />);
-    expect(await screen.findByText(/Todavía no hay un plan con ocasiones/)).toBeTruthy();
+    expect(await screen.findByText(/Todavía no tienes bloques organizados para esta semana/)).toBeTruthy();
     expect(screen.queryByText(/Alineación declarada/)).toBeNull();
   });
 
   it('shows a partial card without a total, and an error apart from an empty card', async () => {
     render(<ExcelProfile form={{}} alignment={partialAlignment} />);
-    expect(screen.getByText(/Cobertura 3 de 9/)).toBeTruthy();
+    expect(screen.getByText(/Progreso de exploración 3 de 9/)).toBeTruthy();
     expect(screen.getByText(/Sin total/)).toBeTruthy();
     expect(screen.queryByText(/^100\./)).toBeNull();
-    cleanup();
-
-    journeyStateMock.mockResolvedValueOnce(journey(partialAlignment));
-    render(<AmbitStage />);
-    expect(await screen.findByText('3 de 9')).toBeTruthy();
-    expect(screen.getByText(/Sin total/)).toBeTruthy();
     cleanup();
 
     render(<ExcelProfile form={{}} alignment={null} />);
@@ -756,7 +781,7 @@ describe('alignment card without a browser', () => {
     cleanup();
 
     render(<CalendarScreen />);
-    expect(await screen.findByText(/Todavía no hay un plan con ocasiones/)).toBeTruthy();
+    expect(await screen.findByText(/Todavía no tienes bloques organizados para esta semana/)).toBeTruthy();
     expect(screen.queryByText('No se pudo leer la ficha.')).toBeNull();
     expect(screen.queryByText('Sin ficha guardada.')).toBeNull();
   });
@@ -771,5 +796,273 @@ describe('alignment card without a browser', () => {
     expect(recordMock.mock.calls[0][1]).toEqual(expect.objectContaining({ actionId: 'act-1', status: 'DONE' }));
     expect(recordMock.mock.calls[0][1].alignment).toBeUndefined();
     expect(screen.queryByText(/Alineación declarada/)).toBeNull();
+  });
+});
+
+describe('CalendarScreen mark without full reload', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function calendarWithRecord() {
+    return {
+      ...openCalendar(false),
+      today: '2026-10-12',
+      records: [{
+        id: 'rec-1',
+        actionId: 'act-1',
+        day: '2026-10-12',
+        status: 'SKIPPED',
+        note: 'nota previa',
+        resultNote: 'resultado previo',
+      }],
+    };
+  }
+
+  it('sends one POST when the same action is clicked twice', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue(calendarWithRecord());
+    let release: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    recordMock.mockImplementation(async () => {
+      await gate;
+      return { id: 'rec-1', actionId: 'act-1', day: '2026-10-12', status: 'DONE', note: null, resultNote: null };
+    });
+    render(<CalendarScreen />);
+    const mark = await screen.findByRole('button', { name: 'Marcar como hecha' });
+    await user.click(mark);
+    await user.click(mark);
+    release!();
+    await waitFor(() => expect(recordMock).toHaveBeenCalledTimes(1));
+  });
+
+  it('applies the server row and does not reload calendar on success', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue(calendarWithRecord());
+    recordMock.mockResolvedValueOnce({
+      id: 'rec-1',
+      actionId: 'act-1',
+      day: '2026-10-12',
+      status: 'DONE',
+      note: 'nota previa',
+      resultNote: 'resultado previo',
+    });
+    render(<CalendarScreen />);
+    await screen.findByRole('button', { name: 'Marcar como hecha' });
+    const calendarCalls = calendarMock.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Marcar como hecha' }));
+    await waitFor(() => expect(recordMock).toHaveBeenCalledTimes(1));
+    expect(calendarMock).toHaveBeenCalledTimes(calendarCalls);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Marcar como hecha' })).toBeNull();
+      expect(screen.getByText('Hecha')).toBeTruthy();
+    });
+  });
+
+  it('keeps state and skips calendar on network error', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue(calendarWithRecord());
+    recordMock.mockRejectedValueOnce(new Error('offline'));
+    render(<CalendarScreen />);
+    await screen.findByRole('button', { name: 'Marcar como hecha' });
+    const calendarCalls = calendarMock.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Marcar como hecha' }));
+    await waitFor(() => expect(recordMock).toHaveBeenCalledTimes(1));
+    expect(calendarMock).toHaveBeenCalledTimes(calendarCalls);
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Omitida')).toBeTruthy();
+  });
+
+  it('reloads once on business rejection', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue(calendarWithRecord());
+    recordMock.mockRejectedValueOnce(new JourneyApiError('Cap semanal.', 409, 'FLEX_WEEK_CAP', null, []));
+    render(<CalendarScreen />);
+    await screen.findByRole('button', { name: 'Marcar como hecha' });
+    const calendarCalls = calendarMock.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Marcar como hecha' }));
+    await waitFor(() => expect(recordMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(calendarMock.mock.calls.length).toBeGreaterThan(calendarCalls);
+    });
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('does not paint week organization from another week', async () => {
+    weekViewMock.mockResolvedValueOnce({
+      weekStart: '2026-10-05',
+      organization: {
+        reviewAt: null,
+        reviewCompletedAt: null,
+        payload: { focus: { area: 'TASKS' }, result: { outcome: 'Otra semana' }, timed: [], untimed: [] },
+      },
+      registrableActionIds: [],
+      today: '2026-10-12',
+      catalog: [],
+      previousWeekPayload: null,
+    });
+    calendarMock.mockResolvedValue({ ...openCalendar(false), today: '2026-10-12' });
+    render(<CalendarScreen />);
+    await screen.findByRole('button', { name: 'Marcar como hecha' });
+    expect(screen.queryByText('Tu organización')).toBeNull();
+  });
+
+  it('keeps row error when another action is marked', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue({
+      ...openCalendar(false),
+      today: '2026-10-12',
+      plans: [{
+        ...openCalendar(false).plans[0],
+        actions: [
+          openCalendar(false).plans[0].actions[0],
+          {
+            id: 'act-2',
+            title: 'Leer diez minutos',
+            doneWhen: 'Leí.',
+            weekday: 1,
+            intervalDays: 7,
+            domain: null,
+            active: true,
+          },
+        ],
+      }],
+    });
+    recordMock
+      .mockRejectedValueOnce(new Error('fallo fila 1'))
+      .mockResolvedValueOnce({ id: 'rec-2', actionId: 'act-2', day: '2026-10-12', status: 'DONE', note: null, resultNote: null });
+    render(<CalendarScreen />);
+    const buttons = await screen.findAllByRole('button', { name: 'Marcar como hecha' });
+    await user.click(buttons[0]!);
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    await user.click(buttons[1]!);
+    await waitFor(() => expect(recordMock).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('blocks marking on a future day', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue({
+      ...openCalendar(false),
+      today: '2026-10-12',
+      plans: [{
+        ...openCalendar(false).plans[0],
+        actions: [
+          openCalendar(false).plans[0].actions[0],
+          {
+            id: 'act-2',
+            title: 'Leer diez minutos',
+            doneWhen: 'Leí.',
+            weekday: 2,
+            intervalDays: 7,
+            domain: null,
+            active: true,
+          },
+        ],
+      }],
+    });
+    render(<CalendarScreen />);
+    await screen.findByRole('button', { name: 'Marcar como hecha' });
+    await user.click(screen.getByRole('button', { name: /Martes/ }));
+    expect(screen.queryByRole('button', { name: 'Marcar como hecha' })).toBeNull();
+    expect(screen.getByText('Podrás registrarla ese día.')).toBeTruthy();
+  });
+
+  it('saves a note with the current status', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue(calendarWithRecord());
+    recordMock.mockResolvedValueOnce({
+      id: 'rec-1',
+      actionId: 'act-1',
+      day: '2026-10-12',
+      status: 'SKIPPED',
+      note: 'Contexto del día',
+      resultNote: null,
+    });
+    render(<CalendarScreen />);
+    await user.click(await screen.findByRole('button', { name: /Ver criterio/i }));
+    await user.click(await screen.findByRole('button', { name: 'Editar nota' }));
+    const area = screen.getByLabelText('Nota de esta ocasión');
+    await user.clear(area);
+    await user.type(area, 'Contexto del día');
+    await user.click(screen.getByRole('button', { name: 'Guardar nota' }));
+    await waitFor(() => {
+      expect(recordMock).toHaveBeenCalledWith('token-test', {
+        actionId: 'act-1',
+        day: '2026-10-12',
+        status: 'SKIPPED',
+        note: 'Contexto del día',
+        expectedRevision: null,
+      });
+    });
+    expect(screen.getByText('Contexto del día')).toBeTruthy();
+  });
+
+  it('keeps note draft when save fails', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue({ ...openCalendar(false), today: '2026-10-12' });
+    recordMock.mockRejectedValueOnce(new Error('offline nota'));
+    render(<CalendarScreen />);
+    await user.click(await screen.findByRole('button', { name: /Ver criterio/i }));
+    await user.click(await screen.findByRole('button', { name: 'Añadir nota' }));
+    const area = screen.getByLabelText('Nota de esta ocasión');
+    await user.type(area, 'Borrador local');
+    await user.click(screen.getByRole('button', { name: 'Guardar nota' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect((area as HTMLTextAreaElement).value).toBe('Borrador local');
+  });
+
+  it('shows link to clear plan filter when several plans are active', async () => {
+    searchParamsMock.mockImplementation(() => new URLSearchParams('planId=plan-1'));
+    calendarMock.mockResolvedValue({
+      ...openCalendar(false),
+      today: '2026-10-12',
+      plans: [
+        openCalendar(false).plans[0],
+        {
+          id: 'plan-2',
+          title: 'Plan dos',
+          outcome: 'Otro',
+          priorityNote: null,
+          linkKind: 'DIRECT',
+          valueRef: null,
+          purposeRevisionId: null,
+          status: 'ACTIVE' as const,
+          stage: 'ACTIVE',
+          actions: [{
+            id: 'act-2',
+            title: 'Meditar',
+            doneWhen: 'Medité.',
+            weekday: 1,
+            intervalDays: 7,
+            domain: null,
+            active: true,
+          }],
+        },
+      ],
+    });
+    render(<CalendarScreen />);
+    const link = await screen.findByRole('link', { name: 'Ver todas las acciones' });
+    expect(link.getAttribute('href')).toBe('/semana?semana=2026-10-12');
+  });
+
+  it('keeps action buttons visible while saving', async () => {
+    const user = userEvent.setup();
+    calendarMock.mockResolvedValue(calendarWithRecord());
+    let release: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    recordMock.mockImplementation(async () => {
+      await gate;
+      return { id: 'rec-1', actionId: 'act-1', day: '2026-10-12', status: 'DONE', note: null, resultNote: null };
+    });
+    render(<CalendarScreen />);
+    const mark = await screen.findByRole('button', { name: 'Marcar como hecha' });
+    await user.click(mark);
+    expect(screen.getByRole('button', { name: 'Guardando…' })).toBeTruthy();
+    release!();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Marcar como hecha' })).toBeNull();
+      expect(screen.getByText('Hecha')).toBeTruthy();
+    });
   });
 });

@@ -5,11 +5,18 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { fetchTerritory } from '@/lib/journey-api';
+import { fetchDesignContext, type Reading } from '@/lib/intervention-api';
 import { apiDiagnosticStartTerritory } from '@/lib/api';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
+import { preparingPlanHref } from '@/lib/design-resume';
 import { planStageLabel, territoryCoverageLabel, territoryCoveragePercent } from '@/lib/territory-ui-copy';
+import { planStageTone } from '@/components/member/plan-stage-tone';
+import { MemberLoading } from '@/components/member/MemberState';
+import { ButtonLink } from '@/components/ui/Button';
+import { StatusDot, type StatusDotTone } from '@/components/ui/StatusDot';
+import { DiagnosticCoverageWidget, PersonalReadingWidget } from '@/components/widgets';
 import { MemberPage } from './MemberPage';
-import { MemberTabs } from './MemberTabs';
+import styles from './TerritoryScreen.module.css';
 
 type Props = { territory: string };
 
@@ -19,12 +26,13 @@ type TerritoryException = {
   kind: 'UNKNOWN' | 'NOT_APPLICABLE' | 'DECLINED';
 };
 
+type TerritoryPlan = { id: string; title: string; stage: string; isFocus: boolean };
+
 type TerritoryPayload = {
   label?: string;
   coverage?: { settled?: number; required?: number; state?: string };
   exceptions?: TerritoryException[];
-  synthesis?: { text: string; sourceRef: string | null; partial: boolean }[];
-  plans?: { id: string; title: string; stage: string; isFocus: boolean }[];
+  plans?: TerritoryPlan[];
 };
 
 const EXCEPTION_LABEL: Record<TerritoryException['kind'], string> = {
@@ -33,33 +41,69 @@ const EXCEPTION_LABEL: Record<TerritoryException['kind'], string> = {
   DECLINED: 'No quiero responder',
 };
 
-const PHASE_COPY: Record<'discover' | 'design' | 'act', string> = {
-  discover: 'Explora tus respuestas y conoce mejor tu situación actual.',
-  design: 'Crea un plan o continúa uno que ya empezaste.',
-  act: 'Revisa tus acciones y registra cómo te fue.',
-};
+const STAGE_ORDER: Record<string, number> = { ACTIVE: 0, MAINTENANCE: 1, PREPARING: 2, PAUSED: 3, CLOSED: 4 };
 
-function coverageBadgeClass(state: string | undefined): string {
-  switch (state) {
-    case 'EXPLORED':
-      return 'mk-m-badge mk-m-badge--done';
-    case 'PARTIAL':
-      return 'mk-m-badge mk-m-badge--progress';
-    default:
-      return 'mk-m-badge';
+const MAX_READINGS = 6;
+
+function stageDotTone(stage: string): StatusDotTone {
+  const tone = planStageTone(stage);
+  if (tone === 'success') return 'success';
+  if (tone === 'warning') return 'gold';
+  return 'muted';
+}
+
+function declaredParts(declared: string): { question: string | null; answer: string } {
+  const scale = declared.match(/^En «(.+)» marcaste (\d) de 5\.?$/);
+  if (scale) return { question: scale[1], answer: `Marcaste ${scale[2]} de 5.` };
+  const choice = declared.match(/^A «(.+)» respondiste «([^»]+)»\.?$/);
+  if (choice) return { question: choice[1], answer: `Respondiste «${choice[2]}».` };
+  return { question: null, answer: declared };
+}
+
+function recognitionLine(reading: Reading): string | null {
+  if (reading.recognition === 'REPRESENTS') return reading.status === 'TO_CONFIRM' ? 'Dijiste que te pasa ahora.' : 'Dijiste que te representa.';
+  if (reading.recognition === 'PARTIAL') return reading.status === 'TO_CONFIRM' ? 'Dijiste que te pasa a veces.' : 'Dijiste que te representa en parte.';
+  return null;
+}
+
+type NextStep = { title: string; body: string; href: string; cta: string; secondary?: { href: string; label: string } };
+
+function nextStepFor(territory: string, label: string, explored: boolean, plan: TerritoryPlan | null): NextStep {
+  const designHref = `/disenar?territorio=${encodeURIComponent(territory)}`;
+  if (!plan) {
+    return {
+      title: `Diseña un plan en ${label}`,
+      body: explored
+        ? 'Ya respondiste este ámbito. Elige un cambio concreto y lo convertimos en una acción para tu semana.'
+        : 'No hace falta terminar las preguntas para diseñar. Puedes empezar un plan cuando quieras.',
+      href: designHref,
+      cta: 'Diseñar un plan',
+    };
   }
-}
-
-function phaseFromQuery(value: string | null): 'discover' | 'design' | 'act' {
-  if (value === 'disena') return 'design';
-  if (value === 'actua') return 'act';
-  return 'discover';
-}
-
-function queryFromPhase(tab: 'discover' | 'design' | 'act'): string {
-  if (tab === 'design') return 'disena';
-  if (tab === 'act') return 'actua';
-  return 'descubre';
+  if (plan.stage === 'PREPARING') {
+    return {
+      title: plan.title,
+      body: 'Este plan está en preparación. Retómalo donde lo dejaste.',
+      href: preparingPlanHref(plan.id, territory),
+      cta: 'Continuar diseño',
+    };
+  }
+  if (plan.stage === 'ACTIVE' || plan.stage === 'MAINTENANCE') {
+    return {
+      title: plan.title,
+      body: plan.stage === 'ACTIVE' ? 'Este plan está activo. Registra en tu semana cómo te va.' : 'Este plan está en mantenimiento. Sigue lo mínimo desde tu semana.',
+      href: `/semana?planId=${encodeURIComponent(plan.id)}`,
+      cta: 'Ir a mi semana',
+      secondary: { href: `/planes/${plan.id}`, label: 'Ver el plan' },
+    };
+  }
+  return {
+    title: plan.title,
+    body: plan.stage === 'PAUSED' ? 'Este plan está en pausa. Puedes retomarlo desde su ficha.' : 'Este plan está cerrado. Puedes elegir el siguiente cambio en este ámbito.',
+    href: plan.stage === 'PAUSED' ? `/planes/${plan.id}` : designHref,
+    cta: plan.stage === 'PAUSED' ? 'Ver el plan' : 'Diseñar otro plan',
+    secondary: plan.stage === 'PAUSED' ? { href: designHref, label: 'Diseñar otro plan' } : { href: `/planes/${plan.id}`, label: 'Ver el plan cerrado' },
+  };
 }
 
 export function TerritoryScreen({ territory }: Props) {
@@ -67,8 +111,10 @@ export function TerritoryScreen({ territory }: Props) {
   const searchParams = useSearchParams();
   const cuestionarioHint = searchParams.get('cuestionario');
   const showExceptions = searchParams.get('excepciones') === '1';
-  const tab = phaseFromQuery(searchParams.get('fase'));
+  const fase = searchParams.get('fase');
   const [payload, setPayload] = useState<TerritoryPayload | null>(null);
+  const [readings, setReadings] = useState<Reading[] | null>(null);
+  const [hasAnswers, setHasAnswers] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const left = useRef(false);
@@ -85,37 +131,8 @@ export function TerritoryScreen({ territory }: Props) {
       .catch(() => {
         left.current = false;
         setStarting(false);
-        setError('No se pudo abrir el cuestionario de este ámbito.');
+        setError('No pudimos abrir las preguntas de este ámbito. Inténtalo nuevamente.');
       });
-  }
-
-  function selectPhase(next: 'discover' | 'design' | 'act') {
-    const plans = payload?.plans ?? [];
-    const explored = payload?.coverage?.state === 'EXPLORED';
-    if (next === 'discover' && !explored && !cuestionarioHint && !showExceptions) {
-      if (!left.current) {
-        left.current = true;
-        openQuestionnaire();
-      }
-      return;
-    }
-    if (next === 'design' && plans.length === 0) {
-      router.push(`/disenar?territorio=${encodeURIComponent(territory)}`);
-      return;
-    }
-    if (next === 'act') {
-      const follow = plans.find((plan) => plan.isFocus) ?? plans[0] ?? null;
-      if (!follow || follow.stage === 'PREPARING') return;
-      if (follow.stage === 'CLOSED' || follow.stage === 'PAUSED') {
-        router.push(`/planes/${follow.id}`);
-        return;
-      }
-      router.push(`/semana?planId=${encodeURIComponent(follow.id)}`);
-      return;
-    }
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('fase', queryFromPhase(next));
-    router.replace(`/ambito/${encodeURIComponent(territory)}?${params.toString()}`, { scroll: false });
   }
 
   useEffect(() => {
@@ -127,13 +144,22 @@ export function TerritoryScreen({ territory }: Props) {
     fetchTerritory(token, territory)
       .then((raw) => setPayload(raw as TerritoryPayload))
       .catch(() => setError('No pudimos cargar este ámbito. Inténtalo nuevamente.'));
+    fetchDesignContext(token, territory)
+      .then((context) => {
+        setReadings(context.readings);
+        setHasAnswers(context.hasAnswers);
+      })
+      .catch(() => setReadings([]));
   }, [territory]);
 
-  const plans = payload?.plans ?? [];
+  const plans = useMemo(
+    () => [...(payload?.plans ?? [])].sort((a, b) => Number(b.isFocus) - Number(a.isFocus) || (STAGE_ORDER[a.stage] ?? 9) - (STAGE_ORDER[b.stage] ?? 9)),
+    [payload],
+  );
   const explored = payload?.coverage?.state === 'EXPLORED';
-  const emptyDiscover = Boolean(payload) && tab === 'discover' && !explored && !cuestionarioHint && !showExceptions;
-  const emptyDesign = Boolean(payload) && tab === 'design' && plans.length === 0;
-  const openAct = Boolean(payload) && tab === 'act' && !cuestionarioHint && plans.some((plan) => plan.stage !== 'PREPARING');
+  const emptyDiscover = Boolean(payload) && (fase === null || fase === 'descubre') && !explored && !cuestionarioHint && !showExceptions;
+  const emptyDesign = Boolean(payload) && fase === 'disena' && plans.length === 0;
+  const openAct = Boolean(payload) && fase === 'actua' && !cuestionarioHint && plans.some((plan) => plan.stage !== 'PREPARING');
 
   useEffect(() => {
     if (!payload || left.current || cuestionarioHint) return;
@@ -164,187 +190,161 @@ export function TerritoryScreen({ territory }: Props) {
   const required = coverage?.required ?? 0;
   const percent = useMemo(() => territoryCoveragePercent(settled, required), [settled, required]);
   const stateLabel = territoryCoverageLabel(coverage?.state);
+  const back = <Link href="/panel" className="mk-mx__textlink mk-plans-back">← Inicio</Link>;
 
   if (error) {
     return (
-      <MemberPage title="Ámbito" intro={error}>
-        <Link href="/panel" className="mk-m-link">
+      <MemberPage back={back} title="Ámbito" intro={error}>
+        <ButtonLink href="/panel" block>
           Volver al inicio
-        </Link>
+        </ButtonLink>
       </MemberPage>
     );
   }
 
   if (!payload) {
+    return <MemberLoading label="Cargando el ámbito" />;
+  }
+
+  if (emptyDiscover || emptyDesign || openAct || starting) {
     return (
-      <MemberPage title="Ámbito" intro="Cargando tu información…">
-        <div className="mk-m-skeleton mk-m-skeleton--tall" aria-hidden />
+      <MemberPage title={label} intro={emptyDiscover || starting ? 'Abriendo las preguntas…' : openAct ? 'Abriendo tu semana…' : 'Abriendo el diseño…'}>
+        <div className="mk-m-skeleton mk-m-skeleton--tall" aria-busy="true" />
       </MemberPage>
     );
   }
 
   const cuestionarioNotice =
     cuestionarioHint === 'completo'
-      ? 'Completaste las preguntas de este ámbito en el cuestionario.'
+      ? 'Completaste las preguntas de este ámbito.'
       : cuestionarioHint === 'pausa'
-        ? 'Por ahora no hay más preguntas de este ámbito en el módulo actual. Puedes seguir en otro momento.'
+        ? 'Por ahora no hay más preguntas de este ámbito en esta parte del cuestionario. Puedes seguir en otro momento.'
         : null;
 
-  if (emptyDiscover || emptyDesign || openAct || starting) {
-    return (
-      <MemberPage title={label} intro={emptyDiscover || starting ? 'Abriendo el cuestionario…' : openAct ? 'Abriendo tu semana…' : 'Abriendo el plan…'}>
-        <div className="mk-m-skeleton mk-m-skeleton--tall" aria-hidden />
-      </MemberPage>
-    );
-  }
-
-  const synthesis = payload.synthesis ?? [];
-  const followPlan = plans.find((plan) => plan.isFocus) ?? plans[0] ?? null;
+  const exceptions = payload.exceptions ?? [];
+  const focus = plans[0] ?? null;
+  const next = nextStepFor(territory, label, explored, focus);
+  const otherPlans = plans.slice(1);
+  const shownReadings = (readings ?? []).slice(0, MAX_READINGS);
+  const exceptionsHref = `/ambito/${encodeURIComponent(territory)}${showExceptions ? '' : '?excepciones=1'}`;
 
   return (
-    <MemberPage eyebrow="MK · ÁMBITO" title={label} intro="Explora este ámbito, prepara un plan y sigue tus avances.">
+    <MemberPage back={back} eyebrow="MK · ÁMBITO" title={label}>
       {cuestionarioNotice ? (
-        <p className="mk-m-callout" role="status">
+        <p className={styles.notice} role="status">
           {cuestionarioNotice}
         </p>
       ) : null}
 
-      <section className="mk-m-territory-hero" aria-label="Progreso del ámbito">
-        <div className="mk-m-territory-hero__row">
-          <div className="mk-m-territory-hero__metric">
-            <span className="mk-m-territory-hero__value">{settled}</span>
-            <span className="mk-m-territory-hero__denom">
-              de {required} preguntas completadas
-            </span>
-          </div>
-          <span className={coverageBadgeClass(coverage?.state)}>{stateLabel}</span>
-        </div>
-        <div
-          className="mk-m-progress"
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`${percent} por ciento de preguntas completadas en este ámbito`}
-        >
-          <div className="mk-m-progress__fill" style={{ width: `${percent}%` }} />
-        </div>
-      </section>
-
-      <div>
-        <h2 id="mk-ambito-phases" className="mk-m-section-title">
-          Tres fases
-        </h2>
-        <MemberTabs
-          labelledBy="mk-ambito-phases"
-          active={tab}
-          onChange={(id) => selectPhase(id as 'discover' | 'design' | 'act')}
-          tabs={[
-            { id: 'discover', label: 'Descubre' },
-            { id: 'design', label: 'Diseña' },
-            { id: 'act', label: 'Actúa' },
-          ]}
+      <div className={styles.heroGrid}>
+        <DiagnosticCoverageWidget
+          settled={settled}
+          required={required}
+          percent={percent}
+          state={coverage?.state}
+          stateLabel={stateLabel}
+          onContinue={!explored ? () => { left.current = true; openQuestionnaire(); } : undefined}
+          continueDisabled={starting}
+          exceptionsCount={exceptions.length}
+          showExceptions={showExceptions}
+          exceptionsHref={exceptionsHref}
         />
-        <p className="mk-m-phase-hint">{PHASE_COPY[tab]}</p>
-      </div>
 
-      <div className="mk-m-tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'discover' ? (
-          <>
-            {showExceptions ? (
-              <section className="mk-m-section" aria-label="Excepciones guardadas">
-                <h2 className="mk-m-section-title">Excepciones guardadas</h2>
-                <p className="mk-m-muted">
-                  Una excepción no se lee como un sí ni como un no. Esta lista no es un informe del diagnóstico.
-                </p>
-                {(payload?.exceptions ?? []).length > 0 ? (
-                  <ul className="mk-m-insight-list">
-                    {(payload?.exceptions ?? []).map((row) => (
-                      <li key={row.sourceRef} className="mk-m-insight">
-                        <p className="mk-m-insight__text">{row.prompt}</p>
-                        <span className="mk-m-badge">{EXCEPTION_LABEL[row.kind]}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mk-m-empty">No hay excepciones guardadas en este ámbito.</p>
-                )}
-              </section>
+        <section className={styles.nextCard} aria-labelledby="mk-ambito-next">
+          <div className={styles.nextHeader}>
+            <p className={styles.nextEyebrow}>Tu siguiente paso</p>
+            {focus ? (
+              <span className={styles.stageBadge} data-tone={planStageTone(focus.stage)}>
+                <StatusDot tone={stageDotTone(focus.stage)} />
+                {planStageLabel(focus.stage)}
+              </span>
             ) : null}
-            {synthesis.length > 0 ? (
-              <ul className="mk-m-insight-list">
-                {synthesis.slice(0, 6).map((line, index) => (
-                  <li key={`${line.sourceRef ?? 'line'}-${index}`} className="mk-m-insight">
-                    <p className="mk-m-insight__text">{line.text}</p>
-                    {line.partial ? <span className="mk-m-badge mk-m-badge--partial">Lectura parcial</span> : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mk-m-empty">Por ahora no hay lecturas para mostrar. Puedes seguir respondiendo o empezar un plan.</p>
-            )}
-            <div className="mk-m-actions">
-              {coverage?.state === 'EXPLORED' ? null : (
-              <button
-                type="button"
-                className="mk-m-btn"
-                disabled={starting}
-                onClick={() => {
-                  left.current = true;
-                  openQuestionnaire();
-                }}
-              >
-                {starting ? 'Abriendo' : coverage?.state === 'PARTIAL' ? 'Continuar cuestionario del ámbito' : 'Empezar cuestionario del ámbito'}
-              </button>
-              )}
-              <Link href="/panel" className="mk-m-btn mk-m-btn--ghost">
-                Volver al mapa
-              </Link>
-            </div>
-          </>
-        ) : null}
-
-        {tab === 'design' ? (
-          <>
-            {plans.length === 0 ? (
-              <p className="mk-m-empty">Todavía no tienes planes en este ámbito.</p>
-            ) : (
-              <ul className="mk-m-plan-list">
-                {plans.map((plan) => (
-                  <li key={plan.id}>
-                    <Link href={`/planes/${plan.id}`} className="mk-m-plan-card">
-                      <span className="mk-m-plan-card__title">{plan.title}</span>
-                      <span className="mk-m-plan-card__meta">
-                        {plan.isFocus ? 'Plan principal · ' : ''}
-                        {planStageLabel(plan.stage)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mk-m-actions">
-              <Link href={`/disenar?territorio=${encodeURIComponent(territory)}`} className="mk-m-btn">
-                Diseñar plan
-              </Link>
-            </div>
-          </>
-        ) : null}
-
-        {tab === 'act' ? (
-          <>
-            {followPlan && followPlan.stage !== 'PREPARING' ? (
-              <div className="mk-m-actions">
-                <Link href={followPlan.stage === 'CLOSED' || followPlan.stage === 'PAUSED' ? `/planes/${followPlan.id}` : `/semana?planId=${encodeURIComponent(followPlan.id)}`} className="mk-m-btn">
-                  {followPlan.stage === 'CLOSED' || followPlan.stage === 'PAUSED' ? 'Ver el plan' : 'Ir a la semana de este ámbito'}
-                </Link>
-              </div>
-            ) : (
-              <p className="mk-m-empty mk-m-empty--compact">Cuando actives un plan en este ámbito, podrás seguir sus acciones desde aquí.</p>
-            )}
-          </>
-        ) : null}
+          </div>
+          <h2 id="mk-ambito-next" className={styles.nextTitle}>{next.title}</h2>
+          <p className={styles.nextBody}>{next.body}</p>
+          <div className={styles.nextActions}>
+            <ButtonLink variant="primary" href={next.href}>
+              {next.cta}
+            </ButtonLink>
+            {next.secondary ? (
+              <Link href={next.secondary.href} className={styles.secondaryLink}>{next.secondary.label}</Link>
+            ) : null}
+          </div>
+        </section>
       </div>
+
+      {showExceptions ? (
+        <section className="mk-m-section" aria-labelledby="mk-ambito-exceptions">
+          <h2 id="mk-ambito-exceptions" className="mk-m-section-title">Excepciones guardadas</h2>
+          <p className="mk-m-field-help">Una excepción no cuenta como un sí ni como un no.</p>
+          {exceptions.length > 0 ? (
+            <ul className={styles.exceptionsList}>
+              {exceptions.map((row) => (
+                <li key={row.sourceRef} className={styles.exceptionItem}>
+                  <p className={styles.exceptionPrompt}>{row.prompt}</p>
+                  <span className={styles.exceptionChip}>{EXCEPTION_LABEL[row.kind]}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mk-m-empty">No hay excepciones guardadas en este ámbito.</p>
+          )}
+        </section>
+      ) : null}
+
+      {readings === null || !explored ? null : (
+        <section className="mk-m-section" aria-labelledby="mk-ambito-readings">
+          <h2 id="mk-ambito-readings" className="mk-m-section-title">Lo que vimos en tus respuestas</h2>
+          {shownReadings.length ? (
+            <>
+              <p className={styles.readingsLead}>
+                Lecturas posibles basadas en tus respuestas, no conclusiones definitivas. Al diseñar un plan puedes decir o cambiar si te representan, y solo entra al plan lo que eliges.
+              </p>
+              <ul className={styles.readingsGrid}>
+                {shownReadings.map((reading) => {
+                  const known = recognitionLine(reading);
+                  const evidence = reading.declared.map((line) => ({
+                    raw: line,
+                    ...declaredParts(line),
+                  }));
+                  return (
+                    <li key={reading.id}>
+                      <PersonalReadingWidget
+                        interpretation={reading.interpretation}
+                        evidence={evidence}
+                        recognition={known}
+                        defaultOpen={false}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : (
+            <p className="mk-m-empty">
+              {hasAnswers || settled > 0
+                ? 'Por ahora tus respuestas de este ámbito no abren lecturas para un plan. Puedes diseñar uno igual.'
+                : 'Todavía no hay respuestas en este ámbito.'}
+            </p>
+          )}
+        </section>
+      )}
+
+      {otherPlans.length ? (
+        <section className="mk-m-section" aria-labelledby="mk-ambito-plans">
+          <h2 id="mk-ambito-plans" className="mk-m-section-title">Otros planes en {label}</h2>
+          <ul className={styles.planList}>
+            {otherPlans.map((plan) => (
+              <li key={plan.id}>
+                <Link href={`/planes/${plan.id}`} className={styles.planCard}>
+                  <span className={styles.planTitle}>{plan.title}</span>
+                  <span className={styles.planMeta}>{planStageLabel(plan.stage)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </MemberPage>
   );
 }

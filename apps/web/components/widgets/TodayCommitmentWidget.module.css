@@ -1,0 +1,104 @@
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--radius-widget, 18px);
+  background: linear-gradient(180deg, #181b21 0%, var(--mk-surface, #14161a) 100%);
+  box-shadow: var(--mk-elev-1, inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 0 0 1px rgba(255, 255, 255, 0.075), 0 4px 14px rgba(3, 4, 8, 0.34));
+  color: var(--color-text, #f3f1ed);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.accent {
+  color: var(--mk-gold, #ddb878);
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(20px, 5vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  color: var(--color-text, #f3f1ed);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.plan {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.criterion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-family: var(--font-editorial, var(--font-noto-serif), Georgia, serif);
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--mk-editorial-ink, #efe7da);
+  text-wrap: pretty;
+}
+
+.criterionLabel {
+  font-family: var(--font-body, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.others {
+  margin: 0;
+  font-size: 13px;
+}
+
+.othersLink {
+  color: var(--mk-gold, #ddb878);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.othersLink:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control, 12px);
+  background: var(--color-error-bg, rgba(232, 121, 121, 0.12));
+  border: 1px solid color-mix(in srgb, var(--color-error, #e87979) 35%, transparent);
+  color: var(--color-error, #e87979);
+  font-size: 14px;
+  line-height: 1.4;
+}

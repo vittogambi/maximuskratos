@@ -27,6 +27,7 @@ export type LedgerEntry = {
   sessionId: string;
   catalogVersion: string | null;
   value: string | null;
+  values?: string[];
   exceptionKind: string | null;
 };
 
@@ -76,6 +77,7 @@ export function ledgerFrom(sessions: LedgerSession[]): LedgerEntry[] {
     sessionId: session.id,
     catalogVersion: session.catalogVersion,
     value: responseValue(row),
+    values: row.exceptionKind || row.skipped ? [] : (row.selectedOptionValues ?? []),
     exceptionKind: row.exceptionKind,
   }));
 }

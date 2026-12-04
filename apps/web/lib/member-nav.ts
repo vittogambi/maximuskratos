@@ -1,7 +1,9 @@
-/** Side nav active state for member shell routes. */
+/** Active state for member shell nav (sidebar, tabs, Más). */
 export function isMemberNavActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
   switch (href) {
+    case '/perfil':
+      return pathname.startsWith('/perfil');
     case '/memoria':
       return pathname.startsWith('/memoria') || pathname.startsWith('/diagnostico/resultado');
     case '/panel':
@@ -12,7 +14,11 @@ export function isMemberNavActive(pathname: string, href: string): boolean {
       return pathname.startsWith('/semana');
     case '/disenar':
       return pathname.startsWith('/disenar');
-    default:
+    case '/proposito':
+      return pathname.startsWith('/proposito');
+    case '/cuenta':
       return false;
+    default:
+      return pathname.startsWith(`${href}/`);
   }
 }

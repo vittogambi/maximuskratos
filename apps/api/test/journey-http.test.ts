@@ -668,3 +668,36 @@ describe('published catalog compatibility', () => {
   });
 });
 
+describe('occasion-summary', () => {
+  it('rejects a non-Monday weekStart, scopes planId and hides foreign plans', async () => {
+    if (!shared.token || !shared.planId) throw new Error('el recorrido A no dejó una cuenta');
+    const week = '2026-10-12';
+    const all = await call(shared.token, 'get', `/journey/calendar/occasion-summary?weekStart=${week}`);
+    expect(all.status, JSON.stringify(all.body)).toBeLessThan(400);
+    expect(all.body.scope).toBe('all');
+    expect(all.body).not.toHaveProperty('percent');
+    expect(typeof all.body.totalCounted).toBe('number');
+
+    const scoped = await call(shared.token, 'get', `/journey/calendar/occasion-summary?weekStart=${week}&planId=${shared.planId}`);
+    expect(scoped.status, JSON.stringify(scoped.body)).toBeLessThan(400);
+    expect(scoped.body.scope).toBe('plan');
+    expect(scoped.body.planId).toBe(shared.planId);
+
+    const badWeek = await call(shared.token, 'get', '/journey/calendar/occasion-summary?weekStart=2026-10-14');
+    expect(badWeek.status).toBe(400);
+
+    const other = await register('summary-other');
+    await call(other.token, 'post', '/diagnostic/start', {});
+    const foreign = await call(other.token, 'get', `/journey/calendar/occasion-summary?weekStart=${week}&planId=${shared.planId}`);
+    expect(foreign.status).toBe(404);
+  });
+
+  it('keeps past-week counts after revision changes the live action', async () => {
+    if (!shared.token || !shared.actionId) throw new Error('el recorrido A no dejó una acción');
+    const pastWeek = '2026-10-05';
+    const pastSummary = await call(shared.token, 'get', `/journey/calendar/occasion-summary?weekStart=${pastWeek}`);
+    expect(pastSummary.status, JSON.stringify(pastSummary.body)).toBeLessThan(400);
+    expect(pastSummary.body.done).toBeGreaterThanOrEqual(1);
+  });
+});
+

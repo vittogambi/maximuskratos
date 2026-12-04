@@ -6,6 +6,9 @@ import { AppIcon } from '@/components/app-icon';
 import type { AppIconName } from '@/components/icons/registry';
 import type { Option } from '@/lib/lab-ui/labels';
 import type { LabRunHumanStatus, LabStep, LabStepId } from '@/lib/lab-ui/status';
+import { BottomSheet, Button, fieldControlClassName } from '@/components/ui';
+import { cn } from '@/lib/cn';
+import lab from './lab.module.css';
 
 export function LabCard({
   eyebrow,
@@ -126,17 +129,15 @@ export function ChipChoices({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="lab-seg lab-seg--block" role="radiogroup" aria-label={name}>
+    <div className={lab.seg} role="radiogroup" aria-label={name}>
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
-          type="button"
-          className={option.value === value ? 'lab-chip is-active' : 'lab-chip'}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -179,6 +180,7 @@ export function KeyValues({ rows }: { rows: Array<[string, ReactNode]> }) {
   );
 }
 
+/** Blocking confirmation or modal task. A bottom sheet on mobile, a centered dialog from 768 px. */
 export function Modal({
   title,
   children,
@@ -191,21 +193,16 @@ export function Modal({
   actions: ReactNode;
 }) {
   return (
-    <div
-      className="lab-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
+    <BottomSheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
+      title={title}
+      actions={actions}
     >
-      <div className="lab-modal__panel">
-        <h2 className="lab-modal__title">{title}</h2>
-        {children}
-        <div className="lab-modal__actions">{actions}</div>
-      </div>
-    </div>
+      {children}
+    </BottomSheet>
   );
 }
 
@@ -230,7 +227,7 @@ export function Stepper({
   label?: string;
 }) {
   return (
-    <nav className="lab-stepper" aria-label={label}>
+    <nav className={lab.stepper} aria-label={label}>
       {steps.map((step) => {
         const locked = step.state === 'LOCKED';
         const marker: AppIconName =
@@ -239,14 +236,7 @@ export function Stepper({
           <button
             key={step.id}
             type="button"
-            className={[
-              'lab-step',
-              step.id === active ? 'is-current' : '',
-              step.state === 'DONE' ? 'is-done' : '',
-              locked ? 'is-locked' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
+            className={cn(lab.step, step.state === 'DONE' && lab.stepDone)}
             aria-current={step.id === active ? 'step' : undefined}
             aria-disabled={locked || undefined}
             disabled={locked}
@@ -257,8 +247,8 @@ export function Stepper({
             }}
           >
             {step.state === 'DONE' || locked ? (
-              <span className="lab-step__marker" aria-hidden="true">
-                <AppIcon name={marker} size={13} />
+              <span className={lab.stepMarker} aria-hidden="true">
+                <AppIcon name={marker} size={14} />
               </span>
             ) : null}
             {step.label}
@@ -361,14 +351,14 @@ export function QuestionPicker({
       {pickedItems.length ? (
         <div className="lab-picked">
           {pickedItems.map((item) => (
-            <div key={item.id} className="lab-picked__item">
+            <div key={item.id} className={lab.picked}>
               <span>
                 {item.text}
                 {item.answer ? <span className="lab-hint">Respuesta: {item.answer}</span> : null}
               </span>
-              <button type="button" className="lab-btn lab-btn--quiet" onClick={() => toggle(item.id)}>
+              <Button variant="ghost" onClick={() => toggle(item.id)}>
                 Quitar
-              </button>
+              </Button>
             </div>
           ))}
         </div>
@@ -377,13 +367,13 @@ export function QuestionPicker({
         <>
           <input
             id={inputId}
-            className="lab-input"
+            className={fieldControlClassName}
             type="search"
             value={query}
             placeholder={requireSearch ? 'Buscar pregunta del caso' : 'Buscar por palabras de la pregunta'}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <div className="lab-combo__list" role="listbox" aria-label={label}>
+          <div className={lab.options} role="listbox" aria-label={label}>
             {matches.length === 0 ? (
               <p className="lab-hint" style={{ padding: '0.5rem' }}>
                 {requireSearch && !query.trim()
@@ -397,13 +387,11 @@ export function QuestionPicker({
                 type="button"
                 role="option"
                 aria-selected={picked.includes(question.id)}
-                className={
-                  picked.includes(question.id) ? 'lab-combo__option is-selected' : 'lab-combo__option'
-                }
+                className={lab.option}
                 onClick={() => toggle(question.id)}
               >
-                <span className="lab-combo__option-main">{question.text}</span>
-                <span className="lab-combo__option-meta">
+                <span className={lab.optionMain}>{question.text}</span>
+                <span className={lab.optionMeta}>
                   {question.id}
                   {question.answer ? ` · ${question.answer}` : ''}
                 </span>
@@ -435,9 +423,7 @@ export function ErrorNote({
       {error.hint ? <p>{error.hint}</p> : null}
       <div className="lab-actions">
         {onRetry ? (
-          <button type="button" className="lab-btn lab-btn--ghost" onClick={onRetry}>
-            Reintentar
-          </button>
+          <Button onClick={onRetry}>Reintentar</Button>
         ) : null}
       </div>
     </div>

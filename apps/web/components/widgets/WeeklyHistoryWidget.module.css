@@ -1,0 +1,222 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mk-gold, #ddb878);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--color-text, #f3f1ed);
+}
+
+.subtitle,
+.emptyText,
+.singleHint,
+.comparisonNote {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary, #a6a9b2);
+  text-wrap: pretty;
+}
+
+.chartWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: end;
+  padding-top: 8px;
+}
+
+.barCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.barValue {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.barTrack {
+  position: relative;
+  width: 100%;
+  max-width: 34px;
+  height: 92px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.055);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.barFill {
+  width: 100%;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--mk-gold, #ddb878);
+}
+
+.barFillFull {
+  background: var(--color-success, #62c48c);
+}
+
+.barNoData {
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.barLabel {
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted, #8b909c);
+  white-space: nowrap;
+}
+
+.singlePeriod {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-control, 12px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.singleMetric {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text, #f3f1ed);
+}
+
+.evidenceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.evidenceRow {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.evidenceRow:last-child {
+  border-bottom: 0;
+}
+
+.evidenceLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 0;
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.evidenceLink:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.evidenceMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.evidenceRange {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+}
+
+.evidenceCount {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.evidenceNote {
+  margin: 4px 0 0;
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: var(--mk-editorial-ink, #efe7da);
+  text-wrap: pretty;
+}
+
+.evidenceChevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted, #8b909c);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mk-gold, #ddb878);
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+  border-radius: 6px;
+}

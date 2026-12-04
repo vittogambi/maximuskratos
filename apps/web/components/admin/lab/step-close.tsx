@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { LabCard, RadioCards } from './primitives';
 import { labApi, type LabRunSummary } from '@/lib/lab-api';
 import { CASE_VERDICT_OPTIONS } from '@/lib/lab-ui/labels';
 import type { ReviewExit } from '@/lib/lab-ui/review-exit';
 import { emptyReviewDraft, reviewPayload } from './step-review';
+import { Button, ButtonLink, TextAreaField, TextField } from '@/components/ui';
 
 const CLOSE_OPTIONS = CASE_VERDICT_OPTIONS.filter((item) =>
   ['REPRESENTS', 'IMPORTANT_DIFF', 'NEED_MORE_INFO'].includes(item.value),
@@ -86,25 +86,19 @@ export function StepClose({
       <RadioCards name="case-close" value={verdict} options={CLOSE_OPTIONS} onChange={setVerdict} />
       {problem ? (
         <div className="lab-stack lab-stack--tight">
-          <label className="lab-field">
-            <span className="lab-label">Qué observaste</span>
-            <input className="lab-input" value={title} onChange={(event) => setTitle(event.target.value)} />
-          </label>
-          <label className="lab-field">
-            <span className="lab-label">Qué debería ocurrir</span>
-            <textarea
-              className="lab-textarea"
-              value={expected}
-              onChange={(event) => setExpected(event.target.value)}
-            />
-          </label>
+          <TextField label="Qué observaste" value={title} onChange={(event) => setTitle(event.target.value)} />
+          <TextAreaField
+            label="Qué debería ocurrir"
+            value={expected}
+            onChange={(event) => setExpected(event.target.value)}
+          />
         </div>
       ) : null}
       {error ? <p className="lab-error">{error}</p> : null}
       <div className="lab-actions">
-        <button type="button" className="lab-btn" disabled={busy || pending || !verdict} onClick={() => void save()}>
+        <Button variant="primary" loading={busy || pending} disabled={!verdict} onClick={() => void save()}>
           Guardar
-        </button>
+        </Button>
       </div>
     </LabCard>
   );
@@ -115,12 +109,12 @@ export function ReviewSaved({ exit }: { exit: ReviewExit }) {
     <LabCard title="Revisión guardada">
       <p className="lab-lead">Quedó registrada esta lectura.</p>
       <div className="lab-actions">
-        <Link className="lab-btn" href={exit.primary.href}>
+        <ButtonLink variant="primary" href={exit.primary.href}>
           {exit.primary.label}
-        </Link>
-        <Link className="lab-btn lab-btn--ghost" href={exit.secondary.href}>
+        </ButtonLink>
+        <ButtonLink href={exit.secondary.href}>
           {exit.secondary.label}
-        </Link>
+        </ButtonLink>
       </div>
     </LabCard>
   );

@@ -1,0 +1,119 @@
+.draftList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draftItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Link and options button are siblings. Nothing here clips the menu: it is portaled. */
+.draftCard {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 60px;
+  padding-right: 4px;
+  border-radius: var(--radius-outer, 14px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.draftMain {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-outer, 14px);
+  color: var(--color-text, #f3f1ed);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
+}
+
+.draftMain:active {
+  transform: scale(0.985);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.draftMain:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: -2px;
+}
+
+.draftIcon {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--mk-gold-subtle, rgba(221, 184, 120, 0.13));
+  color: var(--mk-gold, #ddb878);
+}
+
+.draftText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.draftTitle {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.draftMeta {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.draftChevron {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.draftMenu {
+  align-self: center;
+}
+
+.draftError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-error, #ffb4ab);
+}
+
+.hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #c6bdad);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draftMain {
+    transition: none;
+  }
+}

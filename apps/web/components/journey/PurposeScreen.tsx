@@ -183,7 +183,7 @@ export function PurposeScreen() {
           {alignmentError ? <p>No se pudo leer la ficha.</p> : alignment ? (
             <p>
               Medición guardada: {alignment.status === 'saved' && alignment.total != null ? formatAlignmentValue(alignment.total) : 'sin total'}.
-              Cobertura {alignment.coverage.answered} de {alignment.coverage.required}.
+              Progreso de exploración {alignment.coverage.answered} de {alignment.coverage.required}.
               {alignment.savedAt ? ` ${formatAlignmentDate(alignment.savedAt)}.` : ''}
               {alignment.revision != null ? ` Revisión ${alignment.revision}.` : ''}
               {alignment.pillars.E != null ? ` Espíritu ${formatAlignmentValue(alignment.pillars.E)}.` : ''}

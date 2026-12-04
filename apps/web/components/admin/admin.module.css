@@ -1,0 +1,136 @@
+/* Admin page controls. Layout and table styles still come from the legacy `.admin-*` classes. */
+
+.search {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Action that closes a card, aligned with the card padding. */
+.cardAction {
+  padding: 0 20px 18px;
+}
+
+.tableLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tableLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.inlineForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.narrowField {
+  flex: 0 1 12rem;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .fieldGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.stack {
+  margin-top: 16px;
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+@media (max-width: 720px) {
+  .mobileTable.mobileTable :global(tr) {
+    background: var(--mk-surface, #23211e);
+    border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+    border-radius: var(--radius-panel, 16px);
+    padding: 12px 14px;
+  }
+
+  .mobileTable.mobileTable.mobileTable :global(td),
+  .mobileTable.mobileTable.mobileTable :global(td:nth-child(n)) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    gap: 12px;
+    padding: 8px 0;
+  }
+
+  .mobileTable.mobileTable.mobileTable :global(td::before) {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    color: var(--color-text-secondary, #c6bdad);
+  }
+
+  .mobileTable.mobileTable.mobileTable :global(td.admin-table__primary),
+  .mobileTable.mobileTable.mobileTable :global(td.admin-table__email) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+    text-align: left;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .mobileTable.mobileTable.mobileTable :global(td.admin-table__primary::before),
+  .mobileTable.mobileTable.mobileTable :global(td.admin-table__email::before) {
+    display: none;
+  }
+
+  .mobileTable.mobileTable.mobileTable :global(td.admin-table__email) {
+    color: var(--color-text, #f4f0e8);
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .mobileTable.mobileTable.mobileTable :global(td.admin-table__truncate) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
+  }
+
+  .mobileTable.mobileTable :global(td[colspan]) {
+    display: block;
+    width: 100%;
+    padding: 0;
+    text-align: left;
+  }
+
+  .mobileTable.mobileTable :global(td[colspan]::before) {
+    display: none;
+  }
+}

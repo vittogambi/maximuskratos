@@ -1,5 +1,8 @@
 'use client';
 
+import { fieldControlClassName } from '@/components/ui/Field';
+import styles from './options.module.css';
+
 type Props = {
   value: string;
   onChange: (v: string) => void;
@@ -8,35 +11,17 @@ type Props = {
 
 export function FreeTextOption({ value, onChange, maxLength = 500 }: Props) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+    <div className={styles.freeText}>
       <textarea
+        className={fieldControlClassName}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={maxLength}
         rows={4}
         placeholder="Escribe tu respuesta."
-        style={{
-          background: 'var(--color-surface-1)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 0,
-          color: 'var(--color-text)',
-          fontFamily: 'var(--font-body)',
-          fontSize: '1rem',
-          lineHeight: 1.6,
-          padding: '1rem',
-          resize: 'vertical',
-          outline: 'none',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
-        onFocus={(e) => {
-          e.currentTarget.style.borderColor = 'var(--color-focus)';
-        }}
-        onBlur={(e) => {
-          e.currentTarget.style.borderColor = 'var(--color-border)';
-        }}
+        aria-labelledby="dk-question-title"
       />
-      <p className="dk-char-count">
+      <p className={styles.count}>
         {value.length} de {maxLength}
       </p>
     </div>

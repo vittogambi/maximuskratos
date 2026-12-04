@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 import { LabNav } from '@/components/admin/lab/lab-nav';
@@ -8,6 +7,7 @@ import { LabCard } from '@/components/admin/lab/primitives';
 import { labApi, type LabObservationList } from '@/lib/lab-api';
 import { humanError, labRunReturnPath } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';
+import { Button, ButtonLink, TextField } from '@/components/ui';
 
 export default function QuestionObservationDetail({ params }: { params: Promise<{ questionId: string }> }) {
   const { questionId } = use(params);
@@ -29,9 +29,9 @@ export default function QuestionObservationDetail({ params }: { params: Promise<
   return (
     <div className="lab">
       <LabNav />
-      <Link className="lab-back" href={reviewPath ?? '/admin/lab/findings/questions'}>
+      <ButtonLink variant="ghost" href={reviewPath ?? '/admin/lab/findings/questions'}>
         {reviewPath ? 'Volver a la revisión' : 'Volver a preguntas marcadas'}
-      </Link>
+      </ButtonLink>
       {error ? <p className="lab-error">{error}</p> : null}
       {item ? (
         <div className="lab-stack">
@@ -46,10 +46,9 @@ export default function QuestionObservationDetail({ params }: { params: Promise<
               {obs.proposal ? <p className="lab-muted">Propuesta: {obs.proposal}</p> : null}
               <p className="lab-muted">{labUiLabels.observationStatus(obs.status)}</p>
               <div className="lab-actions">
-                <button
-                  type="button"
-                  className="lab-btn"
-                  disabled={busy}
+                <Button
+                  variant="primary"
+                  loading={busy}
                   onClick={() => {
                     setBusy(true);
                     labApi
@@ -59,11 +58,9 @@ export default function QuestionObservationDetail({ params }: { params: Promise<
                   }}
                 >
                   Crear hallazgo
-                </button>
-                <button
-                  type="button"
-                  className="lab-btn lab-btn--ghost"
-                  disabled={busy}
+                </Button>
+                <Button
+                  loading={busy}
                   onClick={() => {
                     setBusy(true);
                     labApi
@@ -73,7 +70,7 @@ export default function QuestionObservationDetail({ params }: { params: Promise<
                   }}
                 >
                   Resolver
-                </button>
+                </Button>
               </div>
             </LabCard>
           ))}
@@ -82,10 +79,11 @@ export default function QuestionObservationDetail({ params }: { params: Promise<
               Aquí puedes anotar un texto propuesto. Eso no cambia la definición publicada. Si el cambio no cabe
               en las operaciones actuales, queda como cambio de contenido pendiente.
             </p>
-            <label className="lab-field">
-              <span className="lab-label">Título del hallazgo si lo conviertes</span>
-              <input className="lab-input" value={title} onChange={(event) => setTitle(event.target.value)} />
-            </label>
+            <TextField
+              label="Título del hallazgo si lo conviertes"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
           </LabCard>
         </div>
       ) : null}

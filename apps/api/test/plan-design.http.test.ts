@@ -244,6 +244,12 @@ describe('Diseña solo con Propósito', () => {
     const summary = await call(owner.token, 'get', `/journey/plans/${created.planId}/summary`);
     expect(summary.body.actions.map((row: { title: string }) => row.title)).toHaveLength(3);
     expect(summary.body.obstacles[0].response).toBe('Hago la versión mínima');
+    expect(typeof summary.body.load?.weeklyMinutes).toBe('number');
+    expect(summary.body.hasInterventionProposal).toBe(true);
+    expect(summary.body).toHaveProperty('protectNote');
+    const other = await account('summary-isolation');
+    const denied = await call(other.token, 'get', `/journey/plans/${created.planId}/summary`);
+    expect(denied.status).toBe(404);
   });
 });
 

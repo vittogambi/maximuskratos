@@ -149,7 +149,7 @@ function IndexPanel({ card, error }: { card: IndexCard | null; error: boolean })
   }
   const coverage = coverageText(card);
   const date = formatAlignmentDate(card.computedAt);
-  const meta = [coverage ? `Cobertura ${coverage}.` : '', date].filter(Boolean).join(' ');
+  const meta = [coverage ? `Progreso de exploración ${coverage}.` : '', date].filter(Boolean).join(' ');
   return (
     <section className={styles.card} aria-labelledby="profile-index-title">
       <h2 id="profile-index-title" className={styles.blockTitle}>Índice de alineación MK</h2>
@@ -204,7 +204,7 @@ function DepthPanel({ card }: { card: IndexCard }) {
       {card.general == null && card.partial != null ? (
         <p className={styles.note}>Parcial {formatAlignmentValue(card.partial)}. No sustituye al total.</p>
       ) : null}
-      {coverage ? <p className={styles.meta}>Cobertura {coverage}.{date ? ` ${date}.` : ''}</p> : null}
+      {coverage ? <p className={styles.meta}>Progreso de exploración {coverage}.{date ? ` ${date}.` : ''}</p> : null}
       {card.explanation ? <p className={styles.explanation}>{card.explanation}</p> : null}
       <details className={styles.disclosure}>
         <summary>Cómo se obtiene esta lectura</summary>
@@ -403,7 +403,7 @@ function DeclaredCard({ alignment, error }: { alignment?: AlignmentReading | nul
       {!error && alignment?.status === 'partial' ? (
         <>
           <p className={styles.generalMissing}>Sin total</p>
-          <p className={styles.meta}>Cobertura {alignment.coverage.answered} de {alignment.coverage.required}.</p>
+          <p className={styles.meta}>Progreso de exploración {alignment.coverage.answered} de {alignment.coverage.required}.</p>
           <dl className={styles.pillars}>
             {DECLARED_PILLARS.map(([key, label]) => (
               <div className={styles.pillar} key={key}>

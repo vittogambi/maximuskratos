@@ -22,7 +22,7 @@ Cuando el encargo sea ejecutar, inspecciona, implementa y verifica. No termines 
 
 Prueba los contratos afectados y los consumidores de componentes compartidos. Amplía las pruebas solo para cubrir un riesgo concreto o un gate obligatorio. No agregues suites redundantes ni repitas toda la aplicación por un cambio local.
 
-Para cambios visibles, usa navegador y examina las capturas. Comprueba móvil primero. Elige tamaños y estados según el componente afectado. Los cambios de shell requieren cobertura más amplia. No declares verificación visual si solo ejecutaste tests de componentes.
+Para cambios visibles, usa navegador y examina las capturas. Comprueba móvil primero. Elige tamaños y estados según el componente afectado. Los cambios de shell requieren cobertura más amplia. No declares verificación visual si solo ejecutaste tests de componentes. Que el recorrido funcione no acredita la calidad visual: la acción principal, el estado y el dato tienen que distinguirse en la captura.
 
 Distingue implementación, verificación y observación humana. Un HTTP 200 no acredita un recorrido completo. Documenta preparación por fixtures y acciones realizadas por UI.
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useUnsavedChanges } from '@/components/admin/unsaved-changes';
+import lab from './lab.module.css';
 
 type NavItem = {
   href: string;
@@ -59,7 +60,7 @@ function NavLink({
   return (
     <Link
       href={href}
-      className={active ? 'lab-nav__link is-active' : 'lab-nav__link'}
+      className={lab.navLink}
       aria-current={active ? 'page' : undefined}
       onClick={(event) => {
         if (pathname === href) return;
@@ -100,7 +101,7 @@ export function LabNav() {
     };
   }, [router]);
   return (
-    <nav className="lab-nav" aria-label="Revisión de Matriz v2">
+    <nav className={lab.nav} aria-label="Revisión de Matriz v2">
       {PRIMARY.map((item) => (
         <NavLink
           key={item.href}

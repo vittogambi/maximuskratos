@@ -1,0 +1,38 @@
+.wrap {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.svg {
+  display: block;
+}
+
+.track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.progress {
+  transition:
+    stroke-dashoffset var(--mk-dur-metric, 320ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    stroke 180ms ease;
+}
+
+.center {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mk-gold, #ddb878);
+}
+
+.centerSuccess {
+  color: var(--color-success, #62c48c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    transition: none;
+  }
+}

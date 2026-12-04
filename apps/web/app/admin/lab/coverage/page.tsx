@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LabNav } from '@/components/admin/lab/lab-nav';
 import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabRuleCoverage } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
+import { ButtonLink } from '@/components/ui';
 
 const MODE_LABEL: Record<string, string> = {
   HUMAN: 'Humano',
@@ -31,9 +31,9 @@ export default function LabCoveragePage() {
     <div className="lab">
       <LabNav />
       <header className="lab-hero">
-        <Link className="lab-btn lab-btn--ghost" href="/admin/lab/tech">
+        <ButtonLink href="/admin/lab/tech">
           Volver a Detalles técnicos
-        </Link>
+        </ButtonLink>
         <h1 className="admin-page-header__title">Cobertura metodológica</h1>
         <p className="lab-lead">Tabla técnica. No forma parte del recorrido diario.</p>
       </header>

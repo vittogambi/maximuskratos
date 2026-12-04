@@ -1,0 +1,1086 @@
+/*
+ * Maximus Kratos — Human Mastery Design System Foundations
+ * Scoped to [data-mk-surface='member'], [data-mk-surface='questionnaire'],
+ * [data-mk-surface='ikigai'], [data-mk-surface='auth'], [data-mk-surface='welcome'],
+ * and [data-mk-hm='true']
+ * so non-migrated marketing and admin routes remain completely unaffected.
+ */
+
+[data-mk-surface='member'],
+[data-mk-surface='questionnaire'],
+[data-mk-surface='ikigai'],
+[data-mk-surface='auth'],
+[data-mk-surface='welcome'],
+[data-mk-hm='true'] {
+  /* ─── 1. Primitive Palette ─── */
+  --hm-obsidian-950: #090a0d;
+  --hm-obsidian-900: #0c0d10;
+  --hm-obsidian-800: #14161a;
+  --hm-obsidian-750: #181b21;
+  --hm-obsidian-700: #1c1f25;
+  --hm-obsidian-650: #232730;
+
+  --hm-ink-100: #f3f1ed;
+  --hm-ink-200: #a6a9b2;
+  --hm-ink-300: #8b909c; /* ≥5.7:1 on #14161A — WCAG AA compliant muted text */
+  --hm-ink-400: #6d717c; /* purely decorative / non-essential lines only */
+
+  --hm-gold-400: #ddb878;
+  --hm-gold-300: #e8cc98;
+  --hm-crimson-500: #c4252e;
+  --hm-crimson-600: #ad1f27;
+  --hm-emerald-400: #62c48c;
+  --hm-amber-400: #d3a45e;
+  --hm-rose-400: #e87979;
+  --hm-vellum-100: #efe7da;
+
+  /* ─── 2. Semantic Color Tokens (mapped to existing MK token names) ─── */
+  --mk-chrome: var(--hm-obsidian-950);
+  --mk-canvas: var(--hm-obsidian-900);
+  --mk-surface: var(--hm-obsidian-800);
+  --mk-surface-interactive: var(--hm-obsidian-750);
+  --mk-elevated: var(--hm-obsidian-700);
+  --mk-hover: var(--hm-obsidian-650);
+
+  --color-bg: var(--mk-canvas);
+  --color-surface: var(--mk-surface);
+  --color-surface-raised: var(--mk-elevated);
+
+  --color-text: var(--hm-ink-100);
+  --color-text-secondary: var(--hm-ink-200);
+  --color-text-muted: var(--hm-ink-300);
+  --mk-editorial-ink: var(--hm-vellum-100);
+
+  --color-border-decorative: rgba(255, 255, 255, 0.075);
+  --color-border-functional: rgba(255, 255, 255, 0.16);
+
+  --mk-gold: var(--hm-gold-400);
+  --mk-gold-subtle: rgba(221, 184, 120, 0.13);
+  --color-focus: var(--hm-gold-300);
+  --color-selected-fill: var(--mk-gold-subtle);
+  --color-selected-ink: var(--hm-ink-100);
+
+  --color-action: var(--hm-crimson-500);
+  --color-action-red: var(--hm-crimson-500);
+  --color-action-hover: var(--hm-crimson-600);
+
+  --color-success: var(--hm-emerald-400);
+  --color-success-subtle: rgba(98, 196, 140, 0.14);
+  --color-warning: var(--hm-amber-400);
+  --color-warning-bg: rgba(211, 164, 94, 0.14);
+  --color-error: var(--hm-rose-400);
+  --color-error-bg: rgba(232, 121, 121, 0.12);
+  --color-overlay: rgba(4, 5, 8, 0.72);
+
+  /* Member role surfaces aligned to obsidian */
+  --mk-exec: #14181a;
+  --mk-review: #16181d;
+  --mk-role-exec-bg: var(--mk-exec);
+  --mk-role-review-bg: var(--mk-review);
+  --mk-role-emphasis-bg: var(--mk-surface);
+  --mk-role-emphasis-ink: var(--color-text);
+  --mk-role-emphasis-border: var(--color-border-decorative);
+
+  /* ─── 3. Typography Roles (Geist · Barlow Condensed · Noto Serif) ─── */
+  --font-body: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --font-display-metric: var(--font-bitte-fallback), var(--font-sans), sans-serif;
+  --font-editorial: var(--font-noto-serif), Georgia, serif;
+
+  /* ─── 4. Geometry & Concentric Radii ─── */
+  --radius-widget: 18px;
+  --radius-panel: 16px;
+  --radius-outer: 14px;
+  --radius-control: 12px;
+  --radius-inner: 10px;
+  --radius-sheet: 22px;
+
+  /* ─── 5. Elevation (single top light source, declare elevation once) ─── */
+  --mk-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --mk-ring: 0 0 0 1px rgba(255, 255, 255, 0.075);
+  --mk-ring-strong: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --mk-elev-1: var(--mk-bevel), var(--mk-ring), 0 4px 14px rgba(3, 4, 8, 0.34);
+  --mk-elev-2: var(--mk-bevel), var(--mk-ring-strong), 0 10px 28px rgba(3, 4, 8, 0.48);
+  --shadow-e3: var(--mk-elev-2);
+  --mk-focus-ring: 0 0 0 2px var(--mk-canvas), 0 0 0 4px var(--color-focus);
+
+  /* ─── 6. Motion Curves & Durations ─── */
+  --mk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mk-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --mk-dur-press: 100ms;
+  --mk-dur-state: 180ms;
+  --mk-dur-sheet: 210ms;
+  --mk-dur-metric: 320ms;
+
+  /* ─── 7. Native Browser Surface Polish ─── */
+  color-scheme: dark;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  caret-color: var(--mk-gold);
+}
+
+[data-mk-surface='member'] ::selection,
+[data-mk-surface='questionnaire'] ::selection,
+[data-mk-surface='ikigai'] ::selection,
+[data-mk-surface='auth'] ::selection,
+[data-mk-hm='true'] ::selection {
+  background: rgba(221, 184, 120, 0.28);
+  color: var(--color-text);
+}
+
+/* ─── Immersive Questionnaire Shell (.dk-shell, Human Mastery) ─── */
+[data-mk-surface='questionnaire'].dk-shell {
+  background:
+    radial-gradient(ellipse 80% 34% at 50% -12%, rgba(221, 184, 120, 0.055), transparent 62%),
+    var(--mk-canvas);
+}
+
+[data-mk-surface='questionnaire'] .dk-stage {
+  background: transparent;
+}
+
+[data-mk-surface='questionnaire'] .dk-stage__body {
+  padding-inline: max(20px, env(safe-area-inset-left, 0px));
+}
+
+[data-mk-surface='questionnaire'] .dk-stage__nav {
+  background: rgba(12, 13, 16, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 14px;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+[data-mk-surface='questionnaire'] .dk-read,
+[data-mk-surface='questionnaire'] .dk-welcome,
+[data-mk-surface='questionnaire'] .dk-outro-body {
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+[data-mk-surface='questionnaire'] .dk-read {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+[data-mk-surface='questionnaire'] .dk-welcome.dk-read {
+  background: var(--mk-surface);
+  border-radius: var(--radius-widget, 18px);
+  box-shadow: var(--mk-elev-1);
+  padding: 24px 22px;
+}
+
+[data-mk-surface='questionnaire'] .dk-outro-body {
+  padding-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-mk-surface='questionnaire'] .dk-read__meta {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 16px;
+}
+
+[data-mk-surface='questionnaire'] .dk-read__module {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mk-gold);
+}
+
+[data-mk-surface='questionnaire'] .dk-read__count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+[data-mk-surface='questionnaire'] .dk-question-text {
+  font-family: var(--font-body);
+  font-size: clamp(1.25rem, 4.2vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+[data-mk-surface='questionnaire'] .dk-question-context {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+[data-mk-surface='questionnaire'] .dk-question-ambit {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mk-gold);
+}
+
+[data-mk-surface='questionnaire'] .dk-read__choice {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mk-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-mk-surface='questionnaire'] .dk-continue-hint {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+[data-mk-surface='questionnaire'] .dk-welcome__title,
+[data-mk-surface='questionnaire'] .dk-outro-title {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--mk-editorial-ink);
+  text-wrap: balance;
+}
+
+[data-mk-surface='questionnaire'] .dk-outro-eyebrow {
+  color: var(--mk-gold);
+  letter-spacing: 0.09em;
+}
+
+[data-mk-surface='questionnaire'] .dk-welcome__objective p,
+[data-mk-surface='questionnaire'] .dk-outro-text {
+  color: var(--color-text-secondary);
+  line-height: 1.62;
+}
+
+[data-mk-surface='questionnaire'] .dk-shadow-overall,
+[data-mk-surface='questionnaire'] .dk-shadow-board {
+  background: var(--mk-surface);
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  box-shadow: var(--mk-elev-1);
+}
+
+[data-mk-surface='questionnaire'] .dk-shadow-row + .dk-shadow-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+[data-mk-surface='questionnaire'] .dk-question__answers button[role='radio'][aria-checked='true'] {
+  background-color: var(--mk-gold);
+  border-color: var(--mk-gold);
+  color: #0c0d10;
+}
+
+[data-mk-surface='questionnaire'] .dk-multi-counter {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mk-surface);
+  box-shadow: var(--mk-ring);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mk-gold);
+}
+
+/* Subtle top ambient obsidian light on member shell */
+[data-mk-surface='member'].mk-app-shell {
+  background:
+    radial-gradient(ellipse 85% 36% at 50% -10%, rgba(221, 184, 120, 0.06), transparent 64%),
+    radial-gradient(ellipse 58% 24% at 86% 0%, rgba(196, 37, 46, 0.05), transparent 58%),
+    var(--mk-canvas);
+}
+
+/* Linear "Calmer Interface": chrome recedes behind working content */
+[data-mk-surface='member'] .mk-side-nav {
+  background: var(--mk-chrome);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+[data-mk-surface='member'] .mk-side-nav a {
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+[data-mk-surface='member'] .mk-side-nav a.is-active {
+  background: var(--mk-surface);
+  color: var(--color-text);
+  box-shadow: var(--mk-bevel), var(--mk-ring);
+}
+
+[data-mk-surface='member'] .mk-top-bar {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 0;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) var(--mk-page-gutter, 16px) 2px;
+}
+
+[data-mk-surface='member'] .mk-top-bar__avatar {
+  background: var(--mk-surface);
+  border: 0;
+  box-shadow: var(--mk-bevel), var(--mk-ring-strong);
+  color: var(--color-text);
+}
+
+[data-mk-surface='member'] .mk-bottom-tabs {
+  background: rgba(9, 10, 13, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+/* Align legacy Semana / Inicio / Planes / Diseñar wrappers to unified obsidian material */
+[data-mk-surface='member'] .mk-week-day,
+[data-mk-surface='member'] .mk-week-empty,
+[data-mk-surface='member'] .mk-week-outcome,
+[data-mk-surface='member'] .mk-plans-block,
+[data-mk-surface='member'] .mk-plans-fold,
+[data-mk-surface='member'] .mk-plans-direction-row,
+[data-mk-surface='member'] .mk-dn-card {
+  background: var(--mk-surface);
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  box-shadow: var(--mk-elev-1);
+}
+
+[data-mk-surface='member'] .mk-plans-detail {
+  max-width: 780px;
+}
+
+[data-mk-surface='member'] .mk-plans-detail__head {
+  gap: 12px;
+}
+
+[data-mk-surface='member'] .mk-plans-card__eyebrow {
+  color: var(--mk-gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+[data-mk-surface='member'] .mk-plans-detail__title {
+  font-family: var(--font-body);
+  font-size: clamp(24px, 5vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+/* Personal sought outcome / exploration rendered in editorial Noto Serif (Image 7 inspiration) */
+[data-mk-surface='member'] .mk-plans-block--summary .mk-plans-lead {
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: clamp(20px, 4.4vw, 25px);
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--mk-editorial-ink);
+  text-wrap: pretty;
+}
+
+[data-mk-surface='member'] .mk-plans-actions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Clean hairline rows inside Cómo lo estás intentando (no nested cards inside cards) */
+[data-mk-surface='member'] .mk-plans-actions-list li {
+  padding: 14px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-mk-surface='member'] .mk-plans-actions-list li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+[data-mk-surface='member'] .mk-plans-direction-row {
+  padding: 18px 20px;
+}
+
+[data-mk-surface='member'] .mk-plans-block--summary button {
+  color: var(--mk-gold);
+}
+
+[data-mk-surface='member'] .mk-mx__textlink,
+[data-mk-surface='member'] .mk-plans-back {
+  color: var(--mk-gold);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  [data-mk-surface='member'] .mk-mx__textlink:hover,
+  [data-mk-surface='member'] .mk-plans-back:hover {
+    color: var(--color-focus);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+[data-mk-surface='member'] .mk-plans-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  cursor: pointer;
+}
+
+[data-mk-surface='member'] .mk-plans-fold > summary::after {
+  content: '›';
+  color: var(--color-text-muted);
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 140ms ease;
+}
+
+[data-mk-surface='member'] .mk-plans-fold[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+/* ─── Ola 4D + Fase 5.1: Propósito (Reflection Register — Direct on Canvas) ─── */
+[data-mk-surface='member'] .mk-dir,
+[data-mk-surface='member'] .mk-direction,
+[data-mk-surface='member'] .mk-dir-page {
+  max-width: 680px;
+}
+
+[data-mk-surface='member'] .mk-dir-saved__card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 6px 0 26px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-mk-surface='member'] .mk-dir-saved__statement,
+[data-mk-surface='member'] .mk-dir-statement,
+[data-mk-surface='member'] .mk-dir-quote,
+[data-mk-surface='member'] .mk-dir-current__statement {
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: clamp(25px, 5vw, 34px);
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  color: var(--mk-editorial-ink);
+  text-wrap: pretty;
+}
+
+/* Remove prohibited unilateral colored accent borders on rounded feedback banners (DESIGN.md) */
+[data-mk-surface='member'] .mk-m-callout,
+[data-mk-surface='member'] .mk-m-note,
+[data-mk-surface='member'] .mk-mx-note {
+  border: 0;
+  border-left: 0;
+  border-inline-start: 0;
+  border-radius: var(--radius-outer, 14px);
+  background: var(--mk-surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+[data-mk-surface='member'] .mk-m-callout--success,
+[data-mk-surface='member'] .mk-m-note--success,
+[data-mk-surface='member'] .mk-m-note[data-tone='success'],
+[data-mk-surface='member'] .mk-mx-note[data-tone='success'],
+[data-mk-surface='member'] .mk-dir-saved__notice {
+  border: 0;
+  border-left: 0;
+  border-inline-start: 0;
+  border-radius: var(--radius-outer, 14px);
+  background: rgba(98, 196, 140, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(98, 196, 140, 0.28);
+}
+
+/* Avoid duplicate horizontal divider right after direct-on-canvas direction block */
+[data-mk-surface='member'] .mk-dir-saved__card + .mk-dir-mode {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+/* ─── Ola 4D: Cuenta (Operational Groups) ─── */
+[data-mk-surface='member'] .mk-cuenta {
+  max-width: 600px;
+}
+
+[data-mk-surface='member'] .mk-cuenta-avatar-row {
+  padding: 18px 20px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface);
+  box-shadow: var(--mk-elev-1);
+}
+
+[data-mk-surface='member'] .mk-cuenta-avatar {
+  background: var(--mk-elevated);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(221, 184, 120, 0.32);
+  color: var(--mk-gold);
+}
+
+[data-mk-surface='member'] .mk-cuenta-info-card {
+  background: var(--mk-surface);
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  box-shadow: var(--mk-elev-1);
+  overflow: hidden;
+}
+
+[data-mk-surface='member'] .mk-cuenta-info-row {
+  padding: 14px 18px;
+}
+
+[data-mk-surface='member'] .mk-cuenta-info-row + .mk-cuenta-info-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+/* ─── Ola 4D: IKIGAI independiente (IkigaiShell, Human Mastery) ─── */
+[data-mk-surface='ikigai'].ik-app,
+[data-mk-surface='ikigai'].ik-shell {
+  background:
+    radial-gradient(ellipse 80% 34% at 50% -12%, rgba(221, 184, 120, 0.055), transparent 62%),
+    var(--mk-canvas);
+  color: var(--color-text);
+}
+
+[data-mk-surface='ikigai'] .ik-top {
+  background: rgba(9, 10, 13, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+[data-mk-surface='ikigai'] .ik-cta {
+  background: rgba(12, 13, 16, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+[data-mk-surface='ikigai'] .ik-track__stop {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+[data-mk-surface='ikigai'] .ik-track__stop.is-done,
+[data-mk-surface='ikigai'] .ik-track__stop.is-current {
+  background: var(--mk-gold);
+}
+
+[data-mk-surface='ikigai'] .ik-card,
+[data-mk-surface='ikigai'] .ik-item,
+[data-mk-surface='ikigai'] .ik-lens-card,
+[data-mk-surface='ikigai'] .ik-result-card {
+  background: var(--mk-surface);
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  box-shadow: var(--mk-elev-1);
+}
+
+[data-mk-surface='ikigai'] .ik-title,
+[data-mk-surface='ikigai'] .ik-result-title {
+  font-family: var(--font-editorial, Georgia, serif);
+  font-weight: 400;
+  color: var(--mk-editorial-ink);
+}
+
+[data-mk-surface='ikigai'] .ag-btn-primary,
+[data-mk-surface='ikigai'] .ag-btn-cta {
+  border-radius: var(--radius-control, 12px);
+  letter-spacing: 0;
+}
+
+/* Mobile-first adaptive IKIGAI map dock: compact mini map + active lens on mobile, side-by-side on desktop */
+[data-mk-surface='ikigai'] .ik-explore {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock[data-expanded='true'] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock__visual {
+  flex: 0 0 76px;
+  width: 76px;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock[data-expanded='true'] .ik-map-dock__visual {
+  flex: 1 1 auto;
+  width: min(100%, 340px);
+  margin-inline: auto;
+}
+
+/* Hide micro SVG labels inside the 76px mini-map; show them cleanly when expanded or on desktop */
+[data-mk-surface='ikigai'] .ik-map-dock[data-expanded='false'] .ik-map__label,
+[data-mk-surface='ikigai'] .ik-map-dock[data-expanded='false'] .ik-map__count,
+[data-mk-surface='ikigai'] .ik-map-dock[data-expanded='false'] .ik-map__cross {
+  opacity: 0;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock__eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock__title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock__toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mk-gold);
+  cursor: pointer;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock__toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Restrained Human Mastery palette on IKIGAI circles (no loud neon crimson) */
+[data-mk-surface='ikigai'] .ik-map.is-journey .ik-map__fill.is-focus {
+  fill: rgba(196, 37, 46, 0.42);
+  fill-opacity: 1;
+}
+
+[data-mk-surface='ikigai'] .ik-map.is-journey .ik-map__fill.is-done {
+  fill: rgba(221, 184, 120, 0.24);
+  fill-opacity: 1;
+}
+
+[data-mk-surface='ikigai'] .ik-map.is-journey .ik-map__stroke.is-focus {
+  stroke: var(--mk-gold);
+  stroke-width: 2.2;
+}
+
+/* Direct-on-canvas writing studio in IKIGAI (no sharp-cornered #101010 legacy box) */
+[data-mk-surface='ikigai'] .ik-create {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-top: 0;
+}
+
+[data-mk-surface='ikigai'] .ik-create .ik-create__lens {
+  display: none;
+}
+
+[data-mk-surface='ikigai'] .ik-create__foot {
+  margin-top: 2px;
+}
+
+[data-mk-surface='ikigai'] .ik-create__alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+[data-mk-surface='ikigai'] .ik-create__alts > * {
+  flex: 1 1 9.5rem;
+}
+
+[data-mk-surface='ikigai'] .ik-create__need {
+  margin: 12px 0 0;
+}
+
+[data-mk-surface='ikigai'] .ik-create__next {
+  margin-top: 16px;
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock .ik-map.is-journey .ik-map__stroke {
+  stroke: rgba(244, 240, 232, 0.62);
+}
+
+[data-mk-surface='ikigai'] .ik-map-dock .ik-map.is-journey .ik-map__fill.is-ahead {
+  fill: rgba(244, 240, 232, 0.2);
+  fill-opacity: 1;
+}
+
+@media (min-width: 900px) {
+  [data-mk-surface='ikigai'] .ik-explore {
+    display: grid;
+    grid-template-columns: minmax(320px, 1fr) minmax(340px, 440px);
+    gap: 32px;
+    align-items: start;
+  }
+
+  [data-mk-surface='ikigai'] .ik-map-dock {
+    flex-direction: column;
+    align-items: stretch;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  [data-mk-surface='ikigai'] .ik-map-dock__visual {
+    width: min(100%, 440px);
+    flex: 1 1 auto;
+    margin-inline: auto;
+  }
+
+  [data-mk-surface='ikigai'] .ik-map-dock[data-expanded='false'] .ik-map__label,
+  [data-mk-surface='ikigai'] .ik-map-dock[data-expanded='false'] .ik-map__count,
+  [data-mk-surface='ikigai'] .ik-map-dock[data-expanded='false'] .ik-map__cross {
+    opacity: 1;
+  }
+
+  [data-mk-surface='ikigai'] .ik-map-dock__meta {
+    display: none;
+  }
+
+  [data-mk-surface='ikigai'] .ik-create .ik-create__lens {
+    display: flex;
+  }
+}
+
+/* ─── Ola 4D: Acceso y Onboarding (AuthShell, Human Mastery) ─── */
+[data-mk-surface='auth'].auth-shell,
+[data-mk-surface='auth'] .auth-page {
+  background: var(--mk-canvas);
+  color: var(--color-text);
+}
+
+[data-mk-surface='auth'] .auth-header h1 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+}
+
+[data-mk-surface='auth'] .auth-description {
+  color: var(--color-text-secondary);
+}
+
+[data-mk-surface='auth'] .auth-card {
+  background: var(--mk-surface);
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  box-shadow: var(--mk-elev-2);
+}
+
+[data-mk-surface='auth'] .auth-form input {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: var(--radius-control, 12px);
+  background: rgba(9, 10, 13, 0.72);
+  color: var(--color-text);
+  caret-color: var(--mk-gold);
+}
+
+[data-mk-surface='auth'] .auth-form input::placeholder {
+  color: rgba(243, 241, 237, 0.48);
+  opacity: 1;
+}
+
+/* Collapse empty error slot so Olvidé mi contraseña sits cleanly above ENTRAR */
+[data-mk-surface='auth'] .auth-form__error-slot:empty {
+  min-height: 0;
+  display: none;
+}
+
+/* Avoid duplicate brand mark on desktop when PublicNav already carries it */
+@media (min-width: 900px) {
+  [data-mk-surface='auth'].auth-shell--with-nav .auth-header__logo,
+  [data-mk-surface='auth'].auth-shell--with-nav .auth-header__rule {
+    display: none;
+  }
+}
+
+[data-mk-surface='auth'] .auth-form input:focus-visible {
+  outline: none;
+  border-color: var(--mk-gold);
+  box-shadow: 0 0 0 3px rgba(221, 184, 120, 0.18);
+}
+
+[data-mk-surface='auth'] .auth-button {
+  border-radius: var(--radius-control, 12px);
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: none;
+  transition: transform var(--mk-dur-press, 100ms) var(--mk-ease-out), background-color 140ms ease;
+}
+
+[data-mk-surface='auth'] .auth-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+[data-mk-surface='auth'] .auth-link {
+  color: var(--mk-gold);
+}
+
+[data-mk-surface='auth'] .auth-atmosphere__quote {
+  font-family: var(--font-editorial, Georgia, serif);
+  color: var(--mk-editorial-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mk-surface='member'] .mk-plans-fold > summary::after,
+  [data-mk-surface='auth'] .auth-button {
+    transition: none;
+  }
+  [data-mk-surface='auth'] .auth-button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (min-width: 768px) {
+  [data-mk-surface='member'] .mk-plans-detail__head > a,
+  [data-mk-surface='member'] .mk-plans-detail__head > button {
+    align-self: flex-start;
+    width: auto;
+    min-width: 200px;
+  }
+}
+
+[data-mk-surface='member'] .mk-plans-criterion summary {
+  color: var(--mk-gold);
+  font-weight: 500;
+}
+
+/* Focused guided PlanDesignFlow studio */
+[data-mk-surface='member'] .mk-dn-shell,
+[data-mk-surface='member'] .mk-ds-wrap {
+  max-width: 680px;
+}
+
+[data-mk-surface='member'] .mk-dn-bar {
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding-bottom: 14px;
+}
+
+[data-mk-surface='member'] .mk-dn-track__seg {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+[data-mk-surface='member'] .mk-dn-track__seg[data-state='reached'],
+[data-mk-surface='member'] .mk-dn-track__seg[data-state='current'] {
+  background: var(--mk-gold);
+}
+
+[data-mk-surface='member'] .mk-dn-bar__territory {
+  background: var(--mk-surface);
+  border: 0;
+  box-shadow: var(--mk-elev-1);
+  color: var(--color-text);
+}
+
+[data-mk-surface='member'] .mk-week-day__empty {
+  background: transparent;
+}
+
+/* Ensure primary TaskRow title and status always use obsidian-contrast ink in Human Mastery */
+[data-mk-surface='member'] .mk-week-task__title,
+[data-mk-surface='member'] article h2 {
+  color: var(--color-text);
+}
+
+[data-mk-surface='member'] .mk-week-task__status {
+  color: var(--color-text-secondary);
+}
+
+/* Human Mastery obsidian styling for 7-day week overview (.mk-cal-week), replacing legacy warm brown & red border */
+[data-mk-surface='member'] .mk-cal-week {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+[data-mk-surface='member'] .mk-cal-week button {
+  background: var(--mk-surface);
+  border: 0;
+  border-radius: var(--radius-panel, 16px);
+  box-shadow: var(--mk-elev-1);
+  color: var(--color-text);
+  width: 100%;
+  text-align: left;
+}
+
+[data-mk-surface='member'] .mk-cal-week button.is-today {
+  border-left: 0;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(221, 184, 120, 0.1), transparent 60%),
+    var(--mk-surface);
+  box-shadow: var(--mk-bevel), 0 0 0 1px rgba(221, 184, 120, 0.35), 0 6px 18px rgba(3, 4, 8, 0.35);
+}
+
+[data-mk-surface='member'] .mk-cal-week button.is-today .mk-cal-week__num {
+  background: var(--mk-gold);
+  color: #0c0d10;
+}
+
+[data-mk-surface='member'] .mk-cal-week__task {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-mk-surface='member'] .mk-cal-week__task.is-empty {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 960px) {
+  [data-mk-surface='member'] .mk-cal-week {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  [data-mk-surface='member'] .mk-cal-week li {
+    display: flex;
+    min-width: 0;
+  }
+
+  [data-mk-surface='member'] .mk-cal-week button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 12px 10px;
+    min-height: 180px;
+  }
+
+  [data-mk-surface='member'] .mk-cal-week__when {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  }
+
+  [data-mk-surface='member'] .mk-cal-week__tasks {
+    gap: 6px;
+    width: 100%;
+  }
+
+  [data-mk-surface='member'] .mk-cal-week__task {
+    font-size: 12px;
+    line-height: 1.35;
+    padding: 5px 6px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+}
+
+/* Desktop proportional time-axis grid toggle: desktop shows grid by default, mobile uses readable list */
+[data-mk-surface='member'] .mk-cal-week-switch,
+[data-mk-surface='member'] .mk-cal-timegrid-desktop {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  [data-mk-surface='member'] .mk-cal-week-switch {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  [data-mk-surface='member'] .mk-cal-timegrid-desktop {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  [data-mk-surface='member'] .mk-cal-week--mobile-fallback,
+  [data-mk-surface='member'] .mk-cal-days--hide-desktop {
+    display: none;
+  }
+}
+
+[data-mk-surface='member'] .mk-mx-table__territory {
+  background: transparent;
+}
+
+/* MK6-02: ensure DesignStudio territory kicker always resolves to AA secondary ink without dimming */
+[data-mk-surface='member'] .mk-ds-kicker,
+[data-mk-surface='member'] .mk-ds-head .mk-ds-kicker,
+[data-mk-surface='member'] .mk-ds.mk-ds--native .mk-ds-kicker {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+/* MK6-03: reserve full BottomTabBar height plus clearance on mobile member scroll & keyboard focus */
+@media (max-width: 959px) {
+  html:has([data-mk-surface='member']) {
+    scroll-behavior: auto;
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-mk-surface='member'] .mk-app-content {
+    padding-bottom: calc(var(--mk-tabbar-h, calc(56px + env(safe-area-inset-bottom, 0px))) + 24px);
+  }
+
+  [data-mk-surface='member'] .mk-app-content :is(a, button, summary, input, textarea, select) {
+    scroll-margin-bottom: calc(var(--mk-tabbar-h, calc(56px + env(safe-area-inset-bottom, 0px))) + 24px);
+  }
+
+  [data-mk-surface='member'].mk-app-shell--flow .mk-app-content {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-mk-surface='member'].mk-app-shell--flow .mk-app-content :is(a, button, summary, input, textarea, select) {
+    scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mk-surface='member'] .mk-side-nav a {
+    transition: none;
+  }
+}

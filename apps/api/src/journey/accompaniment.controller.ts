@@ -1,13 +1,16 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Request, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Request, UseGuards, UseInterceptors } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
+import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
+import { CommercialWriteGuard } from '../billing/commercial-write.guard';
 import { DiagnosticOpenGuard } from '../diagnostic/diagnostic-open.guard';
 import { generalStartingPoints } from './accompaniment/families';
 import { AccompanimentService, type AccompanimentBody } from './accompaniment.service';
 import { TERRITORIES, type Territory } from '../instrumentos/glossary';
 
 @Controller('journey')
-@UseGuards(JwtAuthGuard, DiagnosticOpenGuard)
+@UseGuards(JwtAuthGuard, DiagnosticOpenGuard, CommercialWriteGuard)
+@UseInterceptors(NoStoreInterceptor)
 @SkipThrottle({ auth: true })
 export class AccompanimentController {
   constructor(private readonly accompaniment: AccompanimentService) {}

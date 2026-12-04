@@ -1,9 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { cardClassName } from '@/components/ui/Card';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { cn } from '@/lib/cn';
 import type { ActionAddition, ActionChange, ActionOp, ContentMark, ReviewActionRow } from '@/lib/intervention-api';
 import { actionScheduleLabel, changeLine, opsFor, weekLabel, weekLine, weekOptions } from '@/lib/action-review';
 import { MARK_LABELS } from '@/lib/plan-design';
+import styles from './ActionReviewPanel.module.css';
 
 type Props = {
   actions: ReviewActionRow[];
@@ -24,13 +31,15 @@ function numberOf(value: string, fallback: number): number {
 function Marks({ marks, value, onChange }: { marks: ContentMark[]; value: string[]; onChange: (next: string[]) => void }) {
   if (!marks.length) return null;
   return (
-    <fieldset className="mk-ar-marks">
-      <legend>¿Incluye algo de esto?</legend>
+    <fieldset className={styles.marks}>
+      <legend className={styles.legend}>¿Incluye algo de esto?</legend>
       {marks.map((mark) => (
-        <label key={mark} className="mk-ds-check">
-          <input type="checkbox" checked={value.includes(mark)} onChange={(event) => onChange(event.target.checked ? [...value, mark] : value.filter((tag) => tag !== mark))} />
-          {MARK_LABELS[mark]}
-        </label>
+        <CheckboxField
+          key={mark}
+          checked={value.includes(mark)}
+          onCheckedChange={(checked) => onChange(checked ? [...value, mark] : value.filter((tag) => tag !== mark))}
+          label={MARK_LABELS[mark]}
+        />
       ))}
     </fieldset>
   );
@@ -52,41 +61,26 @@ function ScheduleFields({
   return (
     <>
       {allowTrigger ? null : (
-        <div className="mk-ar-kind" role="radiogroup" aria-label="Cómo se repite">
-          <label className="mk-ds-check">
-            <input type="radio" checked={value.kind === 'WEEKLY'} onChange={() => onChange({ ...value, kind: 'WEEKLY' })} />
-            Cada semana
-          </label>
-          <label className="mk-ds-check">
-            <input type="radio" checked={value.kind === 'ONCE'} onChange={() => onChange({ ...value, kind: 'ONCE' })} />
-            Una vez
-          </label>
-        </div>
+        <ChoiceGroup aria-label="Cómo se repite" value={value.kind} onValueChange={(kind) => onChange({ ...value, kind: kind as 'WEEKLY' | 'ONCE' })}>
+          <ChoiceOption value="WEEKLY" title="Cada semana" />
+          <ChoiceOption value="ONCE" title="Una vez" />
+        </ChoiceGroup>
       )}
-      <div className="mk-dp-row">
+      <div className={styles.row}>
         {!allowTrigger && value.kind === 'WEEKLY' ? (
-          <label className="mk-ds-field">
-            Veces por semana
-            <select value={value.occasionsPerWeek} onChange={(event) => onChange({ ...value, occasionsPerWeek: Number(event.target.value) })}>
-              {Array.from({ length: 7 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
+          <SelectField label="Veces por semana" value={value.occasionsPerWeek} onChange={(event) => onChange({ ...value, occasionsPerWeek: Number(event.target.value) })}>
+            {Array.from({ length: 7 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+          </SelectField>
         ) : null}
         {!allowTrigger && value.kind === 'ONCE' ? (
-          <label className="mk-ds-field">
-            ¿En qué semana?
-            <select value={value.weekStart} onChange={(event) => onChange({ ...value, weekStart: event.target.value })}>
-              {weekOptions(nextWeek).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </label>
+          <SelectField label="¿En qué semana?" value={value.weekStart} onChange={(event) => onChange({ ...value, weekStart: event.target.value })}>
+            {weekOptions(nextWeek).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </SelectField>
         ) : null}
-        <label className="mk-ds-field">
-          Minutos cada vez
-          <input inputMode="numeric" value={String(value.minutes)} onChange={(event) => onChange({ ...value, minutes: numberOf(event.target.value, 0) })} />
-        </label>
+        <TextField label="Minutos cada vez" inputMode="numeric" value={String(value.minutes)} onChange={(event) => onChange({ ...value, minutes: numberOf(event.target.value, 0) })} />
       </div>
       {row?.kind === 'ONCE' && row.onceWeekStart && value.kind === 'ONCE' && value.weekStart !== row.onceWeekStart ? (
-        <p className="mk-m-muted">Estaba prevista para la {weekLabel(row.onceWeekStart)}. Los registros de esa semana no cambiarán.</p>
+        <p className={styles.muted}>Estaba prevista para la {weekLabel(row.onceWeekStart)}. Los registros de esa semana no cambiarán.</p>
       ) : null}
     </>
   );
@@ -161,89 +155,89 @@ function ActionCard({
   }
 
   return (
-    <li className={row.needsDecision && op === 'KEEP' ? 'mk-ar-action is-pending' : 'mk-ar-action'}>
-      <p className="mk-ar-action__title">{row.title}</p>
-      <p className="mk-m-muted">{actionScheduleLabel(row)}{row.cue ? `. ${row.cue}` : ''}</p>
-      {row.needsDecision ? <p className="mk-ar-action__week">{weekLine(row)}</p> : null}
-      {row.needsDecision ? <p className="mk-ds-need">Esta tarea no tiene una semana futura. Decide si la reprogramas, la cambias o la descartas.</p> : null}
-      <p className="mk-ar-action__decision"><strong>Ajuste elegido:</strong> {changeLine(row, change)}</p>
-      <button type="button" className="mk-mx__action" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+    <li className={cn(cardClassName({ padded: true }), styles.action, row.needsDecision && op === 'KEEP' && styles.pending)}>
+      <p className={styles.actionTitle}>{row.title}</p>
+      <p className={styles.muted}>{actionScheduleLabel(row)}{row.cue ? `. ${row.cue}` : ''}</p>
+      {row.needsDecision ? <p className={styles.muted}>{weekLine(row)}</p> : null}
+      {row.needsDecision ? <p className={styles.need}>Esta tarea no tiene una semana futura. Decide si la reprogramas, la cambias o la descartas.</p> : null}
+      <p className={styles.decision}><strong>Ajuste elegido:</strong> {changeLine(row, change)}</p>
+      <Button block aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
         {open ? 'Ver resumen' : op === 'KEEP' ? 'Ajustar esta acción' : 'Revisar el ajuste'}
-      </button>
+      </Button>
       {open ? (
-        <div id={id} className="mk-ar-editor">
-          <fieldset className="mk-ds-choices">
-            <legend className="mk-dp-legend">¿Qué quieres hacer con esta acción?</legend>
+        <div id={id} className={styles.editor}>
+          <p id={`${id}-op`} className={styles.legend}>¿Qué quieres hacer con esta acción?</p>
+          <ChoiceGroup name={`${id}-op`} aria-labelledby={`${id}-op`} value={op} onValueChange={(next) => pick(next as ActionOp)}>
             {opsFor(row).map((item) => (
-              <label key={item.op} className={op === item.op ? 'is-selected' : undefined}>
-                <input type="radio" name={`${id}-op`} checked={op === item.op} onChange={() => pick(item.op)} />
-                <span><strong>{item.label}</strong><small>{item.help}</small></span>
-              </label>
+              <ChoiceOption key={item.op} value={item.op} title={item.label} description={item.help} />
             ))}
-          </fieldset>
+          </ChoiceGroup>
 
           {change?.op === 'REDUCE' ? (
-            <div className="mk-dp-row">
+            <div className={styles.row}>
               {row.kind === 'WEEKLY' ? (
-                <label className="mk-ds-field">
-                  Veces por semana
-                  <select value={change.occasionsPerWeek ?? row.occasionsPerWeek ?? 1} onChange={(event) => onChange({ ...change, occasionsPerWeek: Number(event.target.value) })}>
-                    {Array.from({ length: row.occasionsPerWeek ?? 1 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </label>
+                <SelectField label="Veces por semana" value={change.occasionsPerWeek ?? row.occasionsPerWeek ?? 1} onChange={(event) => onChange({ ...change, occasionsPerWeek: Number(event.target.value) })}>
+                  {Array.from({ length: row.occasionsPerWeek ?? 1 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+                </SelectField>
               ) : null}
-              <label className="mk-ds-field">
-                Minutos cada vez
-                <input inputMode="numeric" value={String(change.minutesPerOccasion ?? row.minutesPerOccasion ?? '')} onChange={(event) => onChange({ ...change, minutesPerOccasion: numberOf(event.target.value, 0) })} />
-              </label>
+              <TextField
+                label="Minutos cada vez"
+                inputMode="numeric"
+                value={String(change.minutesPerOccasion ?? row.minutesPerOccasion ?? '')}
+                onChange={(event) => onChange({ ...change, minutesPerOccasion: numberOf(event.target.value, 0) })}
+              />
             </div>
           ) : null}
 
           {change?.op === 'RESCHEDULE' && change.schedule?.kind === 'ONCE' ? (
-            <label className="mk-ds-field">
-              ¿A qué semana pasa?
-              <select value={change.schedule.weekStart} onChange={(event) => onChange({ ...change, schedule: { kind: 'ONCE', weekStart: event.target.value } })}>
-                {weekOptions(nextWeek).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-              <small>La semana original queda como estaba, con o sin registro.</small>
-            </label>
+            <SelectField
+              label="¿A qué semana pasa?"
+              hint="La semana original queda como estaba, con o sin registro."
+              value={change.schedule.weekStart}
+              onChange={(event) => onChange({ ...change, schedule: { kind: 'ONCE', weekStart: event.target.value } })}
+            >
+              {weekOptions(nextWeek).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </SelectField>
           ) : null}
 
           {change?.op === 'MODIFY' || change?.op === 'SUBSTITUTE' ? (
             <>
               {change.op === 'SUBSTITUTE' && alternate && row.fromTemplate ? (
-                <button type="button" className="mk-mx__textlink" onClick={() => onChange({ ...change, title: alternate.action, doneWhen: alternate.doneWhen })}>
+                <Button variant="ghost" onClick={() => onChange({ ...change, title: alternate.action, doneWhen: alternate.doneWhen })}>
                   Usar la acción que sugiere la revisión
-                </button>
+                </Button>
               ) : null}
-              <label className="mk-ds-field">
-                {change.op === 'SUBSTITUTE' ? 'La acción nueva' : 'Qué harás'}
-                <textarea className="mk-dp-short" rows={2} maxLength={180} value={change.title ?? ''} onChange={(event) => onChange({ ...change, title: event.target.value })} />
-              </label>
-              <label className="mk-ds-field">
-                Cuenta como hecha cuando…
-                <textarea className="mk-dp-short" rows={2} maxLength={500} value={change.doneWhen ?? ''} onChange={(event) => onChange({ ...change, doneWhen: event.target.value })} />
-              </label>
+              <TextAreaField
+                label={change.op === 'SUBSTITUTE' ? 'La acción nueva' : 'Qué harás'}
+                rows={2}
+                maxLength={180}
+                value={change.title ?? ''}
+                onChange={(event) => onChange({ ...change, title: event.target.value })}
+              />
+              <TextAreaField
+                label="Cómo sabrás que la has completado"
+                rows={2}
+                maxLength={500}
+                value={change.doneWhen ?? ''}
+                onChange={(event) => onChange({ ...change, doneWhen: event.target.value })}
+              />
               <ScheduleFields value={schedule} row={row} nextWeek={nextWeek} allowTrigger={trigger} onChange={withSchedule} />
-              <label className="mk-ds-field">
-                ¿Cuándo y dónde? (opcional)
-                <input maxLength={200} value={change.cue ?? ''} onChange={(event) => onChange({ ...change, cue: event.target.value })} />
-              </label>
-              <label className="mk-ds-field">
-                Versión mínima para un día difícil (opcional)
-                <input maxLength={500} value={change.minimum ?? ''} onChange={(event) => onChange({ ...change, minimum: event.target.value })} />
-              </label>
+              <TextField label="¿Cuándo y dónde? (opcional)" maxLength={200} value={change.cue ?? ''} onChange={(event) => onChange({ ...change, cue: event.target.value })} />
+              <TextField label="Versión mínima para un día difícil (opcional)" maxLength={500} value={change.minimum ?? ''} onChange={(event) => onChange({ ...change, minimum: event.target.value })} />
               {change.op === 'SUBSTITUTE' ? <Marks marks={marks} value={change.contentTags ?? []} onChange={(next) => onChange({ ...change, contentTags: next })} /> : null}
-              <p className="mk-m-muted">Lo registrado hasta ahora queda en la acción anterior, con su criterio.</p>
+              <p className={styles.muted}>Lo registrado hasta ahora queda en la acción anterior, con su criterio.</p>
             </>
           ) : null}
 
           {change?.op === 'RETIRE' ? (
-            <label className="mk-ds-field">
-              ¿Por qué ya no corresponde?
-              <textarea className="mk-dp-short" rows={2} maxLength={300} value={change.reason ?? ''} onChange={(event) => onChange({ ...change, reason: event.target.value })} />
-              <small>Queda en el historial del plan. Lo que registraste se conserva.</small>
-            </label>
+            <TextAreaField
+              label="¿Por qué ya no corresponde?"
+              hint="Queda en el historial del plan. Lo que registraste se conserva."
+              rows={2}
+              maxLength={300}
+              value={change.reason ?? ''}
+              onChange={(event) => onChange({ ...change, reason: event.target.value })}
+            />
           ) : null}
         </div>
       ) : null}
@@ -259,25 +253,16 @@ function AdditionEditor({ nextWeek, marks, onAdd, onCancel }: { nextWeek: string
   const [schedule, setSchedule] = useState({ kind: 'WEEKLY' as 'WEEKLY' | 'ONCE', occasionsPerWeek: 1, weekStart: nextWeek, minutes: 15 });
   const ready = title.trim().length >= 3 && doneWhen.trim().length > 0 && schedule.minutes > 0;
   return (
-    <div className="mk-ar-editor mk-ar-add">
-      <label className="mk-ds-field">
-        Qué harás
-        <textarea className="mk-dp-short" rows={2} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} />
-      </label>
-      <label className="mk-ds-field">
-        Cuenta como hecha cuando…
-        <textarea className="mk-dp-short" rows={2} maxLength={500} value={doneWhen} onChange={(event) => setDoneWhen(event.target.value)} />
-      </label>
+    <div className={cn(cardClassName({ padded: true }), styles.editor)}>
+      <TextAreaField label="Qué harás" rows={2} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} />
+      <TextAreaField label="Cómo sabrás que la has completado" rows={2} maxLength={500} value={doneWhen} onChange={(event) => setDoneWhen(event.target.value)} />
       <ScheduleFields value={schedule} nextWeek={nextWeek} onChange={setSchedule} />
-      <label className="mk-ds-field">
-        ¿Cuándo y dónde? (opcional)
-        <input maxLength={200} value={cue} onChange={(event) => setCue(event.target.value)} />
-      </label>
+      <TextField label="¿Cuándo y dónde? (opcional)" maxLength={200} value={cue} onChange={(event) => setCue(event.target.value)} />
       <Marks marks={marks} value={tags} onChange={setTags} />
-      <div className="mk-ds-actions">
-        <button
-          type="button"
-          className="mk-mx__action"
+      {!ready ? <p className={styles.need}>Describe la acción y cuándo cuenta como hecha.</p> : null}
+      <div className={styles.actions}>
+        <Button
+          variant="primary"
           disabled={!ready}
           onClick={() => onAdd({
             title: title.trim(),
@@ -289,10 +274,9 @@ function AdditionEditor({ nextWeek, marks, onAdd, onCancel }: { nextWeek: string
           })}
         >
           Sumar esta acción
-        </button>
-        <button type="button" className="mk-mx__textlink" onClick={onCancel}>Cancelar</button>
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
       </div>
-      {!ready ? <p className="mk-ds-need">Describe la acción y cuándo cuenta como hecha.</p> : null}
     </div>
   );
 }
@@ -303,11 +287,11 @@ export function ActionReviewPanel({ actions, nextWeek, marks, alternate, changes
   const pending = decidable.filter((row) => row.needsDecision && !changes[row.id]);
   const room = actions.length - Object.values(changes).filter((row) => row.op === 'RETIRE').length + additions.length < 6;
   return (
-    <section className="mk-ar" aria-label="Tus acciones">
-      <h4 className="mk-ar__title">Tus acciones desde la {weekLabel(nextWeek)}</h4>
-      <p className="mk-m-muted">Lo que no ajustes se mantiene. Ningún cambio toca lo que ya registraste.</p>
+    <section className={styles.panel} aria-label="Tus acciones">
+      <h4 className={styles.title}>Tus acciones desde la {weekLabel(nextWeek)}</h4>
+      <p className={styles.muted}>Lo que no ajustes se mantiene. Ningún cambio toca lo que ya registraste.</p>
       {pending.length ? (
-        <p className="mk-ds-need" role="status">
+        <p className={styles.need} role="status">
           {pending.length === 1
             ? pending[0]!.once?.status === 'NOT_DONE'
               ? 'Una tarea quedó marcada como no realizada.'
@@ -317,7 +301,7 @@ export function ActionReviewPanel({ actions, nextWeek, marks, alternate, changes
             : `Tienes ${pending.length} tareas pendientes de revisar.`}
         </p>
       ) : null}
-      <ol className="mk-ar__list">
+      <ol className={styles.list}>
         {decidable.map((row) => (
           <ActionCard
             key={row.id}
@@ -335,13 +319,13 @@ export function ActionReviewPanel({ actions, nextWeek, marks, alternate, changes
           />
         ))}
         {additions.map((row, index) => (
-          <li key={`add-${index}`} className="mk-ar-action is-new">
-            <p className="mk-ar-action__title">{row.title}</p>
-            <p className="mk-m-muted">
+          <li key={`add-${index}`} className={cn(cardClassName({ padded: true }), styles.action, styles.added)}>
+            <p className={styles.actionTitle}>{row.title}</p>
+            <p className={styles.muted}>
               {row.schedule.kind === 'ONCE' ? `Una vez, en la ${weekLabel(row.schedule.weekStart)}` : `${row.schedule.occasionsPerWeek ?? 1} ${row.schedule.occasionsPerWeek === 1 ? 'vez' : 'veces'} por semana`}, {row.minutesPerOccasion} minutos
             </p>
-            <p className="mk-ar-action__decision"><strong>Ajuste elegido:</strong> se agrega.</p>
-            <button type="button" className="mk-mx__textlink" onClick={() => onAdditions(additions.filter((_, i) => i !== index))}>Quitar</button>
+            <p className={styles.decision}><strong>Ajuste elegido:</strong> se agrega.</p>
+            <Button variant="ghost" onClick={() => onAdditions(additions.filter((_, i) => i !== index))}>Quitar</Button>
           </li>
         ))}
       </ol>
@@ -353,9 +337,9 @@ export function ActionReviewPanel({ actions, nextWeek, marks, alternate, changes
           onCancel={() => setAdding(false)}
         />
       ) : (
-        <button type="button" className="mk-mx__action" disabled={!room} onClick={() => setAdding(true)}>Agregar una acción</button>
+        <Button block disabled={!room} onClick={() => setAdding(true)}>Agregar una acción</Button>
       )}
-      {!room ? <p className="mk-ds-need">Un plan admite hasta seis acciones a la vez.</p> : null}
+      {!room ? <p className={styles.need}>Un plan admite hasta seis acciones a la vez.</p> : null}
     </section>
   );
 }

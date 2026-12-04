@@ -13,6 +13,12 @@ import {
   type PlanRow,
 } from '@/lib/journey-api';
 import { MemberPage } from '@/components/member/MemberPage';
+import { MemberLoading } from '@/components/member/MemberState';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { TextAreaField } from '@/components/ui/Field';
+import styles from '../plan-step.module.css';
 
 const EVIDENCE_KINDS = [
   { id: 'DELIVERABLE', label: 'Algo que terminé' },
@@ -21,6 +27,8 @@ const EVIDENCE_KINDS = [
   { id: 'MEASURE', label: 'Una medida' },
   { id: 'NOTE', label: 'Otro' },
 ] as const;
+
+const EVIDENCE_MAX = 600;
 
 export default function PlanLogroPage() {
   const params = useParams<{ planId: string }>();
@@ -43,7 +51,7 @@ export default function PlanLogroPage() {
     const token = getAccessToken();
     if (!token) {
       setLoading(false);
-      setMessage('Inicia sesión.');
+      setMessage('Inicia sesión para registrar un logro.');
       return;
     }
     journeyPlans(token)
@@ -52,7 +60,7 @@ export default function PlanLogroPage() {
         setPlan(match);
         if (!match) setMessage('No encontramos este plan.');
         else if (!planAllowsAchievement(match)) {
-          setMessage('Para registrar un logro, primero confirma cómo sabrás que lo lograste.');
+          setMessage('Para registrar un logro, primero confirma en el plan cómo sabrás que lo lograste.');
         }
       })
       .catch(() => setMessage('No pudimos cargar tu plan. Inténtalo nuevamente.'))
@@ -60,6 +68,8 @@ export default function PlanLogroPage() {
   }, [params.planId]);
 
   const allowed = plan ? planAllowsAchievement(plan) : false;
+  const planHref = `/planes/${params.planId}`;
+  const back = <Link href={planHref} className="mk-mx__textlink mk-plans-back">← Volver al plan</Link>;
 
   async function submitEvidence() {
     const token = getAccessToken();
@@ -78,7 +88,7 @@ export default function PlanLogroPage() {
       await addPlanEvidence(token, plan.id, {
         kind: evidenceKind,
         status: 'OBSERVED',
-        text: evidenceText.trim().slice(0, 600),
+        text: evidenceText.trim().slice(0, EVIDENCE_MAX),
         commandKey: `evidence:${plan.id}:${Date.now()}`,
       });
       router.replace(`/planes/${plan.id}/logro?paso=cierre`);
@@ -119,44 +129,45 @@ export default function PlanLogroPage() {
     }
   }
 
+  const errorLine = message ? <p className="mk-m-error" role="alert">{message}</p> : null;
+
   if (loading) {
-    return (
-      <MemberPage title="Registrar un logro" intro="Cargando tu plan…">
-        <div className="mk-m-skeleton" aria-hidden />
-      </MemberPage>
-    );
+    return <MemberLoading label="Cargando tu plan" lines={2} />;
   }
 
   if (!allowed) {
     return (
-      <MemberPage title="Registrar un logro" intro="Este plan aún no puede cerrarse por logro.">
-        <p className="mk-m-muted">{message ?? 'Confirma el criterio en el plan.'}</p>
-        <Link href={`/planes/${params.planId}`} className="mk-m-link">
-          Volver al plan
-        </Link>
+      <MemberPage back={back} title="Registrar un logro" intro="Este plan todavía no puede cerrarse con un logro.">
+        <p className="mk-m-field-help">{message ?? 'Confirma en el plan cómo sabrás que lo lograste.'}</p>
+        <ButtonLink variant="primary" href={planHref} className={styles.cta}>
+          Ir al plan
+        </ButtonLink>
       </MemberPage>
     );
   }
 
   if (paso === 'cierre') {
     return (
-      <MemberPage title="Cierre del ciclo" intro="Opcional: deja constancia de qué conseguiste. Al registrar el logro, el plan se cerrará.">
-        <label className="mk-m-field">
-          <span>Qué conseguiste</span>
-          <textarea className="mk-m-input" value={achieved} onChange={(e) => setAchieved(e.target.value)} rows={2} />
-        </label>
-        <label className="mk-m-field">
-          <span>Qué funcionó</span>
-          <textarea className="mk-m-input" value={worked} onChange={(e) => setWorked(e.target.value)} rows={2} />
-        </label>
-        <label className="mk-m-field">
-          <span>Qué aprendiste</span>
-          <textarea className="mk-m-input" value={learned} onChange={(e) => setLearned(e.target.value)} rows={2} />
-        </label>
-        <button type="button" className="mk-m-btn" disabled={submitting} onClick={() => void submitAchievement()}>
-          {submitting ? 'Registrando…' : 'Registrar el logro'}
-        </button>
-        {message ? <p className="mk-m-muted">{message}</p> : null}
+      <MemberPage
+        back={back}
+        eyebrow="Paso 2 de 2"
+        title="Cierra el ciclo"
+        intro="Si quieres, deja constancia de cómo te fue. Todo es opcional. Al registrar el logro, el plan se cierra."
+      >
+        <TextAreaField label="Qué conseguiste" value={achieved} onChange={(e) => setAchieved(e.target.value)} rows={2} />
+        <TextAreaField label="Qué funcionó" value={worked} onChange={(e) => setWorked(e.target.value)} rows={2} />
+        <TextAreaField label="Qué aprendiste" value={learned} onChange={(e) => setLearned(e.target.value)} rows={2} />
+        {errorLine}
+        <Button
+          variant="primary"
+          size="lg"
+          className={styles.cta}
+          loading={submitting}
+          loadingLabel="Registrando…"
+          onClick={() => void submitAchievement()}
+        >
+          Registrar el logro y cerrar el plan
+        </Button>
       </MemberPage>
     );
   }
@@ -164,62 +175,71 @@ export default function PlanLogroPage() {
   if (paso === 'sigue') {
     const territory = plan?.territory ?? '';
     return (
-      <MemberPage title="Logro registrado" intro="Este ciclo quedó cerrado. La evidencia y el aprendizaje siguen en el plan.">
-        <nav className="mk-m-actions">
-          <Link href={`/planes/${params.planId}`} className="mk-m-btn">
-            Ver el plan cerrado
-          </Link>
-          <Link href="/memoria" className="mk-m-link">
-            Ver el historial
-          </Link>
-          <Link href={territory ? `/disenar?territorio=${territory}` : '/disenar'} className="mk-m-link">
-            Elegir el siguiente cambio
-          </Link>
-          <Link href="/panel" className="mk-m-link">
-            Terminar por ahora
-          </Link>
+      <MemberPage title="Logro registrado" intro="Este ciclo quedó cerrado. La evidencia y lo que aprendiste quedan guardados en el plan.">
+        <ButtonLink variant="primary" size="lg" href={territory ? `/disenar?territorio=${territory}` : '/disenar'} className={styles.cta}>
+          Elegir el siguiente cambio
+        </ButtonLink>
+        <nav className={styles.next} aria-label="Qué hacer ahora">
+          <ButtonLink href={planHref} variant="secondary" block>Ver el plan cerrado</ButtonLink>
+          <ButtonLink href="/memoria" variant="secondary" block>Ver el historial</ButtonLink>
+          <ButtonLink href="/panel" variant="secondary" block>Terminar por ahora</ButtonLink>
         </nav>
       </MemberPage>
     );
   }
 
   return (
-    <MemberPage title="Registrar un logro" intro="Registras un resultado con evidencia. Al confirmar el logro, este plan se cerrará.">
+    <MemberPage
+      back={back}
+      eyebrow="Paso 1 de 2"
+      title="Registrar un logro"
+      intro="Cuenta qué te permite comprobar el resultado. Al confirmar el logro, el plan se cierra."
+    >
       {plan?.criterionText?.trim() ? (
-        <blockquote className="mk-m-muted">{plan.criterionText.trim()}</blockquote>
+        <div className="mk-logro-criterion">
+          <p className="mk-plans-meta-label">El criterio que acordaste</p>
+          <p className="mk-plans-body">{plan.criterionText.trim()}</p>
+        </div>
       ) : null}
-      <fieldset className="mk-m-field">
-        <legend>Tipo de evidencia</legend>
-        {EVIDENCE_KINDS.map((kind) => (
-          <label key={kind.id} className="mk-m-check">
-            <input
-              type="radio"
-              name="evidence-kind"
-              checked={evidenceKind === kind.id}
-              onChange={() => setEvidenceKind(kind.id)}
-            />
-            {kind.label}
-          </label>
-        ))}
-      </fieldset>
-      <label className="mk-m-field">
-        <span>¿Qué te permite comprobarlo?</span>
-        <textarea
-          className="mk-m-input"
-          maxLength={600}
+      <div className={styles.group}>
+        <p id="logro-evidence-kind" className={styles.groupLabel}>Qué tipo de evidencia tienes</p>
+        <ChoiceGroup
+          name="evidence-kind"
+          aria-labelledby="logro-evidence-kind"
+          value={evidenceKind}
+          onValueChange={(value) => setEvidenceKind(value as (typeof EVIDENCE_KINDS)[number]['id'])}
+        >
+          {EVIDENCE_KINDS.map((kind) => (
+            <ChoiceOption key={kind.id} value={kind.id} title={kind.label} />
+          ))}
+        </ChoiceGroup>
+      </div>
+      <div className={styles.group}>
+        <TextAreaField
+          label="¿Qué te permite comprobarlo?"
+          maxLength={EVIDENCE_MAX}
           value={evidenceText}
           onChange={(e) => setEvidenceText(e.target.value)}
           rows={4}
         />
-      </label>
-      <label className="mk-m-check">
-        <input type="checkbox" checked={criterionAffirmed} onChange={(e) => setCriterionAffirmed(e.target.checked)} />
-        Se cumplió el criterio acordado
-      </label>
-      <button type="button" className="mk-m-btn" disabled={submitting} onClick={() => void submitEvidence()}>
-        {submitting ? 'Guardando…' : 'Continuar'}
-      </button>
-      {message ? <p className="mk-m-muted">{message}</p> : null}
+        <p className={styles.count}>{evidenceText.length} de {EVIDENCE_MAX}</p>
+      </div>
+      <CheckboxField
+        checked={criterionAffirmed}
+        onCheckedChange={setCriterionAffirmed}
+        label="Se cumplió el criterio acordado"
+      />
+      {errorLine}
+      <Button
+        variant="primary"
+        size="lg"
+        className={styles.cta}
+        loading={submitting}
+        loadingLabel="Guardando…"
+        onClick={() => void submitEvidence()}
+      >
+        Guardar y continuar
+      </Button>
     </MemberPage>
   );
 }

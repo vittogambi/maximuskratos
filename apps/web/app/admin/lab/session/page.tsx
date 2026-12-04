@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LabNav } from '@/components/admin/lab/lab-nav';
 import { LabCard } from '@/components/admin/lab/primitives';
 import { labApi, type LabCaseRow, type LabWorkSession } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
+import { Button, ButtonLink, CheckboxField } from '@/components/ui';
+import lab from '@/components/admin/lab/lab.module.css';
 
 export default function LabSessionPage() {
   const [cases, setCases] = useState<LabCaseRow[]>([]);
@@ -52,34 +53,31 @@ export default function LabSessionPage() {
       ) : null}
       <div className="lab-stack">
         <LabCard title="Casos de esta tanda">
-          <div className="lab-filters">
+          <div className={lab.seg}>
             {cases
               .filter((item) => item.casebook_key)
               .map((item) => (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
-                  className={selected.includes(item.casebook_key!) ? 'lab-chip is-active' : 'lab-chip'}
                   aria-pressed={selected.includes(item.casebook_key!)}
                   onClick={() => toggle(item.casebook_key!)}
                 >
                   {item.label}
-                </button>
+                </Button>
               ))}
           </div>
-          <label className="lab-check" style={{ marginTop: '1rem' }}>
-            <input
-              type="checkbox"
+          <div className={lab.gapTop}>
+            <CheckboxField
               checked={closeObservation}
-              onChange={(event) => setCloseObservation(event.target.checked)}
+              onCheckedChange={setCloseObservation}
+              label="Cerrar observación antes de probar cambios"
             />
-            Cerrar observación antes de probar cambios
-          </label>
+          </div>
           <div className="lab-actions">
-            <button
-              type="button"
-              className="lab-btn"
-              disabled={busy || selected.length === 0}
+            <Button
+              variant="primary"
+              disabled={selected.length === 0}
+              loading={busy}
               onClick={() => {
                 setBusy(true);
                 labApi
@@ -94,19 +92,18 @@ export default function LabSessionPage() {
               }}
             >
               Crear tanda
-            </button>
-            <Link className="lab-btn lab-btn--ghost" href="/admin/lab">
+            </Button>
+            <ButtonLink href="/admin/lab">
               Ir a casos
-            </Link>
+            </ButtonLink>
           </div>
         </LabCard>
         {session ? (
           <LabCard title="Tanda abierta">
             <p className="lab-muted">{session.casebookKeys.join(', ')}</p>
-            <button
-              type="button"
-              className="lab-btn"
-              disabled={busy}
+            <Button
+              variant="primary"
+              loading={busy}
               onClick={() => {
                 setBusy(true);
                 labApi
@@ -117,7 +114,7 @@ export default function LabSessionPage() {
               }}
             >
               Cerrar tanda
-            </button>
+            </Button>
           </LabCard>
         ) : null}
         {session?.summary ? (

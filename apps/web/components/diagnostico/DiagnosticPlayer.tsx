@@ -15,6 +15,8 @@ import { journeySynthesis, saveSynthesis } from '@/lib/journey-api';
 import { ambitoPathForTerritory, continuePastModule } from '@/lib/diagnostic-continue';
 import { AppIcon } from '@/components/app-icon';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
+import { Button } from '@/components/ui/Button';
+import styles from './DiagnosticPlayer.module.css';
 import {
   buildInitialSelection,
   continueHint,
@@ -889,9 +891,9 @@ export function DiagnosticPlayer() {
         </AnimatePresence>
         {error ? <p className="dk-player-error" role="alert">{error}</p> : null}
         {leaveUnsaved ? (
-          <button type="button" className="dk-exception" onClick={() => router.push('/panel')}>
+          <Button block className={styles.leave} onClick={() => router.push('/panel')}>
             Salir sin guardar
-          </button>
+          </Button>
         ) : null}
         </div>
       </PlayerStage>

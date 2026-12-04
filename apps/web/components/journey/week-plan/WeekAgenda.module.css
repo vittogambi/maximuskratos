@@ -1,0 +1,196 @@
+.agenda {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+  border-radius: var(--radius-panel, 16px);
+  background: var(--mk-surface, #23211e);
+}
+
+.mobileHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.mobileLine {
+  margin: 0;
+  color: var(--color-text-muted, #ada28f);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.desktop {
+  display: none;
+  min-width: 0;
+}
+
+.agenda[data-collapsed='false'] .desktop {
+  display: block;
+  margin-top: 16px;
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0 0 16px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--color-text-secondary, #c6bdad);
+  font-family: var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: -2px;
+}
+
+.letter {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--color-text, #f4f0e8);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.today .letter {
+  color: var(--mk-gold, #d6b878);
+}
+
+.selected .letter {
+  color: var(--color-text, #f4f0e8);
+}
+
+.selected .num {
+  background: var(--mk-ivory, #ece4d6);
+  color: var(--mk-ivory-ink, #28221b);
+}
+
+.review,
+.timed,
+.plainList,
+.summaries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review,
+.timed,
+.summaries {
+  display: flex;
+  flex-direction: column;
+}
+
+.review,
+.timed {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.review,
+.help,
+.summaries,
+.mark {
+  color: var(--color-text-muted, #ada28f);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.timed li,
+.plainList li,
+.summaries li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  margin-right: 8px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  margin-left: 8px;
+}
+
+.untimedTitle,
+.unassigned {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.unassigned {
+  margin-top: 12px;
+}
+
+.help {
+  margin: 0 0 16px;
+}
+
+.summaries {
+  gap: 4px;
+}
+
+@media (min-width: 390px) {
+  .days {
+    gap: 4px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mobileHead {
+    display: none;
+  }
+
+  .desktop,
+  .agenda[data-collapsed='true'] .desktop {
+    display: block;
+    margin-top: 0;
+  }
+
+  .agenda {
+    position: sticky;
+    top: 16px;
+    flex: 0 0 22rem;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+  }
+}

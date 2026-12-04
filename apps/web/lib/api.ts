@@ -1,5 +1,6 @@
 import { setAccessToken } from './auth-storage';
 import { toAuthUserMessage, type AuthErrorContext } from './auth-errors';
+import type { WelcomeState } from './welcome';
 
 /** Absolute API origin (Swagger, server-side). */
 export const API_ORIGIN =
@@ -34,6 +35,7 @@ export type MemberAccess = {
 export type MeResponse = AuthUser & {
   onboardingStep: string;
   createdAt: string;
+  welcome?: WelcomeState | null;
   subscription: {
     status: string;
     trialEnd: string | null;
@@ -183,6 +185,26 @@ export async function apiMe(accessToken: string): Promise<MeResponse> {
   const res = await fetch(`${apiBaseUrl()}/api/v1/auth/me`, {
     headers: authHeaders(accessToken),
     credentials: 'include',
+  });
+  if (!res.ok) throw new HttpError(await parseError(res), res.status);
+  return res.json();
+}
+
+export async function apiUpdateWelcome(
+  accessToken: string,
+  body: {
+    version: 'bienvenida@1';
+    status: 'in_progress' | 'skipped' | 'completed';
+    scene: 1 | 2 | 3 | 4;
+    intent: WelcomeState['intent'];
+    baseUpdatedAt: string | null;
+    confirmIntent?: boolean;
+  },
+): Promise<{ welcome: WelcomeState }> {
+  const res = await fetchAuthed(accessToken, '/api/v1/auth/me/welcome', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new HttpError(await parseError(res), res.status);
   return res.json();

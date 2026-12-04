@@ -110,7 +110,36 @@ describe('anclas trazadas al reactivo', () => {
     await user.click(screen.getByText('No puedo responder ahora'));
     await user.click(screen.getByRole('button', { name: 'No lo sé' }));
     expect(screen.getByRole('status').textContent).toContain('No lo sé');
-    expect(screen.getByRole('button', { name: 'Responder con un dato' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).not.toContain('Elegiste:');
+    await user.click(screen.getByRole('button', { name: 'Responder con un dato' }));
+    expect(screen.getByRole('radio', { name: /^1\b/ })).toBeTruthy();
+  });
+
+  it('volver a responder deja atrás una excepción ya guardada', async () => {
+    const user = userEvent.setup();
+    const question = {
+      id: 'q-ex-saved',
+      type: 'SCALE_1_5',
+      sourceRef: 'formulario-v1:E-AUD-001!R6',
+      textEs: 'Pregunta corta.',
+      contextEs: null,
+      maxSelections: null,
+      scaleType: 'BEHAVIORAL',
+      reasonPromptEs: null,
+      reasonThreshold: null,
+      options: bareOptions(),
+      allowedExceptions: ['UNKNOWN', 'NOT_APPLICABLE', 'DECLINED'],
+      answerRevision: 1,
+      savedAnswer: { selectedOptionIds: [], freeText: null, exceptionKind: 'NOT_APPLICABLE', rankingOrder: [] },
+    } as QuestionDto;
+    function Harness() {
+      const [selection, setSelection] = useState(buildInitialSelection(question));
+      return <QuestionCard question={question} selection={selection} onChange={setSelection} />;
+    }
+    render(<Harness />);
+    expect(screen.getByRole('status').textContent).toContain('No aplica');
+    await user.click(screen.getByRole('button', { name: 'Responder con un dato' }));
+    expect(screen.getByRole('radio', { name: '3' })).toBeTruthy();
   });
 
   it('una pregunta larga y un texto libre siguen en el mismo flujo', () => {
@@ -459,8 +488,8 @@ describe('anclas trazadas al reactivo', () => {
       answerRevision: 0,
     } as QuestionDto;
     render(<QuestionCard question={question} selection={buildInitialSelection(question)} onChange={() => undefined} />);
-    expect(screen.getByRole('option', { name: 'Hombre' }).querySelector('.dk-choice-figure')).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'Mujer' }).querySelector('.dk-choice-figure')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Hombre' }).querySelector('svg')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Mujer' }).querySelector('svg')).toBeTruthy();
     expect(screen.queryByText('No puedo responder ahora')).toBeNull();
     expect(screen.queryByText('Prefiero no responder')).toBeNull();
     expect(isSelectionValid(question, { type: 'single', selected: null })).toBe(false);

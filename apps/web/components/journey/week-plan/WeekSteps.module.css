@@ -1,0 +1,19 @@
+.steps {
+  height: 3px;
+  margin: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+}
+
+.steps > span {
+  display: block;
+  height: 100%;
+  background: var(--mk-gold, #d6b878);
+  transition: width 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steps > span {
+    transition: none;
+  }
+}

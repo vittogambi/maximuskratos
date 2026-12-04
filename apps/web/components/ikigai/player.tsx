@@ -6,6 +6,8 @@ import { IkigaiContrastStep } from '@/components/ikigai/contrast-step';
 import { IkigaiFieldStep } from '@/components/ikigai/field-step';
 import { IkigaiRelateStep } from '@/components/ikigai/relate-step';
 import { IkigaiShell, trackStops } from '@/components/ikigai/shell';
+import { Button } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import {
   IkigaiApiError,
   ikigaiApi,
@@ -83,6 +85,7 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
   const [contrastIndex, setContrastIndex] = useState(0);
   const [fieldEditing, setFieldEditing] = useState(false);
   const [connectShape, setConnectShape] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
 
   useEffect(() => {
     const stored = readStoredSession();
@@ -384,23 +387,17 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
       }
       actions={
         hideShellCta ? null : (
-          <button
-            type="button"
-            className="ag-btn-primary font-label-lg"
-            disabled={!canNext || completing}
-            onClick={() => void onNext()}
-          >
+          <Button variant="primary" size="lg" block disabled={!canNext || completing} loading={completing} loadingLabel="Guardando…" onClick={() => void onNext()}>
             {nextLabel}
-          </button>
+          </Button>
         )
       }
     >
       <div className="ik-step" key={`${step}-${contrastIndex}`}>
         {autosave.conflict ? (
           <div className="ik-inline-actions">
-            <button
-              type="button"
-              className="ik-text"
+            <Button
+              variant="ghost"
               onClick={() => {
                 const readable = {
                   ideas: draft.items,
@@ -410,12 +407,27 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
               }}
             >
               Copiar mis cambios
-            </button>
-            <button
-              type="button"
-              className="ik-text"
+            </Button>
+            <Button variant="ghost" onClick={() => setRestoreOpen(true)}>
+              Cargar la versión guardada
+            </Button>
+          </div>
+        ) : null}
+        {body}
+      </div>
+      <BottomSheet
+        open={restoreOpen}
+        onOpenChange={setRestoreOpen}
+        title="¿Cargar la versión guardada?"
+        description="Se sustituirá lo que ves por la versión guardada."
+        actions={
+          <>
+            <Button
+              variant="primary"
+              size="lg"
               onClick={() => {
-                if (!window.confirm('Se sustituirá lo que ves por la versión guardada.')) return;
+                if (!token) return;
+                setRestoreOpen(false);
                 void ikigaiApi.getSession(sessionId, token).then((res) => {
                   autosave.replaceWithServer(res.draft, res.session.draftVersion, res.definitionSha256);
                   setDraft(res.draft);
@@ -424,12 +436,14 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
                 });
               }}
             >
-              Cargar la versión guardada
-            </button>
-          </div>
-        ) : null}
-        {body}
-      </div>
+              Cargar versión guardada
+            </Button>
+            <Button variant="secondary" onClick={() => setRestoreOpen(false)}>
+              Seguir con lo que tengo aquí
+            </Button>
+          </>
+        }
+      />
     </IkigaiShell>
   );
 }

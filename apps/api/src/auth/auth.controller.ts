@@ -3,10 +3,12 @@ import {
   Controller,
   Get,
   Headers,
+  Patch,
   Post,
   Req,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -17,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
+import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import { AuthService } from './auth.service';
 import { REFRESH_COOKIE_NAME } from './auth.constants';
 import { CLIENT_HEADER, parseClientKind, presentedRefreshToken } from './client-kind';
@@ -25,6 +28,7 @@ import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateWelcomeDto } from './dto/welcome.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
 
@@ -43,6 +47,7 @@ function cookieRefreshToken(req: Request): string | undefined {
 
 @ApiTags('auth')
 @Controller('auth')
+@UseInterceptors(NoStoreInterceptor)
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
@@ -140,5 +145,14 @@ export class AuthController {
   @ApiOperation({ summary: 'Current user profile, including member access capability' })
   me(@Req() req: AuthenticatedRequest) {
     return this.auth.me(req.user.sub);
+  }
+
+  @Patch('me/welcome')
+  @SkipThrottle({ auth: true })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Persist the versioned welcome preference. Does not create domain records.' })
+  updateWelcome(@Req() req: AuthenticatedRequest, @Body() dto: UpdateWelcomeDto) {
+    return this.auth.updateWelcome(req.user.sub, dto);
   }
 }

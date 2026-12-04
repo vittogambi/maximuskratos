@@ -1,24 +1,23 @@
 import { journeyPlans, type PlanRow } from '@/lib/journey-api';
 
-type Entry = { at: number; userKey: string; rows: PlanRow[] };
+type Entry = { at: number; userId: string; rows: PlanRow[] };
 
 let cache: Entry | null = null;
 const TTL_MS = 20_000;
-
-function userKey(token: string): string {
-  return token.slice(-24);
-}
 
 export async function fetchPlansList(
   token: string,
   options?: { force?: boolean; userId?: string | null },
 ): Promise<PlanRow[]> {
-  const key = options?.userId ?? userKey(token);
-  if (!options?.force && cache && cache.userKey === key && Date.now() - cache.at < TTL_MS) {
+  const userId = options?.userId;
+  if (!userId) {
+    return journeyPlans(token);
+  }
+  if (!options?.force && cache && cache.userId === userId && Date.now() - cache.at < TTL_MS) {
     return cache.rows;
   }
   const rows = await journeyPlans(token);
-  cache = { at: Date.now(), userKey: key, rows };
+  cache = { at: Date.now(), userId, rows };
   return rows;
 }
 

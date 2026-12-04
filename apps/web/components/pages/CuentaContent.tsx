@@ -1,10 +1,16 @@
 'use client';
 
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useAuthSession } from '@/components/auth-session-provider';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { PwaInstallCard } from '@/components/pwa/PwaInstallCard';
+import styles from './CuentaContent.module.css';
 import { AppReveal, useAppEntranceOnce } from '@/components/motion/app-reveal';
 import { MOTION_SESSION } from '@/components/motion/tokens';
 import { formatAdminDate } from '@/lib/admin-format';
+import { fetchMyMembership, type MembershipView } from '@/lib/billing-api';
+import { getAccessToken } from '@/lib/auth-storage';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';
 import { isEarlyAccessMode } from '@/lib/product-phase';
 import { useTrialDays } from '@/lib/use-trial-days';
@@ -16,57 +22,50 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: 'Cancelada',
 };
 
-const STATUS_COLOR: Record<string, string> = {
-  TRIAL: 'rgba(255,255,255,0.7)',
-  ACTIVE: '#22c060',
-  EXPIRED: 'rgba(255,90,90,0.75)',
-  CANCELLED: 'rgba(255,255,255,0.4)',
-};
-
 export function CuentaContent() {
   const { user, logout } = useAuthSession();
   const trialDays = useTrialDays();
   const subscription = user?.subscription;
   const status = subscription?.status;
-  const earlyAccess = isEarlyAccessMode();
+  const [commercial, setCommercial] = useState<MembershipView | null>(null);
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+    void fetchMyMembership(token).then(setCommercial).catch(() => setCommercial(null));
+  }, [user?.id]);
+  const earlyAccess = commercial ? commercial.entitlement.state === 'EARLY_ACCESS' : isEarlyAccessMode();
   /** Trial clock only runs after launch; until then there is no end date to show. */
   const trialPending = status === 'TRIAL' && (earlyAccess || !subscription?.trialEnd);
   const { shouldAnimate: entrance } = useAppEntranceOnce(`${MOTION_SESSION.dashboardEntrance}:cuenta`);
 
   return (
-    <div className="mk-dashboard">
-      <AppReveal active={entrance}>
+    <div className="mk-dashboard mk-cuenta">
+      <AppReveal className="mk-cuenta-stack" active={entrance}>
       {/* User info */}
       <div className="mk-cuenta-avatar-row">
         <div className="mk-cuenta-avatar">
           {user?.email?.[0]?.toUpperCase() ?? 'M'}
         </div>
-        <div>
-          <p className="mk-cuenta-email">{user?.email ?? '—'}</p>
+        <div className={styles.identity}>
+          <p className="mk-cuenta-email">{(user?.email ?? '—').replace(/([.@])/g, '$1\u200b')}</p>
           <p className="mk-cuenta-role">
-            {user?.role === 'ADMIN' ? 'Administrador' : 'Miembro Fundador'}
+            {user?.role === 'ADMIN' ? 'Administrador' : 'Miembro'}
           </p>
         </div>
       </div>
 
       {/* Subscription */}
       <div className="mk-cuenta-section">
-        <p className="mk-section-eyebrow">SUSCRIPCIÓN</p>
+        <p className="mk-section-eyebrow">Suscripción</p>
         <div className="mk-cuenta-info-card">
           <div className="mk-cuenta-info-row">
             <span>Estado</span>
-            <span
-              style={{
-                color: status
-                  ? (STATUS_COLOR[status] ?? 'rgba(255,255,255,0.4)')
-                  : 'rgba(255,255,255,0.4)',
-              }}
-            >
+            <span data-status={status ?? 'none'}>
               {trialPending
                 ? 'Acceso anticipado'
                 : status
                   ? (STATUS_LABEL[status] ?? status)
-                  : 'Sin plan activo'}
+                  : 'Sin plan en marcha'}
             </span>
           </div>
           {trialPending ? (
@@ -83,7 +82,7 @@ export function CuentaContent() {
               <span>{formatAdminDate(subscription.trialEnd)}</span>
             </div>
           ) : null}
-          {status === 'ACTIVE' && subscription?.currentPeriodEnd ? (
+          {!earlyAccess && status === 'ACTIVE' && subscription?.currentPeriodEnd && commercial?.display.showNextCharge ? (
             <div className="mk-cuenta-info-row">
               <span>Renovación</span>
               <span>{formatAdminDate(subscription.currentPeriodEnd)}</span>
@@ -98,50 +97,67 @@ export function CuentaContent() {
         </div>
       </div>
 
+      <PwaInstallCard />
+
+      {/* Specialized Account Destinations (Hub) */}
+      <div className="mk-cuenta-section">
+        <p className="mk-section-eyebrow">Tu cuenta</p>
+        <nav className={styles.links} aria-label="Gestión de cuenta">
+          <ButtonLink href="/perfil" variant="ghost" className={styles.link}>
+            Perfil Maestro
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink href="/cuenta/membresia" variant="ghost" className={styles.link}>
+            Membresía y pagos
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink href="/cuenta/notificaciones" variant="ghost" className={styles.link}>
+            Notificaciones y horario de silencio
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink href="/bienvenida?repaso=1" variant="ghost" className={styles.link}>
+            Conoce Maximus Kratos
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+        </nav>
+      </div>
+
       {/* Links */}
       <div className="mk-cuenta-section">
-        <p className="mk-section-eyebrow">ACCESOS</p>
-        <div className="mk-cuenta-link-list">
-          <Link href="/precios" className="mk-cuenta-link">
+        <p className="mk-section-eyebrow">Accesos</p>
+        <nav className={styles.links} aria-label="Accesos">
+          <ButtonLink href="/precios" variant="ghost" className={styles.link}>
             Ver planes y precios
-            <span aria-hidden>›</span>
-          </Link>
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
           {canUseMemberProduct(user) ? (
-            <Link href="/diagnostico/resultado" className="mk-cuenta-link">
+            <ButtonLink href="/diagnostico/resultado" variant="ghost" className={styles.link}>
               Qué quedó guardado del cuestionario
-              <span aria-hidden>›</span>
-            </Link>
+              <ChevronRight size={18} aria-hidden="true" />
+            </ButtonLink>
           ) : null}
-          <Link href="/" className="mk-cuenta-link">
+          <ButtonLink href="/" variant="ghost" className={styles.link}>
             Sitio público
-            <span aria-hidden>›</span>
-          </Link>
-          <Link href="/terminos" className="mk-cuenta-link">
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink href="/terminos" variant="ghost" className={styles.link}>
             Términos de Servicio
-            <span aria-hidden>›</span>
-          </Link>
-          <Link href="/privacidad" className="mk-cuenta-link">
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink href="/privacidad" variant="ghost" className={styles.link}>
             Política de Privacidad
-            <span aria-hidden>›</span>
-          </Link>
-        </div>
+            <ChevronRight size={18} aria-hidden="true" />
+          </ButtonLink>
+        </nav>
       </div>
 
       {/* Logout */}
-      <button onClick={() => logout()} className="mk-btn-danger">
-        Cerrar sesión
-      </button>
-
-      <p
-        style={{
-          fontSize: '0.7rem',
-          color: 'rgba(255,255,255,0.15)',
-          textAlign: 'center',
-          fontFamily: 'var(--font-hanken,system-ui)',
-        }}
-      >
-        Maximus Kratos · {new Date().getFullYear()}
-      </p>
+      <div className="mk-cuenta-foot">
+        <Button variant="danger" block onClick={() => logout()}>
+          Cerrar sesión
+        </Button>
+        <p className="mk-cuenta-note">Maximus Kratos · {new Date().getFullYear()}</p>
+      </div>
       </AppReveal>
     </div>
   );

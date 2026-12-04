@@ -1,0 +1,121 @@
+/* Seven equal days. Concentric Human Mastery timeline strip; instant 0ms selection. */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: var(--radius-outer, 14px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-ring, 0 0 0 1px rgba(255, 255, 255, 0.075));
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--radius-inner, 10px);
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-family: var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day:active {
+  background: color-mix(in srgb, var(--color-text, #f4f0e8) 6%, transparent);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: -2px;
+}
+
+.letter {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--color-text, #f4f0e8);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mk-gold, #d6b878);
+}
+
+.dotSoft {
+  background: var(--color-text-muted, #ada28f);
+}
+
+.dotEmpty {
+  visibility: hidden;
+}
+
+.today .letter {
+  color: var(--mk-gold, #d6b878);
+}
+
+.today .num {
+  box-shadow: inset 0 0 0 1.5px var(--mk-gold, #d6b878);
+}
+
+.selected .letter {
+  color: var(--color-text, #f4f0e8);
+}
+
+.selected .num {
+  background: var(--mk-ivory, #ece4d6);
+  color: var(--mk-ivory-ink, #28221b);
+  box-shadow: none;
+}
+
+.selected.today .letter {
+  color: var(--mk-gold, #d6b878);
+}
+
+.selected.today .num {
+  background: var(--mk-ivory, #ece4d6);
+  color: var(--mk-ivory-ink, #28221b);
+  box-shadow: inset 0 0 0 2px var(--mk-gold, #d6b878);
+}
+
+@media (min-width: 390px) {
+  .days {
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .num {
+    transition: none;
+  }
+}

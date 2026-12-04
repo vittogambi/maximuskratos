@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui';
 export function KeepCandidateButton({
   blocked,
   worsensWithoutVerdict,
@@ -10,9 +11,9 @@ export function KeepCandidateButton({
   return (
     <span>
       {blocked ? <span>Hay {worsensWithoutVerdict} casos que empeoran sin veredicto.</span> : null}
-      <button type="button" className="lab-btn" disabled={blocked} onClick={onKeep}>
+      <Button variant="primary" disabled={blocked} onClick={onKeep}>
         Sí, mantener este cambio
-      </button>
+      </Button>
     </span>
   );
 }

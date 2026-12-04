@@ -18,6 +18,13 @@ import { DiagnosticIkigaiMap } from './DiagnosticIkigaiMap';
 import { scalePromptFor } from '@/lib/scale-prompts';
 import { questionSectionHeading, shadowHeading } from './section-copy';
 import { SingleChoiceOptions } from './options/SingleChoiceOptions';
+import { Check } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { TextAreaField, TextField } from '@/components/ui/Field';
+import { cn } from '@/lib/cn';
+import optionStyles from './options/options.module.css';
+import styles from './QuestionCard.module.css';
 
 type SelectionState =
   | { type: 'single'; selected: string | null }
@@ -220,6 +227,9 @@ export function QuestionCard({
 
   const showLocalCount = questionIndex != null && questionTotal != null && questionTotal > 0;
   const scaleChoice = selection.type === 'scale' && selection.selectedOrder != null ? selection.selectedOrder : null;
+  const spacedAnswers = question.type !== 'SCALE_1_5'
+    && question.capture?.kind !== 'archetype'
+    && !(question.sourceRef && MEASURE_PICKERS[question.sourceRef]);
 
   return (
     <div className={`dk-question${question.sourceRef && MEASURE_PICKERS[question.sourceRef] ? ' dk-question--measure' : ''}${question.capture?.kind === 'archetype' ? ' dk-question--archetype' : ''}${ikigaiMap ? ' ik-explore' : ''}`}>
@@ -288,7 +298,10 @@ export function QuestionCard({
           )}
       </div>
 
-      <fieldset className="dk-question__answers" disabled={locked}>
+      <fieldset
+        className={cn('dk-question__answers', spacedAnswers && styles.answers)}
+        disabled={locked}
+      >
         {question.type === 'SINGLE_CHOICE' && selection.type === 'single' && isArchetypeChoice(question.options) && (
           <ArchetypeChoices
             options={question.options}
@@ -342,19 +355,16 @@ export function QuestionCard({
               {showReasonBox && (
                 <motion.div
                   key="reason"
-                  className="dk-reason-box"
+                  className={reduced ? styles.reasonBox : undefined}
                   variants={reduced ? undefined : reasonBoxVariants}
                   initial={reduced ? false : 'hidden'}
                   animate={reduced ? undefined : 'visible'}
                   exit={reduced ? undefined : 'hidden'}
                   style={{ overflow: 'hidden' }}
                 >
-                  <label className="dk-reason-label" htmlFor="dk-reason-input">
-                    {question.reasonPromptEs}
-                  </label>
-                  <textarea
+                  <TextAreaField
                     id="dk-reason-input"
-                    className="dk-reason-textarea"
+                    label={question.reasonPromptEs}
                     value={selection.reason}
                     onChange={(e) =>
                       emit({
@@ -488,7 +498,7 @@ export function QuestionCard({
       </fieldset>
       </div>
       {!mustAnswer(question) && selection.type !== 'exception' && (question.allowedExceptions?.length ?? 0) > 0 && (
-        <details className="dk-exceptions">
+        <details className={styles.exceptions}>
           <summary
             onClick={(event) => {
               if (locked) event.preventDefault();
@@ -496,27 +506,36 @@ export function QuestionCard({
           >
             No puedo responder ahora
           </summary>
-          <div className="dk-exceptions__row">
+          <div className={styles.exceptionRow}>
             {question.allowedExceptions?.filter((kind) => kind !== 'PENDING').map((kind) => (
-              <button
+              <Button
                 key={kind}
-                type="button"
-                className="dk-exception"
+                variant="secondary"
+                block
                 disabled={locked}
                 onClick={() => emit({ type: 'exception', kind: kind as 'UNKNOWN' | 'NOT_APPLICABLE' | 'DECLINED' })}
               >
                 {EXCEPTION_LABELS[kind] ?? kind}
-              </button>
+              </Button>
             ))}
           </div>
         </details>
       )}
       {!mustAnswer(question) && selection.type === 'exception' && (
-        <div className="dk-exception-chosen" role="status">
-          <p>Elegiste: {EXCEPTION_LABELS[selection.kind]}.</p>
-          <button type="button" className="dk-exception" disabled={locked} onClick={() => emit(buildInitialSelection(question))}>
-            Responder con un dato
-          </button>
+        <div className={styles.chosen} role="status">
+          <div className={styles.chosenRow}>
+            <span className={styles.chosenBadge} aria-hidden="true">
+              <Check size={15} strokeWidth={2.8} />
+            </span>
+            <div className={styles.chosenCopy}>
+              <p className={styles.chosenTitle}>{EXCEPTION_LABELS[selection.kind]}</p>
+            </div>
+          </div>
+          <div className={styles.chosenFoot}>
+            <Button variant="ghost" className={styles.chosenAction} disabled={locked} onClick={() => emit(emptySelection(question))}>
+              Responder con un dato
+            </Button>
+          </div>
         </div>
       )}
       {question.type === 'RANKING' && (
@@ -534,9 +553,8 @@ export function QuestionCard({
   );
 }
 
-/** Build initial selection state from question type */
-export function buildInitialSelection(question: QuestionDto): SelectionState {
-  if (question.savedAnswer) return selectionFromSaved(question, question.savedAnswer);
+/** A blank answer. Ignores what was already saved, so the person can replace an exception. */
+export function emptySelection(question: QuestionDto): SelectionState {
   switch (question.type) {
     case 'SINGLE_CHOICE':
       return { type: 'single', selected: null };
@@ -549,6 +567,12 @@ export function buildInitialSelection(question: QuestionDto): SelectionState {
     case 'RANKING':
       return { type: 'ranking', order: question.options.map((o) => o.id) };
   }
+}
+
+/** Build initial selection state from question type */
+export function buildInitialSelection(question: QuestionDto): SelectionState {
+  if (question.savedAnswer) return selectionFromSaved(question, question.savedAnswer);
+  return emptySelection(question);
 }
 
 export function selectionFromSaved(
@@ -656,24 +680,23 @@ function MeasuresFields({
 }) {
   const data = readMeasures(value);
   return (
-    <div className="dk-measures">
+    <div className={styles.stack}>
       {fields.map((field) => (
-        <label key={field.key} className="dk-measure">
-          <span className="dk-measure__label">{field.label}</span>
-          <input
-            className="dk-measure__input"
+        <div key={field.key} className={styles.measure}>
+          <TextField
+            className={styles.measureField}
+            label={field.label}
             inputMode="numeric"
             type="number"
             min={field.min}
             max={field.max}
             value={data[field.key] ?? ''}
-            aria-label={field.label}
             onChange={(event) =>
               onChange(JSON.stringify({ ...data, [field.key]: event.target.value }))
             }
           />
-          <span className="dk-measure__unit">{field.unit}</span>
-        </label>
+          <span className={styles.unit}>{field.unit}</span>
+        </div>
       ))}
     </div>
   );
@@ -690,20 +713,17 @@ function LinesFields({
 }) {
   const data = readMeasures(value);
   return (
-    <div className="dk-lines">
+    <div className={styles.stack}>
       {fields.map((field) => (
-        <label key={field.key} className="dk-line">
-          <span className="dk-line__label">{field.label}</span>
-          <textarea
-            className="dk-line__input"
-            rows={2}
-            value={data[field.key] ?? ''}
-            aria-label={field.label}
-            onChange={(event) =>
-              onChange(JSON.stringify({ ...data, [field.key]: event.target.value }))
-            }
-          />
-        </label>
+        <TextAreaField
+          key={field.key}
+          label={field.label}
+          rows={2}
+          value={data[field.key] ?? ''}
+          onChange={(event) =>
+            onChange(JSON.stringify({ ...data, [field.key]: event.target.value }))
+          }
+        />
       ))}
     </div>
   );
@@ -723,15 +743,16 @@ function HoursField({
   const chosen = value === '' ? null : Number(value);
   const label = chosen == null ? 'Desliza hasta las horas' : chosen === 1 ? '1 hora' : `${chosen} horas`;
   return (
-    <div className="dk-hours">
-      <p className="dk-hours__value">{label}</p>
+    <div className={styles.hours}>
+      <p className={styles.hoursValue} id="dk-hours-value">{label}</p>
       <input
-        className="dk-hours__range"
+        className={styles.range}
         type="range"
         min={min}
         max={max}
         step={1}
         value={chosen ?? min}
+        aria-labelledby="dk-hours-value"
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={chosen ?? undefined}
@@ -741,7 +762,7 @@ function HoursField({
         }}
         onChange={(event) => onChange(event.target.value)}
       />
-      <div className="dk-hours__ends" aria-hidden>
+      <div className={styles.ends} aria-hidden>
         <span>{min}</span>
         <span>{max}</span>
       </div>
@@ -864,14 +885,13 @@ function BirthdateField({
   const bounds = birthdateBounds(minAge, maxAge);
   const stored = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
   return (
-    <div className="dk-age">
-      <input
-        className="dk-age__select"
+    <div className={styles.date}>
+      <TextField
+        label="Fecha de nacimiento"
         type="date"
         min={bounds.min}
         max={bounds.max}
         value={stored}
-        aria-label="Fecha de nacimiento"
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
@@ -893,20 +913,20 @@ function MeasurePicker({
 }) {
   const unit = spec.unit ? ` ${spec.unit}` : '';
   return (
-    <label className="dk-number">
-      <span className="dk-measure__label">{spec.label}. Entre {floor} y {ceiling}{unit}.</span>
-      <input
-        className="dk-measure__input"
+    <div className={styles.stack}>
+      <p className={styles.measureLabel}>{spec.label}. Entre {floor} y {ceiling}{unit}.</p>
+      <TextField
+        hideLabel
+        label={spec.label}
         type="number"
         inputMode="decimal"
         min={floor}
         max={ceiling}
         step="any"
         value={value}
-        aria-label={spec.label}
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </div>
   );
 }
 
@@ -924,19 +944,15 @@ function NumberField({
   onChange: (next: string) => void;
 }) {
   return (
-    <label className="dk-measure">
-      <span className="dk-measure__label">{unit}</span>
-      <input
-        className="dk-measure__input"
-        inputMode="decimal"
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        aria-label={unit}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+    <TextField
+      label={unit}
+      inputMode="decimal"
+      type="number"
+      min={min}
+      max={max}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }
 
@@ -952,9 +968,9 @@ function ActivityPick({
   onSelect: (next: string) => void;
 }) {
   return (
-    <div className="dk-line">
-      <span className="dk-line__label">{label}</span>
-      <ul role="listbox" aria-label={label} className="dk-choice-list">
+    <div className={styles.pick}>
+      <span className={styles.pickLabel}>{label}</span>
+      <ul role="listbox" aria-label={label} className={cn(optionStyles.list, styles.pickList)}>
         {options.map((item) => {
           const selected = value === item;
           return (
@@ -963,11 +979,13 @@ function ActivityPick({
                 type="button"
                 role="option"
                 aria-selected={selected}
-                className={`dk-choice-option${selected ? ' dk-choice-option--selected' : ''}`}
+                className={optionStyles.option}
                 onClick={() => onSelect(item)}
               >
-                <span className="dk-choice-radio" aria-hidden />
-                <span className="font-body-md">{item}</span>
+                <span className={cn(optionStyles.mark, optionStyles.round)} aria-hidden="true">
+                  <Check size={14} strokeWidth={3} />
+                </span>
+                <span className={optionStyles.label}>{item}</span>
               </button>
             </li>
           );
@@ -1005,7 +1023,7 @@ function ActivityField({
     onChange(JSON.stringify(next));
   }
   return (
-    <div className="dk-lines">
+    <div className={styles.stack}>
       <ActivityPick
         label="Ámbito"
         value={ambit}
@@ -1023,16 +1041,12 @@ function ActivityField({
         <p className="dk-question-context">Elige un ámbito para ver las ideas.</p>
       )}
       {review ? <p role="status">Revisa el desarrollo de idea. Tu respuesta específica sigue escrita.</p> : null}
-      <label className="dk-line">
-        <span className="dk-line__label">{answerLabel}</span>
-        <textarea
-          className="dk-line__input"
-          rows={3}
-          value={answer}
-          aria-label={answerLabel}
-          onChange={(event) => write({ ambit, option, answer: event.target.value })}
-        />
-      </label>
+      <TextAreaField
+        label={answerLabel}
+        rows={3}
+        value={answer}
+        onChange={(event) => write({ ambit, option, answer: event.target.value })}
+      />
     </div>
   );
 }
@@ -1059,22 +1073,19 @@ function IkigaiField({
     onChange(JSON.stringify({ activity: nextActivity, also: nextAlso }));
   }
   return (
-    <div className="dk-lines">
-      <label className="dk-line">
-        <span className="dk-line__label">Actividad</span>
-        <textarea className="dk-line__input" rows={2} value={activity} aria-label="Actividad" onChange={(event) => write(event.target.value, also)} />
-      </label>
-      <p>También la reconozco en</p>
-      {others.map((lens) => (
-        <label key={lens} className="dk-measure">
-          <input
-            type="checkbox"
+    <div className={styles.stack}>
+      <TextAreaField label="Actividad" rows={2} value={activity} onChange={(event) => write(event.target.value, also)} />
+      <p className={styles.alsoTitle}>También la reconozco en</p>
+      <div className={styles.also}>
+        {others.map((lens) => (
+          <CheckboxField
+            key={lens}
             checked={also.includes(lens)}
-            onChange={(event) => write(activity, event.target.checked ? [...also, lens] : also.filter((item) => item !== lens))}
+            label={lens}
+            onCheckedChange={(checked) => write(activity, checked ? [...also, lens] : also.filter((item) => item !== lens))}
           />
-          {lens}
-        </label>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

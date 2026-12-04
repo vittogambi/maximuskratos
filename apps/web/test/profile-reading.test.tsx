@@ -73,7 +73,7 @@ describe('profile reading', () => {
     expect(screen.getByText('57')).toBeTruthy();
     expect(screen.getByText('47')).toBeTruthy();
     expect(screen.getByText('53')).toBeTruthy();
-    expect(screen.getByText(/Cobertura 20 de 20/)).toBeTruthy();
+    expect(screen.getByText(/Progreso de exploración 20 de 20/)).toBeTruthy();
     expect(screen.getByText(/16 oct 2026/)).toBeTruthy();
     expect(screen.getByText('Método en revisión.')).toBeTruthy();
     expect(screen.queryByText(/Índice de alineación MK: 52,16/)).toBeNull();
@@ -147,7 +147,7 @@ describe('profile reading', () => {
     expect(screen.getByText('0')).toBeTruthy();
     expect(screen.getAllByText('No disponible').length).toBeGreaterThan(0);
     expect(screen.getByText('12')).toBeTruthy();
-    expect(screen.getByText(/Cobertura 8 de 20/)).toBeTruthy();
+    expect(screen.getByText(/Progreso de exploración 8 de 20/)).toBeTruthy();
     expect(screen.queryByText('99,99')).toBeNull();
     expect(screen.queryByText('10')).toBeNull();
   });
@@ -239,7 +239,7 @@ describe('profile reading', () => {
     };
     const partialView = render(<ExcelProfile form={{}} alignment={partial} />);
     expect(screen.getByText('Sin total')).toBeTruthy();
-    expect(screen.getByText(/Cobertura 4 de 9/)).toBeTruthy();
+    expect(screen.getByText(/Progreso de exploración 4 de 9/)).toBeTruthy();
     expect(screen.getByText('80')).toBeTruthy();
     expect(screen.getByText('0')).toBeTruthy();
     expect(screen.getByText(/Revisión 3/)).toBeTruthy();
@@ -288,7 +288,7 @@ describe('profile reading', () => {
     const body = text();
     expect(screen.getByRole('heading', { name: 'Índice de profundidad MK' })).toBeTruthy();
     expect(screen.getByText('Parcial 25. No sustituye al total.')).toBeTruthy();
-    expect(screen.getByText(/Cobertura 4 de 9/)).toBeTruthy();
+    expect(screen.getByText(/Progreso de exploración 4 de 9/)).toBeTruthy();
     expect(screen.getByText(/trabajo documentado de la hoja/)).toBeTruthy();
     expect(body.indexOf('Índice de profundidad MK')).toBeLessThan(body.indexOf('Alineación declarada'));
     expect(screen.queryByText('0 de 100')).toBeNull();

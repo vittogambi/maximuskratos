@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AppIcon } from '@/components/app-icon';
 import type { EvidenceSection } from '@/lib/journey-api';
 import { EVIDENCE_ITEM_LABEL, evidenceAccess } from '@/lib/direction-ui';
 
@@ -12,8 +13,11 @@ function Section({ section }: { section: EvidenceSection }) {
   return (
     <details className="mk-dir-ev" id={`respuestas-${section.id}`}>
       <summary className="mk-dir-ev__summary">
-        <span className="mk-dir-ev__title">{section.title}</span>
-        <span className="mk-dir-ev__count">{count}</span>
+        <span className="mk-dir-ev__heading">
+          <span className="mk-dir-ev__title">{section.title}</span>
+          <span className="mk-dir-ev__count">{count}</span>
+        </span>
+        <AppIcon name="chevron-down" size={18} className="mk-dir-ev__chevron" aria-hidden />
       </summary>
       {section.answered > 0 ? (
         <ul className="mk-dir-ev__list">

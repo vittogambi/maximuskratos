@@ -11,6 +11,9 @@ type PasswordInputProps = {
   minLength?: number;
   required?: boolean;
   disabled?: boolean;
+  id?: string;
+  describedBy?: string;
+  invalid?: boolean;
 };
 
 export function PasswordInput({
@@ -21,14 +24,18 @@ export function PasswordInput({
   minLength,
   required = true,
   disabled = false,
+  id,
+  describedBy,
+  invalid = false,
 }: PasswordInputProps) {
-  const id = useId();
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="auth-password-field">
       <input
-        id={id}
+        id={inputId}
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -37,6 +44,8 @@ export function PasswordInput({
         autoComplete={autoComplete}
         placeholder={placeholder}
         disabled={disabled}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
       />
       <button
         type="button"
@@ -44,7 +53,7 @@ export function PasswordInput({
         disabled={disabled}
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-        aria-controls={id}
+        aria-controls={inputId}
       >
         <AppIcon name={visible ? 'eye-off' : 'eye'} size={18} />
       </button>

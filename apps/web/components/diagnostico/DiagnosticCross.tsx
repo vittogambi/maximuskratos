@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import styles from './DiagnosticCross.module.css';
+import { ChoiceToggle } from '@/components/ui/ChoiceControl';
 import { activityRows, type ActivityFieldName } from '@/lib/activity-map';
 
 const ORDER: ActivityFieldName[] = ['pasion', 'vocacion', 'mision', 'profesion'];
@@ -110,15 +113,12 @@ export function DiagnosticCross({
                   {items.map((item) => {
                     const on = draft[row.field] === item.sourceRef;
                     return (
-                      <button
+                      <ChoiceToggle
                         key={item.sourceRef}
-                        type="button"
-                        className={on ? 'dk-cross__chip is-on' : 'dk-cross__chip'}
-                        aria-pressed={on}
-                        onClick={() => choose(row.field, item.sourceRef)}
-                      >
-                        {item.answer}
-                      </button>
+                        selected={on}
+                        title={item.answer}
+                        onSelect={() => choose(row.field, item.sourceRef)}
+                      />
                     );
                   })}
                 </div>
@@ -126,17 +126,17 @@ export function DiagnosticCross({
             );
           })}
           {preview ? <p className="dk-cross__preview">{preview}</p> : null}
-          <button type="button" className="dk-exception" disabled={!complete(draft)} onClick={saveMix}>
+          <Button variant="primary" size="lg" block disabled={!complete(draft)} onClick={saveMix}>
             Guardar esta posibilidad
-          </button>
+          </Button>
           {mixes.length > 0 ? (
             <ol className="dk-cross__saved">
               {mixes.map((mix, index) => (
                 <li key={mix.id}>
                   <p>Posibilidad {index + 1}. {purposeSentence(activities, mix.parts)}</p>
-                  <button type="button" className="dk-exception" onClick={() => setMixes((current) => current.filter((item) => item.id !== mix.id))}>
+                  <Button variant="secondary" className={styles.remove} onClick={() => setMixes((current) => current.filter((item) => item.id !== mix.id))}>
                     Quitar
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ol>
@@ -149,15 +149,12 @@ export function DiagnosticCross({
           <h2 className="ik-question font-body">Elige una de las posibilidades que exploraste.</h2>
           <div className="dk-cross__values">
             {mixes.map((mix, index) => (
-              <button
+              <ChoiceToggle
                 key={mix.id}
-                type="button"
-                className={chosenId === mix.id ? 'dk-cross__chip is-on' : 'dk-cross__chip'}
-                aria-pressed={chosenId === mix.id}
-                onClick={() => setChosenId(mix.id)}
-              >
-                Posibilidad {index + 1}. {purposeSentence(activities, mix.parts)}
-              </button>
+                selected={chosenId === mix.id}
+                title={`Posibilidad ${index + 1}. ${purposeSentence(activities, mix.parts)}`}
+                onSelect={() => setChosenId(mix.id)}
+              />
             ))}
           </div>
         </>

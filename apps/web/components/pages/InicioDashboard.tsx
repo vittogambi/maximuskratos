@@ -14,6 +14,8 @@ import { getAccessToken } from '@/lib/auth-storage';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { computePillarScores, PILLARS, PRESENTATION_INDICES } from '@/lib/mk-system';
 import { KpiCard } from '@/components/charts/KpiCard';
+import { ButtonLink } from '@/components/ui/Button';
+import styles from './InicioDashboard.module.css';
 
 // Lazy-load recharts to keep first paint fast
 const RadarProfile = dynamic(
@@ -71,9 +73,9 @@ function InProgressDashboard({ progress }: { progress: DiagnosticProgressDto }) 
           </div>
         </div>
 
-        <Link href="/diagnostico" className="mk-btn-primary">
+        <ButtonLink variant="primary" block href="/diagnostico">
           {hasStarted ? 'Continuar diagnóstico →' : 'Comenzar diagnóstico →'}
-        </Link>
+        </ButtonLink>
       </div>
 
       {/* Module breakdown */}
@@ -116,7 +118,7 @@ function InProgressDashboard({ progress }: { progress: DiagnosticProgressDto }) 
 
       {/* Locked profile teaser */}
       <div className="mk-locked-teaser">
-        <p className="mk-section-eyebrow" style={{ color: 'rgba(200,0,0,0.6)' }}>PERFIL MAESTRO · BLOQUEADO</p>
+        <p className={`mk-section-eyebrow ${styles.lockedEyebrow}`}>PERFIL MAESTRO · BLOQUEADO</p>
         <p className="mk-locked-teaser__body">
           Tu arquetipo, fortalezas y prioridades a 90 días se revelan al completar la auditoría.
         </p>
@@ -192,7 +194,7 @@ function ProfileDashboard({
       <AppReveal active={entrance} delay={stagger * 3}>
         <section className="mk-sombra-card">
           <div className="mk-sombra-card__header">
-            <p className="mk-section-eyebrow" style={{ color: 'rgba(255,80,80,0.7)' }}>LA SOMBRA</p>
+            <p className={`mk-section-eyebrow ${styles.shadowEyebrow}`}>LA SOMBRA</p>
             <span className="mk-sombra-card__score">{shadowScore}</span>
           </div>
           <p className="mk-sombra-card__text">
@@ -229,17 +231,17 @@ function ProfileDashboard({
               </div>
             ))}
           </div>
-          <Link href="/ruta" className="mk-btn-ghost">Ver ruta completa →</Link>
+          <ButtonLink variant="ghost" href="/ruta">Ver ruta completa →</ButtonLink>
         </section>
       </AppReveal>
 
-      <AppReveal active={entrance} delay={stagger * 5}>
-        <Link href="/perfil" className="mk-btn-primary" style={{ textAlign: 'center' }}>
+      <AppReveal className={styles.actions} active={entrance} delay={stagger * 5}>
+        <ButtonLink variant="primary" block href="/perfil">
           Ver mi perfil completo →
-        </Link>
-        <Link href="/proposito" className="mk-btn-ghost" style={{ textAlign: 'center' }}>
+        </ButtonLink>
+        <ButtonLink variant="ghost" block href="/proposito">
           Hoja de ruta
-        </Link>
+        </ButtonLink>
       </AppReveal>
 
       <ReviewVersionNote />
@@ -262,11 +264,11 @@ function FounderAccessDashboard({ email, entrance }: { email: string; entrance: 
             participar en pruebas y ciclos de retroalimentación. El diagnóstico, el Perfil Maestro y
             la Ruta se activan cuando lancemos la webapp y la app móvil juntas.
           </p>
-          <Link href="/sistema" className="mk-btn-primary">
+          <ButtonLink variant="primary" block href="/sistema">
             Ver la vista previa →
-          </Link>
-          <p className="mk-progress-hero__sub" style={{ marginTop: '1rem' }}>
-            <Link href="/marco-central" style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'underline' }}>
+          </ButtonLink>
+          <p className={`mk-progress-hero__sub ${styles.foot}`}>
+            <Link href="/marco-central" className={styles.quietLink}>
               Ver el Marco Central
             </Link>
           </p>

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CaseCard } from '@/components/admin/lab/case-card';
@@ -13,6 +12,7 @@ import { labApi, type LabCaseRow, type LabFamilyRow, type LabPairCompare, type L
 import { humanError } from '@/lib/lab-ui/format';
 import { FAMILY_VERDICT_OPTIONS } from '@/lib/lab-ui/labels';
 import { bothFamilyCasesReviewed, directionPairVisible, isDirectionCompareFamily } from '@/lib/lab-ui/direction-compare';
+import { Button, ButtonLink } from '@/components/ui';
 
 export default function LabFamilyPage() {
   const { familyId } = useParams<{ familyId: string }>();
@@ -64,15 +64,14 @@ export default function LabFamilyPage() {
   const conclusionButtons = (
     <div className="lab-actions">
       {FAMILY_VERDICT_OPTIONS.map((item) => (
-        <button
+        <Button
           key={item.value}
-          type="button"
-          className={item.value === 'REPRESENTS' ? 'lab-btn' : 'lab-btn lab-btn--ghost'}
-          disabled={busy}
+          variant={item.value === 'REPRESENTS' ? 'primary' : 'secondary'}
+          loading={busy}
           onClick={() => void decide(item.value)}
         >
           {item.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -108,9 +107,9 @@ export default function LabFamilyPage() {
     <div className="lab">
       <LabNav />
       <header className="lab-hero">
-        <Link className="lab-btn lab-btn--ghost" href="/admin/lab">
+        <ButtonLink href="/admin/lab">
           Volver a Revisión
-        </Link>
+        </ButtonLink>
         <p className="lab-eyebrow">Prueba</p>
         <h1 className="admin-page-header__title">{family?.label ?? 'Prueba'}</h1>
         {family?.intro
@@ -156,12 +155,12 @@ export default function LabFamilyPage() {
             <ReviewSaved exit={nextExit} />
           ) : nextExit && !directionTest ? (
             <div className="lab-actions">
-              <Link className="lab-btn" href={nextExit.primary.href}>
+              <ButtonLink variant="primary" href={nextExit.primary.href}>
                 {nextExit.primary.label}
-              </Link>
-              <Link className="lab-btn lab-btn--ghost" href={nextExit.secondary.href}>
+              </ButtonLink>
+              <ButtonLink href={nextExit.secondary.href}>
                 {nextExit.secondary.label}
-              </Link>
+              </ButtonLink>
             </div>
           ) : null}
           {members.map((item) => (
@@ -194,12 +193,12 @@ export default function LabFamilyPage() {
             <ReviewSaved exit={nextExit} />
           ) : nextExit && directionTest && !justClosed ? (
             <div className="lab-actions">
-              <Link className="lab-btn" href={nextExit.primary.href}>
+              <ButtonLink variant="primary" href={nextExit.primary.href}>
                 {nextExit.primary.label}
-              </Link>
-              <Link className="lab-btn lab-btn--ghost" href={nextExit.secondary.href}>
+              </ButtonLink>
+              <ButtonLink href={nextExit.secondary.href}>
                 {nextExit.secondary.label}
-              </Link>
+              </ButtonLink>
             </div>
           ) : null}
         </div>

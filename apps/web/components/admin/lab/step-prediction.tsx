@@ -14,6 +14,8 @@ import {
   EXPECTED_STATE_OPTIONS,
   labUiLabels,
 } from '@/lib/lab-ui/labels';
+import { Button, SelectField, TextAreaField } from '@/components/ui';
+import lab from './lab.module.css';
 
 const DOMAINS = ['MENTALIDAD', 'RELACIONES', 'FINANZAS', 'CUERPO'] as const;
 
@@ -130,20 +132,20 @@ export function StepPrediction({
 
   return (
     <div className="lab-stack">
-      <div className="lab-ctabar lab-ctabar--dock lab-ctabar--slim">
+      <div className={`lab-ctabar lab-ctabar--dock lab-ctabar--slim ${lab.dock}`}>
         <p className="lab-ctabar__note">
           {ready
             ? 'Al guardar, verás lo que concluyó la Matriz.'
             : 'Elige qué harías con la información disponible.'}
         </p>
-        <button
-          type="button"
-          className="lab-btn"
-          disabled={pending || run.status === 'COLLECTING' || !ready}
+        <Button
+          variant="primary"
+          loading={pending}
+          disabled={run.status === 'COLLECTING' || !ready}
           onClick={onSubmit}
         >
           Guardar mi lectura y revelar la Matriz
-        </button>
+        </Button>
       </div>
 
       <LabCard title="Sin ver el resultado de la Matriz, ¿qué destacarías de este caso?">
@@ -169,23 +171,20 @@ export function StepPrediction({
       {stance === 'ROUTE' && draft.personal_first_domain ? (
         <LabCard title="Ruta, si ya tienes una en mente">
           <p className="lab-hint">Opcional. No hace falta elegir una para continuar.</p>
-          <label className="lab-field">
-            <span className="lab-label">Ruta</span>
-            <select
-              className="lab-select"
-              value={draft.expected_plan_id}
-              onChange={(event) => set('expected_plan_id', event.target.value)}
-            >
-              <option value="">Todavía no propondría una ruta concreta</option>
-              {(catalog?.plans ?? [])
-                .filter((plan) => plan.domain === draft.personal_first_domain)
-                .map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {plan.name}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <SelectField
+            label="Ruta"
+            value={draft.expected_plan_id}
+            onChange={(event) => set('expected_plan_id', event.target.value)}
+          >
+            <option value="">Todavía no propondría una ruta concreta</option>
+            {(catalog?.plans ?? [])
+              .filter((plan) => plan.domain === draft.personal_first_domain)
+              .map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.name}
+                </option>
+              ))}
+          </SelectField>
         </LabCard>
       ) : null}
 
@@ -204,15 +203,13 @@ export function StepPrediction({
         />
       </LabCard>
       <LabCard title="¿Hay algo importante que quieras dejar registrado?">
-        <label className="lab-field">
-          <span className="sr-only">Nota opcional</span>
-          <textarea
-            className="lab-textarea lab-textarea--short"
-            placeholder="Opcional."
-            value={draft.notes}
-            onChange={(event) => set('notes', event.target.value)}
-          />
-        </label>
+        <TextAreaField
+          label="Nota opcional"
+          hideLabel
+          placeholder="Opcional."
+          value={draft.notes}
+          onChange={(event) => set('notes', event.target.value)}
+        />
       </LabCard>
 
       <details className="lab-optional" open={anticipate} onToggle={(event) => setAnticipate(event.currentTarget.open)}>
@@ -236,33 +233,28 @@ export function StepPrediction({
             />
           </div>
           {anticipatedStateDomain ? (
-            <label className="lab-field">
-              <span className="lab-label">
-                Estado que crees que dará a {labUiLabels.domain(anticipatedStateDomain)}
-              </span>
-              <select
-                className="lab-select"
-                value={
-                  !draft.expected_states[anticipatedStateDomain] ||
-                  draft.expected_states[anticipatedStateDomain] === 'UNSURE'
-                    ? ''
-                    : draft.expected_states[anticipatedStateDomain]
-                }
-                onChange={(event) =>
-                  set('expected_states', {
-                    ...draft.expected_states,
-                    [anticipatedStateDomain]: event.target.value || 'UNSURE',
-                  })
-                }
-              >
-                <option value="">Elegí un estado</option>
-                {EXPECTED_STATE_OPTIONS.filter((item) => item.value !== 'UNSURE').map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={`Estado que crees que dará a ${labUiLabels.domain(anticipatedStateDomain)}`}
+              value={
+                !draft.expected_states[anticipatedStateDomain] ||
+                draft.expected_states[anticipatedStateDomain] === 'UNSURE'
+                  ? ''
+                  : draft.expected_states[anticipatedStateDomain]
+              }
+              onChange={(event) =>
+                set('expected_states', {
+                  ...draft.expected_states,
+                  [anticipatedStateDomain]: event.target.value || 'UNSURE',
+                })
+              }
+            >
+              <option value="">Elegí un estado</option>
+              {EXPECTED_STATE_OPTIONS.filter((item) => item.value !== 'UNSURE').map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </SelectField>
           ) : null}
           <div>
             <p className="lab-label">¿Esperas que proponga una ruta?</p>
@@ -291,21 +283,18 @@ export function StepPrediction({
           {(draft.open_first_focus === 'EXPECT_ROUTE' || draft.expected_plan_id) &&
           plansForDomain.length &&
           draft.open_first_focus !== 'NO_ROUTE' ? (
-            <label className="lab-field">
-              <span className="lab-label">Ruta concreta, si ya la tienes</span>
-              <select
-                className="lab-select"
-                value={draft.expected_plan_id}
-                onChange={(event) => set('expected_plan_id', event.target.value)}
-              >
-                <option value="">Sin ruta concreta</option>
-                {plansForDomain.map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {plan.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Ruta concreta, si ya la tienes"
+              value={draft.expected_plan_id}
+              onChange={(event) => set('expected_plan_id', event.target.value)}
+            >
+              <option value="">Sin ruta concreta</option>
+              {plansForDomain.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.name}
+                </option>
+              ))}
+            </SelectField>
           ) : null}
         </div>
       </details>

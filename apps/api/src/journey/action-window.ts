@@ -24,6 +24,26 @@ export function actionEnd(action: WindowedAction, siblings: WindowedAction[]): s
   return null;
 }
 
+export type WindowedActionWithPause = WindowedAction & { pausedAt: Date | null };
+
+/** Active in plan window for the week and not individually paused. */
+export function actionVisibleForWeek(
+  action: WindowedActionWithPause,
+  siblings: WindowedAction[],
+  weekStart: string,
+  weekEnd: string,
+): boolean {
+  return actionCountsInWeek(action, siblings, weekStart, weekEnd) && !action.pausedAt;
+}
+
+/**
+ * A closed week keeps an action that already has a record in that week.
+ * Creating the action later must not erase the historical count.
+ */
+export function closedSnapshotKeepsAction(recordedInWeek: boolean, visibleForWeek: boolean): boolean {
+  return recordedInWeek || visibleForWeek;
+}
+
 /** Whether the action belonged to the plan during that civil week. An ended action keeps its past weeks. */
 export function actionCountsInWeek(action: WindowedAction, siblings: WindowedAction[], weekStart: string, weekEnd: string): boolean {
   const from = dayOf(action.effectiveFrom);

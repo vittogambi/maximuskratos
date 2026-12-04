@@ -7,7 +7,8 @@ import {
   REFINEMENT_VERDICT_OPTIONS,
   REMOVED_CONTENT_OPTIONS,
 } from '@/lib/lab-ui/labels';
-import { Field, LabCard, RadioCards } from './primitives';
+import { LabCard, RadioCards } from './primitives';
+import { Button, TextAreaField } from '@/components/ui';
 
 const IKIGAI_OPTIONS = [
   { value: 'KEEP_V2', label: 'Sí' },
@@ -133,24 +134,18 @@ export function FidelityStep({
             columns={twoCol ? 2 : 1}
             onChange={setVerdict}
           />
-          <Field label="Comentario" help="Opcional">
-            <textarea
-              className="lab-textarea lab-textarea--short"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </Field>
-          <button
-            type="button"
-            className="lab-btn"
-            disabled={busy || !verdict}
+          <TextAreaField label="Comentario" hint="Opcional" value={note} onChange={(event) => setNote(event.target.value)} />
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!verdict}
             onClick={() => {
               setBusy(true);
               onSave({ rafa_verdict: verdict, rafa_note: note.trim() || null }).finally(() => setBusy(false));
             }}
           >
             Guardar y continuar
-          </button>
+          </Button>
         </div>
       </div>
     </LabCard>

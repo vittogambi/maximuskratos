@@ -3,10 +3,28 @@
  * Components reference keys, not raw paths.
  */
 
+function stillSet(base: string, widths: number[], ext: 'avif' | 'webp') {
+  return widths.map((width) => `${base}-${width}.${ext} ${width}w`).join(', ');
+}
+
+/** Display widths for the auth column (full viewport under 900px, half above). */
+const AUTH_STILL_WIDTHS = [640, 960, 1264] as const;
+/** Display widths for the IKIGAI welcome figure (column max 38.75rem). */
+const IKIGAI_HERO_WIDTHS = [640, 960, 1280] as const;
+
+export const AUTH_STILL_SIZES = '(max-width: 899px) 100vw, 50vw';
+export const IKIGAI_HERO_SIZES = '(min-width: 768px) 620px, 100vw';
+
 export const LANDING_IMAGES = {
   statueClean:    '/images/landing/statue-clean.jpg',
+  statueCleanAvif: stillSet('/images/landing/statue-clean', [...AUTH_STILL_WIDTHS], 'avif'),
+  statueCleanWebp: stillSet('/images/landing/statue-clean', [...AUTH_STILL_WIDTHS], 'webp'),
   statueBroken:   '/images/landing/statue-broken.jpg',
+  statueBrokenAvif: stillSet('/images/landing/statue-broken', [...AUTH_STILL_WIDTHS], 'avif'),
+  statueBrokenWebp: stillSet('/images/landing/statue-broken', [...AUTH_STILL_WIDTHS], 'webp'),
   statueAligned:  '/images/landing/statue-aligned.jpg',
+  statueAlignedAvif: stillSet('/images/landing/statue-aligned', [...AUTH_STILL_WIDTHS], 'avif'),
+  statueAlignedWebp: stillSet('/images/landing/statue-aligned', [...AUTH_STILL_WIDTHS], 'webp'),
   /** Hero signature: pre-beam dark still (composition matches beam video). */
   statueBeamDark: '/images/landing/statue-beam-dark.jpg?v=19',
   statueBeamDarkWebp: '/images/landing/statue-beam-dark.webp?v=19',
@@ -30,6 +48,10 @@ export const LANDING_IMAGES = {
   contactoHero:          '/images/contacto/hero-listening.jpg',
   ikigaiDiagram:           '/images/ikigai/ikigai-diagram.png',
   ikigaiHero:              '/images/ikigai/ikigai-hero.png',
+  ikigaiHeroAvif:          stillSet('/images/ikigai/ikigai-hero', [...IKIGAI_HERO_WIDTHS], 'avif'),
+  ikigaiHeroWebp:          stillSet('/images/ikigai/ikigai-hero', [...IKIGAI_HERO_WIDTHS], 'webp'),
+  /** Smallest decent fallback if a browser ignores <picture>. Not the 2 MB PNG. */
+  ikigaiHeroFallback:      '/images/ikigai/ikigai-hero-960.webp',
 } as const;
 
 /** Hero darkness-to-direction beam clip (~3s, cut before fade-back). */
@@ -41,20 +63,40 @@ export type AuthAtmosphereVariant = 'login' | 'register' | 'default';
 
 export const AUTH_ATMOSPHERE: Record<
   AuthAtmosphereVariant,
-  { src: string; objectPosition: string; quote: string }
+  {
+    src: string;
+    avif: string;
+    webp: string;
+    width: number;
+    height: number;
+    objectPosition: string;
+    quote: string;
+  }
 > = {
   login: {
-    src: LANDING_IMAGES.statueAligned,
+    src: '/images/landing/statue-aligned-960.webp',
+    avif: LANDING_IMAGES.statueAlignedAvif,
+    webp: LANDING_IMAGES.statueAlignedWebp,
+    width: 1264,
+    height: 848,
     objectPosition: 'center 22%',
     quote: 'El orden precede al poder. Retoma tu construcción.',
   },
   register: {
-    src: LANDING_IMAGES.statueBroken,
+    src: '/images/landing/statue-broken-960.webp',
+    avif: LANDING_IMAGES.statueBrokenAvif,
+    webp: LANDING_IMAGES.statueBrokenWebp,
+    width: 1264,
+    height: 848,
     objectPosition: 'center 26%',
     quote: 'El propósito no se descubre, se construye.',
   },
   default: {
-    src: LANDING_IMAGES.statueClean,
+    src: '/images/landing/statue-clean-960.webp',
+    avif: LANDING_IMAGES.statueCleanAvif,
+    webp: LANDING_IMAGES.statueCleanWebp,
+    width: 1264,
+    height: 848,
     objectPosition: 'center 20%',
     quote: 'Ningún hombre es libre si no es dueño de sí mismo.',
   },

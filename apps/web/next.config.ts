@@ -75,7 +75,6 @@ const nextConfig: NextConfig = {
       { source: '/asesores', destination: '/panel', permanent: false },
       { source: '/ruta', destination: '/panel', permanent: false },
       { source: '/calendario', destination: '/semana', permanent: false },
-      { source: '/perfil', destination: '/memoria', permanent: false },
     ];
   },
   images: {

@@ -1,12 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { ButtonLink } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
 import { fetchMenA1WeekPrep, type MenA1WeekPrepView } from '@/lib/intervention-api';
+import styles from './MenA1PrepBar.module.css';
 
 const PREP_COPY: Record<string, { label: string; cta: string }> = {
-  EMPTY: { label: 'Prepara tus prioridades', cta: 'Preparar mis prioridades' },
+  EMPTY: { label: 'Prioridades de esta semana', cta: 'Preparar' },
   DRAFT: { label: 'Continúa tu preparación', cta: 'Continuar borrador' },
   CONFIRMED: { label: 'Prioridades acordadas', cta: 'Ver prioridades acordadas' },
   FROZEN: { label: 'Semana cerrada', cta: 'Ver preparación' },
@@ -29,14 +30,14 @@ export function MenA1PrepBar({ territory, planId, weekStart, planTitle }: { terr
   const href = `/planes/${planId}/preparar?territorio=${encodeURIComponent(territory)}&weekStart=${encodeURIComponent(weekStart)}`;
 
   return (
-    <section className="mk-week-prep" aria-label="Preparación de la semana">
-      {planTitle ? <p className="mk-week-prep__plan">{planTitle}</p> : null}
-      <div className="mk-week-prep__row">
-        <p className="mk-week-prep__text">{copy.label}</p>
-        <Link className="mk-mx__textlink" href={href}>
+    <section className={styles.prep} aria-label="Preparación de la semana">
+      {planTitle ? <p className={styles.plan}>{planTitle}</p> : null}
+      <div className={styles.row}>
+        <p className={styles.text}>{copy.label}</p>
+        <ButtonLink variant="ghost" href={href}>
           {copy.cta}
           <span aria-hidden> →</span>
-        </Link>
+        </ButtonLink>
       </div>
     </section>
   );

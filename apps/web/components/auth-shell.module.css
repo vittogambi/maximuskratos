@@ -1,0 +1,39 @@
+@media (max-width: 899px) {
+  .shell:global(.auth-shell) :global(.auth-page) {
+    overflow: visible;
+  }
+
+  .shell:global(.auth-shell) :global(.auth-page__form-col) {
+    align-items: safe center;
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+}
+
+.shell:global(.auth-shell) :global(form.auth-form) :global(input) {
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.shell:global(.auth-shell) :global(form.auth-form) :global(input),
+.shell:global(.auth-shell) :global(form.auth-form) :global(button.auth-button),
+.shell:global(.auth-shell) :global(a.auth-link) {
+  scroll-margin-top: calc(var(--nav-height) + 12px);
+  scroll-margin-bottom: 24px;
+}
+
+.shell:global(.auth-shell) :global(button.auth-button),
+.shell:global(.auth-shell) :global(a.auth-link),
+.shell:global(.auth-shell) :global(button.auth-password-toggle) {
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.shell:global(.auth-shell) :global(button.auth-password-toggle) {
+  min-width: 44px;
+}
+
+.shell:global(.auth-shell) :global(a.auth-link:focus-visible),
+.shell:global(.auth-shell) :global(button.auth-password-toggle:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

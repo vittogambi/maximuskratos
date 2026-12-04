@@ -25,6 +25,8 @@ import {
 import { REPLAY_VERDICT_OPTIONS, labUiLabels } from '@/lib/lab-ui/labels';
 import { ReplayImpactBoard } from './replay-impact-board';
 import { WEIGHT_INTENT_OPTIONS, weightFromIntent } from '@/lib/lab-ui/review-followup';
+import { Button, TextField, fieldControlClassName } from '@/components/ui';
+import lab from './lab.module.css';
 
 const AGGREGATION_TARGET = 'LAB-SCORE-01.domain_aggregation';
 
@@ -247,16 +249,15 @@ export function StepChange({
     const comparison = result.comparison.results.find((row) => row.run_id === runId) ?? result.comparison.results[0];
     return (
       <div className="lab-stack">
-        <div className="lab-ctabar lab-ctabar--dock">
+        <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
           <p className="lab-ctabar__note">
             ¿Este cambio arregla el problema sin romper otros casos?
           </p>
           <div className="lab-actions">
-            <button
-              type="button"
-              className="lab-btn"
+            <Button
+              variant="primary"
+              loading={pending}
               disabled={
-                pending ||
                 kept ||
                 Boolean(
                   crossReplay?.results.some(
@@ -272,14 +273,12 @@ export function StepChange({
               }}
             >
               Conservar cambio
-            </button>
-            <button type="button" className="lab-btn lab-btn--danger" disabled={pending} onClick={onDiscard}>
+            </Button>
+            <Button variant="danger" loading={pending} onClick={onDiscard}>
               Descartar cambio
-            </button>
-            <button
-              type="button"
-              className="lab-btn lab-btn--ghost"
-              disabled={pending}
+            </Button>
+            <Button
+              loading={pending}
               onClick={() => {
                 setConfirming(false);
                 setKept(false);
@@ -287,10 +286,8 @@ export function StepChange({
               }}
             >
               Quiero ajustarlo
-            </button>
-            <button
-              type="button"
-              className="lab-btn lab-btn--ghost"
+            </Button>
+            <Button
               disabled={crossBusy}
               onClick={() => {
                 setCrossBusy(true);
@@ -310,7 +307,7 @@ export function StepChange({
               }}
             >
               Necesito revisar los casos afectados
-            </button>
+            </Button>
           </div>
         </div>
         {kept ? <SavedNote>Este cambio queda como versión en prueba. No se publica solo.</SavedNote> : null}
@@ -341,7 +338,7 @@ export function StepChange({
           </p>
           {crossError ? <p className="lab-error">{crossError}</p> : null}
           {crossReplay ? (
-            <table className="lab-table">
+            <div className={lab.tableScroll}><table className="lab-table">
               <thead>
                 <tr>
                   <th>Caso</th>
@@ -362,7 +359,7 @@ export function StepChange({
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           ) : null}
           {contracts ? (
             <p className="lab-muted">
@@ -392,7 +389,7 @@ export function StepChange({
   return (
     <div className="lab-stack">
       {!confirming ? (
-        <div className="lab-ctabar lab-ctabar--dock">
+        <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
           <p className="lab-ctabar__note">
             {finding
               ? 'Esto se anota en el cierre. No se crea una versión en prueba.'
@@ -400,9 +397,9 @@ export function StepChange({
                 ? 'Revisaremos el resumen antes de crear la versión en prueba.'
                 : 'Di qué está mal. Si se puede simular, completa el experimento y el motivo.'}
           </p>
-          <button type="button" className="lab-btn" disabled={!ready} onClick={() => setConfirming(true)}>
+          <Button variant="primary" disabled={!ready} onClick={() => setConfirming(true)}>
             Revisar el cambio
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -516,44 +513,39 @@ export function StepChange({
             estado. 2 es el doble que una pregunta normal. 0,5 es la mitad.
           </p>
           {question.weight > 0 ? (
-            <div className="lab-seg" role="group" aria-label="Atajos">
-              <button
-                type="button"
-                className={Number(rawValue) === question.weight / 2 ? 'lab-chip is-active' : 'lab-chip'}
+            <div className={lab.seg} role="group" aria-label="Atajos">
+              <Button
+                aria-pressed={Number(rawValue) === question.weight / 2}
                 onClick={() => {
                   setWeightIntent('LESS');
                   setRawValue(String(question.weight / 2));
                 }}
               >
                 Que cuente la mitad
-              </button>
-              <button
-                type="button"
-                className={Number(rawValue) === question.weight * 2 ? 'lab-chip is-active' : 'lab-chip'}
+              </Button>
+              <Button
+                aria-pressed={Number(rawValue) === question.weight * 2}
                 onClick={() => {
                   setWeightIntent('MORE');
                   setRawValue(String(question.weight * 2));
                 }}
               >
                 Que cuente el doble
-              </button>
+              </Button>
             </div>
           ) : null}
           {weightIntent === 'CUSTOM' || (rawValue !== '' && weightIntent !== 'LESS' && weightIntent !== 'MORE' && weightIntent !== 'OK') ? (
-            <label className="lab-field">
-              <span className="lab-label">Número que quieres probar</span>
-              <input
-                className="lab-input"
-                type="number"
-                min={0}
-                step={0.1}
-                value={rawValue}
-                onChange={(event) => {
-                  setWeightIntent('CUSTOM');
-                  setRawValue(event.target.value);
-                }}
-              />
-            </label>
+            <TextField
+              label="Número que quieres probar"
+              type="number"
+              min={0}
+              step={0.1}
+              value={rawValue}
+              onChange={(event) => {
+                setWeightIntent('CUSTOM');
+                setRawValue(event.target.value);
+              }}
+            />
           ) : null}
           {weightLine ? <p className="lab-muted">{weightLine}</p> : null}
           {valueError ? <p className="lab-error">{valueError}</p> : null}
@@ -583,7 +575,7 @@ export function StepChange({
             <>
               <p className="lab-hint">{selectedOption.range_note}</p>
               <input
-                className="lab-input"
+                className={fieldControlClassName}
                 type="number"
                 min={selectedOption.min}
                 max={selectedOption.max}
@@ -635,7 +627,7 @@ export function StepChange({
       {experiment && targetId ? (
         <LabCard title="¿Por qué quieres probar esto?">
           <textarea
-            className="lab-textarea"
+            className={fieldControlClassName}
             value={reason}
             aria-label="Motivo del cambio"
             onChange={(event) => setReason(event.target.value)}
@@ -665,12 +657,12 @@ export function StepChange({
             respuestas para comparar.
           </p>
           <div className="lab-actions">
-            <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setConfirming(false)}>
+            <Button onClick={() => setConfirming(false)}>
               Volver
-            </button>
-            <button type="button" className="lab-btn" disabled={pending} onClick={submit}>
+            </Button>
+            <Button variant="primary" loading={pending} onClick={submit}>
               Probar este cambio
-            </button>
+            </Button>
           </div>
         </LabCard>
       ) : null}

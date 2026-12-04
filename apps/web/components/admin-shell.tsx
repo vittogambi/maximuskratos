@@ -7,16 +7,21 @@ import { Logo } from '@/components/logo';
 import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { UnsavedChangesProvider, useUnsavedChanges } from '@/components/admin/unsaved-changes';
-import { LabFlash } from '@/components/admin/lab/primitives';
+import { BottomSheet, Button, ButtonLink } from '@/components/ui';
+import styles from './admin-shell.module.css';
 
-const NAV = [
+const PRIMARY = [
   { href: '/admin', label: 'Resumen', icon: 'layout-dashboard', exact: true },
   { href: '/admin/users', label: 'Usuarios', icon: 'users' },
   { href: '/admin/alertas', label: 'Alertas', icon: 'shield' },
-  { href: '/admin/leads', label: 'Leads', icon: 'mail' },
   { href: '/admin/planes', label: 'Planes', icon: 'layout-grid' },
-  { href: '/admin/lab', label: 'Laboratorio', icon: 'target' },
 ] as const;
+
+const MORE = [
+  { href: '/admin/leads', label: 'Leads', icon: 'mail' },
+] as const;
+
+const NAV = [...PRIMARY, ...MORE] as const;
 
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
@@ -32,6 +37,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   const { tryNavigate, tryLeave } = useUnsavedChanges();
   const { status, user, logout: sessionLogout } = useAuthSession();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useLayoutEffect(() => {
     if (status === 'guest') {
@@ -46,6 +52,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       router.replace('/');
     }
   }, [status, user, router]);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
 
   const ready = status === 'authenticated' && user?.role === 'ADMIN';
   const email = user?.email ?? '';
@@ -133,20 +143,15 @@ function AdminShellInner({ children }: { children: ReactNode }) {
           <p className="admin-sidebar__user" title={email}>
             {email}
           </p>
-          <div className="admin-sidebar__footer-actions">
-            <Link href="/" className="admin-sidebar__ghost" onClick={(event) => guardClick('/', event)}>
+          <div className={styles.footerActions}>
+            <ButtonLink href="/" variant="ghost" onClick={(event) => guardClick('/', event)}>
               <AppIcon name="globe" size={14} />
               Sitio
-            </Link>
-            <button
-              type="button"
-              className="admin-sidebar__ghost"
-              onClick={handleLogout}
-              disabled={loggingOut}
-            >
+            </ButtonLink>
+            <Button variant="ghost" onClick={handleLogout} loading={loggingOut} loadingLabel="Cerrando sesión…">
               <AppIcon name="log-out" size={14} />
-              {loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-            </button>
+              Cerrar sesión
+            </Button>
           </div>
         </div>
       </aside>
@@ -161,27 +166,82 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             className="admin-sidebar__logo"
             onClick={(event) => guardClick('/admin', event)}
           />
-          <nav className="admin-mobile-bar__tabs" aria-label="Admin móvil">
-            {NAV.map((item) => {
-              const active =
-                'exact' in item && item.exact
-                  ? pathname === item.href
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={active ? 'is-active' : undefined}
-                  onClick={(event) => guardClick(item.href, event)}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
         </header>
         <main className="admin-main">{children}</main>
-        <LabFlash />
+        <nav className={styles.tabbar} aria-label="Admin móvil">
+          {PRIMARY.map((item) => {
+            const active = 'exact' in item && item.exact ? pathname === item.href : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={styles.tab}
+                aria-current={active ? 'page' : undefined}
+                onClick={(event) => guardClick(item.href, event)}
+              >
+                <AppIcon name={item.icon} size={20} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            className={
+              moreOpen || MORE.some((item) => pathname.startsWith(item.href))
+                ? `${styles.tab} ${styles.tabActive}`
+                : styles.tab
+            }
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            <AppIcon name={moreOpen ? 'x' : 'menu'} size={20} />
+            <span>Más</span>
+          </button>
+        </nav>
+        <BottomSheet
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          title="Más secciones"
+          actions={
+            <Button block onClick={() => setMoreOpen(false)}>
+              Cerrar menú
+            </Button>
+          }
+        >
+          <div className={styles.sheetNav}>
+            {MORE.map((item) => (
+              <ButtonLink
+                key={item.href}
+                href={item.href}
+                variant="ghost"
+                block
+                onClick={(event) => {
+                  setMoreOpen(false);
+                  guardClick(item.href, event);
+                }}
+              >
+                <AppIcon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </ButtonLink>
+            ))}
+            <ButtonLink
+              href="/"
+              variant="ghost"
+              block
+              onClick={(event) => {
+                setMoreOpen(false);
+                guardClick('/', event);
+              }}
+            >
+              <AppIcon name="globe" size={18} />
+              Sitio
+            </ButtonLink>
+            <Button variant="ghost" block onClick={handleLogout} loading={loggingOut} loadingLabel="Cerrando sesión…">
+              <AppIcon name="log-out" size={18} />
+              Cerrar sesión
+            </Button>
+          </div>
+        </BottomSheet>
       </div>
     </div>
   );

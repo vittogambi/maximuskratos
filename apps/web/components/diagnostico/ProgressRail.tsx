@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AppIcon } from '@/components/app-icon';
+import { ArrowLeft, X } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/cn';
+import styles from './ProgressRail.module.css';
 
 /** Local presentation of the global completion value. Does not change how it is calculated. */
 export function presentProgress(pct: number): { width: number; text: string; amount: string } {
@@ -78,48 +81,42 @@ export function ProgressRail({
         : progress.text;
 
   return (
-    <div className={`dk-progress-rail${isOutro ? ' dk-progress-rail--complete' : ''}`}>
-      <div className="dk-rail-top">
+    <div className={cn(styles.rail, isOutro && styles.complete)}>
+      <div className={styles.top}>
         {back ? (
-          <button
-            type="button"
-            className="dk-rail-back"
-            aria-label="Anterior"
-            onClick={back.onClick}
-            disabled={back.disabled}
-          >
-            <AppIcon name="arrow-right" className="dk-rail-back__icon" size={18} aria-hidden />
-          </button>
-        ) : <span className="dk-rail-side" aria-hidden />}
-        {contextLabel ? <p className="dk-rail-context">{contextLabel}</p> : null}
+          <Button variant="icon" aria-label="Anterior" onClick={back.onClick} disabled={back.disabled}>
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Button>
+        ) : <span className={styles.side} aria-hidden />}
+        {contextLabel ? <p className={styles.context}>{contextLabel}</p> : null}
         {exitLabel && onExit ? (
-          <button
-            type="button"
-            className="dk-exit-link"
+          <Button
+            variant="ghost"
+            className={styles.exit}
             aria-label="Guardar y salir"
             onClick={onExit}
             disabled={exitDisabled}
           >
             Salir
-            <AppIcon name="x" size={14} aria-hidden />
-          </button>
-        ) : <span className="dk-rail-side" aria-hidden />}
+            <X size={16} aria-hidden="true" />
+          </Button>
+        ) : <span className={styles.side} aria-hidden />}
       </div>
       {(moduleTitle || aside || (isOutro && !hasCounter)) && (
-        <div className="dk-rail-info">
-          <span className="dk-rail-module-name">{moduleTitle ?? ''}</span>
+        <div className={styles.info}>
+          <span className={styles.module}>{moduleTitle ?? ''}</span>
           {aside || isOutro ? (
-            <span className={`dk-rail-counter${isOutro ? ' dk-rail-counter--done' : ''}`}>{statusLabel}</span>
+            <span className={cn(styles.counter, isOutro && styles.done)}>{statusLabel}</span>
           ) : null}
         </div>
       )}
 
-      <div className="dk-rail-meter">
+      <div className={styles.meter}>
         <span>Progreso total</span>
         <span>{progress.amount}</span>
       </div>
       <div
-        className="dk-rail-track"
+        className={styles.track}
         role="progressbar"
         aria-valuenow={progress.width}
         aria-valuemin={0}
@@ -127,7 +124,7 @@ export function ProgressRail({
         aria-label={progress.text}
       >
         <div
-          className={`dk-rail-fill${pulse ? ' dk-rail-fill--pulse' : ''}`}
+          className={cn(styles.fill, pulse && styles.pulse)}
           style={{ width: `${progress.width}%` }}
         />
       </div>

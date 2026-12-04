@@ -1,24 +1,33 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useLayoutEffect, type ReactNode, Suspense } from 'react';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { AppTopBar } from './AppTopBar';
 import { BottomTabBar } from './BottomTabBar';
 import { MemberSideNav } from './MemberSideNav';
+import { ScrollMemory } from './ScrollMemory';
+import { LeaveGuardProvider } from './LeaveGuard';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
+import { shouldOpenWelcome } from '@/lib/welcome';
+import '@/styles/human-mastery.css';
 
-export function AppShell({ children }: { children: ReactNode }) {
+function AppShellInner({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { status, user } = useAuthSession();
   const member = canUseMemberProduct(user);
   const stage = pathname === '/panel';
+  const flow = pathname.startsWith('/semana/organizar');
 
   useLayoutEffect(() => {
-    if (status === 'guest') router.replace('/login');
-  }, [status, router]);
+    if (status !== 'guest') return;
+    const search = searchParams.toString();
+    const returnTo = `${pathname}${search ? `?${search}` : ''}`;
+    router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
+  }, [status, pathname, searchParams, router]);
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
@@ -67,7 +76,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (user?.role === 'ADMIN') router.replace('/admin');
   }, [status, user, router]);
 
-  if (status === 'loading') {
+  const holdWelcome = Boolean(
+    status === 'authenticated' &&
+      user &&
+      pathname === '/panel' &&
+      user.welcome?.status === 'unseen' &&
+      shouldOpenWelcome(user.welcome, user.id),
+  );
+
+  useLayoutEffect(() => {
+    if (!holdWelcome) return;
+    router.replace('/bienvenida');
+  }, [holdWelcome, router]);
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    for (const href of ['/panel', '/semana', '/disenar', '/planes', '/proposito', '/memoria', '/cuenta']) {
+      router.prefetch(href);
+    }
+  }, [status, router]);
+
+  if (status === 'loading' || holdWelcome) {
     return (
       <div className="mk-app-shell">
         <div className="mk-app-loading">
@@ -77,21 +106,34 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  // Guest/admin are mid-redirect — avoid the full-shell spinner that felt "stuck".
   if (status === 'guest' || user?.role === 'ADMIN') {
     return null;
   }
 
   return (
-    <div className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : ''].filter(Boolean).join(' ')}>
-      <MemberSideNav />
-      <div className="mk-app-main">
-        <AppTopBar />
-        <main className="mk-app-content">
-          {children}
-        </main>
-        <BottomTabBar />
+    <LeaveGuardProvider>
+      <ScrollMemory />
+      <div
+        data-mk-surface="member"
+        className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
+      >
+        <MemberSideNav />
+        <div className="mk-app-main">
+          <AppTopBar />
+          <main className="mk-app-content">
+            {children}
+          </main>
+          <BottomTabBar />
+        </div>
       </div>
-    </div>
+    </LeaveGuardProvider>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      <AppShellInner>{children}</AppShellInner>
+    </Suspense>
   );
 }

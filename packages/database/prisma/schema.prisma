@@ -25,6 +25,8 @@ model User {
   passwordHash        String               @map("password_hash")
   role                Role                 @default(USER)
   onboardingStep      String               @default("TERMS_PENDING") @map("onboarding_step")
+  /// Preferencia de navegación bienvenida@1. Null en cuentas anteriores: no obliga la introducción.
+  welcomeState        Json?                @map("welcome_state")
   createdAt           DateTime             @default(now()) @map("created_at")
   updatedAt           DateTime             @updatedAt @map("updated_at")
   refreshTokens       RefreshToken[]
@@ -48,21 +50,34 @@ model User {
   ikigaiExperiments   IkigaiExperiment[]
   questionnaireAlerts QuestionnaireAlert[]
   planWeekPreparations PlanWeekPreparation[]
+  weekPlans           WeekPlan[]
+  weekPlanSnapshots   WeekPlanSnapshot[]
+  notificationPref    NotificationPreference?
+  notifications       NotificationItem[]
+  pushSubscriptions   PushSubscriptionRecord[]
 
   @@map("users")
 }
 
 model Subscription {
-  id                 String             @id @default(uuid())
-  userId             String             @unique @map("user_id")
-  mpCustomerId       String?            @map("mp_customer_id")
-  mpSubscriptionId   String?            @map("mp_subscription_id")
-  status             SubscriptionStatus @default(TRIAL)
-  trialEnd           DateTime?          @map("trial_end")
-  currentPeriodEnd   DateTime?          @map("current_period_end")
-  createdAt          DateTime           @default(now()) @map("created_at")
-  updatedAt          DateTime           @updatedAt @map("updated_at")
-  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String             @id @default(uuid())
+  userId                String             @unique @map("user_id")
+  mpCustomerId          String?            @map("mp_customer_id")
+  mpSubscriptionId      String?            @map("mp_subscription_id")
+  planCode              String?            @map("plan_code")
+  status                SubscriptionStatus @default(TRIAL)
+  trialEnd              DateTime?          @map("trial_end")
+  currentPeriodEnd      DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd     Boolean            @default(false) @map("cancel_at_period_end")
+  canceledAt            DateTime?          @map("canceled_at")
+  lastPaymentStatus     String?            @map("last_payment_status")
+  priceSnapshotAmount   Int?               @map("price_snapshot_amount")
+  priceSnapshotCurrency String?            @map("price_snapshot_currency")
+  lastProviderEventAt   DateTime?          @map("last_provider_event_at")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments              BillingPayment[]
 
   @@map("subscriptions")
 }
@@ -1084,9 +1099,51 @@ model PersonalPlan {
   proposals    PlanProposal[]
   evidence     PlanEvidence[]
   weekPreparations PlanWeekPreparation[]
+  weekPlansFromConfirm WeekPlan[]
 
   @@index([userId, status])
   @@map("personal_plans")
+}
+
+model WeekPlan {
+  id                  String        @id @default(uuid())
+  userId              String        @map("user_id")
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart           String        @map("week_start")
+  status              String
+  version             String
+  revision            Int           @default(1)
+  payload             Json
+  confirmedAt         DateTime?     @map("confirmed_at")
+  confirmCommandKey   String?       @map("confirm_command_key")
+  confirmContentHash  String?       @map("confirm_content_hash")
+  planId              String?       @map("plan_id")
+  plan                PersonalPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  reviewCompletedAt   DateTime?     @map("review_completed_at")
+  organizationReview  Json?         @map("organization_review")
+  snapshots           WeekPlanSnapshot[]
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  @@unique([userId, weekStart])
+  @@index([userId, status])
+  @@map("week_plans")
+}
+
+model WeekPlanSnapshot {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart   String   @map("week_start")
+  weekPlanId  String   @map("week_plan_id")
+  weekPlan    WeekPlan @relation(fields: [weekPlanId], references: [id], onDelete: Cascade)
+  payload     Json
+  version     String
+  reason      String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([weekPlanId, createdAt])
+  @@map("week_plan_snapshots")
 }
 
 model PlanWeekPreparation {
@@ -1511,4 +1568,156 @@ model ExperimentReview {
 
   @@index([experimentId, createdAt])
   @@map("experiment_reviews")
+}
+
+model NotificationPreference {
+  id             String   @id @default(uuid())
+  userId         String   @unique @map("user_id")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enabled        Boolean  @default(true)
+  inAppEnabled   Boolean  @default(true) @map("in_app_enabled")
+  webPushEnabled Boolean  @default(false) @map("web_push_enabled")
+  emailEnabled   Boolean  @default(false) @map("email_enabled")
+  quietStart     String   @default("22:00") @map("quiet_start")
+  quietEnd       String   @default("08:00") @map("quiet_end")
+  timezone       String   @default("America/Santiago")
+  leadMinutes    Int      @default(0) @map("lead_minutes")
+  enabledKinds   Json     @default("[\"ORGANIZATION_REVIEW_DUE\",\"WEEK_REVIEW_DUE\",\"OUTCOME_CHECK_DUE\",\"POSTPONED_RECOMMENDATION_DUE\",\"SCHEDULED_ACTION_TODAY\"]") @map("enabled_kinds")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("notification_preferences")
+}
+
+model NotificationItem {
+  id            String    @id @default(uuid())
+  userId        String    @map("user_id")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dedupKey      String    @map("dedup_key")
+  kind          String
+  title         String
+  body          String
+  href          String
+  expiresDigest String    @map("expires_digest")
+  channel       String    @default("IN_APP")
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  readAt        DateTime? @map("read_at")
+  dismissedAt   DateTime? @map("dismissed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deliveries    NotificationDelivery[]
+
+  @@unique([userId, dedupKey])
+  @@index([userId, status, createdAt])
+  @@map("notification_items")
+}
+
+model PushSubscriptionRecord {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String
+  p256dh    String
+  auth      String
+  userAgent String?   @map("user_agent")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, endpoint])
+  @@index([userId, revokedAt])
+  @@map("push_subscriptions")
+}
+
+model BillingAttempt {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  planCode       String   @map("plan_code")
+  idempotencyKey String   @unique @map("idempotency_key")
+  provider       String   @default("mercadopago")
+  remoteId       String?  @map("remote_id")
+  checkoutUrl    String?  @map("checkout_url")
+  amount         Int
+  currency       String   @default("CLP")
+  status         String   @default("PENDING")
+  requestHash    String   @map("request_hash")
+  openSlot       String?  @map("open_slot")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, openSlot])
+  @@index([userId, createdAt])
+  @@map("billing_attempts")
+}
+
+model BillingWebhookEvent {
+  id             String    @id @default(uuid())
+  provider       String    @default("mercadopago")
+  remoteEventId   String    @unique @map("remote_event_id")
+  topic           String
+  dataId          String?   @map("data_id")
+  providerEventAt DateTime? @map("provider_event_at")
+  signatureValid  Boolean   @map("signature_valid")
+  payload         Json
+  status          String    @default("PENDING")
+  attempts        Int       @default(0)
+  lastError       String?   @map("last_error")
+  lockedUntil     DateTime? @map("locked_until")
+  processedAt     DateTime? @map("processed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([status, lockedUntil])
+  @@map("billing_webhook_events")
+}
+
+model BillingPayment {
+  id              String       @id @default(uuid())
+  userId          String       @map("user_id")
+  subscriptionId  String       @map("subscription_id")
+  subscription    Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  remotePaymentId String       @unique @map("remote_payment_id")
+  amount          Int
+  currency        String       @default("CLP")
+  status          String
+  paidAt          DateTime?    @map("paid_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("billing_payments")
+}
+
+model WorkerHeartbeat {
+  workerName     String   @id @map("worker_name")
+  lastRunAt      DateTime @map("last_run_at")
+  status         String
+  processedCount Int      @default(0) @map("processed_count")
+  failedCount    Int      @default(0) @map("failed_count")
+  lastError      String?  @map("last_error")
+  cursor         String?
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("worker_heartbeats")
+}
+
+model NotificationDelivery {
+  id             String           @id @default(uuid())
+  notificationId String           @map("notification_id")
+  notification   NotificationItem @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  channel        String
+  recipient      String
+  scheduledAt    DateTime         @map("scheduled_at")
+  status         String           @default("PENDING")
+  attempts       Int              @default(0)
+  nextAttemptAt  DateTime         @map("next_attempt_at")
+  lockedUntil    DateTime?        @map("locked_until")
+  expiresAt      DateTime         @map("expires_at")
+  lastError      String?          @map("last_error")
+  providerResult String?          @map("provider_result")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@unique([notificationId, channel])
+  @@index([status, nextAttemptAt])
+  @@map("notification_deliveries")
 }

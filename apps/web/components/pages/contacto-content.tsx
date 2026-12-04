@@ -111,7 +111,7 @@ export function ContactoContent() {
             </ScrollReveal>
 
             <ScrollReveal density="tight" delay={0.1}>
-              <ul className="ag-contact-assurances">
+              <ul id="contacto-ayuda" className="ag-contact-assurances">
                 {CONTACT_ASSURANCES.map((item) => (
                   <li key={item.text} className="ag-contact-assurances__item font-body-md">
                     <AppIcon name={item.icon} size={15} aria-hidden />
@@ -136,6 +136,7 @@ export function ContactoContent() {
                 showReason
                 reason={reason}
                 onReasonChange={setReason}
+                helpId="contacto-ayuda"
               />
             </div>
 

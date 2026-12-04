@@ -16,6 +16,7 @@ const geist = localFont({
   variable: '--font-sans',
   weight: '100 900',
   display: 'swap',
+  preload: true,
 });
 
 /** Barlow Condensed — secondary fallback if self-hosted Bitte BC fails to load */
@@ -27,6 +28,7 @@ const bitteFallback = localFont({
   ],
   variable: '--font-bitte-fallback',
   display: 'swap',
+  preload: false,
 });
 
 /** Body, UI, labels — pairs with condensed industrial display */
@@ -37,6 +39,7 @@ const hanken = localFont({
   ],
   variable: '--font-hanken',
   display: 'swap',
+  preload: false,
 });
 
 /** Classical Greek — concept cards (Bitte BC has no Greek glyphs) */
@@ -49,6 +52,7 @@ const notoSerif = localFont({
   ],
   variable: '--font-noto-serif',
   display: 'swap',
+  preload: false,
 });
 
 export const viewport = {

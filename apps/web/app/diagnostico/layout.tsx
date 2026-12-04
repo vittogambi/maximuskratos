@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DiagnosticAccessGate } from '@/components/diagnostico/DiagnosticAccessGate';
 import { buildPageMetadata } from '@/lib/seo';
+import '@/styles/human-mastery.css';
 import '../ikigai/ikigai.css';
 
 export const metadata = buildPageMetadata({
@@ -14,11 +15,12 @@ export const metadata = buildPageMetadata({
 export default function DiagnosticoLayout({ children }: { children: ReactNode }) {
   return (
     <div
+      data-mk-surface="questionnaire"
       className="dk-shell"
       style={{
         height: '100dvh',
         minHeight: '100dvh',
-        background: 'var(--color-obsidian)',
+        background: 'var(--mk-canvas, var(--color-obsidian))',
         color: 'var(--color-text)',
         display: 'flex',
         flexDirection: 'column',

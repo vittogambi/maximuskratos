@@ -2,6 +2,8 @@
 
 import { AppIcon } from '@/components/app-icon';
 import { ArchetypePortrait } from '@/components/archetype/ArchetypePortrait';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import styles from './archetype.module.css';
 import {
   ARCHETYPES,
   ARCHETYPE_SLUGS,
@@ -31,37 +33,31 @@ export function ArchetypeOriginPicker({
     <div className="dk-archetype-origin">
       <p className="dk-archetype-origin__intro">Elige el arquetipo que mejor te describa. Puedes revisar equilibrio y sombra antes de continuar.</p>
 
-      <div className="dk-archetype-origin__tabs" role="tablist" aria-label="Arquetipos">
+      <ChoiceGroup
+        value={selected}
+        onValueChange={(slug) => onChange(slug as ArchetypeSlug)}
+        aria-label="Arquetipos"
+        className={styles.grid}
+      >
         {ARCHETYPE_SLUGS.map((slug) => {
           const meta = ARCHETYPES[slug];
-          const isSelected = slug === selected;
           return (
-            <button
+            <ChoiceOption
               key={slug}
-              type="button"
-              role="tab"
-              id={`dk-archetype-tab-${slug}`}
-              aria-selected={isSelected}
-              aria-controls="dk-archetype-origin-panel"
-              className={`dk-archetype-origin__tab${isSelected ? ' dk-archetype-origin__tab--active' : ''}`}
-              onClick={() => onChange(slug)}
-            >
-              <ArchetypePortrait slug={slug} size="sm" className="dk-archetype-origin__thumb" />
-              <span className="dk-archetype-origin__tab-copy">
-                <span className="dk-archetype-origin__tab-label">{meta.label}</span>
-                <span className="dk-archetype-origin__tab-tagline">{meta.tagline}</span>
-              </span>
-            </button>
+              value={slug}
+              title={meta.label}
+              description={meta.tagline}
+              icon={(
+                <span className={styles.portrait}>
+                  <ArchetypePortrait slug={slug} size="sm" />
+                </span>
+              )}
+            />
           );
         })}
-      </div>
+      </ChoiceGroup>
 
-      <div
-        id="dk-archetype-origin-panel"
-        role="tabpanel"
-        aria-labelledby={`dk-archetype-tab-${display}`}
-        className="dk-archetype-origin__panel"
-      >
+      <div id="dk-archetype-origin-panel" className="dk-archetype-origin__panel">
         <div className="dk-archetype-origin__lead">
           <ArchetypePortrait slug={display} size="md" className="dk-archetype-origin__hero" priority />
           <div className="dk-archetype-origin__lead-copy">

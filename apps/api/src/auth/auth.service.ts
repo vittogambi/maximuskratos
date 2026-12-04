@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -26,6 +27,8 @@ import {
 } from './auth.constants';
 import type { ClientKind } from './client-kind';
 import { MemberAccessService } from './member-access';
+import { UpdateWelcomeDto } from './dto/welcome.dto';
+import { readWelcome, updateWelcome, WelcomeStoreUnavailable, writeInitialWelcome } from './welcome.store';
 
 export type AuthTokens = {
   accessToken: string;
@@ -78,6 +81,10 @@ export class AuthService {
     });
 
     const tokens = await this.issueTokens(user.id, user.email, user.role);
+    await writeInitialWelcome(this.prisma, user.id).catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Welcome state was not stored for ${user.email}: ${message}`);
+    });
 
     void this.mail.sendWelcomeEmail(user.email).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
@@ -176,11 +183,44 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
     const { subscription, ...rest } = user;
+    const welcome = await readWelcome(this.prisma, user.id);
     return {
       ...rest,
+      welcome,
       subscription: subscription ?? null,
       access: this.memberAccess.forUser(user.id),
     };
+  }
+
+  async updateWelcome(userId: string, dto: UpdateWelcomeDto) {
+    if (dto.intent === undefined || dto.baseUpdatedAt === undefined) {
+      throw new BadRequestException('La introducción no tiene un estado válido.');
+    }
+    try {
+      const result = await updateWelcome(this.prisma, userId, {
+        version: dto.version,
+        status: dto.status,
+        scene: dto.scene,
+        intent: dto.intent,
+        baseUpdatedAt: dto.baseUpdatedAt,
+        confirmIntent: dto.confirmIntent === true,
+      });
+      if ('error' in result) {
+        if (result.error === 'stale') {
+          throw new ConflictException('La introducción cambió en otra sesión. Vuelve a abrirla.');
+        }
+        if (result.error === 'forbidden') {
+          throw new ConflictException('Esa introducción ya quedó registrada. Confirma si quieres cambiar el camino.');
+        }
+        throw new BadRequestException('La introducción no tiene un estado válido.');
+      }
+      return { welcome: result.state };
+    } catch (error) {
+      if (error instanceof WelcomeStoreUnavailable) {
+        throw new ServiceUnavailableException('No pudimos guardar la introducción. Puedes seguir.');
+      }
+      throw error;
+    }
   }
 
   async forgotPassword(dto: ForgotPasswordDto, requestOrigin?: string) {

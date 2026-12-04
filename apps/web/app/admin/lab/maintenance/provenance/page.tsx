@@ -7,6 +7,7 @@ import { ProvenanceCard } from '@/components/admin/lab/provenance-card';
 import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabReviewAgenda } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
+import lab from '@/components/admin/lab/lab.module.css';
 
 export default function LabProvenancePage() {
   const [agenda, setAgenda] = useState<LabReviewAgenda | null>(null);
@@ -50,7 +51,7 @@ export default function LabProvenancePage() {
             <p className="lab-muted">
               Conservado y transformado solo aparecen cuando hay mapping, migración o equivalencia documentada.
             </p>
-            <table className="lab-table">
+            <div className={lab.tableScroll}><table className="lab-table">
               <thead>
                 <tr>
                   <th>Elemento</th>
@@ -73,7 +74,7 @@ export default function LabProvenancePage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </LabCard>
           <LabCard title="Próxima fase">
             <p>Separar el ámbito prioritario del diagnóstico del foco de intervención</p>

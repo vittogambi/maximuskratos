@@ -1,0 +1,71 @@
+/* Contextual member header (Option C):
+ * Flows naturally with content on mobile so scrolling recovers 100% of vertical viewport,
+ * avoids duplicating page h1 titles, and surfaces contextual Back navigation on detail routes.
+ */
+.contextual {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 0;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) var(--mk-page-gutter, 16px) 2px;
+  min-height: 52px;
+}
+
+.leading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Logo renders its own link; the wrapper gives it a 44 px target without moving the mark. */
+.brand {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline-start: -6px;
+}
+
+.brand a {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-control, 12px);
+}
+
+.brand a:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px 0 4px;
+  margin-inline-start: -4px;
+  border-radius: var(--radius-control, 12px);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .backLink:hover {
+    color: var(--color-text, #f3f1ed);
+  }
+}
+
+@media (min-width: 960px) {
+  .brand {
+    display: none;
+  }
+}

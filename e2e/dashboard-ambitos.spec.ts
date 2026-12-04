@@ -28,8 +28,8 @@ test('member home shows territories and week nav', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await enter(page);
   await expect(page.getByRole('region', { name: 'Siguiente paso' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tus ámbitos' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Tus ámbitos por fase' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tus ámbitos de desarrollo' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Tus ámbitos de desarrollo por fase' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Semana' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Memoria' })).toBeVisible();
   await page.screenshot({ path: 'tmp/member-ux-despues/1440-inicio.png' });

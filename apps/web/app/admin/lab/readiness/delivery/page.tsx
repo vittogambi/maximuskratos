@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LabNav } from '@/components/admin/lab/lab-nav';
 import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabDeliveryReport } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
+import { Button, ButtonLink } from '@/components/ui';
 
 export default function DeliveryPage() {
   const [data, setData] = useState<LabDeliveryReport | null>(null);
@@ -22,15 +22,14 @@ export default function DeliveryPage() {
     <div className="lab">
       <LabNav />
       <header className="lab-hero">
-        <Link className="lab-back" href="/admin/lab/readiness">
+        <ButtonLink variant="ghost" href="/admin/lab/readiness">
           Volver al estado de la Matriz
-        </Link>
+        </ButtonLink>
         <h1 className="admin-page-header__title">Entrega de metodología</h1>
         <p className="lab-lead">Este informe se arma solo con lo que ya registraste. No inventa conclusiones.</p>
         {data ? (
-          <button
-            type="button"
-            className="lab-btn"
+          <Button
+            variant="primary"
             onClick={() => {
               labApi
                 .deliveryMarkdown()
@@ -47,7 +46,7 @@ export default function DeliveryPage() {
             }}
           >
             Descargar como Markdown
-          </button>
+          </Button>
         ) : null}
       </header>
       {error ? <p className="lab-error">{error}</p> : null}

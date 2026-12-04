@@ -1,0 +1,24 @@
+.dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 1.75px solid var(--color-text-muted, #8b909c);
+  background: transparent;
+}
+
+.success {
+  border-color: var(--color-success, #62c48c);
+  background: var(--color-success, #62c48c);
+}
+
+.gold {
+  border-color: var(--mk-gold, #ddb878);
+  background: var(--mk-gold, #ddb878);
+}
+
+.muted {
+  border-color: var(--color-text-muted, #8b909c);
+  background: transparent;
+}

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { DomainChip } from '@/components/admin/lab/domain-chip';
 import { LabNav } from '@/components/admin/lab/lab-nav';
@@ -9,6 +8,8 @@ import { labApi, type LabObservationList } from '@/lib/lab-api';
 import { humanDimensionLabel } from '@/lib/lab-ui/domain';
 import { humanError } from '@/lib/lab-ui/format';
 import { ASPECT_FILTER_LABEL, labUiLabels } from '@/lib/lab-ui/labels';
+import { Button, ButtonLink, SelectField } from '@/components/ui';
+import lab from '@/components/admin/lab/lab.module.css';
 
 const ASPECT_KEYS = ['wording', 'scale', 'score', 'domain', 'dimension', 'weight', 'safety'] as const;
 
@@ -74,37 +75,36 @@ export default function FlaggedQuestionsPage() {
         </div>
       ) : null}
       {error ? <p className="lab-error">{error}</p> : null}
-      <div className="lab-filters" style={{ marginBottom: '1rem' }}>
-        <select className="lab-select" value={domain} onChange={(event) => setDomain(event.target.value)}>
+      <div className={`lab-filters ${lab.filters}`} style={{ marginBottom: '1rem' }}>
+        <SelectField label="Ámbito" hideLabel value={domain} onChange={(event) => setDomain(event.target.value)}>
           <option value="">Ámbito</option>
           <option value="MENTALIDAD">Mentalidad</option>
           <option value="RELACIONES">Relaciones</option>
           <option value="FINANZAS">Finanzas</option>
           <option value="CUERPO">Cuerpo</option>
-        </select>
-        <select className="lab-select" value={aspect} onChange={(event) => setAspect(event.target.value)}>
+        </SelectField>
+        <SelectField label="Aspecto" hideLabel value={aspect} onChange={(event) => setAspect(event.target.value)}>
           <option value="">Aspecto</option>
           {ASPECT_KEYS.map((key) => (
             <option key={key} value={key}>
               {ASPECT_FILTER_LABEL[key]}
             </option>
           ))}
-        </select>
-        <select className="lab-select" value={status} onChange={(event) => setStatus(event.target.value)}>
+        </SelectField>
+        <SelectField label="Estado" hideLabel value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="">Estado</option>
           <option value="PENDING">Pendiente</option>
           <option value="NEEDS_MORE_CASES">Necesita más casos</option>
           <option value="CONVERTED_TO_FINDING">Convertida en hallazgo</option>
           <option value="DISCARDED">Descartada</option>
           <option value="RESOLVED">Resuelta</option>
-        </select>
-        <button
-          type="button"
-          className={engineOnly ? 'lab-chip is-active' : 'lab-chip'}
+        </SelectField>
+        <Button
+          aria-pressed={engineOnly}
           onClick={() => setEngineOnly((value) => !value)}
         >
           Se puede probar como cambio
-        </button>
+        </Button>
       </div>
       {!data ? (
         <Skeleton lines={5} />
@@ -143,9 +143,9 @@ export default function FlaggedQuestionsPage() {
                 )}
               </div>
               <div className="lab-case__side">
-                <Link className="lab-btn" href={`/admin/lab/findings/questions/${item.question_id}`}>
+                <ButtonLink variant="primary" href={`/admin/lab/findings/questions/${item.question_id}`}>
                   Crear hallazgo con esta pregunta
-                </Link>
+                </ButtonLink>
               </div>
             </article>
           ))}

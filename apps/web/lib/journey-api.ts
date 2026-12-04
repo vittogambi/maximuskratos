@@ -1,4 +1,5 @@
 import { fetchAuthed, type MemberAccess } from '@/lib/api';
+import { friendlyNetworkError } from '@/lib/network-error';
 
 /** A rejected write keeps the server message plus the step that unblocks it. */
 export class JourneyApiError extends Error {
@@ -27,16 +28,23 @@ export class JourneyApiError extends Error {
 }
 
 export async function send<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const res = await fetchAuthed(token, path, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetchAuthed(token, path, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    throw new Error(friendlyNetworkError(err, 'Sin conexión con el servidor. Revisa tu red e inténtalo nuevamente.'));
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    const message = typeof body.message === 'string' ? body.message : 'No se pudo guardar.';
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const fallback = method === 'GET' || method === 'HEAD' ? 'No se pudo cargar.' : 'No se pudo guardar.';
+    const message = typeof body.message === 'string' ? body.message : fallback;
     const code = typeof body.code === 'string' ? body.code : null;
     const nextHref = typeof body.nextHref === 'string' && body.nextHref.startsWith('/') ? body.nextHref : null;
     const alternatives = Array.isArray(body.alternatives)
@@ -230,7 +238,7 @@ export type CalendarPayload = {
   weekStart: string;
   today: string;
   plans: PlanRow[];
-  records: { id: string; actionId: string; day: string; status: string; note: string | null; resultNote?: string | null }[];
+  records: { id: string; actionId: string; day: string; status: string; revision?: number; note: string | null; resultNote?: string | null }[];
   schedules?: { actionId: string; effectiveFrom: string; effectiveTo: string | null; kind: string }[];
 };
 
@@ -308,11 +316,64 @@ export const addAction = (
   body: { title: string; doneWhen: string; weekday?: number; guideId?: string; contentTags?: string[]; healthLimit?: string; conversation?: string; occasionsPerWeek?: number; minutesPerOccasion?: number; templateRef?: string; minimumVersion?: string },
 ) =>
   send(`/api/v1/journey/plans/${planId}/actions`, token, { method: 'POST', body: JSON.stringify(body) });
-export const journeyCalendar = (token: string) => send<CalendarPayload>('/api/v1/journey/calendar', token);
+export const journeyCalendar = (token: string, init?: RequestInit) =>
+  send<CalendarPayload>('/api/v1/journey/calendar', token, init);
+
+export type OccasionSummaryPayload = {
+  weekStart: string;
+  weekEnd: string;
+  planId: string | null;
+  scope: 'plan' | 'all';
+  done: number;
+  skipped: number;
+  noInformation: number;
+  dueUnmarked: number;
+  upcoming: number;
+  notApplicable: number;
+  totalCounted: number;
+  countingVersion: string;
+};
+
+export const fetchOccasionSummary = (
+  token: string,
+  weekStart: string,
+  planId?: string | null,
+  init?: RequestInit,
+) => {
+  const params = new URLSearchParams({ weekStart });
+  if (planId) params.set('planId', planId);
+  return send<OccasionSummaryPayload>(`/api/v1/journey/calendar/occasion-summary?${params.toString()}`, token, init);
+};
+/**
+ * Persists an action occasion record with optimistic concurrency.
+ * Every mounted UI consumer MUST send `expectedRevision` (`null` for new rows, observed number for updates).
+ * Legacy HTTP clients that omit `expectedRevision` still hit the backend compatibility upsert path,
+ * which is NOT conflict-safe and must not be used by new UI screens.
+ */
 export const saveRecord = (
   token: string,
+  body: { actionId: string; day: string; status: string; note?: string; resultNote?: string; expectedRevision: number | null },
+) =>
+  send<{ id: string; actionId: string; day: string; status: string; revision: number; note: string | null; resultNote?: string | null }>(
+    '/api/v1/journey/records',
+    token,
+    { method: 'POST', body: JSON.stringify(body) },
+  );
+
+/**
+ * Legacy compatibility helper exclusively for unmounted `AmbitTasks`.
+ * Do NOT import in mounted routes; if `AmbitTasks` is ever remounted, its GET view must expose `revision`
+ * and switch to `saveRecord` with `expectedRevision`.
+ */
+export const saveRecordLegacyWithoutRevision = (
+  token: string,
   body: { actionId: string; day: string; status: string; note?: string; resultNote?: string },
-) => send('/api/v1/journey/records', token, { method: 'POST', body: JSON.stringify(body) });
+) =>
+  send<{ id: string; actionId: string; day: string; status: string; revision: number; note: string | null; resultNote?: string | null }>(
+    '/api/v1/journey/records',
+    token,
+    { method: 'POST', body: JSON.stringify(body) },
+  );
 export const previewWeek = (
   token: string,
   weekStart: string,
@@ -524,8 +585,289 @@ export const confirmDirectionExploration = (
     { method: 'POST', body: JSON.stringify(body) },
   );
 
-export const journeyWeeks = (token: string) =>
-  send<{ id: string; weekStart: string; note: string | null; snapshot: unknown }[]>('/api/v1/journey/weeks', token);
+export const journeyWeeks = (token: string, init?: RequestInit) =>
+  send<{ id: string; weekStart: string; note: string | null; snapshot: unknown; summary?: OccasionSummaryPayload | null }[]>('/api/v1/journey/weeks', token, init);
+
+export type ContinuityActionRef = {
+  label: string;
+  href: string;
+  kind: 'primary' | 'secondary' | 'dismiss';
+  command?: string;
+};
+
+export type ContinuitySituation = {
+  id: string;
+  version: 'continuidad@0.1';
+  type: string;
+  tier: string;
+  priority: number;
+  level: 'NONE' | 'INFORM' | 'ASK' | 'RECOMMEND' | 'WARN';
+  subject: string;
+  subjectId: string | null;
+  eyebrow: string;
+  title: string;
+  rule: string;
+  because: string;
+  refs: string[];
+  missing: { key: string; question: string }[];
+  alternatives: string[];
+  requiresDecision: boolean;
+  dismissible: boolean;
+  expiresWhen: string;
+  expiresDigest: string;
+  actions: ContinuityActionRef[];
+  writes: readonly [];
+};
+
+export type ContinuitySecondaryRef = {
+  id: string;
+  type: string;
+  tier: string;
+  level: 'NONE' | 'INFORM' | 'ASK' | 'RECOMMEND' | 'WARN';
+  title: string;
+  href: string;
+  actionLabel: string;
+};
+
+export type ContinuityReading = {
+  version: 'continuidad@0.1';
+  primary: ContinuitySituation | null;
+  secondary: ContinuitySecondaryRef[];
+  candidateCount: number;
+};
+
+export const dismissContinuity = (
+  token: string,
+  body: {
+    stableKey: string;
+    expiresDigest: string;
+    outcome?: 'DISMISSED' | 'POSTPONED';
+    postponedUntil?: string | null;
+  },
+) =>
+  send<{ ok: boolean; id: string }>('/api/v1/journey/continuity/dismiss', token, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+
+export type PlanTemplateCatalogItem = {
+  id: string;
+  version: string;
+  territory: 'MENTALIDAD' | 'FINANZAS' | 'RELACIONES' | 'SALUD_FISICA';
+  territoryLabel: string;
+  group: string;
+  goal: string;
+  title: string;
+  seeks: string;
+  action: string;
+  schedule:
+    | { kind: 'WEEKLY'; occasionsPerWeek: number; minutesPerOccasion: number }
+    | { kind: 'TRIGGER'; trigger: string; minutesPerOccasion: number };
+  minimum: { text: string; occasionsPerWeek: number | null; minutesPerOccasion: number };
+  doneWhen: string;
+  horizonWeeks: number;
+  notes: string[];
+  contentTags: string[];
+};
+
+export const fetchPlanTemplates = (token: string, init?: RequestInit) =>
+  send<{ total: number; templates: PlanTemplateCatalogItem[] }>('/api/v1/journey/templates', token, init);
+
+export const recordReevaluationSnapshot = (
+  token: string,
+  body: { commandKey: string; territory?: string | null },
+) =>
+  send<{ id: string; createdAt: string; repeated: boolean }>('/api/v1/journey/reevaluation/snapshot', token, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+
+export type MemberIntelligenceView = {
+  alignment: {
+    name: string;
+    methodVersion: string;
+    definitionSha: string;
+    general: number | null;
+    coverage: { eligible: number; required: number };
+    pillars: Record<string, number | null>;
+  };
+  depth: {
+    name: string;
+    methodVersion: string;
+    general: number | null;
+    partial: number | null;
+    coverage: { scored: number; required: number };
+    components: Array<{
+      component: string;
+      label: string;
+      level: number | null;
+      score: number | null;
+      stage: string;
+      reason: string;
+    }>;
+  };
+  pillars: Array<{ pillar: string; label: string; value: number | null }>;
+  territories: Array<{
+    territory: string;
+    label: string;
+    coverage: { settled: number; required: number; exceptions: number };
+    activePlans: number;
+    closedPlans: number;
+  }>;
+  organizationHistory: Array<{
+    id: string;
+    weekStart: string;
+    reviewedAt: string | null;
+    resultObservation: string | null;
+    prepareNext: string | null;
+    lived: string | null;
+    improved: string | null;
+    adjust: string | null;
+  }>;
+  outcomeHistory?: Array<{
+    id: string;
+    planId: string;
+    planTitle: string;
+    territory: string | null;
+    kind: string;
+    status: string;
+    outcomeKind: 'QUANTITATIVE' | 'QUALITATIVE' | 'EXPLORATION';
+    text: string;
+    createdAt: string;
+  }>;
+  reevaluation: {
+    catalogVersion: string | null;
+    alignmentVersion: string;
+    definitionSha?: string;
+    depthVersion: string;
+    snapshotCount: number;
+    comparableCount?: number;
+    readyForComparison: boolean;
+    recommendedIntervalWeeks?: { min: number; max: number };
+    snapshots?: Array<{
+      id: string;
+      createdAt: string;
+      territoryScope: string;
+      alignmentVersion: string | null;
+      definitionSha: string | null;
+      catalogVersion: string | null;
+      eligible: number | null;
+      required: number | null;
+      general: number | null;
+      pillars: Record<string, number | null>;
+      completionPct: number;
+    }>;
+  };
+  profile?: {
+    state: 'NEW' | 'PARTIAL' | 'COMPLETE' | 'REEVALUATED' | 'RECENT_CHANGE';
+    label: string;
+    reason: string;
+    next: { action: 'START' | 'CONTINUE' | 'SAVE_GLOBAL_CUT' | 'REVIEW_CHANGE' | 'OPEN_REEVALUATION'; label: string; href: string; reason: string };
+  };
+  life?: {
+    direction: { statement: string | null; desiredChange: string | null; mode: string | null; revision: number | null } | null;
+    week: { weekStart: string; confirmed: boolean; focusArea: string | null; focusNote: string | null; reviewed: boolean } | null;
+    activePlans: Array<{ id: string; title: string; territory: string | null; stage: string; isFocus: boolean }>;
+    learnings: Array<{ id: string; text: string; planId: string; planTitle: string; createdAt: string }>;
+    lastOrganizationNote: { weekStart: string; text: string } | null;
+    organizedWeekCount: number;
+    pause: { days: number; weekStart: string } | null;
+  };
+  access?: {
+    canWritePlansAndRecords: boolean;
+    canReadOwnHistory: boolean;
+    reason: string;
+  };
+  matrix?: Array<{
+    pillar: string;
+    territory: string;
+    label: string;
+    state: 'CON_INFORMACION' | 'PARCIAL' | 'SIN_INFORMACION';
+    referenceCount?: number;
+    figure: null;
+    evidence: Array<{ sourceRef: string; note: string }>;
+    explanation: { represents: string; exists: string; cannot: string; next: string };
+  }>;
+  purposeSheet?: Array<{
+    component: string;
+    label: string;
+    stage: string;
+    reason: string;
+    origin: 'cuestionario' | 'escrito' | 'sin_respuestas';
+    answerCount: number;
+    meaning: string;
+    matters: string;
+    change: string;
+    link: string;
+    evidence: string;
+    decision: 'KEEP' | 'CHANGE' | 'NOT_APPLY' | null;
+  }>;
+  territoryCuts?: Array<{
+    id: string;
+    territory: string;
+    createdAt: string;
+    general: null;
+    changes: Array<{ sourceRef: string; from: string | null; to: string | null }>;
+  }>;
+};
+
+export type TerritoryReevaluationView = {
+  territory: string;
+  label: string;
+  catalogVersion: string;
+  canApplyToQuestionnaire?: boolean;
+  sessionStatus?: 'ACTIVE' | 'COMPLETED' | null;
+  why: string;
+  limits: string;
+  draft: { id: string; updatedAt: string } | null;
+  questions: Array<{
+    sourceRef: string;
+    text: string;
+    questionType?: string;
+    mode: 'SINGLE' | 'MULTI' | 'TEXT' | 'READ_ONLY';
+    maxSelections?: number | null;
+    options: Array<{ id: string; value: string; text: string }>;
+    exceptions: string[];
+    prior: { value: string | null; values?: string[]; exception: string | null };
+    draft: { value: string | null; values?: string[]; exception: string | null; revision: number } | null;
+  }>;
+  latestCut: { id: string; createdAt: string; general: null; changes: Array<{ sourceRef: string; from: string | null; to: string | null }> } | null;
+  comparison: { allowed: boolean; reason?: string; trend: false; causality: false; kind?: 'difference'; signals?: Array<{ id: string; from: number; to: number; delta: number }> };
+};
+
+export const fetchTerritoryReevaluation = (token: string, territory: string) =>
+  send<TerritoryReevaluationView>(`/api/v1/journey/reevaluation/${encodeURIComponent(territory)}`, token);
+
+export const openTerritoryReevaluation = (token: string, territory: string) =>
+  send<{ id: string; resumed: boolean }>(`/api/v1/journey/reevaluation/${encodeURIComponent(territory)}/draft`, token, { method: 'POST' });
+
+export const saveTerritoryAnswer = (
+  token: string,
+  territory: string,
+  body: { sourceRef: string; value?: string | null; values?: string[] | null; exception?: string | null; expectedRevision?: number | null },
+) =>
+  send<{ measurementId: string; revision: number }>(`/api/v1/journey/reevaluation/${encodeURIComponent(territory)}/answers`, token, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  });
+
+export const abandonTerritoryReevaluation = (token: string, territory: string) =>
+  send<{ abandoned: boolean }>(`/api/v1/journey/reevaluation/${encodeURIComponent(territory)}/abandon`, token, { method: 'POST' });
+
+export const confirmTerritoryReevaluation = (token: string, territory: string) =>
+  send<{ id: string; repeated: boolean; appliedToQuestionnaire: boolean; general: null; comparison: TerritoryReevaluationView['comparison'] | null }>(
+    `/api/v1/journey/reevaluation/${encodeURIComponent(territory)}/confirm`,
+    token,
+    { method: 'POST' },
+  );
+
+export const savePurposeComponent = (
+  token: string,
+  body: { component: string; meaning?: string; matters?: string; change?: string; link?: string; evidence?: string; decision?: 'KEEP' | 'CHANGE' | 'NOT_APPLY' },
+) => send('/api/v1/journey/depth', token, { method: 'POST', body: JSON.stringify(body) });
+
+export const fetchMemberIntelligence = (token: string, init?: RequestInit) =>
+  send<MemberIntelligenceView>('/api/v1/journey/intelligence', token, init);
 export const requestGuidance = (token: string, source: string, note?: string) =>
   send('/api/v1/journey/guidance', token, { method: 'POST', body: JSON.stringify({ source, note }) });
 
@@ -621,6 +963,7 @@ export type MemberDashboard = {
     focusOutcome: string | null;
     reviewAt: string | null;
   };
+  continuity?: ContinuityReading;
 };
 
 export type PlanSummary = {
@@ -647,16 +990,60 @@ export type PlanSummary = {
   actions?: { id: string; title: string; doneWhen: string; cue: string | null; minimum: string | null; occasionsPerWeek: number | null; minutesPerOccasion: number | null }[];
   obstacles?: { obstacle: string; response: string }[];
   resources?: string | null;
+  load?: {
+    weeklyMinutes: number;
+    occasionsPerWeek: number | null;
+    minutesPerOccasion: number;
+    confirmed: boolean;
+  } | null;
+  protectNote?: string | null;
+  hasInterventionProposal?: boolean;
 };
 
 export const fetchPlanSummary = (token: string, planId: string) =>
   send<PlanSummary>(`/api/v1/journey/plans/${planId}/summary`, token);
 
+export type MemoryDirectionHistoryRow = {
+  id: string;
+  revision: number;
+  statement: string | null;
+  desiredChange: string | null;
+  crossPossibility?: string | null;
+  createdAt: string;
+  mode?: DirectionMode | null;
+};
+
+export type MemoryPlanRow = {
+  id: string;
+  title: string;
+  outcome: string;
+  whyItMatters: string | null;
+  stage: string | null;
+  closedReason: string | null;
+  achievedAt: string | null;
+  learningNote: string | null;
+  directionStatement: string | null;
+};
+
+export type MemorySignedContract = {
+  revisionId: string;
+  statement: string | null;
+};
+
+export type MemoryDraftPurpose = {
+  id: string;
+  revision: number;
+  directionStatus: string | null;
+  statement: string | null;
+  confirmedAt: string | null;
+  contractFrozen: boolean;
+};
+
 export type MemoryView = {
-  plans: unknown[];
-  signedContract: unknown;
-  draftPurpose: unknown;
-  directionHistory?: { id: string; revision: number; statement: string | null; desiredChange: string | null; crossPossibility?: string | null; createdAt: string }[];
+  plans: MemoryPlanRow[];
+  signedContract: MemorySignedContract | null;
+  draftPurpose: MemoryDraftPurpose | null;
+  directionHistory?: MemoryDirectionHistoryRow[];
 };
 
 export const fetchDashboard = (token: string) =>

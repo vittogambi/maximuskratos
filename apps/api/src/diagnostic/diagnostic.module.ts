@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { BillingModule } from '../billing/billing.module';
+import { CommercialWriteGuard } from '../billing/commercial-write.guard';
 import { MailModule } from '../mail/mail.module';
 import { DiagnosticCatalogService } from './diagnostic-catalog.service';
 import { DiagnosticController } from './diagnostic.controller';
@@ -9,12 +11,13 @@ import { DiagnosticService } from './diagnostic.service';
 import { ReengagementService } from './reengagement.service';
 
 @Module({
-  imports: [AuthModule, MailModule],
+  imports: [AuthModule, MailModule, BillingModule],
   controllers: [DiagnosticController],
   providers: [
     DiagnosticService,
     ResponseWriteHook,
     DiagnosticOpenGuard,
+    CommercialWriteGuard,
     ReengagementService,
     DiagnosticCatalogService,
   ],

@@ -12,8 +12,8 @@ const note = 'No indica terminar una relación ni cómo debe responder la otra p
 const templates: Template[] = [
   {
     id: 'REL-A1', version: VERSION, group: 'A', goal: 'pareja',
-    title: 'Una conversación que tú defines',
-    seeks: 'Tener la conversación que nombraste, sin exigir que todo quede resuelto.',
+    title: 'Abre una conversación importante',
+    seeks: 'Habla sobre aquello que necesitas abordar, sin presionarte por resolverlo todo.',
     action: 'Prepara qué quieres decir y ten esa conversación, o deja escrita la fecha si hoy no se puede.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 30 },
     minimum: { text: 'Escribir qué quieres decir, en 10 minutos, aunque la conversación sea otro día.', occasionsPerWeek: 1, minutesPerOccasion: 10 },
@@ -25,8 +25,8 @@ const templates: Template[] = [
   },
   {
     id: 'REL-A2', version: VERSION, group: 'A', goal: 'pareja',
-    title: 'Un tiempo protegido',
-    seeks: 'Que haya un tiempo con esa persona que no se lo lleve otra cosa.',
+    title: 'Cultiva tiempo de calidad',
+    seeks: 'Reserva un momento sin interrupciones para compartir con alguien importante para ti.',
     action: 'Reserva dos momentos de la semana con esa persona, sin pantallas si puedes.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 2, minutesPerOccasion: 45 },
     minimum: { text: 'Un momento de 20 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 20 },
@@ -38,8 +38,8 @@ const templates: Template[] = [
   },
   {
     id: 'REL-B1', version: VERSION, group: 'B', goal: 'familia',
-    title: 'Un límite dicho una vez',
-    seeks: 'Decir un límite concreto, con respeto, sin resolver la vida de otra persona.',
+    title: 'Establece un límite saludable',
+    seeks: 'Comunica con claridad y respeto aquello que necesitas proteger.',
     action: 'Escribe el límite en una frase y dícelo una vez a la persona que corresponde.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 20 },
     minimum: { text: 'Escribir la frase, en 10 minutos, aunque la digas otro día.', occasionsPerWeek: 1, minutesPerOccasion: 10 },
@@ -51,8 +51,8 @@ const templates: Template[] = [
   },
   {
     id: 'REL-C1', version: VERSION, group: 'C', goal: 'circulo',
-    title: 'Con quién pasas un momento',
-    seeks: 'Elegir un momento de la semana con alguien que te sume, y soltar uno que te reste.',
+    title: 'Elige cómo y con quién compartir tu tiempo',
+    seeks: 'Prioriza los vínculos que te aportan bienestar y reduce los espacios que te desgastan.',
     action: 'Nombra un encuentro que te resta y uno que te suma. Esta semana cambia uno de los dos.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 15 },
     minimum: { text: 'Solo nombrar los dos encuentros, en 10 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 10 },
@@ -64,8 +64,8 @@ const templates: Template[] = [
   },
   {
     id: 'REL-D1', version: VERSION, group: 'D', goal: 'trabajo',
-    title: 'Una situación de trabajo, preparada',
-    seeks: 'Preparar y tener una conversación laboral concreta, sin tratarla como un ataque personal.',
+    title: 'Aborda una conversación laboral',
+    seeks: 'Prepara y aborda una situación de trabajo con claridad, perspectiva y respeto.',
     action: 'Anota la situación, lo que quieres pedir y ten la conversación, o deja la fecha.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 25 },
     minimum: { text: 'Escribir el pedido en tres líneas, en 10 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 10 },

@@ -15,11 +15,11 @@ export const questionScreenVariants = {
   initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    transition: { duration: MOTION_DURATION.pageApp, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.14, ease: DIAGNOSTIC_EASE },
   },
   exit: {
     opacity: 0,
-    transition: { duration: 0.12, ease: DIAGNOSTIC_EASE_OUT },
+    transition: { duration: 0.08, ease: DIAGNOSTIC_EASE_OUT },
   },
 };
 
@@ -27,12 +27,12 @@ export const moduleIntroVariants = {
   initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    transition: { duration: 0.4, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.24, ease: DIAGNOSTIC_EASE },
   },
   exit: {
     opacity: 0,
-    y: -8,
-    transition: { duration: MOTION_DURATION.interaction, ease: DIAGNOSTIC_EASE_OUT },
+    y: -6,
+    transition: { duration: 0.12, ease: DIAGNOSTIC_EASE_OUT },
   },
 };
 
@@ -40,43 +40,43 @@ export const introStaggerContainer = {
   hidden: {},
   show: {
     transition: {
-      staggerChildren: MOTION_STAGGER.base,
-      delayChildren: 0.04,
+      staggerChildren: 0.04,
+      delayChildren: 0.02,
     },
   },
 };
 
 export const introStaggerItem = {
-  hidden: { opacity: 0, y: 14 },
+  hidden: { opacity: 0, y: 8 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.38, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.22, ease: DIAGNOSTIC_EASE },
   },
 };
 
 export const introIconItem = {
-  hidden: { opacity: 0, scale: 0.82 },
+  hidden: { opacity: 0, scale: 0.9 },
   show: {
     opacity: 1,
     scale: 1,
-    transition: { duration: 0.45, ease: MOTION_EASE.standard },
+    transition: { duration: 0.24, ease: MOTION_EASE.standard },
   },
 };
 
 export const optionListContainer = {
   hidden: {},
   show: {
-    transition: { staggerChildren: OPTION_STAGGER_S, delayChildren: 0.04 },
+    transition: { staggerChildren: 0.015, delayChildren: 0 },
   },
 };
 
 export const optionListItem = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 0, y: 4 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: MOTION_DURATION.interaction, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.14, ease: DIAGNOSTIC_EASE },
   },
 };
 

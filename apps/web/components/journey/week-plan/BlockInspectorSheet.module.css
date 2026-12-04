@@ -1,0 +1,244 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scopeToggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-outer, 14px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-ring, 0 0 0 1px rgba(255, 255, 255, 0.075));
+}
+
+.scopeBtn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-inner, 10px);
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scopeBtnActive {
+  background: rgba(221, 184, 120, 0.16);
+  color: var(--color-text, #f3f1ed);
+  box-shadow: inset 0 0 0 1px rgba(221, 184, 120, 0.4);
+}
+
+.scopeBtn:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 1px;
+}
+
+.secondaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inlineHint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--mk-gold, #ddb878);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.timeText {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.infoBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control, 12px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.infoLabel {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #8b909c);
+}
+
+.infoCopy {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--color-text, #f3f1ed);
+}
+
+.editorialCopy {
+  margin: 0;
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--mk-editorial-ink, #efe7da);
+}
+
+.scopeNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control, 12px);
+  background: rgba(221, 184, 120, 0.1);
+  border: 1px solid rgba(221, 184, 120, 0.25);
+  color: var(--color-text, #f3f1ed);
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.errorBox {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control, 12px);
+  background: var(--color-error-bg, rgba(232, 121, 121, 0.12));
+  color: var(--color-error, #e87979);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-control, 12px);
+  background: var(--mk-surface, #14161a);
+  color: var(--color-text, #f3f1ed);
+  font-family: var(--font-body);
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 1px;
+}
+
+.timeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dayPills {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.dayPill {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-inner, 10px);
+  background: var(--mk-surface, #14161a);
+  color: var(--color-text-secondary, #a6a9b2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dayPillActive {
+  border-color: var(--mk-gold, #ddb878);
+  background: rgba(221, 184, 120, 0.16);
+  color: var(--color-text, #f3f1ed);
+}
+
+.dayPill:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 1px;
+}
+
+.statusGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.actionFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dangerRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-control, 12px);
+  background: var(--mk-surface, #14161a);
+  color: var(--color-text, #f3f1ed);
+  font-family: var(--font-body);
+  font-size: 16px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 1px;
+}

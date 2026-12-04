@@ -12,6 +12,7 @@ import {
   type DifficultyKind,
 } from '@/lib/difficulty-copy';
 import { PERSONALITY_FACTOR_ROWS, formatPersonalityAverage } from '@/lib/personality-copy';
+import { Button, ButtonLink, SelectField, TextField } from '@/components/ui';
 import styles from './recorrido.module.css';
 import {
   apartadoFrom,
@@ -105,7 +106,7 @@ export function RecorridoView({
   onRetryResponses?: () => void;
   onRetryJourney?: () => void;
 }) {
-  if (error) return <div className={styles.page}><div className={styles.errorState} role="alert"><h1 className={styles.viewTitle}>No se pudo abrir el recorrido</h1><p>{error}</p><div className={styles.pager}><a className={styles.retry} href="/admin/users">Volver a usuarios</a>{onRetryJourney ? <button type="button" className={styles.retry} onClick={onRetryJourney}>Reintentar</button> : null}</div></div></div>;
+  if (error) return <div className={styles.page}><div className={styles.errorState} role="alert"><h1 className={styles.viewTitle}>No se pudo abrir el recorrido</h1><p>{error}</p><div className={styles.pager}><ButtonLink href="/admin/users">Volver a usuarios</ButtonLink>{onRetryJourney ? <Button onClick={onRetryJourney}>Reintentar</Button> : null}</div></div></div>;
   if (!journey) return <div className={styles.page}><p className={styles.emptyState} role="status">Leyendo el recorrido.</p></div>;
   const questionnaireStatus = questionnaireStatusLabel(journey);
   const name = journey.direction?.name || journey.signed?.name || 'Sin nombre';
@@ -129,12 +130,9 @@ export function RecorridoView({
           <button key={item} type="button" className={styles.tab} role="tab" id={`recorrido-tab-${item}`} aria-controls="recorrido-panel" tabIndex={vista === item ? 0 : -1} aria-selected={vista === item} onClick={() => onVista(item)}>{VISTA_LABEL[item]}</button>
         ))}
       </nav>
-      <div className={`${styles.field} ${styles.viewSelect}`}>
-        <label className={styles.label} htmlFor="vista-select">Vista del recorrido</label>
-        <select id="vista-select" className={styles.select} value={vista} onChange={(event) => onVista(vistaFrom(event.target.value))}>
-          {(Object.keys(VISTA_LABEL) as Vista[]).map((item) => <option key={item} value={item}>{VISTA_LABEL[item]}</option>)}
-        </select>
-      </div>
+      <SelectField className={styles.viewSelect} id="vista-select" label="Vista del recorrido" value={vista} onChange={(event) => onVista(vistaFrom(event.target.value))}>
+        {(Object.keys(VISTA_LABEL) as Vista[]).map((item) => <option key={item} value={item}>{VISTA_LABEL[item]}</option>)}
+      </SelectField>
       <section id="recorrido-panel" role="tabpanel" aria-labelledby={`recorrido-tab-${vista}`} className={styles.viewBody}>
       {vista === 'resumen' ? <Summary journey={journey} sessionId={journey.selectedSessionId} onVista={onVista} /> : null}
       {vista === 'respuestas' ? <Answers key={`${journey.account.id}:${journey.selectedSessionId}`} journey={journey} responses={responses} modulo={modulo} pagina={pagina} onModule={onModule} onPage={onPage} error={responsesError} loading={responsesLoading} onRetry={onRetryResponses} /> : null}
@@ -157,7 +155,7 @@ function Summary({ journey, sessionId, onVista }: { journey: AdminJourney; sessi
       <header className={styles.sectionHead}><div><h2 className={styles.viewTitle}>Resumen</h2><p className={styles.note}>Avance del cuestionario, dirección y firma vigentes de la cuenta.</p></div><span className={styles.badge}>Solo lectura</span></header>
       <div className={styles.overviewGrid}>
         <section className={styles.panel}>
-          <div className={styles.sectionHead}><h3 className={styles.subTitle}>Índice de alineación MK</h3><button type="button" className={styles.linkish} onClick={() => onVista('perfil')}>Ver lecturas</button></div>
+          <div className={styles.sectionHead}><h3 className={styles.subTitle}>Índice de alineación MK</h3><Button variant="ghost" onClick={() => onVista('perfil')}>Ver lecturas</Button></div>
           {reading ? <ReadingCard row={reading} /> : <p className={styles.emptyState}>No hay una lectura guardada del cuestionario.</p>}
         </section>
         <section className={styles.panel}>
@@ -168,11 +166,11 @@ function Summary({ journey, sessionId, onVista }: { journey: AdminJourney; sessi
             <Pair label="Hoja de ruta" value={journey.signed ? 'Firmada' : 'Sin firma'} note={journey.draftIsLater ? 'Hay un borrador posterior a la firma.' : null} />
             <Pair label="Alertas de auditoría" value={rules.length === 0 ? 'Sin respuestas evaluadas' : `${firedCount} gatilladas de ${rules.length} evaluadas`} />
           </dl>
-          <button type="button" className={styles.retry} onClick={() => onVista('alertas')}>Revisar alertas</button>
+          <div><Button onClick={() => onVista('alertas')}>Revisar alertas</Button></div>
         </section>
       </div>
       <section className={styles.panel}>
-        <div className={styles.sectionHead}><h3 className={styles.subTitle}>Diagnósticos del cuestionario</h3><button type="button" className={styles.linkish} onClick={() => onVista('respuestas')}>Ver respuestas</button></div>
+        <div className={styles.sectionHead}><h3 className={styles.subTitle}>Diagnósticos del cuestionario</h3><Button variant="ghost" onClick={() => onVista('respuestas')}>Ver respuestas</Button></div>
         <dl className={styles.metricGrid}>{profileReadings(journey.profile ?? {}).map((row) => <Pair key={row.label} label={row.label} value={row.figure} note={row.note} />)}</dl>
       </section>
     </div>
@@ -203,10 +201,7 @@ function Answers({ journey, responses, modulo, pagina, onModule, onPage, error, 
       <div className={styles.reader}>
         <nav className={styles.moduleNav} aria-label="Módulos">
           <h3 className={styles.navTitle}>Módulos</h3>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="module-search">Buscar módulo</label>
-            <input id="module-search" className={styles.select} value={query} onChange={(event) => setQuery(event.target.value)} />
-          </div>
+          <TextField id="module-search" label="Buscar módulo" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
           {[...groups.entries()].map(([stage, modules]) => (
             <div key={stage}>
               <p className={styles.stageName}>{stage}</p>
@@ -221,17 +216,14 @@ function Answers({ journey, responses, modulo, pagina, onModule, onPage, error, 
           {visible.length === 0 ? <p className={styles.note}>Ningún módulo coincide.</p> : null}
         </nav>
         <div className={styles.reading}>
-          <div className={`${styles.field} ${styles.moduleSelect}`}>
-            <label className={styles.label} htmlFor="module-select">Módulo</label>
-            <select id="module-select" className={styles.select} value={modulo ?? ''} onChange={(event) => onModule(event.target.value)}>
-              <option value="">Elige un módulo</option>
-              {[...moduleGroups(journey.modules).entries()].map(([stage, modules]) => (
-                <optgroup key={stage} label={stage}>
-                  {modules.map((module) => <option key={module.slug} value={module.slug}>{module.title} ({module.answered}/{module.total})</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          <SelectField className={styles.moduleSelect} id="module-select" label="Módulo" value={modulo ?? ''} onChange={(event) => onModule(event.target.value)}>
+            <option value="">Elige un módulo</option>
+            {[...moduleGroups(journey.modules).entries()].map(([stage, modules]) => (
+              <optgroup key={stage} label={stage}>
+                {modules.map((module) => <option key={module.slug} value={module.slug}>{module.title} ({module.answered}/{module.total})</option>)}
+              </optgroup>
+            ))}
+          </SelectField>
           {selected ? (
             <header className={styles.readingHead}>
               <p className={styles.stage}>{sheetHeading(selected)}</p>
@@ -241,7 +233,7 @@ function Answers({ journey, responses, modulo, pagina, onModule, onPage, error, 
           ) : <p className={styles.note}>Elige un módulo.</p>}
           {shownPage ? <p className={styles.count}>{questionCount(shownPage.total, from, to, size)}</p> : null}
           {shownPage?.module.intro && shownPage.module.intro !== selected?.intro ? <p className={styles.objective}>{shownPage.module.intro}</p> : null}
-          {selected && error ? <div className={styles.errorState} role="alert"><p>{error}</p>{onRetry ? <button type="button" className={styles.retry} onClick={onRetry}>Reintentar módulo</button> : null}</div> : null}
+          {selected && error ? <div className={styles.errorState} role="alert"><p>{error}</p>{onRetry ? <div><Button onClick={onRetry}>Reintentar módulo</Button></div> : null}</div> : null}
           {selected && !error && !shownPage ? <p className={styles.emptyState} role="status">{loading ? 'Cargando respuestas.' : 'Preparando el módulo.'}</p> : null}
           <div className={styles.stack} aria-busy={Boolean(loading)}>
             {shownPage?.items.map((item, index) => {
@@ -279,10 +271,10 @@ function Answers({ journey, responses, modulo, pagina, onModule, onPage, error, 
             })}
           </div>
           <div className={styles.pager}>
-            {previous ? <button type="button" className={styles.retry} onClick={() => onModule(previous.slug)}>Módulo anterior</button> : null}
-            {shownPage && shownPage.total > size ? <button type="button" className={styles.retry} disabled={pagina <= 1} onClick={() => onPage(pagina - 1)}>Anterior</button> : null}
-            {shownPage && shownPage.total > size ? <button type="button" className={styles.retry} disabled={pagina * size >= shownPage.total} onClick={() => onPage(pagina + 1)}>Siguiente</button> : null}
-            {following ? <button type="button" className={styles.retry} onClick={() => onModule(following.slug)}>Módulo siguiente</button> : null}
+            {previous ? <Button onClick={() => onModule(previous.slug)}>Módulo anterior</Button> : null}
+            {shownPage && shownPage.total > size ? <Button disabled={pagina <= 1} onClick={() => onPage(pagina - 1)}>Anterior</Button> : null}
+            {shownPage && shownPage.total > size ? <Button disabled={pagina * size >= shownPage.total} onClick={() => onPage(pagina + 1)}>Siguiente</Button> : null}
+            {following ? <Button onClick={() => onModule(following.slug)}>Módulo siguiente</Button> : null}
           </div>
         </div>
       </div>
@@ -479,12 +471,9 @@ function Purpose({ journey, apartado, onApartado }: { journey: AdminJourney; apa
           <button key={item} type="button" className={styles.subTab} role="tab" id={`proposito-tab-${item}`} aria-controls="proposito-panel" tabIndex={apartado === item ? 0 : -1} aria-selected={apartado === item} onClick={() => onApartado(item)}>{APARTADO_LABEL[item]}</button>
         ))}
       </div>
-      <div className={`${styles.field} ${styles.viewSelect}`}>
-        <label className={styles.label} htmlFor="apartado-select">Apartado</label>
-        <select id="apartado-select" className={styles.select} value={apartado} onChange={(event) => onApartado(apartadoFrom(event.target.value))}>
-          {(Object.keys(APARTADO_LABEL) as Apartado[]).map((item) => <option key={item} value={item}>{APARTADO_LABEL[item]}</option>)}
-        </select>
-      </div>
+      <SelectField className={styles.viewSelect} id="apartado-select" label="Apartado" value={apartado} onChange={(event) => onApartado(apartadoFrom(event.target.value))}>
+        {(Object.keys(APARTADO_LABEL) as Apartado[]).map((item) => <option key={item} value={item}>{APARTADO_LABEL[item]}</option>)}
+      </SelectField>
       <div id="proposito-panel" role="tabpanel" aria-labelledby={`proposito-tab-${apartado}`} className={styles.purposeBody}>
       {apartado === 'direccion' ? (
         <div>
@@ -693,7 +682,7 @@ function Alerts({ journey }: { journey: AdminJourney }) {
           <h2 className={styles.viewTitle}>Alertas de auditoría</h2>
           <p className={styles.note}>Qué respuestas cumplen la condición de alerta en el cuestionario actual. Solo administración.</p>
         </div>
-        <a href="/admin/alertas" className={styles.retry}>Historial registrado</a>
+        <ButtonLink href="/admin/alertas">Historial registrado</ButtonLink>
       </header>
       {rules.length === 0 ? <p className={styles.emptyState}>No hay respuestas de auditoría evaluadas en el cuestionario.</p> : <>
         <div className={styles.alertSummary}>

@@ -19,7 +19,7 @@ async function enter(page: import('@playwright/test').Page) {
 
 test('matrix premium captures', async ({ page }) => {
   await enter(page);
-  await expect(page.getByRole('heading', { name: 'Tus ámbitos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tus ámbitos de desarrollo' })).toBeVisible();
   const matrix = page.locator('.mk-mx-matrix');
   await expect(matrix).toBeVisible();
 

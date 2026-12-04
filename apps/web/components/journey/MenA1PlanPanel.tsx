@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
@@ -11,8 +10,10 @@ import {
   type InterventionPlanView,
   type MenA1WeekPrepView,
 } from '@/lib/intervention-api';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { InterventionReviewDecision } from './InterventionReviewDecision';
 import { PlanOutcomeReview } from './PlanOutcomeReview';
+import styles from './WeekReview.module.css';
 
 const PREP_LABEL: Record<string, string> = {
   EMPTY: 'Sin preparar',
@@ -96,31 +97,31 @@ export function MenA1PlanPanel({
   const priorities = prep.prep.priorities.filter((row) => row.advance.trim());
 
   return (
-    <section className="mk-mx-surface mk-week-review-plan" aria-label={planTitle ?? plan.template.title}>
-      <header className="mk-week-review-plan__head">
-        <h2 className="mk-mx-section-title">{planTitle ?? plan.template.title}</h2>
-        <p className="mk-mx-next__meta">
+    <section className={styles.panel} aria-label={planTitle ?? plan.template.title}>
+      <header className={styles.head}>
+        <h2 className={styles.planTitle}>{planTitle ?? plan.template.title}</h2>
+        <p className={styles.meta}>
           Preparación: {PREP_LABEL[prep.status] ?? prep.status}.
-          {' '}
-          {prep.weekClosed ? 'Esta semana ya se cerró.' : (
-            <Link className="mk-mx__textlink" href={prepHref}>{prepAction}</Link>
-          )}
+          {prep.weekClosed ? ' Esta semana ya se cerró.' : null}
         </p>
+        {prep.weekClosed ? null : (
+          <ButtonLink variant="ghost" className={styles.alignStart} href={prepHref}>{prepAction}</ButtonLink>
+        )}
       </header>
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
-      <div className="mk-week-review-section">
-        <h3 className="mk-week-review-section__title">Qué ocurrió</h3>
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Qué ocurrió</h3>
         {(prep.status === 'CONFIRMED' || prep.status === 'FROZEN') && priorities.length > 0 ? (
-          <ul className="mk-week-prep-list">
+          <ul className={styles.prepList}>
             {priorities.map((row) => (
-              <li key={row.id} className="mk-week-prep-list__item">
-                <p className="mk-week-review-block__body">
+              <li key={row.id} className={styles.prepItem}>
+                <p className={styles.body}>
                   {row.advance}
                   {prep.prep.primaryId === row.id ? ' (principal)' : ''}
                 </p>
                 {prep.status === 'FROZEN' ? (
-                  <p className="mk-mx-next__meta">
+                  <p className={styles.meta}>
                     {prep.reviewOutcomes?.priorities.find((item) => item.id === row.id)?.outcome === 'ACHIEVED'
                       ? 'Avanzó según el criterio.'
                       : prep.reviewOutcomes?.priorities.find((item) => item.id === row.id)?.outcome === 'NOT_ACHIEVED'
@@ -128,18 +129,16 @@ export function MenA1PlanPanel({
                         : 'Todavía no lo sé o sin registrar.'}
                   </p>
                 ) : (
-                  <div className="mk-indicator__choices" role="group" aria-label={`Avance de ${row.advance}`}>
+                  <div className={styles.choices} role="group" aria-label={`Avance de ${row.advance}`}>
                     {(['ACHIEVED', 'NOT_ACHIEVED', 'UNKNOWN'] as const).map((outcome) => (
-                      <button
+                      <Button
                         key={outcome}
-                        type="button"
-                        className="mk-mx__action"
                         disabled={busy}
                         aria-pressed={prep.reviewOutcomes?.priorities.find((item) => item.id === row.id)?.outcome === outcome}
                         onClick={() => void savePriorityOutcome(row.id, outcome)}
                       >
                         {outcome === 'ACHIEVED' ? 'Avanzó' : outcome === 'NOT_ACHIEVED' ? 'No avanzó' : 'Todavía no lo sé'}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
@@ -147,7 +146,7 @@ export function MenA1PlanPanel({
             ))}
           </ul>
         ) : (
-          <p className="mk-mx-next__body">Confirma tus prioridades para revisar el avance.</p>
+          <p className={styles.prose}>Confirma tus prioridades para revisar el avance.</p>
         )}
         <PlanOutcomeReview
           territory={territory}
@@ -157,15 +156,15 @@ export function MenA1PlanPanel({
           onSaved={() => { void load(); onActivity?.(); }}
         />
         {prep.indicatorPreview?.complete && prep.indicatorPreview.value != null ? (
-          <p className="mk-mx-next__body">
+          <p className={styles.prose}>
             Resultado de la semana: {prep.indicatorPreview.value}
             {prep.minimum ? ' (prioridad principal lograda)' : ` de ${priorities.length} prioridades`}.
           </p>
         ) : null}
       </div>
 
-      <div className="mk-week-review-section">
-        <h3 className="mk-week-review-section__title">Qué conviene hacer</h3>
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Qué conviene hacer</h3>
         <InterventionReviewDecision
           territory={territory}
           planId={planId}

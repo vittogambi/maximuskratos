@@ -1,34 +1,59 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { MemberLoading, MemberNote } from '@/components/member/MemberState';
+import { ActivePlanWidget } from '@/components/widgets';
+import { PlanLibrarySection } from './PlanLibrarySection';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { useAuthSession } from '@/components/auth-session-provider';
-import { civilDayLabel } from '@/lib/dashboard-next';
 import { getAccessToken } from '@/lib/auth-storage';
-import { fetchPlansList, invalidatePlansListCache } from '@/lib/plans-cache';
+import { fetchPlansList } from '@/lib/plans-cache';
 import type { PlanRow } from '@/lib/journey-api';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
+import styles from './PlansIndex.module.css';
 
-const STAGE_FILTERS = ['ALL', 'PREPARING', 'ACTIVE', 'PAUSED', 'MAINTENANCE', 'CLOSED'] as const;
+const STAGE_FILTERS = ['ALL', 'ACTIVE', 'PREPARING', 'MAINTENANCE', 'PAUSED', 'CLOSED'] as const;
+
+const STAGE_ORDER: Record<string, number> = { ACTIVE: 0, MAINTENANCE: 1, PREPARING: 2, PAUSED: 3, CLOSED: 4 };
 
 function stageOf(plan: PlanRow): string {
   return plan.stage ?? (plan.status === 'DRAFT' ? 'PREPARING' : plan.status === 'ACTIVE' ? 'ACTIVE' : plan.status === 'ARCHIVED' ? 'CLOSED' : 'PREPARING');
 }
 
-function outcomePreview(text: string | null | undefined, max = 72): string | null {
-  if (!text?.trim()) return null;
-  const t = text.trim();
-  return t.length <= max ? t : `${t.slice(0, max - 1).trim()}…`;
+function parseStageFilter(raw: string | null): (typeof STAGE_FILTERS)[number] {
+  if (!raw) return 'ALL';
+  const upper = raw.toUpperCase();
+  return (STAGE_FILTERS as readonly string[]).includes(upper) ? upper as (typeof STAGE_FILTERS)[number] : 'ALL';
+}
+
+function buildQuery(territory: string | null, estado: (typeof STAGE_FILTERS)[number]): string {
+  const params = new URLSearchParams();
+  if (territory) params.set('territorio', territory);
+  if (estado !== 'ALL') params.set('estado', estado);
+  const q = params.toString();
+  return q ? `?${q}` : '';
+}
+
+function PlanCard({ plan }: { plan: PlanRow }) {
+  const stage = stageOf(plan);
+  return (
+    <li>
+      <ActivePlanWidget plan={plan} stage={stage} />
+    </li>
+  );
 }
 
 export function PlansIndex() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const territoryFilter = searchParams.get('territorio');
-  const { user } = useAuthSession();
+  const stageFilter = parseStageFilter(searchParams.get('estado'));
+  const { user, status: authStatus } = useAuthSession();
   const [plans, setPlans] = useState<PlanRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [stageFilter, setStageFilter] = useState<(typeof STAGE_FILTERS)[number]>('ALL');
 
   const load = useCallback((force?: boolean) => {
     const token = getAccessToken();
@@ -44,116 +69,163 @@ export function PlansIndex() {
         setPlans(null);
         setError('No pudimos cargar tus planes. Inténtalo nuevamente.');
       });
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
-    invalidatePlansListCache();
-    load();
-  }, [load, user?.id]);
+    if (authStatus === 'loading') return;
+    load(true);
+  }, [authStatus, user?.id, load]);
 
-  const visible = useMemo(() => {
+  const syncStageFilter = useCallback(
+    (next: (typeof STAGE_FILTERS)[number]) => {
+      router.replace(`/planes${buildQuery(territoryFilter, next)}`, { scroll: false });
+    },
+    [router, territoryFilter],
+  );
+
+  const inTerritory = useMemo(() => {
     if (!plans) return [];
-    let rows = territoryFilter
+    return territoryFilter
       ? plans.filter((plan) => (plan.territory ?? '').toUpperCase() === territoryFilter.toUpperCase())
       : plans;
-    if (stageFilter !== 'ALL') {
-      rows = rows.filter((plan) => stageOf(plan) === stageFilter);
-    }
-    return rows;
-  }, [plans, territoryFilter, stageFilter]);
+  }, [plans, territoryFilter]);
 
-  const showFilters = (plans?.length ?? 0) >= 4;
+  const counts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const plan of inTerritory) out[stageOf(plan)] = (out[stageOf(plan)] ?? 0) + 1;
+    return out;
+  }, [inTerritory]);
+
+  const visible = useMemo(() => {
+    const rows = stageFilter === 'ALL' ? inTerritory : inTerritory.filter((plan) => stageOf(plan) === stageFilter);
+    return rows
+      .map((plan, index) => ({ plan, index }))
+      .sort((a, b) => (STAGE_ORDER[stageOf(a.plan)] ?? 9) - (STAGE_ORDER[stageOf(b.plan)] ?? 9) || a.index - b.index)
+      .map((row) => row.plan);
+  }, [inTerritory, stageFilter]);
+
+  const grouped = useMemo(() => {
+    if (stageFilter !== 'ALL') return null;
+    const active = visible.filter((p) => {
+      const s = stageOf(p);
+      return s === 'ACTIVE' || s === 'MAINTENANCE';
+    });
+    const drafts = visible.filter((p) => stageOf(p) === 'PREPARING');
+    const paused = visible.filter((p) => stageOf(p) === 'PAUSED');
+    const closed = visible.filter((p) => stageOf(p) === 'CLOSED');
+    const sections = [
+      { id: 'active', label: 'En marcha', items: active },
+      { id: 'drafts', label: 'Borradores', items: drafts },
+      { id: 'paused', label: 'En pausa', items: paused },
+      { id: 'closed', label: 'Cerrados', items: closed },
+    ].filter((s) => s.items.length > 0);
+    return sections;
+  }, [visible, stageFilter]);
+
+  const showFilters = inTerritory.length >= 4;
 
   if (error) {
     return (
       <div className="mk-plans-wrap">
-        <section className="mk-mx-next" role="alert">
-          <h1 className="mk-plans-head__title">Tus planes</h1>
-          <p className="mk-mx-next__body">{error}</p>
-          <button type="button" className="mk-mx__action" onClick={() => load(true)}>
-            Reintentar
-          </button>
-        </section>
+        <h1 className="mk-plans-head__title">Tus planes</h1>
+        <MemberNote
+          tone="error"
+          actions={(
+            <Button variant="primary" onClick={() => load(true)}>
+              Reintentar
+            </Button>
+          )}
+        >
+          <p>{error}</p>
+        </MemberNote>
       </div>
     );
   }
 
-  if (!plans) {
-    return (
-      <div className="mk-plans-wrap" aria-busy="true">
-        <div className="mk-mx-skeleton"><span /><span /><span /></div>
-      </div>
-    );
+  if (!plans || authStatus === 'loading') {
+    return <MemberLoading label="Cargando tus planes" />;
   }
 
   return (
-    <div className="mk-plans-wrap">
-      <header className="mk-plans-head">
+    <div className="mk-plans-wrap mk-plans-wrap--ux1">
+      <header className="mk-plans-head mk-plans-head--ux1">
         <h1 className="mk-plans-head__title">Tus planes</h1>
-        <Link href="/disenar" className="mk-mx__action mk-mx__action--primary">
-          Crear plan
-        </Link>
+        {plans.length > 0 ? (
+          <ButtonLink variant="primary" href="/disenar">
+            <Plus size={18} aria-hidden="true" />
+            Crear plan
+          </ButtonLink>
+        ) : null}
       </header>
 
+      {territoryFilter ? (
+        <div className="mk-plans-scope">
+          <span className="mk-plans-scope__label">
+            Solo {territoryDisplayLabel(territoryFilter)}
+          </span>
+          <Link href={`/planes${buildQuery(null, stageFilter)}`} className="mk-mx__textlink">Ver todos los ámbitos</Link>
+        </div>
+      ) : null}
+
       {showFilters ? (
-        <div className="mk-plans-filters" role="tablist" aria-label="Filtrar por estado">
-          {STAGE_FILTERS.map((key) => (
-            <button
+        <div className="mk-plans-filters" role="group" aria-label="Filtrar por estado">
+          {STAGE_FILTERS.filter((key) => key === 'ALL' || counts[key]).map((key) => (
+            <Button
               key={key}
-              type="button"
-              role="tab"
-              aria-selected={stageFilter === key}
-              className={stageFilter === key ? 'mk-plans-filters__btn is-active' : 'mk-plans-filters__btn'}
-              onClick={() => setStageFilter(key)}
+              aria-pressed={stageFilter === key}
+              className={styles.filter}
+              onClick={() => syncStageFilter(key)}
             >
               {key === 'ALL' ? 'Todos' : planStageLabel(key)}
-            </button>
+              <span className={styles.filterCount}>{key === 'ALL' ? inTerritory.length : counts[key]}</span>
+            </Button>
           ))}
         </div>
       ) : null}
 
-      {visible.length === 0 && (plans?.length ?? 0) > 0 ? (
-        <p className="mk-mx-next__body">No encontramos planes con este estado.</p>
-      ) : null}
-      {visible.length === 0 && (plans?.length ?? 0) === 0 ? (
+      {visible.length === 0 && inTerritory.length > 0 ? (
         <section className="mk-mx-next">
-          <h2 className="mk-mx-next__title">¿Qué te gustaría cambiar?</h2>
-          <p className="mk-mx-next__body">Prepara un primer plan para el ámbito que elijas.</p>
-          <Link href="/disenar" className="mk-mx__action mk-mx__action--primary">
-            Crear mi primer plan
-          </Link>
+          <p className="mk-mx-next__body">No tienes planes en este estado.</p>
+          <Button onClick={() => syncStageFilter('ALL')}>
+            Ver todos
+          </Button>
         </section>
       ) : null}
-      {visible.length > 0 ? (
-        <ul className="mk-plans-list">
-          {visible.map((plan) => {
-            const stage = stageOf(plan);
-            const outcome = outcomePreview(plan.outcome);
-            return (
-              <li key={plan.id}>
-                <Link href={`/planes/${plan.id}`} className="mk-plans-card">
-                  <span className="mk-plans-card__eyebrow">
-                    {territoryDisplayLabel(plan.territory ?? null)}
-                    {' · '}
-                    {planStageLabel(stage)}
-                  </span>
-                  <span className="mk-plans-card__title">{plan.title}</span>
-                  {outcome ? <span className="mk-plans-card__outcome">{outcome}</span> : null}
-                  <span className="mk-plans-card__cta">Ver plan</span>
-                </Link>
-              </li>
-            );
-          })}
+      {inTerritory.length === 0 ? (
+        <section className={styles.emptyCard} aria-labelledby="plans-empty-title">
+          <h2 id="plans-empty-title" className="mk-m-section-title">Todavía no hay un plan</h2>
+          <p className="mk-m-muted">
+            {territoryFilter
+              ? `En ${territoryDisplayLabel(territoryFilter)} puedes abrir un diseño nuevo y elegir resultado y acción para la semana.`
+              : 'Elige un ámbito, un resultado y una acción para la semana. El diseño guarda borrador si lo dejas a medias.'}
+          </p>
+          <ButtonLink
+            variant="primary"
+            href={territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar'}
+          >
+            Crear mi primer plan
+          </ButtonLink>
+        </section>
+      ) : null}
+      {grouped ? (
+        grouped.map((section) => (
+          <section key={section.id} aria-labelledby={`plans-section-${section.id}`}>
+            <h2 id={`plans-section-${section.id}`} className={styles.sectionHeading}>{section.label}</h2>
+            <ul className={`${styles.grid} ${section.items.length === 1 ? styles.gridSingle : ''}`}>
+              {section.items.map((plan) => (
+                <PlanCard key={plan.id} plan={plan} />
+              ))}
+            </ul>
+          </section>
+        ))
+      ) : visible.length > 0 ? (
+        <ul className={`${styles.grid} ${visible.length === 1 ? styles.gridSingle : ''}`}>
+          {visible.map((plan) => (
+            <PlanCard key={plan.id} plan={plan} />
+          ))}
         </ul>
       ) : null}
-
-      {plans.length === 1 ? (
-        <p className="mk-plans-foot">
-          <Link href="/disenar" className="mk-mx__textlink">
-            Crear otro plan
-          </Link>
-        </p>
-      ) : null}
+      <PlanLibrarySection initialTerritory={territoryFilter} />
     </div>
   );
 }

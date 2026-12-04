@@ -137,7 +137,13 @@ function sourceOf(entry: LedgerEntry, instrument: Instrument, row: number): Sour
 }
 
 export function readSources(pack: Pack, ledger: LedgerEntry[]): SourceRead {
-  const byRef = new Map(ledger.map((entry) => [entry.sourceRef, entry]));
+  const byRef = new Map<string, LedgerEntry>();
+  for (const entry of ledger) {
+    const existing = byRef.get(entry.sourceRef);
+    if (!existing || entry.revision >= existing.revision) {
+      byRef.set(entry.sourceRef, entry);
+    }
+  }
   const out: SourceRead = { scales: {}, difficulties: {}, choices: {}, vision: null, ineligible: [] };
   for (const [key, spec] of Object.entries(pack.scales)) {
     const entry = byRef.get(refOf(spec.instrument, spec.row));
@@ -151,7 +157,8 @@ export function readSources(pack: Pack, ledger: LedgerEntry[]): SourceRead {
       out.ineligible.push({ key, source, reason: 'GENERIC_LABELS' });
       continue;
     }
-    const value = Number.parseInt(entry.value ?? '', 10);
+    const raw = (entry.value ?? '').trim();
+    const value = /^[1-5]$/.test(raw) ? Number.parseInt(raw, 10) : Number.NaN;
     if (!Number.isInteger(value) || value < 1 || value > 5) {
       out.ineligible.push({ key, source, reason: 'NO_VALUE' });
       continue;
@@ -369,14 +376,28 @@ export function reviewProposal(input: {
     };
   }
   const progressed = input.progress === 'ADVANCE' || input.progress === 'MAINTAINED';
-  if (execution === 'SUFFICIENT' && progressed) {
+  if (execution === 'SUFFICIENT' && input.progress === 'ADVANCE') {
     return { code: 'KEEP', text: 'Hiciste el plan y hubo avance. Puedes mantenerlo así; no hace falta subir la carga.' };
+  }
+  if (execution === 'SUFFICIENT' && input.progress === 'MAINTAINED') {
+    return { code: 'KEEP', text: 'Hiciste el plan y el resultado se mantuvo estable. Puedes sostenerlo así.' };
+  }
+  if (execution === 'SUFFICIENT' && input.progress === 'UNKNOWN') {
+    return {
+      code: 'CHECK',
+      text: input.execution === 'NOT_APPLICABLE'
+        ? 'No hubo ocasiones aplicables y todavía no hay información suficiente para valorar el resultado.'
+        : 'Registraste ejecución del plan, pero todavía no hay información suficiente para valorar el resultado.',
+    };
   }
   if (execution === 'SUFFICIENT') {
     return { code: 'CHECK', text: 'Hiciste el plan y todavía no se ve avance. Antes de cambiar la estrategia, revisemos si el plazo alcanza, si falta información y si el indicador mide lo que te importa.' };
   }
   if (progressed) {
     return { code: 'LIGHTER_OK', text: 'Hubo avance aunque no hiciste todas las ocasiones. Puede que una carga menor te alcance.' };
+  }
+  if (input.progress === 'UNKNOWN') {
+    return { code: 'EXPLORE', text: 'Todavía no hay información suficiente para valorar el resultado. Revisemos tu capacidad, las oportunidades que tuviste y lo que se interpuso.' };
   }
   return { code: 'EXPLORE', text: 'Todavía no se ve avance. Revisemos tu capacidad, las oportunidades que tuviste, lo que se interpuso y la estrategia. Reducir la carga es una opción, no la única.' };
 }

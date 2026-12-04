@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AppIcon } from '@/components/app-icon';
+import { Button, TextField } from '@/components/ui';
+import styles from './admin.module.css';
 
 type AdminToolbarProps = {
   search: string;
@@ -18,16 +19,15 @@ export function AdminToolbar({
 }: AdminToolbarProps) {
   return (
     <div className="admin-toolbar">
-      <label className="admin-search">
-        <AppIcon name="scan-line" size={16} aria-hidden />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
-        />
-      </label>
+      <TextField
+        className={styles.search}
+        label={placeholder}
+        hideLabel
+        type="search"
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder={placeholder}
+      />
       {children ? <div className="admin-toolbar__actions">{children}</div> : null}
     </div>
   );
@@ -41,12 +41,8 @@ type AdminFilterChipProps = {
 
 export function AdminFilterChip({ label, active, onClick }: AdminFilterChipProps) {
   return (
-    <button
-      type="button"
-      className={`admin-filter-chip${active ? ' is-active' : ''}`}
-      onClick={onClick}
-    >
+    <Button aria-pressed={active} onClick={onClick}>
       {label}
-    </button>
+    </Button>
   );
 }

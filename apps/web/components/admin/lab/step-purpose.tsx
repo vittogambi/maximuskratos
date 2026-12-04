@@ -5,6 +5,8 @@ import { Alert, LabCard, QuestionPicker, RadioCards, SavedNote, Tech } from './p
 import type { LabAssessments, LabQuestion, LabResult } from '@/lib/lab-api';
 import { formatAnswer } from '@/lib/lab-ui/format';
 import { CONFIDENCE_OPTIONS, PURPOSE_STAGES, labUiLabels } from '@/lib/lab-ui/labels';
+import { Button, TextAreaField } from '@/components/ui';
+import lab from './lab.module.css';
 
 export interface PurposeDraft {
   stage: string;
@@ -82,11 +84,11 @@ export function StepPurpose({
   if (answeredPurpose.length === 0) {
     return (
       <div className="lab-stack">
-        <div className="lab-ctabar lab-ctabar--dock">
+        <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
           <p className="lab-ctabar__note">Esto no queda pendiente. Este caso no incluye Propósito.</p>
-          <button type="button" className="lab-btn" onClick={onContinue}>
+          <Button variant="primary" onClick={onContinue}>
             Volver al caso
-          </button>
+          </Button>
         </div>
         <LabCard title="Propósito y dirección">
           <p className="lab-lead">Este caso no tiene información de Propósito. Fue creado para probar la Matriz de situación actual.</p>
@@ -98,7 +100,7 @@ export function StepPurpose({
 
   return (
     <div className="lab-stack">
-      <div className="lab-ctabar lab-ctabar--dock">
+      <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
         <div>
           {latest ? (
             <SavedNote>
@@ -112,18 +114,18 @@ export function StepPurpose({
         </div>
         <div className="lab-actions">
           {editing ? (
-            <button
-              type="button"
-              className="lab-btn"
-              disabled={pending || !draft.stage}
+            <Button
+              variant="primary"
+              loading={pending}
+              disabled={!draft.stage}
               onClick={onSubmit}
             >
               Guardar mi criterio de Propósito
-            </button>
+            </Button>
           ) : null}
-          <button type="button" className="lab-btn lab-btn--ghost" onClick={onContinue}>
+          <Button onClick={onContinue}>
             Ver experiencia de la persona
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -155,9 +157,8 @@ export function StepPurpose({
             {item.name}: {item.answered} de {item.total} respondidas
           </p>
         ))}
-        <button
-          type="button"
-          className="lab-btn"
+        <Button
+          variant="primary"
           onClick={() =>
             onDraft({
               ...draft,
@@ -167,7 +168,7 @@ export function StepPurpose({
           }
         >
           No tengo información suficiente
-        </button>
+        </Button>
       </LabCard>
 
       {latest && !editing ? (
@@ -177,9 +178,9 @@ export function StepPurpose({
             {(latest.evidenceRefs ?? []).join(', ') || 'ninguna'}. Confianza:{' '}
             {labUiLabels.confidence(latest.confidence)}. {latest.notes || ''}
           </p>
-          <button type="button" className="lab-btn" onClick={() => setEditing(true)}>
+          <Button variant="primary" onClick={() => setEditing(true)}>
             Editar
-          </button>
+          </Button>
         </LabCard>
       ) : null}
 
@@ -218,15 +219,12 @@ export function StepPurpose({
               inline
               onChange={(value) => set('confidence', value)}
             />
-            <label className="lab-field">
-              <span className="lab-label">Nota</span>
-              <span className="lab-hint">Opcional.</span>
-              <textarea
-                className="lab-textarea"
-                value={draft.notes}
-                onChange={(event) => set('notes', event.target.value)}
-              />
-            </label>
+            <TextAreaField
+              label="Nota"
+              hint="Opcional."
+              value={draft.notes}
+              onChange={(event) => set('notes', event.target.value)}
+            />
           </LabCard>
         </>
       ) : null}

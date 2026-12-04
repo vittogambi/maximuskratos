@@ -24,6 +24,7 @@ import { IkigaiModule } from './ikigai/ikigai.module';
 import { HealthController } from './health/health.controller';
 import { LeadsModule } from './leads/leads.module';
 import { MailModule } from './mail/mail.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -53,6 +54,7 @@ import { PrismaModule } from './prisma/prisma.module';
     BillingModule,
     DiagnosticModule,
     JourneyModule,
+    NotificationsModule,
     LabModule,
     IkigaiModule,
   ],

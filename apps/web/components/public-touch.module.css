@@ -1,0 +1,90 @@
+.mark :global(a.ag-inline-link),
+.mark :global(a.ag-contact-alt__link) {
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* El grupo de acciones del hero parte en scale 0.975. 48 px deja el área en 44 al inicio. */
+.mark :global(.ag-hero-actions) :global(a.ag-inline-link) {
+  min-height: 48px;
+}
+
+.mark :global(a.ag-marco-more__link) {
+  box-sizing: border-box;
+  align-items: flex-end;
+  min-height: 44px;
+}
+
+.mark :global(.ag-panel--phase) :global(a.ag-inline-link) {
+  margin-top: 8px;
+}
+
+.mark :global(a.ag-inline-link:focus-visible),
+.mark :global(a.ag-contact-alt__link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.mark :global(.ag-legal-page__toc-list) {
+  gap: 8px;
+}
+
+.mark :global(a.ag-legal-page__toc-link),
+.mark :global(a.ag-legal-page__inline-link) {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mark :global(a.ag-legal-page__toc-link) {
+  display: flex;
+}
+
+.mark :global(summary.ag-legal-page__toc-summary) {
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.mark :global(a.ag-legal-page__toc-link:focus-visible),
+.mark :global(a.ag-legal-page__inline-link:focus-visible),
+.mark :global(summary.ag-legal-page__toc-summary:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.mark :global(form.contact-form) :global(input),
+.mark :global(form.contact-form) :global(textarea),
+.mark :global(form.contact-form) :global(select),
+.mark :global(form.ag-early-access__form) :global(input.ag-early-access__input) {
+  font-size: 1rem;
+  scroll-margin-top: calc(var(--nav-height) + 12px);
+  scroll-margin-bottom: 24px;
+}
+
+.mark :global(form.contact-form) :global(input),
+.mark :global(form.contact-form) :global(select) {
+  min-height: 44px;
+}
+
+.mark :global(form.contact-form) :global(select) {
+  height: 44px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 2.25rem 0 0.85rem;
+  line-height: 1.4;
+  background-color: rgba(0, 0, 0, 0.35);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f5f5f5' stroke-opacity='0.72' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 12px 8px;
+}
+
+.mark :global(form.contact-form) :global(button[type='submit']),
+.mark :global(form.ag-early-access__form) :global(button[type='submit']) {
+  min-height: 44px;
+  box-sizing: border-box;
+  scroll-margin-bottom: 24px;
+}

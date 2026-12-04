@@ -8,6 +8,8 @@ import {
   FIDELITY_REVIEW_OPTIONS,
   labUiLabels,
 } from '@/lib/lab-ui/labels';
+import { BottomSheet, Button, ButtonLink, SelectField, TextAreaField } from '@/components/ui';
+import lab from './lab.module.css';
 
 const DOMAINS = [
   { value: 'MENTALIDAD', label: 'Mentalidad' },
@@ -68,17 +70,15 @@ function ChoiceSeg({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="lab-seg" role="radiogroup" aria-label={name}>
+    <div className={lab.seg} role="radiogroup" aria-label={name}>
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
-          type="button"
-          className={option.value === value ? 'lab-chip is-active' : 'lab-chip'}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -228,253 +228,234 @@ export function ObserveButton({
           </button>
         ) : null}
       </span>
-      {open ? (
-        <div className="lab-sheet" role="dialog" aria-labelledby="lab-sheet-title">
-          <div className="lab-sheet__scrim" onClick={close} />
-          <div className="lab-sheet__panel">
-            <header className="lab-sheet__head">
-              <h2 id="lab-sheet-title" className="lab-sheet__title">
-                Revisar pregunta
-              </h2>
-              <p className="lab-sheet__q">{question.text}</p>
-            </header>
-
-            {saved ? (
-              <div className="lab-sheet__body">
-                <div className="lab-stack lab-stack--tight">
-                  <p className="lab-lead">Registrado</p>
-                  {saved.engine && saved.operation && onTryChange ? (
-                    <button
-                      type="button"
-                      className="lab-btn lab-btn--ghost"
-                      onClick={() => {
-                        onTryChange(saved.operation!);
-                        close();
-                      }}
-                    >
-                      Probar un cambio
-                    </button>
-                  ) : null}
-                  <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setSaved(null)}>
-                    Seguir editando
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="lab-sheet__body">
-                  <ObserveRow
-                    question="¿La pregunta está bien planteada?"
-                    extra={
-                      wordingOk === 'NO' ? (
-                        <ChoiceSeg name="obs-wording" value={wording} options={WORDING_PROBLEMS} onChange={setWording} />
-                      ) : null
-                    }
-                  >
-                    <ChoiceSeg name="obs-wording-ok" value={wordingOk} options={YES_NO_UNSURE} onChange={setWordingOk} />
-                  </ObserveRow>
-                  <ObserveRow
-                    question="¿Las opciones de respuesta funcionan?"
-                    extra={
-                      scaleOk === 'NO' ? (
-                        <ChoiceSeg name="obs-scale" value={scale} options={SCALE_PROBLEMS} onChange={setScale} />
-                      ) : null
-                    }
-                  >
-                    <ChoiceSeg name="obs-scale-ok" value={scaleOk} options={YES_NO_UNSURE} onChange={setScaleOk} />
-                  </ObserveRow>
-                  <ObserveRow
-                    question="¿Está bien ubicada?"
-                    extra={
-                      placeOk === 'NO' ? (
-                        <>
-                          <ChoiceSeg
-                            name="obs-place"
-                            value={placeProblem}
-                            options={PLACE_PROBLEMS}
-                            onChange={setPlaceProblem}
-                          />
-                          {placeProblem === 'DOMAIN' ? (
-                            <select
-                              className="lab-select"
-                              value={domainOther}
-                              onChange={(event) => setDomainOther(event.target.value)}
-                            >
-                              <option value="">Ámbito</option>
-                              {DOMAINS.map((item) => (
-                                <option key={item.value} value={item.value}>
-                                  {item.label}
-                                </option>
-                              ))}
-                            </select>
-                          ) : null}
-                          {placeProblem === 'DIMENSION' ? (
-                            <select
-                              className="lab-select"
-                              value={dimensionOther}
-                              onChange={(event) => setDimensionOther(event.target.value)}
-                            >
-                              <option value="">Dimensión</option>
-                              {dimOptions.map((item) => (
-                                <option key={item.value} value={item.value}>
-                                  {item.label}
-                                </option>
-                              ))}
-                            </select>
-                          ) : null}
-                        </>
-                      ) : null
-                    }
-                  >
-                    <ChoiceSeg name="obs-place-ok" value={placeOk} options={YES_NO_UNSURE} onChange={setPlaceOk} />
-                  </ObserveRow>
-                  <ObserveRow question="¿Influye en el resultado como debería?">
-                    <ChoiceSeg name="obs-influence" value={influence} options={INFLUENCE_OPTIONS} onChange={setInfluence} />
-                  </ObserveRow>
-                  {question.is_risk ? (
-                    <ObserveRow question="¿La forma en que esta pregunta participa en las alertas te hace sentido?">
-                      <ChoiceSeg name="obs-safety" value={safety} options={YES_NO_UNSURE} onChange={setSafety} />
-                    </ObserveRow>
-                  ) : null}
-                  {showFidelity ? (
-                    <ObserveRow question="¿Se conservó la intención original?">
-                      <ChoiceSeg
-                        name="obs-fidelity"
-                        value={fidelity}
-                        options={FIDELITY_REVIEW_OPTIONS}
-                        onChange={setFidelity}
-                      />
-                    </ObserveRow>
-                  ) : null}
-                  <label className="lab-field lab-obs-notes">
-                    <span className="lab-label">Nota</span>
-                    <textarea
-                      className="lab-textarea"
-                      value={note}
-                      placeholder="Opcional."
-                      onChange={(event) => setNote(event.target.value)}
-                    />
-                  </label>
-                  <label className="lab-field lab-obs-notes">
-                    <span className="lab-label">Propuesta concreta</span>
-                    <textarea
-                      className="lab-textarea"
-                      value={proposed}
-                      placeholder="Redacción o cambio concreto, si lo tienes."
-                      onChange={(event) => setProposed(event.target.value)}
-                    />
-                  </label>
-                  {error ? <p className="lab-error">{error}</p> : null}
-                </div>
-                <div className="lab-sheet__foot">
-                  <button type="button" className="lab-btn lab-btn--ghost" onClick={close}>
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="lab-btn"
-                    disabled={busy || !canSave}
-                    onClick={() => {
-                      setBusy(true);
-                      setError(null);
-                      labApi
-                        .createObservation(runId, {
-                          question_id: question.id,
-                          aspects,
-                          note: note.trim() || undefined,
-                          proposed_wording: proposed.trim() || null,
-                          fidelity: fidelity
+      <BottomSheet
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) close();
+        }}
+        title="Revisar pregunta"
+        description={question.text}
+        actions={
+          saved ? undefined : (
+            <>
+              <Button onClick={close}>Cancelar</Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!canSave}
+                onClick={() => {
+                  setBusy(true);
+                  setError(null);
+                  labApi
+                    .createObservation(runId, {
+                      question_id: question.id,
+                      aspects,
+                      note: note.trim() || undefined,
+                      proposed_wording: proposed.trim() || null,
+                      fidelity: fidelity
+                        ? {
+                            verdict: fidelity,
+                            change_targets: [],
+                            intended_measure:
+                              fidelity === 'FIDELITY_YES'
+                                ? null
+                                : proposed.trim() || note.trim() || 'Registrado en la revisión de la pregunta.',
+                          }
+                        : undefined,
+                    })
+                    .then((row) => {
+                      const operation = row.suggested_operation;
+                      const preset =
+                        operation?.op === 'SET_QUESTION_WEIGHT'
+                          ? {
+                              diagnosis: 'QUESTION',
+                              questionFault: 'WEIGHT',
+                              kind: 'QUESTION_WEIGHT',
+                              target_id: question.id,
+                              value: String(operation.to),
+                            }
+                          : operation?.op === 'SET_QUESTION_ACTIVE'
                             ? {
-                                verdict: fidelity,
-                                change_targets: [],
-                                intended_measure:
-                                  fidelity === 'FIDELITY_YES'
-                                    ? null
-                                    : proposed.trim() || note.trim() || 'Registrado en la revisión de la pregunta.',
+                                diagnosis: 'QUESTION',
+                                questionFault: 'REDUNDANT',
+                                kind: 'QUESTION_ACTIVE',
+                                target_id: question.id,
+                                value: 'false',
                               }
-                            : undefined,
-                        })
-                        .then((row) => {
-                          const operation = row.suggested_operation;
-                          const preset =
-                            operation?.op === 'SET_QUESTION_WEIGHT'
+                            : operation?.op === 'SET_DIMENSION_ALIAS'
                               ? {
-                                  diagnosis: 'QUESTION',
-                                  questionFault: 'WEIGHT',
-                                  kind: 'QUESTION_WEIGHT',
-                                  target_id: question.id,
+                                  diagnosis: 'DIMENSION',
+                                  kind: 'DIMENSION_ALIAS',
+                                  target_id: String((operation as { label?: string }).label ?? ''),
                                   value: String(operation.to),
                                 }
-                              : operation?.op === 'SET_QUESTION_ACTIVE'
-                                ? {
-                                    diagnosis: 'QUESTION',
-                                    questionFault: 'REDUNDANT',
-                                    kind: 'QUESTION_ACTIVE',
-                                    target_id: question.id,
-                                    value: 'false',
-                                  }
-                                : operation?.op === 'SET_DIMENSION_ALIAS'
-                                  ? {
-                                      diagnosis: 'DIMENSION',
-                                      kind: 'DIMENSION_ALIAS',
-                                      target_id: String((operation as { label?: string }).label ?? ''),
-                                      value: String(operation.to),
-                                    }
-                                  : null;
-                          setSaved({
-                            content:
-                              Boolean(aspects.wording && aspects.wording !== 'WORDING_OK') ||
-                              Boolean(aspects.scale && aspects.scale !== 'SCALE_OK'),
-                            engine: row.kind === 'ENGINE',
-                            operation: preset,
-                          });
-                          onSaved?.();
-                        })
-                        .catch(() => setError('No pudimos guardar la revisión.'))
-                        .finally(() => setBusy(false));
-                    }}
-                  >
-                    Guardar revisión
-                  </button>
-                </div>
-              </>
-            )}
+                              : null;
+                      setSaved({
+                        content:
+                          Boolean(aspects.wording && aspects.wording !== 'WORDING_OK') ||
+                          Boolean(aspects.scale && aspects.scale !== 'SCALE_OK'),
+                        engine: row.kind === 'ENGINE',
+                        operation: preset,
+                      });
+                      onSaved?.();
+                    })
+                    .catch(() => setError('No pudimos guardar la revisión.'))
+                    .finally(() => setBusy(false));
+                }}
+              >
+                Guardar revisión
+              </Button>
+            </>
+          )
+        }
+      >
+        {saved ? (
+          <div className="lab-stack lab-stack--tight">
+            <p className="lab-lead">Registrado</p>
+            {saved.engine && saved.operation && onTryChange ? (
+              <Button
+                onClick={() => {
+                  onTryChange(saved.operation!);
+                  close();
+                }}
+              >
+                Probar un cambio
+              </Button>
+            ) : null}
+            <Button onClick={() => setSaved(null)}>Seguir editando</Button>
           </div>
-        </div>
-      ) : null}
-      {others ? (
-        <div className="lab-sheet" role="dialog" aria-label="Observaciones en otros casos">
-          <div className="lab-sheet__scrim" onClick={() => setOthers(false)} />
-          <div className="lab-sheet__panel">
-            <header className="lab-sheet__head">
-              <h2 className="lab-sheet__title">Observaciones en otros casos</h2>
-            </header>
-            <div className="lab-sheet__body">
-              {otherNotes.length === 0 ? (
-                <p className="lab-muted">
-                  Esta pregunta está marcada en {question.other_observations}{' '}
-                  {question.other_observations === 1 ? 'caso más' : 'casos más'}.
-                </p>
-              ) : (
-                otherNotes.map((item) => (
-                  <p key={item.id} className="lab-muted">
-                    {item.case_label ? `${item.case_label}. ` : ''}
-                    {item.issue_types.map((code) => labUiLabels.issueType(code)).join(', ')}. {item.note}
-                  </p>
-                ))
-              )}
-            </div>
-            <div className="lab-sheet__foot">
-              <a className="lab-btn lab-btn--ghost" href={flaggedQuestionHref(question.id, runId)}>
-                Ver pregunta
-              </a>
-              <button type="button" className="lab-btn" onClick={() => setOthers(false)}>
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+        ) : (
+          <>
+            <ObserveRow
+              question="¿La pregunta está bien planteada?"
+              extra={
+                wordingOk === 'NO' ? (
+                  <ChoiceSeg name="obs-wording" value={wording} options={WORDING_PROBLEMS} onChange={setWording} />
+                ) : null
+              }
+            >
+              <ChoiceSeg name="obs-wording-ok" value={wordingOk} options={YES_NO_UNSURE} onChange={setWordingOk} />
+            </ObserveRow>
+            <ObserveRow
+              question="¿Las opciones de respuesta funcionan?"
+              extra={
+                scaleOk === 'NO' ? (
+                  <ChoiceSeg name="obs-scale" value={scale} options={SCALE_PROBLEMS} onChange={setScale} />
+                ) : null
+              }
+            >
+              <ChoiceSeg name="obs-scale-ok" value={scaleOk} options={YES_NO_UNSURE} onChange={setScaleOk} />
+            </ObserveRow>
+            <ObserveRow
+              question="¿Está bien ubicada?"
+              extra={
+                placeOk === 'NO' ? (
+                  <>
+                    <ChoiceSeg
+                      name="obs-place"
+                      value={placeProblem}
+                      options={PLACE_PROBLEMS}
+                      onChange={setPlaceProblem}
+                    />
+                    {placeProblem === 'DOMAIN' ? (
+                      <SelectField
+                        label="Ámbito"
+                        hideLabel
+                        value={domainOther}
+                        onChange={(event) => setDomainOther(event.target.value)}
+                      >
+                        <option value="">Ámbito</option>
+                        {DOMAINS.map((item) => (
+                          <option key={item.value} value={item.value}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </SelectField>
+                    ) : null}
+                    {placeProblem === 'DIMENSION' ? (
+                      <SelectField
+                        label="Dimensión"
+                        hideLabel
+                        value={dimensionOther}
+                        onChange={(event) => setDimensionOther(event.target.value)}
+                      >
+                        <option value="">Dimensión</option>
+                        {dimOptions.map((item) => (
+                          <option key={item.value} value={item.value}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </SelectField>
+                    ) : null}
+                  </>
+                ) : null
+              }
+            >
+              <ChoiceSeg name="obs-place-ok" value={placeOk} options={YES_NO_UNSURE} onChange={setPlaceOk} />
+            </ObserveRow>
+            <ObserveRow question="¿Influye en el resultado como debería?">
+              <ChoiceSeg name="obs-influence" value={influence} options={INFLUENCE_OPTIONS} onChange={setInfluence} />
+            </ObserveRow>
+            {question.is_risk ? (
+              <ObserveRow question="¿La forma en que esta pregunta participa en las alertas te hace sentido?">
+                <ChoiceSeg name="obs-safety" value={safety} options={YES_NO_UNSURE} onChange={setSafety} />
+              </ObserveRow>
+            ) : null}
+            {showFidelity ? (
+              <ObserveRow question="¿Se conservó la intención original?">
+                <ChoiceSeg
+                  name="obs-fidelity"
+                  value={fidelity}
+                  options={FIDELITY_REVIEW_OPTIONS}
+                  onChange={setFidelity}
+                />
+              </ObserveRow>
+            ) : null}
+            <TextAreaField
+              label="Nota"
+              value={note}
+              placeholder="Opcional."
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <TextAreaField
+              label="Propuesta concreta"
+              value={proposed}
+              placeholder="Redacción o cambio concreto, si lo tienes."
+              onChange={(event) => setProposed(event.target.value)}
+            />
+            {error ? <p className="lab-error">{error}</p> : null}
+          </>
+        )}
+      </BottomSheet>
+      <BottomSheet
+        open={others}
+        onOpenChange={setOthers}
+        title="Observaciones en otros casos"
+        actions={
+          <>
+            <ButtonLink variant="ghost" href={flaggedQuestionHref(question.id, runId)}>
+              Ver pregunta
+            </ButtonLink>
+            <Button variant="primary" onClick={() => setOthers(false)}>
+              Cerrar
+            </Button>
+          </>
+        }
+      >
+        {otherNotes.length === 0 ? (
+          <p className="lab-muted">
+            Esta pregunta está marcada en {question.other_observations}{' '}
+            {question.other_observations === 1 ? 'caso más' : 'casos más'}.
+          </p>
+        ) : (
+          otherNotes.map((item) => (
+            <p key={item.id} className="lab-muted">
+              {item.case_label ? `${item.case_label}. ` : ''}
+              {item.issue_types.map((code) => labUiLabels.issueType(code)).join(', ')}. {item.note}
+            </p>
+          ))
+        )}
+      </BottomSheet>
     </>
   );
 }

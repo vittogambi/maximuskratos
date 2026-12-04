@@ -2,14 +2,28 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { getAccessToken } from '@/lib/auth-storage';
-import { TERRITORY_OPTIONS, territoryLabel } from '@/lib/design-flow';
-import { fetchDashboard, journeyPlans, type MatrixRow, type PlanRow } from '@/lib/journey-api';
-import { territoryDesignPickerSubline, territoryIcon } from '@/lib/territory-ui-copy';
+import {
+  availableDesignTerritoryOptions,
+  designDraftTerritoryCode,
+  TERRITORY_OPTIONS,
+  territoryLabel,
+} from '@/lib/design-flow';
+import { fetchPlanSummary, JourneyApiError, transitionPlanStage, type PlanRow } from '@/lib/journey-api';
+import { fetchPlansList, invalidatePlansListCache } from '@/lib/plans-cache';
+import { territoryDesignPickerHint, territoryIcon } from '@/lib/territory-ui-copy';
+import { MemberError, MemberLoading } from '@/components/member/MemberState';
+import { ChevronRight } from 'lucide-react';
+import { ActionMenu } from '@/components/ui/ActionMenu';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { PlanDesignFlow } from './design/PlanDesignFlow';
+import styles from './DesignStudio.module.css';
 
 const TERRITORIES = new Set<string>(TERRITORY_OPTIONS.map(([value]) => value));
 
@@ -20,70 +34,267 @@ function stageOf(row: PlanRow): string {
   return 'PREPARING';
 }
 
-function TerritoryPicker({ drafts, onPick }: { drafts: PlanRow[]; onPick: (territory: string) => void }) {
-  const { user } = useAuthSession();
-  const [coverage, setCoverage] = useState<MatrixRow[] | null>(null);
+function preparingDrafts(plans: PlanRow[], excludePlanId?: string): PlanRow[] {
+  return plans.filter((row) => stageOf(row) === 'PREPARING' && row.id !== excludePlanId);
+}
+
+function DraftCard({
+  row,
+  discarding,
+  discardError,
+  onDiscard,
+}: {
+  row: PlanRow;
+  discarding: boolean;
+  discardError: string | null;
+  onDiscard: (planId: string) => Promise<void>;
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const title = row.title?.trim() || 'Plan sin título';
+  const territoryName = territoryLabel(row.territory);
+  const href = `/disenar/${row.id}${row.territory ? `?territorio=${designDraftTerritoryCode(row.territory)}` : ''}`;
+
+  return (
+    <li className={styles.draftItem}>
+      <Card className={styles.draftCard}>
+        <Link
+          className={styles.draftMain}
+          href={href}
+          aria-label={`Continuar diseño, ${title}, ${territoryName}`}
+        >
+          <span className={styles.draftIcon} aria-hidden="true">
+            <AppIcon name={territoryIcon(designDraftTerritoryCode(row.territory))} size={18} />
+          </span>
+          <span className={styles.draftText}>
+            <strong className={styles.draftTitle}>{title}</strong>
+            <small className={styles.draftMeta}>{territoryName}</small>
+          </span>
+          <ChevronRight size={18} className={styles.draftChevron} aria-hidden="true" />
+        </Link>
+        <ActionMenu
+          label={`Opciones del borrador ${title}`}
+          triggerRef={triggerRef}
+          triggerClassName={styles.draftMenu}
+          items={[
+            {
+              label: discarding ? 'Eliminando…' : 'Eliminar borrador',
+              destructive: true,
+              disabled: discarding,
+              onSelect: () => setConfirmOpen(true),
+            },
+          ]}
+        />
+      </Card>
+      {discardError ? (
+        <p className={styles.draftError} role="alert">
+          {discardError}
+          <Button variant="ghost" onClick={() => setConfirmOpen(true)}>
+            Reintentar
+          </Button>
+        </p>
+      ) : null}
+      <BottomSheet
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        finalFocus={triggerRef}
+        title={`¿Eliminar el borrador «${title}»?`}
+        description="No se puede deshacer."
+        actions={(
+          <>
+            <Button
+              variant="danger"
+              block
+              onClick={() => {
+                setConfirmOpen(false);
+                void onDiscard(row.id);
+              }}
+            >
+              Eliminar borrador
+            </Button>
+            <Button variant="secondary" block onClick={() => setConfirmOpen(false)}>
+              Cancelar
+            </Button>
+          </>
+        )}
+      />
+    </li>
+  );
+}
+
+function TerritoryPicker({
+  drafts,
+  onPick,
+  onDiscardDraft,
+  blockedTerritory,
+}: {
+  drafts: PlanRow[];
+  onPick: (territory: string) => void;
+  onDiscardDraft: (planId: string) => Promise<void>;
+  blockedTerritory?: string;
+}) {
+  const availableOptions = useMemo(() => availableDesignTerritoryOptions(drafts), [drafts]);
+  const allTerritoriesOccupied = availableOptions.length === 0;
   const [territory, setTerritory] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [discardingId, setDiscardingId] = useState<string | null>(null);
+  const [discardErrors, setDiscardErrors] = useState<Record<string, string>>({});
+
+  const draftsTitle = drafts.length === 1 ? 'Tu borrador' : drafts.length > 1 ? 'Tus borradores' : '';
 
   useEffect(() => {
-    const token = getAccessToken();
-    if (!token) return;
-    fetchDashboard(token).then((board) => setCoverage(board.matrix ?? [])).catch(() => setCoverage([]));
-  }, [user?.id]);
+    if (territory && !availableOptions.some(([code]) => code === territory)) {
+      setTerritory('');
+    }
+  }, [availableOptions, territory]);
 
-  const rows = TERRITORY_OPTIONS.map(([value, label]) => ({
-    territory: value,
-    label,
-    discover: coverage?.find((row) => row.territory === value)?.discover ?? null,
-  }));
+  async function discardDraft(planId: string) {
+    setDiscardingId(planId);
+    setError(null);
+    setDiscardErrors((prev) => {
+      const next = { ...prev };
+      delete next[planId];
+      return next;
+    });
+    try {
+      await onDiscardDraft(planId);
+    } catch (err) {
+      setDiscardErrors((prev) => ({
+        ...prev,
+        [planId]: err instanceof Error ? err.message : 'No pudimos eliminar el borrador.',
+      }));
+    } finally {
+      setDiscardingId(null);
+    }
+  }
 
   return (
     <form
       className="mk-ds-card mk-ds-start"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!territory) {
-          setError('Elige un ámbito para empezar.');
+        if (!territory || allTerritoriesOccupied) {
+          setError(null);
           return;
         }
+        if (!availableOptions.some(([code]) => code === territory)) {
+          setTerritory('');
+          setError('Ese ámbito ya no está disponible. Elige otro.');
+          return;
+        }
+        setError(null);
         onPick(territory);
       }}
     >
-      {drafts.length ? (
-        <section className="mk-ds-proposal" aria-labelledby="mk-ds-drafts">
-          <h2 id="mk-ds-drafts" className="mk-ds-question">Tienes planes guardados</h2>
-          <p className="mk-m-muted">Puedes continuar uno de tus planes o empezar uno nuevo.</p>
-          <ul className="mk-ds-draft-list">
+      {drafts.length > 0 ? (
+        <section className="mk-ds-entry-block" aria-labelledby="mk-ds-drafts">
+          <h2 id="mk-ds-drafts" className="mk-ds-section-title">
+            {draftsTitle}
+          </h2>
+          <ul className={styles.draftList}>
             {drafts.map((row) => (
-              <li key={row.id}>
-                <Link className="mk-mx__action" href={`/disenar/${row.id}${row.territory ? `?territorio=${row.territory}` : ''}`}>
-                  <strong>{row.title?.trim() || 'Plan sin título'}</strong>
-                  <small>{territoryLabel(row.territory)}, en preparación</small>
-                </Link>
-              </li>
+              <DraftCard
+                key={row.id}
+                row={row}
+                discarding={discardingId === row.id}
+                discardError={discardErrors[row.id] ?? null}
+                onDiscard={discardDraft}
+              />
             ))}
           </ul>
         </section>
       ) : null}
-      <fieldset className="mk-ds-territories">
-        <legend className="mk-ds-question">{drafts.length ? '¿En qué ámbito quieres empezar un nuevo plan?' : '¿En qué ámbito quieres trabajar?'}</legend>
-        {rows.map((row) => (
-          <label key={row.territory} className={territory === row.territory ? 'is-selected' : undefined}>
-            <input type="radio" name="ambito" value={row.territory} checked={territory === row.territory} onChange={() => setTerritory(row.territory)} />
-            <AppIcon name={territoryIcon(row.territory)} size={18} />
-            <span>
-              <strong>{row.label}</strong>
-              <small>{territoryDesignPickerSubline(row.territory, row.discover)}</small>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
-      <div className="mk-ds-foot">
-        <button className="mk-mx__action mk-mx__action--primary" type="submit">Empezar</button>
+
+      {blockedTerritory ? (
+        <p className="mk-ds-entry-note" role="status">
+          {`Ya tienes un borrador en ${territoryLabel(blockedTerritory)}. Puedes continuarlo arriba, eliminarlo o elegir otro ámbito.`}
+        </p>
+      ) : null}
+
+      <div className="mk-ds-entry-block">
+        {drafts.length > 0 && !allTerritoriesOccupied ? (
+          <>
+            <h2 id="mk-ds-new-plan" className="mk-ds-section-title">
+              Crea otro plan
+            </h2>
+            <p id="mk-ds-territory-hint" className="mk-ds-entry-lead">
+              ¿Qué ámbito quieres desarrollar?
+            </p>
+          </>
+        ) : null}
+        {drafts.length > 0 && allTerritoriesOccupied ? (
+          <p className="mk-ds-entry-lead" role="status">
+            Ya tienes un borrador en cada ámbito disponible.
+          </p>
+        ) : null}
+        {!drafts.length ? (
+          <h2 id="mk-ds-territory-only" className="mk-ds-section-title">
+            ¿Qué ámbito quieres desarrollar?
+          </h2>
+        ) : null}
+        {!allTerritoriesOccupied ? (
+          <ChoiceGroup
+            name="ambito"
+            aria-label="Ámbito del plan"
+            aria-labelledby={
+              drafts.length ? 'mk-ds-new-plan mk-ds-territory-hint' : 'mk-ds-territory-only'
+            }
+            value={territory || null}
+            onValueChange={(value) => {
+              setTerritory(value);
+              setError(null);
+            }}
+          >
+            {availableOptions.map((row) => (
+              <ChoiceOption
+                key={row[0]}
+                value={row[0]}
+                icon={<AppIcon name={territoryIcon(row[0])} size={18} />}
+                title={row[1]}
+                description={territoryDesignPickerHint(row[0])}
+              />
+            ))}
+          </ChoiceGroup>
+        ) : null}
+        {!allTerritoriesOccupied ? (
+          <p className="mk-ds-help mk-ds-entry-note">No necesitas completar tu exploración para empezar a diseñar un plan.</p>
+        ) : null}
       </div>
+
+      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
+      {!allTerritoriesOccupied ? (
+        <div className="mk-ds-foot mk-ds-foot--inline">
+          <Button variant="primary" size="lg" block type="submit" disabled={!territory} aria-describedby={territory ? undefined : 'mk-ds-pick-hint'}>
+            Continuar
+          </Button>
+          {!territory ? <p id="mk-ds-pick-hint" className={styles.hint}>Selecciona el ámbito en el que quieres trabajar.</p> : null}
+        </div>
+      ) : null}
     </form>
+  );
+}
+
+type SummaryState = 'idle' | 'loading' | 'not_found' | 'error' | 'ready';
+type PlansLoadState = 'loading' | 'ready' | 'error';
+
+export function DesignTerritoryPicker({
+  drafts,
+  onPick,
+  onDiscardDraft,
+  blockedTerritory,
+}: {
+  drafts: PlanRow[];
+  onPick: (territory: string) => void;
+  onDiscardDraft: (planId: string) => Promise<void>;
+  blockedTerritory?: string;
+}) {
+  return (
+    <TerritoryPicker
+      drafts={drafts}
+      onPick={onPick}
+      onDiscardDraft={onDiscardDraft}
+      blockedTerritory={blockedTerritory}
+    />
   );
 }
 
@@ -93,32 +304,131 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
   const { user } = useAuthSession();
   const fromQuery = (territoryFromRoute || searchParams.get('territorio') || '').toUpperCase();
   const choosing = searchParams.get('elegir') === '1';
-  const [plans, setPlans] = useState<PlanRow[] | null>(null);
+  const queryTerritoryValid = TERRITORIES.has(fromQuery) && !choosing;
+  const [plans, setPlans] = useState<PlanRow[]>([]);
+  const [plansLoad, setPlansLoad] = useState<PlansLoadState>(planId ? 'ready' : 'loading');
+  const [plansRetry, setPlansRetry] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
+  const [resolvedTerritory, setResolvedTerritory] = useState(() => (planId && queryTerritoryValid ? fromQuery : ''));
+  const [summaryState, setSummaryState] = useState<SummaryState>(() =>
+    planId ? (queryTerritoryValid ? 'ready' : 'idle') : 'ready',
+  );
+  const [summaryRetry, setSummaryRetry] = useState(0);
+  const [blockedQueryTerritory, setBlockedQueryTerritory] = useState('');
+
+  async function discardDraft(planId: string) {
+    const token = getAccessToken();
+    if (!token || !user?.id) {
+      throw new Error('Inicia sesión para eliminar el borrador.');
+    }
+    await transitionPlanStage(token, planId, { toStage: 'CLOSED', reason: 'DISCARDED' });
+    invalidatePlansListCache();
+    const next = await fetchPlansList(token, { userId: user.id, force: true });
+    setPlans(next);
+    setBlockedQueryTerritory((prev) => {
+      if (!prev) return prev;
+      return preparingDrafts(next).some((row) => designDraftTerritoryCode(row.territory) === prev) ? prev : '';
+    });
+  }
 
   useEffect(() => {
     const token = getAccessToken();
-    if (!token) return;
-    journeyPlans(token).then(setPlans).catch(() => setPlans([]));
-  }, [user?.id, planId]);
+    if (!token || !user?.id || planId) return;
+    let cancelled = false;
+    setPlansLoad('loading');
+    void fetchPlansList(token, { userId: user.id, force: true })
+      .then((rows) => {
+        if (cancelled) return;
+        setPlans(rows);
+        setPlansLoad('ready');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPlansLoad('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, planId, plansRetry]);
 
-  const plan = planId ? plans?.find((row) => row.id === planId) ?? null : null;
-  const drafts = (plans ?? []).filter((row) => stageOf(row) === 'PREPARING' && row.id !== planId);
-  const planTerritory = (plan?.territory ?? '').toUpperCase();
-  const territory = picked ?? (TERRITORIES.has(planTerritory) ? planTerritory : TERRITORIES.has(fromQuery) && !choosing ? fromQuery : '');
-  const sameTerritoryDraft = !planId && territory ? drafts.find((row) => row.territory === territory) : null;
+  useEffect(() => {
+    if (!planId || queryTerritoryValid) return;
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    setSummaryState('loading');
+    void fetchPlanSummary(token, planId)
+      .then((summary) => {
+        if (cancelled) return;
+        const t = (summary.territory ?? '').toUpperCase();
+        setResolvedTerritory(TERRITORIES.has(t) ? t : '');
+        setSummaryState('ready');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof JourneyApiError && err.status === 404) setSummaryState('not_found');
+        else setSummaryState('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [planId, queryTerritoryValid, summaryRetry]);
+
+  const plansKnown = plansLoad === 'ready' || Boolean(planId);
+  const drafts = preparingDrafts(plans, planId);
+  const queryTerritoryBlocked =
+    !planId && queryTerritoryValid && plansKnown && drafts.some((row) => designDraftTerritoryCode(row.territory) === fromQuery);
+  const territory =
+    picked ?? (queryTerritoryValid && plansKnown && !queryTerritoryBlocked ? fromQuery : resolvedTerritory);
+  const sameTerritoryDraft = !planId && territory
+    ? drafts.find((row) => designDraftTerritoryCode(row.territory) === territory.toUpperCase())
+    : null;
+  const onPicker = !territory;
+
+  const blockedTerritoryForPicker = blockedQueryTerritory || (queryTerritoryBlocked ? fromQuery : '');
+
+  useEffect(() => {
+    if (!queryTerritoryBlocked) return;
+    setBlockedQueryTerritory((prev) => prev || fromQuery);
+    router.replace('/disenar?elegir=1', { scroll: false });
+  }, [queryTerritoryBlocked, fromQuery, router]);
 
   let body: ReactNode;
-  if (planId && plans && !plan) {
-    body = <section className="mk-ds-card" role="alert"><p>No encontramos ese borrador en esta cuenta.</p><Link className="mk-mx__action" href="/disenar">Diseñar otro plan</Link></section>;
-  } else if (planId && !plans) {
-    body = <p className="mk-ds-card" aria-busy="true">Cargando tu plan…</p>;
-  } else if (!territory) {
+  if (planId && summaryState === 'loading') {
+    body = <MemberLoading label="Cargando tu plan" lines={2} />;
+  } else if (planId && summaryState === 'not_found') {
+    body = (
+      <section className="mk-ds-card" role="alert">
+        <p>No encontramos ese borrador en esta cuenta.</p>
+        <ButtonLink href="/disenar">Diseñar otro plan</ButtonLink>
+      </section>
+    );
+  } else if (planId && summaryState === 'error') {
+    body = (
+      <MemberError
+        title="No pudimos cargar tu plan"
+        message="No pudimos cargar tu plan. Inténtalo nuevamente."
+        onRetry={() => setSummaryRetry((n) => n + 1)}
+      />
+    );
+  } else if (!planId && plansLoad === 'loading') {
+    body = <MemberLoading label="Cargando diseño" lines={2} />;
+  } else if (!planId && plansLoad === 'error') {
+    body = (
+      <MemberError
+        title="No pudimos cargar tus planes"
+        message="No pudimos cargar tus borradores. Inténtalo nuevamente."
+        onRetry={() => setPlansRetry((n) => n + 1)}
+      />
+    );
+  } else if (onPicker) {
     body = (
       <>
-        {planId ? <p className="mk-ds-need">Este borrador todavía no tiene ámbito. Elige uno para seguir; lo que escribiste se conserva.</p> : null}
+        {planId ? <p className="mk-ds-need">Selecciona el ámbito en el que quieres trabajar. Lo que escribiste se conserva.</p> : null}
         <TerritoryPicker
           drafts={planId ? [] : drafts}
+          blockedTerritory={blockedTerritoryForPicker || undefined}
+          onDiscardDraft={discardDraft}
           onPick={(value) => {
             if (planId) setPicked(value);
             else router.replace(`/disenar?territorio=${value}`);
@@ -130,9 +440,11 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
     body = (
       <>
         {sameTerritoryDraft ? (
-          <p className="mk-ds-need">
-            Ya tienes un plan en preparación en {territoryLabel(territory)}: {sameTerritoryDraft.title}.{' '}
-            <Link className="mk-mx__textlink" href={`/disenar/${sameTerritoryDraft.id}?territorio=${territory}`}>Continuarlo</Link>
+          <p className="mk-dn-note">
+            Ya tienes un borrador en {territoryLabel(territory)}: {sameTerritoryDraft.title}.{' '}
+            <Link className="mk-mx__textlink" href={`/disenar/${sameTerritoryDraft.id}?territorio=${territory}`}>
+              Continuar diseño
+            </Link>
           </p>
         ) : null}
         <PlanDesignFlow key={`${planId ?? 'new'}-${territory}`} territory={territory} planId={planId} />
@@ -141,14 +453,18 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
   }
 
   return (
-    <div className="mk-ds mk-ds--focus">
-      <header className="mk-ds-head">
-        <div>
+    <div className={`mk-ds mk-ds--focus mk-ds--native${onPicker ? ' mk-ds--entry' : ''}`}>
+      {onPicker ? (
+        <header className="mk-ds-head mk-ds-head--entry">
           <h1>Diseña tu plan</h1>
-          <p className="mk-ds-kicker">{territory ? territoryLabel(territory) : 'Un cambio concreto, un plan que puedas sostener.'}</p>
-        </div>
-        {plans?.length ? <Link className="mk-mx__action" href="/planes">Ver mis planes</Link> : null}
-      </header>
+        </header>
+      ) : (
+        <header className="mk-ds-head">
+          <div>
+            <p className="mk-ds-kicker">{territoryLabel(territory)}</p>
+          </div>
+        </header>
+      )}
       {body}
     </div>
   );

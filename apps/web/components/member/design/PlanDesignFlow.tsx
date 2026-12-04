@@ -1,42 +1,99 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { MkIcon, territoryIconConcept } from '@/components/ui/MkIcon';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuthSession } from '@/components/auth-session-provider';
+import { useLeaveConfirm } from '@/components/app-shell/LeaveGuard';
 import { getAccessToken } from '@/lib/auth-storage';
+import { JourneyApiError } from '@/lib/journey-api';
+import { readDesignResume } from '@/lib/design-resume';
 import { fetchDesign, fetchDesignContext, type DesignContext, type DesignView } from '@/lib/intervention-api';
+import { territoryLabel } from '@/lib/design-flow';
 import { DESIGN_STEPS } from '@/lib/plan-design';
 import { StepActions } from './StepActions';
 import { StepChange } from './StepChange';
 import { StepResult } from './StepResult';
 import { StepReview } from './StepReview';
+import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { StepStrategy } from './StepStrategy';
+import styles from './PlanDesignFlow.module.css';
 
-function Progress({ step, reachable, onGo }: { step: number; reachable: number; onGo: (n: number) => void }) {
+function FlowBar({
+  step,
+  territory,
+  onGo,
+  onClose,
+  onBackToPicker,
+  plansLink,
+}: {
+  step: number;
+  territory: string;
+  onGo: (n: number) => void;
+  onClose: () => void;
+  onBackToPicker: () => void;
+  plansLink: boolean;
+}) {
+  const total = DESIGN_STEPS.length;
+  const territoryName = territoryLabel(territory);
   return (
-    <nav className="mk-ds-progress" aria-label="Pasos del plan">
-      <p className="mk-ds-progress__now">{`Paso ${step} de ${DESIGN_STEPS.length}: ${DESIGN_STEPS[step - 1]}`}</p>
-      <ol className="mk-ds-progress__bars">
-        {DESIGN_STEPS.map((name, index) => {
-          const number = index + 1;
-          const enabled = number <= reachable || number === step;
-          return (
-            <li key={name}>
-              <button
-                type="button"
-                disabled={!enabled}
-                aria-current={number === step ? 'step' : undefined}
-                aria-label={`Paso ${number}: ${name}`}
-                data-state={number === step ? 'current' : enabled ? 'reached' : 'ahead'}
-                onClick={() => {
-                  if (enabled && number !== step) onGo(number);
-                }}
-              />
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+    <header className={`mk-dn-bar ${styles.bar}`}>
+      <div className={`mk-dn-bar__top ${styles.topRow}`}>
+        {step > 1 ? (
+          <Button variant="ghost" className={styles.backBtn} aria-label="Volver" onClick={() => onGo(step - 1)}>
+            <ArrowLeft size={18} aria-hidden="true" />
+            <span>{`Paso ${step} de ${total} · ${DESIGN_STEPS[step - 1]}`}</span>
+          </Button>
+        ) : (
+          <Button variant="icon" aria-label="Volver a elegir ámbito" onClick={onBackToPicker}>
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Button>
+        )}
+        {step === 1 ? <p className={styles.flowTitle}>Diseñar mi plan</p> : null}
+        <Button variant="ghost" className={styles.exitBtn} onClick={onClose}>
+          Guardar y salir
+        </Button>
+      </div>
+      {step === 1 ? (
+        <p className={`mk-ds-progress__now ${styles.stepLabel}`}>{`Paso ${step} de ${total} · ${DESIGN_STEPS[step - 1]}`}</p>
+      ) : null}
+      <nav className="mk-dn-track" aria-hidden="true">
+        <ol className={`mk-ds-progress__bars ${styles.trackBars}`}>
+          {DESIGN_STEPS.map((name, index) => {
+            const number = index + 1;
+            const state = number < step ? 'reached' : number === step ? 'current' : 'ahead';
+            return (
+              <li key={name}>
+                <span className={`mk-dn-track__seg ${styles.trackSeg}`} data-state={state} />
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      {step !== 1 ? (
+        <div className={`mk-dn-bar__meta ${styles.metaRow}`}>
+          <Link
+            href="/disenar?elegir=1"
+            className={`mk-dn-bar__territory ${styles.territoryBtn}`}
+            aria-label={`Cambiar ámbito, actualmente ${territoryName}`}
+          >
+            <span className={styles.territoryIcon}>
+              <MkIcon concept={territoryIconConcept(territory)} size={16} />
+            </span>
+            <span className="mk-dn-bar__territory-value">{territoryName}</span>
+            <ChevronRight size={16} className="mk-dn-bar__territory-chev" aria-hidden="true" />
+          </Link>
+          {plansLink ? (
+            <ButtonLink href="/planes" variant="ghost">
+              Mis planes
+            </ButtonLink>
+          ) : null}
+        </div>
+      ) : null}
+    </header>
   );
 }
 
@@ -44,39 +101,54 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const requestLeave = useLeaveConfirm();
+  const { user } = useAuthSession();
   const [context, setContext] = useState<DesignContext | null>(null);
   const [design, setDesign] = useState<DesignView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const paso = Number(searchParams.get('paso') || 0);
   const pasoAtOpen = useRef(paso);
+  const pathnameRef = useRef(pathname);
+  const routerRef = useRef(router);
+  pathnameRef.current = pathname;
+  routerRef.current = router;
 
   const load = useCallback(async () => {
     const token = getAccessToken();
     if (!token) return;
     setError(null);
+    setNotFound(false);
     try {
       if (planId) {
         const view = await fetchDesign(token, territory, planId);
         setDesign(view);
         setContext(view.context);
         if (!(pasoAtOpen.current >= 1 && pasoAtOpen.current <= 5)) {
-          router.replace(`${pathname}?paso=${view.resumeStep}&territorio=${view.territory}`, { scroll: false });
+          const resume = readDesignResume();
+          const paso = resume?.planId === view.planId ? resume.paso : view.resumeStep;
+          routerRef.current.replace(`${pathnameRef.current}?paso=${paso}&territorio=${view.territory}`, { scroll: false });
         }
       } else {
         setContext(await fetchDesignContext(token, territory));
       }
     } catch (err) {
+      if (err instanceof JourneyApiError && err.status === 404) {
+        setNotFound(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : 'No pudimos cargar tu plan. Inténtalo nuevamente.');
     }
-  }, [planId, territory, pathname, router]);
+  }, [planId, territory]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const step = planId ? (paso >= 1 && paso <= 5 ? paso : design?.resumeStep ?? 1) : 1;
   const reachable = design ? (design.resumeStep >= 4 ? 5 : design.resumeStep) : 1;
+  const rawStep = planId ? (paso >= 1 && paso <= 5 ? paso : design?.resumeStep ?? 1) : 1;
+  const step = planId && design ? Math.min(rawStep, reachable) : rawStep;
 
   useEffect(() => {
-    document.querySelector('.mk-app-content')?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, left: 0 });
   }, [step]);
 
   function go(next: number, view?: DesignView) {
@@ -85,45 +157,73 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
     router.replace(`/disenar/${target.planId}?paso=${next}&territorio=${target.territory}`, { scroll: false });
   }
 
+  function navigate(next: number) {
+    requestLeave(() => go(next));
+  }
+
   function saved(view: DesignView, next?: number) {
     setDesign(view);
     setContext(view.context);
     if (next) go(next, view);
   }
 
-  if (error) {
+  if (notFound) {
     return (
       <section className="mk-ds-card" role="alert">
-        <p>{error}</p>
-        <button type="button" className="mk-mx__action" onClick={() => void load()}>Reintentar</button>
+        <p>No encontramos ese borrador en esta cuenta.</p>
+        <ButtonLink href="/disenar">Diseñar otro plan</ButtonLink>
       </section>
     );
   }
-  if (!context || (planId && !design)) return <p className="mk-ds-card" aria-busy="true">Cargando tu plan…</p>;
+
+  if (error) {
+    return (
+      <MemberError title="No pudimos cargar tu plan" message={error} onRetry={() => void load()} />
+    );
+  }
+  if (!context || (planId && !design)) {
+    return <MemberLoading label="Cargando tu plan" lines={2} />;
+  }
 
   if (design && design.stage !== 'PREPARING') {
     return (
       <section className="mk-ds-card">
-        <h2 className="mk-ds-question">Este plan ya no está en preparación</h2>
-        <p>Un plan activo no se rediseña aquí, para no cambiar lo que ya registraste. Las acciones y la carga se ajustan en la revisión de la semana. El resultado se ajusta desde la ficha del plan y queda como una versión nueva.</p>
+        <h2 className="mk-ds-question">Este plan ya está en marcha</h2>
+        <p>Las acciones se ajustan en la revisión de la semana. El resultado, desde la ficha. Lo ya registrado no se reescribe.</p>
         <div className="mk-ds-actions">
-          <Link className="mk-mx__action mk-mx__action--primary" href={`/semana/revision?planId=${design.planId}`}>Ir a la revisión</Link>
-          <Link className="mk-mx__action" href={`/planes/${design.planId}`}>Ver la ficha</Link>
+          <ButtonLink variant="primary" href={`/semana/revision?planId=${design.planId}`}>Ir a la revisión</ButtonLink>
+          <ButtonLink href={`/planes/${design.planId}`}>Ver la ficha</ButtonLink>
         </div>
       </section>
     );
   }
 
   return (
-    <div className="mk-ds-card mk-dp">
-      <Progress step={step} reachable={reachable} onGo={(n) => go(n)} />
+    <div className="mk-ds-card mk-dp mk-dn-flow">
+      <FlowBar
+        step={step}
+        territory={territory}
+        onGo={navigate}
+        onClose={() => requestLeave(() => router.push('/planes'))}
+        onBackToPicker={() => requestLeave(() => router.push('/disenar?elegir=1'))}
+        plansLink={step !== 1 && Boolean(user)}
+      />
+      <div key={step} className={`mk-dn-step${step === 1 ? ' mk-dn-step--change' : ''}${step === 2 ? ' mk-dn-step--result' : ''}`}>
       {step === 1 ? (
         <StepChange
           territory={territory}
           context={context}
           design={design}
-          onContext={setContext}
-          onSaved={(view) => {
+          onSaved={(view, meta) => {
+            if (meta?.advance === false) {
+              setDesign(view);
+              setContext(view.context);
+              if (!planId) {
+                router.replace(`/disenar/${view.planId}?paso=1&territorio=${view.territory}`, { scroll: false });
+              }
+              if (meta.leaveTo) router.push(meta.leaveTo);
+              return;
+            }
             if (!planId) {
               router.push(`/disenar/${view.planId}?paso=2&territorio=${view.territory}`);
               return;
@@ -132,10 +232,11 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
           }}
         />
       ) : null}
-      {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} onBack={() => go(1)} /> : null}
-      {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} onBack={() => go(2)} /> : null}
-      {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} onBack={() => go(3)} /> : null}
-      {design && step === 5 ? <StepReview design={design} onGo={(n) => go(n)} onReload={() => void load()} /> : null}
+      {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} /> : null}
+      {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} /> : null}
+      {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} /> : null}
+      {design && step === 5 ? <StepReview design={design} onGo={navigate} onReload={() => void load()} /> : null}
+      </div>
     </div>
   );
 }

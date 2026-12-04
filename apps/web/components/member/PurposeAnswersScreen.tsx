@@ -1,42 +1,62 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
 import { fetchDirectionOverview, type DirectionOverview } from '@/lib/journey-api';
+import { MemberLoading, MemberNote } from './MemberState';
 import { PurposeEvidence } from './PurposeEvidence';
 import { PurposeIkigaiCross } from './PurposeIkigaiCross';
+import styles from './Direction.module.css';
 
 /** Visión, Valores and IKIGAI as answered in the questionnaire, and the IKIGAI cross the person can work on. */
 export function PurposeAnswersScreen() {
   const [overview, setOverview] = useState<DirectionOverview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; retry: boolean } | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     const token = getAccessToken();
     if (!token) {
-      setError('Inicia sesión para ver tus respuestas.');
+      setError({ message: 'Inicia sesión para ver tus respuestas.', retry: false });
       return;
     }
+    setError(null);
     fetchDirectionOverview(token)
       .then(setOverview)
-      .catch(() => setError('No pudimos cargar tus respuestas. Inténtalo nuevamente.'));
+      .catch(() => setError({ message: 'No pudimos cargar tus respuestas. Inténtalo nuevamente.', retry: true }));
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
   const ikigai = overview?.evidence.find((row) => row.id === 'ikigai');
+  const hasAnswers = overview?.evidence.some((row) => row.answered > 0) ?? false;
 
   return (
     <div className="mk-m-page mk-dir-page">
-      <Link href="/proposito" className="mk-dir-page__back mk-mx__textlink">← Volver a tu dirección</Link>
+      <div className={styles.back}>
+        <ButtonLink variant="ghost" href="/proposito">
+          <ChevronLeft size={18} aria-hidden="true" />
+          Volver a tu dirección
+        </ButtonLink>
+      </div>
       <header className="mk-dir-page__header">
         <h1 className="mk-m-title">Lo que ya respondiste</h1>
         <p className="mk-dir-page__intro">
-          Tus respuestas de Visión, Valores e IKIGAI, tal como las diste en el cuestionario. Aquí no hay puntajes ni interpretaciones.
+          {hasAnswers
+            ? 'Visión, Valores e IKIGAI, tal como los escribiste en el cuestionario. Sin puntajes ni interpretaciones. Toca cada parte para verla.'
+            : 'Todavía no respondiste Visión, Valores ni IKIGAI en el cuestionario.'}
         </p>
       </header>
-      {error ? <p className="mk-m-error" role="alert">{error}</p> : null}
-      {!overview && !error ? <div className="mk-mx-skeleton" aria-busy="true"><span /><span /></div> : null}
-      {overview ? <PurposeEvidence sections={overview.evidence} /> : null}
+      {error ? (
+        <MemberNote tone="error" actions={error.retry ? <Button variant="primary" onClick={load}>Reintentar</Button> : null}>
+          <p>{error.message}</p>
+        </MemberNote>
+      ) : null}
+      {!overview && !error ? <MemberLoading label="Cargando tus respuestas" lines={2} /> : null}
+      {overview && hasAnswers ? <PurposeEvidence sections={overview.evidence} /> : null}
       {ikigai && ikigai.answered > 0 ? <PurposeIkigaiCross /> : null}
     </div>
   );

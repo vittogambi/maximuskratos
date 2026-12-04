@@ -6,6 +6,7 @@ import { LabNav } from '@/components/admin/lab/lab-nav';
 import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabReviewAgenda, type LabSessionProgress } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
+import { ButtonLink } from '@/components/ui';
 
 function familyAction(status: string) {
   if (status === 'Validada' || status === 'Con hallazgo' || status === 'Necesita evidencia') return 'Ver revisión';
@@ -55,9 +56,9 @@ export default function LabInboxPage() {
             <h2 className="lab-h2">{agenda.next.title}</h2>
             <p>{agenda.next.lead}</p>
             <div className="lab-actions">
-              <Link className="lab-btn" href={agenda.next.href}>
+              <ButtonLink variant="primary" href={agenda.next.href}>
                 {agenda.next.cta}
-              </Link>
+              </ButtonLink>
             </div>
           </LabCard>
 
@@ -71,9 +72,9 @@ export default function LabInboxPage() {
                 </p>
                 <p>{track.question}</p>
                 <div className="lab-actions">
-                  <Link className={complete ? 'lab-btn lab-btn--ghost' : 'lab-btn'} href={track.href}>
+                  <ButtonLink variant={complete ? 'secondary' : 'primary'} href={track.href}>
                     {track.cta}
-                  </Link>
+                  </ButtonLink>
                 </div>
               </LabCard>
             );
@@ -81,9 +82,9 @@ export default function LabInboxPage() {
 
           <p className="lab-muted">{agenda.rule}</p>
           <div className="lab-actions">
-            <Link className="lab-btn lab-btn--ghost" href="/admin/lab/cases/new">
+            <ButtonLink href="/admin/lab/cases/new">
               Crear caso propio
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       )}

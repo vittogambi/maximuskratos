@@ -119,7 +119,10 @@ describe('ikigai player copy', () => {
     expect(html).toContain('mk-shield.png');
     expect(body).not.toMatch(/\bMK\b/);
     expect(body).toContain('Versión en revisión');
-    expect(html).toContain('/images/ikigai/ikigai-hero.png');
+    expect(html).toContain('/images/ikigai/ikigai-hero-960.webp');
+    expect(html).toContain('image/avif');
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).not.toMatch(/ikigai-hero-960\.webp"[^>]*loading="lazy"/);
     expect(body).not.toContain('Antes de empezar');
     expect(body).not.toMatch(/hipótesis/i);
     expect(body).not.toMatch(/purpose_score|este es tu propósito|Mi propósito es/i);

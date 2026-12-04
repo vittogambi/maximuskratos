@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ButtonLink } from '@/components/ui';
 import { use, useEffect, useState } from 'react';
 import { LabCard, Tech } from '@/components/admin/lab/primitives';
 import { labApi, type LabWorkspace } from '@/lib/lab-api';
@@ -22,9 +22,9 @@ export default function LabWorkspacePage({
 
   return (
     <div className="lab">
-      <Link className="lab-back" href="/admin/lab/experiments">
+      <ButtonLink variant="ghost" href="/admin/lab/experiments">
         Volver a cambios
-      </Link>
+      </ButtonLink>
       <h1 className="admin-page-header__title">Espacio de trabajo</h1>
       <p className="lab-lead">Detalle interno de un cambio. No es la revisión principal.</p>
       <LabCard title="Cambios de este espacio">

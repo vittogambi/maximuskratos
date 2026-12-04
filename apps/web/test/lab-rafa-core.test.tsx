@@ -283,7 +283,7 @@ describe('Rafa core flow without technical language', () => {
     expect(responses.indexOf('Cerrar respuestas y registrar mi criterio')).toBeLessThan(
       responses.indexOf('lab-qc'),
     );
-    expect(responses).toMatch(/lab-chip[^>]*is-active[^>]*>Respondidas/);
+    expect(responses).toMatch(/aria-pressed="true"[^>]*>Respondidas/);
     expect(responses).toContain('24 evaluables');
     expect(responses).toContain('Por ámbito');
     expect(responses).toContain('Lista');

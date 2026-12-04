@@ -1,177 +1,138 @@
-# Maximus Kratos: contrato de diseño del producto web
+# Maximus Kratos: contrato de diseño del producto web (Human Mastery)
 
 ## Alcance y autoridad
 
-Este contrato define identidad, jerarquía, navegación, estados y validación de UI/UX. Aplica a marketing, sesiones de producto, miembros y admin con las diferencias indicadas aquí.
+Este contrato define la dirección artística vigente (**Human Mastery**), tokens productivos, roles tipográficos, primitivas, widgets, navegación, motion y criterios de verificación de Maximus Kratos.
 
 Orden para resolver conflictos:
+1. Contratos funcionales, permisos y reglas semánticas del dominio de MK.
+2. Accesibilidad (WCAG AA verificado) y seguridad.
+3. Este documento (`DESIGN.md`), `docs/design/MOTION.md` y `docs/design/WIDGETS.md`.
+4. Tokens productivos (`apps/web/styles/human-mastery.css`) y primitivas compartidas (`apps/web/components/ui/`, `apps/web/components/widgets/`).
+5. CSS heredado en `apps/web/app/globals.css`, solo como referencia de superficies aún no migradas.
 
-1. Instrucción actual del usuario y contratos funcionales vigentes.
-2. Referencia visual aprobada para la superficie y este contrato.
-3. Tokens y componentes compartidos que implementan el contrato.
-4. CSS y componentes heredados, como evidencia de la implementación actual.
+El CSS nunca decide metodología, permisos, cálculos ni persistencia. Una regla visual nunca elimina una capacidad del producto.
 
-Cuando la implementación no cumpla el contrato, corregirla en el componente compartido y en los consumidores afectados. Un arreglo visual local no obliga a actualizar documentación. Si cambia este contrato, actualizarlo en el mismo cambio. Un screenshot nuevo no se convierte automáticamente en referencia aprobada.
+---
 
-El CSS no decide metodología, permisos, cálculos ni persistencia. Una regla visual tampoco puede eliminar una capacidad del producto.
+## Identidad: Human Mastery
 
-## Identidad
+Maximus Kratos es un instrumento personal de autoconocimiento, dirección y ejecución. Su identidad visual aprobada (**Human Mastery**) articula **tres registros compositivos** sobre las mismas foundations obsidiana (sin crear temas paralelos):
+- **Performance**: widgets de datos reales, métricas con denominador, progreso y cadencia semanal (`Inicio`, `Semana`, seguimiento de planes).
+- **Precision**: listas operativas, grupos de configuración, controles táctiles y navegación discreta (`Cuenta`, gestión, navegación y operaciones frecuentes).
+- **Reflection**: composición editorial directa sobre el lienzo en `Noto Serif` (`#EFE7DA`) para palabras propias, dirección personal, lectura diagnóstica, memoria e `IKIGAI`.
 
-MK combina fondo negro, blanco legible, rojo contenido, geometría fina y recursos clásicos usados con intención. En las páginas operativas, la identidad debe ayudar a leer y actuar. El inicio de miembros no tiene como contrato la escena de estatua ni tres métricas de pilar.
+Usar siempre el componente `Logo` y los assets originales. Conservar proporciones.
 
-Las capturas antiguas de Inicio, diagnóstico y Ruta están en el repositorio como material de revisión, no como la interfaz vigente. Los números que contienen son ejemplos. No reponen el inicio de miembros.
+---
 
-Usar el componente `Logo` y los assets originales. Conservar proporciones. No reemplazar el escudo por texto MK ni por un icono genérico.
+## Superficies y shells
 
-## Superficies
-
-| Superficie | Shell | Navegación | Densidad y movimiento |
+| Superficie | Shell | Navegación | Estado de migración |
 | --- | --- | --- | --- |
-| Marketing público | `PublicLayout` en `apps/web/app/(public)/layout.tsx` | `PublicNav` y `PublicFooter` | Lectura editorial. Motion de landing solo aquí. |
-| IKIGAI independiente | `IkigaiShell` (`apps/web/components/ikigai/shell.tsx`), scope `.ik-app` | Logo, salida, progreso y acciones de sesión | Una tarea principal. Transiciones breves. Sin nav ni footer de marketing dentro de la sesión. |
-| App de miembros | `AppShell` (`apps/web/components/app-shell/AppShell.tsx`), clase `.mk-app-shell` | Sidebar en escritorio. En móvil, barra inferior y panel Más | Orientación, datos y acciones. Motion funcional. |
-| Cuestionario | `.dk-shell` en `apps/web/app/diagnostico/layout.tsx`, escenario `PlayerStage` | Salida y progreso del cuestionario | Una tarea principal. No es la sesión IKIGAI ni marketing, aunque la URL no esté bajo `(member)`. |
-| Admin y Lab | `AdminShell` (`apps/web/components/admin-shell.tsx`) | Navegación administrativa | Densidad de trabajo. Sin escenografía de landing. |
+| App de miembros | `AppShell` (`data-mk-surface="member"`, `.mk-app-shell`) | Sidebar en escritorio (`244 px`); barra inferior integrada de 4 destinos en móvil (`Inicio`, `Semana`, `Planes`, `Más`) | **Human Mastery completo** (Fases 3–4D): Inicio adaptativo, Semana, Ámbitos, Planes, Diseño guiado, Revisiones, Memoria, Propósito y Cuenta. |
+| Cuestionario | `.dk-shell` (`data-mk-surface="questionnaire"`, `PlayerStage`) | Progreso contextual, retroceso y salida (`ProgressRail`) | **Human Mastery completo** (Fase 4B–4C): lienzo obsidiana directo, selección dorada sólida, controles táctiles. Independiente de `AppShell` e `IkigaiShell`. |
+| IKIGAI independiente | `IkigaiShell` (`data-mk-surface="ikigai"`, `.ik-app`) | Logo, salida, progreso y acciones | **Human Mastery completo** (Fase 4D): obsidiana `#0C0D10`, pista dorada y controles redondeados. Sin nav ni footer de marketing. |
+| Acceso | `AuthShell` (`data-mk-surface="auth"`, `.auth-shell`) | Enlaces contextuales de acceso/recuperación | **Human Mastery completo** (Fase 4D): `/login`, `/register`, `/forgot-password`, `/reset-password`. |
+| Bienvenida | `data-mk-surface="welcome"` | Barra superior compartida (Atrás, indicador estable de 4 escenas y Omitir introducción). Sin sidebar ni barra inferior | **Human Mastery Cinematic (M12.1)**: primera entrada opcional en `/bienvenida`. Escultura integrada con fusión de luz (`statue-beam-dark` / `statue-beam-lit` sobre obsidiana `#0C0D10`), escudo MK original, triángulo interactivo con ejemplo ilustrativo y hoja `BottomSheet` de definiciones, dos familias visuales para los 3 pilares y 4 ámbitos (SVGs Nivel 1 vía `MkIcon`), y elección inicial contenida con CTA dinámico en rojo MK. `prefers-reduced-motion` muestra todo inmediato. |
+| Marketing público | `PublicLayout` | `PublicNav` y `PublicFooter` | Registro editorial separado; no mezclar con el shell de miembros. |
+| Admin operativo | `AdminShell` | Navegación operativa (Lab retirado) | Densidad de trabajo independiente del shell de miembros. |
 
-Una URL pública no implica que la pantalla sea marketing. Clasificar por la tarea del usuario. Cada superficie tiene un único shell compartido. Corregirlo cuando falle en vez de copiarlo.
+---
 
-No añadir IntroGate, scroll cinematográfico o footer comercial a sesiones y páginas operativas por una regla general de marca.
+## Foundations productivas (`apps/web/styles/human-mastery.css`)
 
-## Tokens
+Los tokens productivos viven en `apps/web/styles/human-mastery.css` bajo el scope estricto `[data-mk-surface='member']`, `[data-mk-surface='questionnaire']`, `[data-mk-surface='ikigai']`, `[data-mk-surface='auth']` (y `[data-mk-hm='true']` para el showcase), evitando añadir clases nuevas a `apps/web/app/globals.css` y manteniendo aislados marketing y Admin.
 
-Una sola fuente de tokens: `apps/web/app/globals.css`, bloque `@theme`. Cuestionario e IKIGAI pueden ajustar alcance en `apps/web/app/ikigai/ikigai.css`, usando los mismos roles. No añadir una paleta local por módulo.
+### Paleta semántica (contraste de tokens y auditoría automatizada `@axe-core/playwright` WCAG 2.2 AA en 11 rutas; pendiente auditoría manual con lectores de pantalla en hardware físico)
 
 | Rol semántico | Token | Valor | Uso |
 | --- | --- | --- | --- |
-| Fondo | `--color-bg` | `#0a0a0a` | Fondo principal. `--color-obsidian` apunta al mismo valor. |
-| Superficie | `--color-surface` | `#141414` | Agrupaciones que necesitan separarse del fondo. |
-| Superficie elevada | `--color-surface-raised` | `#1c1c1c` | Menús, diálogos y paneles. |
-| Texto principal | `--color-text` | `#f5f5f5` | Títulos y texto principal. |
-| Texto secundario | `--color-text-secondary` | `#b5b5b5` | Contexto y metadatos. `--color-text-muted` usa este rol. |
-| Borde decorativo | `--color-border-decorative` | `#2d2d2d` | Separaciones y tarjetas. No identifica un control por sí solo. |
-| Borde funcional | `--color-border-functional` | `#6b6b6b` | Límite de controles. Verificar contraste real. |
-| Acción principal | `--color-action` | `#c00100` | Botón primario con texto blanco. Alias: `--color-action-red`. |
-| Acción hover | `--color-action-hover` | `#a50000` | Hover del primario. |
-| Foco | `--color-focus` | `#f5f5f5` | Contorno visible, separado del componente. |
+| Cromo de navegación | `--mk-chrome` | `#090A0D` | Sidebar y barra inferior (más discreto que el lienzo). |
+| Lienzo | `--mk-canvas` | `#0C0D10` | Fondo principal con iluminación radial superior tenue. |
+| Superficie | `--mk-surface` | `#14161A` | Widgets, filas agrupadas, controles segmentados y campos. |
+| Superficie elevada | `--mk-elevated` | `#1C1F25` | Botones secundarios, hojas contextuales, toasts y estado activo. |
+| Tinta principal | `--color-text` | `#F3F1ED` | Títulos y texto principal (`>15:1` sobre `#0C0D10`). |
+| Tinta secundaria | `--color-text-secondary` | `#A6A9B2` | Contexto, subtítulos y metadatos (`>7:1` sobre `#14161A`). |
+| Tinta muted AA | `--color-text-muted` | `#8B909C` | Denominadores, etiquetas auxiliares e iconos secundarios (`≥5,7:1` sobre `#14161A`). |
+| Progreso y selección | `--mk-gold` | `#DDB878` | Progreso en curso, selección, día de hoy, indicador activo y foco (`--color-focus: #E8CC98`). |
+| Acción principal | `--color-action` | `#C4252E` | Único CTA dominante con tinta `#FFFFFF` (`>5,4:1`). Sin halo rojo neón. |
+| Éxito confirmado | `--color-success` | `#62C48C` | Exclusivo para ocasiones completadas o cobertura 100 % confirmada. |
+| Atención | `--color-warning` | `#D3A45E` | Avisos recuperables y estados en curso. |
+| Error semántico | `--color-error` | `#E87979` | Distinto del rojo de marca; siempre con texto reparable. |
+| Tinte editorial | `--mk-editorial-ink` | `#EFE7DA` | Citas propias, criterios escritos y síntesis en `Noto Serif`. |
 
-`--color-crimson` (`#ff0000`) queda como alias de marketing mientras sus consumidores no migren. No es el botón del cuestionario, de IKIGAI ni de miembros. Blanco sobre `#ff0000` no cumple contraste de texto normal.
+### Tipografía por rol (3 familias, sin duplicidad sans-serif en miembros)
 
-Estas propuestas se validan en contexto. Un borde decorativo tenue no puede ser el único modo de identificar un input. Un rojo adecuado como fondo con texto blanco puede fallar como texto pequeño sobre negro.
-
-Estados de éxito, advertencia y error usan `--color-success`, `--color-error` y texto o icono. No convertir cada estado en una variante de rojo ni comunicar significado solo por color.
-
-## Tipografía por función
-
-| Rol | Fuente y criterio | Uso |
+| Rol | Token y familia | Uso |
 | --- | --- | --- |
-| Marca y display de marketing | Bitte BC. No es una serif. El archivo activo es `apps/web/public/fonts/bitte-bc.woff`, declarado en `apps/web/app/brand-fonts.css`. Si no carga, el fallback es Barlow Condensed 600, 700 y 800 (`--font-bitte-fallback` en `apps/web/app/layout.tsx`). | Identidad de marca y piezas donde esta fuente pertenece a la referencia de marketing. |
-| Editorial de miembros | Noto Serif, ya en el repo (OFL), token `--font-editorial`. No hay un archivo serif de BrandCrowd. Georgia es el fallback. `--font-greek` apunta a este mismo rol. | Títulos principales de Inicio, Ruta y perfil, encabezados del diagnóstico y métricas destacadas. |
-| Interfaz y cuerpo | Hanken Grotesk, `apps/web/app/fonts/hanken-grotesk-latin.woff2`, token `--font-body`. | Navegación, formularios, botones, estados, tablas y texto corrido. |
-| Microtexto | La fuente de interfaz, 12 px. | Etiquetas cortas, sin tracking excesivo. |
+| Interfaz y operación | `--font-body` (`Geist`, `--font-sans`) | Navegación, títulos (`24–29 px`, `-0.025em`, `text-wrap: balance`), cuerpo (`15–16 px`, `text-wrap: pretty`), formularios (`≥16 px` en inputs/textareas móviles), metadatos (`12–13 px`, `tabular-nums`). |
+| Métricas protagonistas | `--font-display-metric` (`Barlow Condensed`, `--font-bitte-fallback`) | Exclusivamente grandes cifras con denominador, unidad y periodo real (`40–52 px`, `tabular-nums`). |
+| Reflexión y síntesis | `--font-editorial` (`Noto Serif`, `--font-noto-serif`) | Exclusivamente síntesis diagnóstica, criterios escritos, dirección personal y reflexiones guardadas (`15–22 px`, peso `400`). |
 
-Definir un rol editorial compartido, no una fuente nueva por página. El alias Bitte no certifica que el recurso original de BrandCrowd esté disponible y no significa serif. Bauhaus BC (`apps/web/public/fonts/bauhaus-bc.woff`) sigue reservada a la línea de marca «Alíneate».
+### Geometría y elevación
 
-Base móvil: cuerpo 16 px con line-height cercano a 1.5. Secundarios 14 px. Microetiquetas 12 px solo para información no principal. Controles de texto a 16 px. Títulos de página 28 a 34 px. En escritorio los títulos pueden crecer a 40 a 48 px según composición. Estos rangos se ajustan a la fuente cargada. No son una obligación para cada H1.
+- **Radios concéntricos**: widget `--radius-widget: 18 px`, panel `16 px`, control segmentado exterior `--radius-outer: 14 px` con padding `4 px` → interior `--radius-inner: 10 px`, botones/campos `--radius-control: 12 px`, hojas `--radius-sheet: 22 px`.
+- **Elevación declarada una sola vez**: `--mk-elev-1` (bisel superior `inset 0 1px 0 rgba(255,255,255,0.065)` + contorno `0 0 0 1px rgba(255,255,255,0.075)` + sombra obsidiana única desde arriba) y `--mk-elev-2` para hojas, menús y toasts. Prohibidas las tarjetas dentro de tarjetas y las barras de color en un solo borde de cajas redondeadas.
+- **Superficies del navegador**: `color-scheme: dark`, `-webkit-tap-highlight-color: transparent`, `caret-color: var(--mk-gold)`, `::selection` en oro translúcido, `:hover` encapsulado en `@media (hover: hover) and (pointer: fine)`.
 
-Mayúsculas y tracking solo en eyebrows breves y marca. Navegación, instrucciones y estados usan escritura normal. No abreviar contenido para ocultar un problema de layout. No truncar títulos esenciales sin una vía para leerlos.
+---
 
-## Mobile first
+## Primitivas compartidas y sistema de widgets
 
-Diseñar e implementar primero el flujo a 390 px. El CSS base debe resolver la pantalla pequeña y sus estados. Añadir columnas, sidebar y composición de escritorio mediante mejoras a anchos mayores.
+- **Primitivas UI (`apps/web/components/ui/`)**: `Button`, `ButtonLink`, `Card`, `ActionMenu`, `BottomSheet`, `ChoiceGroup`, `ChoiceOption`, `ChoiceToggle`, `ChoiceSummary`, `TextField`, `TextAreaField`, `SelectField`, `CheckboxField`, `ProgressRing`, `MetricValue`, `StatusDot`, `Toast`, `MkIcon`.
+- **Sistema iconográfico (`docs/design/ICONOGRAPHY.md`)**: `MkIcon` preserva estrictamente en Nivel 1 los símbolos originales de MK (pilares, ámbitos, los nueve componentes de la Hoja de propósito, Dirección e IKIGAI), reserva Nivel 2 para iconografía operativa Lucide y Nivel 3 para intención específica de planes.
+- **Widgets semánticos (`apps/web/components/widgets/`)**: `WeeklyPulseWidget` (modo compacto `quietDay`, guardia explícita `hasOpenFlexible`, marcador `isToday` independiente en cadencia), `TodayCommitmentWidget`, `DiagnosticCoverageWidget`, `PersonalReadingWidget` (divulgación progresiva y barra segmentada 1–5), `ActivePlanWidget`, `ReviewSummaryWidget` y utilidades puras (`buildCalendarWeekCadence`). Su contrato completo de 3 niveles (*glanceable → contextual → exploratory*) y reglas anti-engaño viven en `docs/design/WIDGETS.md`.
+- **Motion e interacción nativa**: curvas, duraciones, tabla de frecuencia (`0 ms` en navegación repetida, `scale(0.96)` en presión, `prefers-reduced-motion`) en `docs/design/MOTION.md`.
 
-Revisar 320 px para reflow, 375 × 667 para un teléfono de poca altura, 390 × 844 para el caso principal, 768 px para transición y 1440 × 900 para escritorio. La selección final de breakpoints depende del contenido.
+---
 
-En móvil:
+## Navegación y estrategia responsive
 
-- Una columna principal y orden de lectura coherente con el DOM.
-- Gutter base de 16 px, ajustable hasta 20 px si el contenido lo permite. El selector de siete días puede usar menos gutter para caber.
-- Controles frecuentes con área táctil de al menos 44 × 44 px. El primario del cuestionario y el de IKIGAI conservan min-height de 52 px.
-- Barra inferior con safe area. El contenido scrollea encima de esa barra, sin un segundo hueco del mismo alto.
-- Acciones sticky que no tapen el contenido, el foco o los campos al abrir el teclado.
-- Navegación secundaria en el panel Más. En escritorio esas rutas están en el sidebar. Ninguna ruta desaparece por estar en móvil.
-- Sin interacción que dependa exclusivamente de hover, drag o swipe.
-- Texto largo, teclado, errores y datos ausentes deben funcionar en el layout base.
+- **Móvil (<1024 px)**: barra superior discreta + barra inferior integrada de 4 destinos (`Inicio`, `Semana`, `Planes`, `Más`). Las rutas de Semana (`/semana/revision`, `/semana/organizar`, `/semana/organizacion`, `/semana/ajustar`) activan `Semana`, nunca `Más`.
+- **Responsive guiado por contenedor**: en `StartDashboard` se usa `container-type: inline-size` (`<600 px`: D1 apilado; `≥600 px`: D2 modular de 2 columnas con pulso semanal + compromiso).
+- **Mínimos de accesibilidad y mobile-first**: objetivos táctiles `≥44 × 44 px`, `input/textarea/select ≥16 px`, `min-height: 100dvh`, una sola compensación de `env(safe-area-inset-bottom, 0px)` en `--mk-tabbar-h`, nunca `overflow-x: hidden` para ocultar desbordes, foco visible con `:focus-visible`.
 
-No ocultar overflow para disimular un componente que excede el viewport. Las tablas o diagramas que necesiten desplazamiento propio tienen un contenedor explícito. La página permanece legible.
+## Patrones reutilizables consolidados (M7A)
 
-No aplicar `height: 100vh` al contenido de páginas para acomodar una escena. El shell de miembros usa `100dvh` para mantener la barra. El contenido crece y scrollea dentro de `.mk-app-content`.
+Patrones aprobados para reutilizar en superficies restantes (M7B/M7C) sin crear estilos paralelos:
 
-En escritorio, el área operativa de miembros puede alcanzar unos 1120 px. La lectura continua de marketing usa la medida que ya tiene esa superficie. No imponer una columna de 650 u 800 px a todas las páginas.
+- **Matriz interactiva 3×4 con inspector contextual** (`MasterProfileScreen.tsx`): tabla semántica de 3 pilares × 4 ámbitos. Cada celda es un botón con nombre accesible. `Sin vínculo` no tiene referencias publicadas. `Sin explorar` tiene referencias y ninguna respuesta. `Parcial` y `Con evidencia` muestran solo respuestas reales. Escape cierra el inspector y devuelve el foco. No hay puntajes ni `role="grid"`.
+- **Controles táctiles de respuesta y decisión** (`TerritoryReevaluation.tsx`, `PurposeSheet.tsx`): escala 1–5 en 5 botones táctiles (`min-height: 46 px`), multi-selección (`role="checkbox"`) con contador vivo y respeto de `maxSelections`, excepciones y decisiones en píldoras (`min-height: 44 px`) bajo divulgación progresiva cuando son secundarias.
+- **Comparación longitudinal honesta e historial adaptativo** (`MasterProfileScreen.tsx`, `MemoryScreen.tsx`): franja resumen solo con categorías que tienen datos reales; comparación de dos cortes compatibles con barras proporcionales, fecha y denominador explícito (`eligible/required`), etiquetada como diferencia puntual y no tendencia; listas largas con expansión progresiva (`Ver N más`).
+- **Construcción progresiva en registro Reflection** (`PurposeSheet.tsx`): barra discreta de 9 segmentos por estado (`confirmed` verde, `active` oro, `idle` neutro), lista agrupada única en obsidiana con divisores hairline (sin tarjetas anidadas) y previsualización editorial en `Noto Serif`.
+- **Filtros homogéneos y controles segmentados** (`PlanLibrarySection.tsx`, `CalendarScreen.module.css`, `PlanDetailScreen.tsx`): chips de filtro con base obsidiana uniforme y estado activo dorado (`min-height: 44 px`), conmutadores temporales en contenedor segmentado (`--radius-outer: 14 px`, padding `4 px`, `--radius-inner: 10 px`) y diferenciación discreta entre `Resultado` y `Exploración`.
 
-## Inicio de miembros
+## Patrones reutilizables consolidados (M8–M9.1 — Adaptive Life Calendar)
 
-Objetivo: ver el estado del recorrido y la siguiente acción.
+- **Coherencia de estado en Inicio** (`StartDashboard.tsx`, `dashboard-next.ts`): distingue explícitamente `organized` (semana confirmada sin `PersonalPlan`) de `empty` (cuenta nueva). Cuando `ContinuityCard` encabeza con un conflicto horario, desescala el CTA secundario para conservar una única acción dominante y nunca repetir onboarding.
+- **Agenda cronológica vertical con estados temporales y espacios contextuales** (`DayTimeline.tsx`): horarios alineados en `tabular-nums`, colapso progresivo de bloques anteriores del día (`≥2` bloques pasados sin marcarlos como completados), línea dorada de hora actual (`Ahora`) con botón `Ir a Ahora` condicionado por `IntersectionObserver` (solo visible cuando `Ahora` sale del viewport), alcance multi-plan separado de la prioridad semanal, huecos sin bloques (`≥60 min`, nunca etiquetados como «tiempo libre») que prellenan `QuickAddSheet`, y acciones vinculadas con botón hermano de registro rápido (`≥44 px`) + `Toast` con `Deshacer` revision-aware.
+- **Inspector, edición puntual vs patrón y reprogramación segura** (`BottomSheet.tsx`, `BlockInspectorSheet.tsx`, `QuickAddSheet.tsx`): `BottomSheet` conserva su ritmo vertical estándar en móvil y activa el layout compacto horizontal bajo `max-height: 540px` (`390×420`, con scroll interno alcanzable hasta el selector de días). Permite elegir alcance (`Solo este día` vía `CommitmentException` vs `Patrón semanal`), duplicar, quitar una ocurrencia o el patrón, proteger borradores sin guardar ante cancelación/cierre y reprogramar colocaciones de acciones sin alterar frecuencia, criterio ni registros históricos.
+- **Semana móvil proporcional y cuadrícula desktop madura** (`MobileWeekOverview.tsx`, `WeekTimeGrid.tsx`, `CalendarScreen.tsx`): selector `Mes / Semana / Día` con transición `0 ms` (sin arrastre de estado activo); en móvil, matriz alineada de 7 días sobre escala común `00–24 h`, leyenda completa con `Revisión` y resumen semanal por unión de intervalos (sin doble conteo); en escritorio, cuadrícula con scroll interno, encabezados sticky, etiquetas sticky en bloques altos parcialmente desplazados (`overflow: clip`), creación por clic en franjas vacías, drag & drop con preview/`Escape` y alternativa completa por teclado/inspector lateral.
 
-Quien puede usar el producto ve primero una tarjeta de siguiente paso y después el cruce. Filas: Mentalidad, Finanzas, Relaciones y Salud física. Columnas: Descubre, Diseña y Actúa. No hace falta cerrar los cuatro ámbitos ni el cuestionario para tener un plan. El cruce no es un índice y no diagnostica.
+## Patrones reutilizables consolidados (M10.2 — Perfil Maestro reconstruido)
 
-En móvil, la matriz se desplaza en horizontal dentro de su propio contenedor. Los nombres de los ámbitos permanecen visibles. La cabecera y las filas se desplazan juntas. En escritorio se muestra el cruce completo cuando hay espacio. La página conserva su scroll vertical. No sustituyas el cruce por tarjetas independientes ni por acordeones.
+- **Arquitectura modular por responsabilidad** (`apps/web/components/member/profile/`): `ProfileHero`, `ExplorationWidget`, `PillarsOverview`, `TerritoryOverview`, `PillarTerritoryMatrix`, `DirectionSummary`, `ActiveChangesSummary`, `ProfileEvolution` y `ProfileMethodology`. Sin contenedor monolítico ni tarjetas anidadas.
+- **Primer viewport limpio y sin duplicidad de métricas**: titular personal en `Geist` (`Noto Serif` reservado exclusivamente a dirección escrita, aprendizajes y palabras propias), widget horizontal de exploración (`ProgressRing` + `Barlow Condensed` con denominador + único CTA dominante), y entrada directa a `Tus pilares`.
+- **Divulgación progresiva en tres capas**: capa 1 (comprensión y acción), capa 2 (significado de pilares y matriz vía botón `(i)` y `BottomSheet`), capa 3 (`ProfileMethodology` al pie con versiones, comparabilidad e independencia de IKIGAI).
+- **Matriz 3×4 ligera y accesible**: cruces sin vínculo representados como guion discreto `—` (nunca «Cruce documentado» ni tarea pendiente); `Por explorar`, `Parcial` (oro) y `Evidencia` (verde); inspector en `BottomSheet` en móvil (`< 768 px`) e integrado en escritorio (`≥ 768 px`).
+- **Escritorio asimétrico** (`≥ 1024 px`): grilla `minmax(0, 1.35fr) minmax(300px, 0.85fr)` con `align-items: start` (sin estirar alturas). Columna principal para lectura, exploración, pilares, ámbitos y matriz; columna contextual para dirección, actividad/aprendizajes, recorrido y metodología.
 
-El cumplimiento que ya aparece en Actúa es ejecución de la semana. No lo conviertas en otra fase ni en un índice. No vuelvas a una escena de estatua, a Mente, Espíritu y Cuerpo, ni a un índice de alineación.
+## Diseñar, paso 1 (M11.3, 3 de diciembre de 2026)
 
-La acción de la tarjeta sale del estado real del recorrido. No inventes progreso ni recomendaciones. No pintes los porcentajes de las referencias viejas.
+Hecho verificado en el candidato `.next-m113` (`BUILD_ID` `nWdOs13xoG-Gevn7M_c80`), web `3099`, a 390 px:
 
-La navegación de escritorio es Inicio, Semana, Diseñar, Planes, Propósito, Memoria y Cuenta. En móvil, la barra inferior es Inicio, Semana y Planes. Diseñar, Propósito, Memoria y Cuenta están en Más. Ninguna de esas rutas desaparece en móvil.
+- El ámbito y el enfoque siguen en un selector compacto. La pregunta es «¿Qué te gustaría mejorar?». El apoyo es «Describe una situación concreta que quieras cambiar.»
+- El campo crece con el texto, con altura mínima de 112 px, padding inferior de 20 px y tope de 256 px. En Diseñar no queda el tirador nativo de redimensionar: las reglas heredadas lo forzaban.
+- «Necesito inspiración» y «¿Por qué es importante para mí?» empiezan plegados. Esta última dice «Opcional». Un ejemplo idéntico al texto escrito no se ofrece. Elegir otro ejemplo no sustituye lo escrito.
+- «Continuar» es la acción primaria. «Guardar y salir» queda en la cabecera. No hay enlace permanente al cuestionario.
+- En el paso 4, la acción de plantilla se lee como sugerida y editable. El criterio de la acción es «La darás por hecha cuando», distinto del resultado del paso 2.
+- En el paso 5, activar exige la confirmación «Quiero activar este plan.»
 
-## Semana
+## Escritura
 
-Objetivo de `/semana`: elegir un día, entender sus acciones, cambiar un estado y revisar la semana. No es el inicio.
+La guía corta de lo que ve la persona está en `docs/design/UX-WRITING.md`. El titular nombra el hecho. El detalle metodológico se abre después.
 
-El selector semanal usa siete celdas de ancho equivalente (`grid-template-columns: repeat(7, minmax(0, 1fr))`). Seleccionar cambia color, no dimensiones. En 320 px se reducen gap y padding del bloque. El texto ampliado puede requerir otra presentación accesible sin perder los siete días.
+## Verificación
 
-Las fechas son civiles (`YYYY-MM-DD` de la API). Se formatean en UTC para que la zona del navegador no las corra un día. La zona del producto que devuelve la API se muestra en la pantalla. En copy, rangos como 28 sep a 4 oct.
-
-Una acción muestra título, ámbito si aporta contexto, estado y acción principal. Las alternativas viven en «Otros estados». Conservar Pendiente, Hecho, Omitido y No aplica. El estado seleccionado se lee en texto, no solo por color.
-
-Notas, historial y edición tienen una vía clara. La revisión semanal queda aparte de cada fila. Conservar las decisiones y endpoints existentes.
-
-El fondo operativo es `#0a0a0a`. Sin la fotografía de columnas en el shell de miembros.
-
-Agregar tarea usa un botón proporcionado. El estado vacío puede darle mayor protagonismo.
-
-## Componentes y UX
-
-Corregir o extender los componentes compartidos antes de crear copias. Se permiten componentes nuevos para capacidades o patrones que no existen. Deben usar tokens y documentar su alcance. Reutilizar no obliga a mantener defectos.
-
-Cada pantalla identifica su tarea, su acción principal y sus destinos. Los botones tienen variantes claras: principal (`.mk-member-btn`, `.dk-shell .ag-btn-cta` o `.ik-app .ag-btn-primary`), secundaria, discreta y destructiva. No dar el mismo peso a cuatro acciones distintas.
-
-Estados mínimos de operaciones asíncronas: disponible, en curso, completada y error. Los formularios conservan lo escrito al fallar. Los controles deshabilitados explican el motivo. Tras cerrar un diálogo, devolver foco al control que lo abrió. Guardar y salir conserva su garantía de persistencia.
-
-Las métricas y estados informativos no se estilizan como botones. Los elementos interactivos deben parecer interactivos. No usar texto técnico de enums, IDs o timestamps como explicación al usuario.
-
-Mantener copy de producto en español natural. La puntuación y el léxico siguen `.cursor/rules/voz-y-copy.mdc`. Las preguntas del cuestionario no se tratan como copy de interfaz.
-
-## Motion
-
-Marketing puede usar `PublicMotionProvider`, `ScrollReveal` y los patrones de `apps/web/components/motion/` donde pertenezcan a esa superficie.
-
-Miembros, cuestionario, IKIGAI y admin usan motion funcional breve, normalmente 150 a 220 ms. El contenido útil no espera un intro ni un reveal al hacer scroll. No ocultar formularios mientras una animación termina. Con `prefers-reduced-motion`, la información y las acciones siguen disponibles de inmediato.
-
-No añadir librerías de animación duplicadas. No introducir 3D para resolver una composición estática.
-
-## Accesibilidad
-
-Comprobar contraste sobre fondos reales: texto normal al menos 4.5:1, texto grande al menos 3:1. Revisar límites e indicadores de controles. La política de áreas táctiles de MK es 44 px, aunque el mínimo AA de WCAG 2.2 tiene otros tamaños y excepciones. En 320 px, siete días equivalentes no llegan a 44 px de ancho. Se usa todo el ancho del bloque y se mantiene el alto mínimo.
-
-Usar semántica nativa, nombres accesibles, foco visible y mensajes asociados a sus campos. No anunciar cada cambio decorativo mediante aria-live. Loading, errores y cambios relevantes se anuncian con moderación.
-
-Revisar texto al 200% y reflow a 320 CSS px. No declarar accesibilidad completa por pasar una sola prueba automática.
-
-## Criterio de terminado
-
-Una pantalla tocada queda lista cuando el recorrido afectado se puede completar, sin acciones tapadas ni overflow inesperado, y la composición sigue esta referencia. La verificación concreta está en `AGENTS.md`: móvil primero, tamaños según el componente, más cobertura si cambia el shell. Tests de componente no cierran la verificación visual.
-
-## Inventario de rutas
-
-Marketing: `apps/web/app/(public)/`.
-
-Miembros: `apps/web/app/(member)/`, con panel, semana, semana/revision, disenar, planes, proposito, memoria, cuenta y ambito. El inicio de quien usa el producto es `StartDashboard`, montado desde `InicioDashboard`. `PerfilContent`, `RutaContent` y `AmbitStage` no son esa pantalla.
-
-Cuestionario: `apps/web/app/diagnostico/`, shell `.dk-shell`.
-
-IKIGAI independiente: `apps/web/app/ikigai/`. La página pública está en `(public)/ikigai`.
-
-Admin: `apps/web/app/admin/`, incluido Lab.
-
-Las imágenes `apps/web/public/images/landing/dashboard-*.png` son material de revisión. No reponen la escena de estatua ni un índice en el inicio vigente.
-
-El export antiguo con `name: Aethelgard High-Performance System` y `primary: #ffb4a8` está en `docs/design-history/DESIGN-aethelgard.md`. Las reglas de `docs/design-history/rules/` no se cargan. No son el contrato activo.
+No declarar calidad visual solo por `tsc`, `vitest` u `overflow = 0`. Verificar en navegador real (Chromium `320` a `1440` + WebKit móvil), inspeccionar capturas, comprobar persistencia real en Postgres y documentar explícitamente lo pendiente en hardware físico (iPhone Safari / Android Chrome).

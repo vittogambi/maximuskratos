@@ -328,6 +328,23 @@ export async function closeMeasurement(db: Db, userId: string, measurementId: st
   return { general: output.general, kind };
 }
 
+export async function purposeComponentPresence(db: Db, userId: string): Promise<Record<PurposeComponent, number>> {
+  const counts = Object.fromEntries(PURPOSE_COMPONENTS.map((component) => [component, 0])) as Record<PurposeComponent, number>;
+  const slugToComponent = new Map(Object.entries(MODULE_OF).map(([component, slug]) => [slug, component as PurposeComponent]));
+  const rows = await db.response.findMany({
+    where: {
+      session: { userId, status: { in: ['ACTIVE', 'COMPLETED'] } },
+      question: { module: { slug: { in: [...slugToComponent.keys()] } } },
+    },
+    select: { question: { select: { module: { select: { slug: true } } } } },
+  });
+  for (const row of rows) {
+    const component = slugToComponent.get(row.question.module.slug);
+    if (component) counts[component] += 1;
+  }
+  return counts;
+}
+
 export function readingDigest(output: AlignmentIndex | null): string {
   return createHash('sha256').update(JSON.stringify(output?.general ?? null)).digest('hex').slice(0, 16);
 }

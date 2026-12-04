@@ -1,0 +1,107 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.date {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.date :global(.mk-week-day-label) {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.zoom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-outer, 14px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-ring, 0 0 0 1px rgba(255, 255, 255, 0.075));
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.zoomBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: var(--radius-inner, 10px);
+  white-space: nowrap;
+  transition: none !important;
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-ink: var(--color-text-secondary, #a6a9b2);
+  box-shadow: none;
+}
+
+.zoomBtnActive {
+  --btn-bg: rgba(221, 184, 120, 0.14) !important;
+  --btn-border: var(--mk-gold, #ddb878) !important;
+  --btn-ink: var(--color-text, #f3f1ed) !important;
+}
+
+@media (min-width: 768px) {
+  .head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .zoom {
+    display: inline-flex;
+    width: auto;
+    flex: 0 0 auto;
+    min-width: max-content;
+  }
+
+  .zoom button {
+    padding-inline: 16px;
+  }
+}
+
+.settledLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+  color: var(--color-text-secondary, #c6bdad);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.monthActionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-panel, 16px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.monthActionLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+}
+
+.monthActionBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

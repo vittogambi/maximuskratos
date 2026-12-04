@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { KeepCandidateButton } from '@/components/admin/lab/keep-candidate';
 import { LabNav } from '@/components/admin/lab/lab-nav';
@@ -9,6 +8,8 @@ import { ErrorNote, LabCard, RadioCards, Skeleton, Tech } from '@/components/adm
 import { labApi, type LabReplayComparison } from '@/lib/lab-api';
 import { formatState, humanError } from '@/lib/lab-ui/format';
 import { REPLAY_VERDICT_OPTIONS, labUiLabels } from '@/lib/lab-ui/labels';
+import { Button, ButtonLink } from '@/components/ui';
+import lab from '@/components/admin/lab/lab.module.css';
 
 export default function LabReplayPage({ params }: { params: Promise<{ replayId: string }> }) {
   const { replayId } = use(params);
@@ -42,9 +43,9 @@ export default function LabReplayPage({ params }: { params: Promise<{ replayId: 
     <div className="lab">
       <LabNav />
       <header className="lab-casehead">
-        <Link className="lab-back" href="/admin/lab/experiments">
+        <ButtonLink variant="ghost" href="/admin/lab/experiments">
           Volver a cambios
-        </Link>
+        </ButtonLink>
         <div className="lab-casehead__top">
           <h1 className="lab-casehead__title">Comparar el cambio</h1>
         </div>
@@ -61,7 +62,7 @@ export default function LabReplayPage({ params }: { params: Promise<{ replayId: 
 
       {error ? <ErrorNote error={error} /> : null}
       <ReplayImpactBoard rows={comparison.results} />
-      <label className="lab-check">
+      <label className={`lab-check ${lab.checkRow}`}>
         <input type="checkbox" checked={onlyChanged} onChange={(event) => setOnlyChanged(event.target.checked)} />
         Solo casos que cambian
       </label>
@@ -72,6 +73,7 @@ export default function LabReplayPage({ params }: { params: Promise<{ replayId: 
       ).map((row) => (
         <div key={row.run_id} style={{ marginBottom: '1.25rem' }}>
           <LabCard title={row.case_label}>
+            <div className={lab.tableScroll}>
             <table className="lab-table">
               <thead>
                 <tr>
@@ -118,6 +120,7 @@ export default function LabReplayPage({ params }: { params: Promise<{ replayId: 
                 </tr>
               </tbody>
             </table>
+            </div>
             <p className="lab-badge">{labUiLabels.replayImpact(row.impact)}</p>
             <p className="lab-muted">
               Tu criterio: {row.rafa_priority ? labUiLabels.domain(row.rafa_priority) : 'Sin registrar'}
@@ -162,9 +165,8 @@ export default function LabReplayPage({ params }: { params: Promise<{ replayId: 
               .catch((err) => setError(humanError(err, 'No pudimos conservar este cambio.')))
           }
         />
-        <button
-          type="button"
-          className="lab-btn lab-btn--danger"
+        <Button
+          variant="danger"
           onClick={() =>
             labApi
               .reject(comparison.changeset_id)
@@ -173,7 +175,7 @@ export default function LabReplayPage({ params }: { params: Promise<{ replayId: 
           }
         >
           Descartar este cambio
-        </button>
+        </Button>
       </div>
     </div>
   );

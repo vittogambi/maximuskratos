@@ -32,10 +32,10 @@ export const EVIDENCE_ITEM_LABEL: Record<Exclude<EvidenceItem['status'], 'ANSWER
 /** What the person can do to reach a part of the questionnaire, without skipping its order. */
 export function evidenceAccess(section: EvidenceSection): { text: string; action: string | null } | null {
   if (section.access === 'NOT_STARTED') {
-    return { text: 'Esta parte está dentro del cuestionario y todavía no lo empezaste.', action: 'Empezar el cuestionario' };
+    return { text: 'Esta parte está en el cuestionario, que todavía no empezaste.', action: 'Empezar el cuestionario' };
   }
   if (section.access === 'LATER') {
-    return { text: 'Esta parte aparece más adelante en el cuestionario. Llegas a ella siguiendo el orden de las preguntas.', action: 'Seguir el cuestionario' };
+    return { text: 'Esta parte llega más adelante en el cuestionario, siguiendo el orden de las preguntas.', action: 'Seguir el cuestionario' };
   }
   if (section.access === 'CURRENT') {
     return { text: 'Es la parte del cuestionario en la que vas.', action: 'Seguir respondiendo' };

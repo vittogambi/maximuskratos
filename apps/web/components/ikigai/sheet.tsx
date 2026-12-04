@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Button } from '@/components/ui/Button';
+import { useSurfaceContainer } from '@/components/ui/surface';
 
 export function IkigaiSheet({
   open,
@@ -25,6 +27,7 @@ export function IkigaiSheet({
   variant?: 'default' | 'library';
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const surface = useSurfaceContainer();
 
   useEffect(() => {
     if (!open) return;
@@ -62,9 +65,9 @@ export function IkigaiSheet({
         <div className="ik-sheet__handle" aria-hidden />
         <div className="ik-sheet__head">
           {onBack ? (
-            <button type="button" className="ik-sheet__back" onClick={onBack}>
+            <Button variant="ghost" onClick={onBack}>
               {backLabel}
-            </button>
+            </Button>
           ) : null}
           <div className="ik-sheet__titles">
             {context ? <p className="ik-sheet__context">{context}</p> : null}
@@ -72,9 +75,9 @@ export function IkigaiSheet({
               {title}
             </h2>
           </div>
-          <button type="button" className="ik-close" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cerrar
-          </button>
+          </Button>
         </div>
         <div className="ik-sheet__body">{children}</div>
         {footer ? <div className="ik-sheet__foot">{footer}</div> : null}
@@ -82,5 +85,6 @@ export function IkigaiSheet({
     </div>
   );
 
-  return typeof document === 'undefined' ? sheet : createPortal(sheet, document.body);
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, surface ?? document.body);
 }

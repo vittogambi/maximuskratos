@@ -1,77 +1,62 @@
 'use client';
 
-import Link from 'next/link';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
-import { readDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
-import { territoryLabel } from '@/lib/design-flow';
+import {
+  clearDesignResume,
+  readDesignResume,
+  writeDesignResume,
+} from '@/lib/design-resume';
+import { resolveDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import { designSaveError, territoryLabel } from '@/lib/design-flow';
 import {
   createDesign,
-  fetchDesignContext,
   newCommandKey,
   patchDesign,
-  recognizeReading,
   type DesignContext,
   type DesignView,
   type Reading,
-  type Recognition,
 } from '@/lib/intervention-api';
-import { CHANGE_EXAMPLES, LINK_OPTIONS } from '@/lib/plan-design';
-import { planStageLabel } from '@/lib/territory-ui-copy';
-import { DIRECTION_STATUS } from '@/lib/direction-ui';
-
-const RECOGNITION: { value: Recognition; label: string }[] = [
-  { value: 'REPRESENTS', label: 'Me representa' },
-  { value: 'PARTIAL', label: 'En parte' },
-  { value: 'NOT', label: 'No me representa' },
-];
+import {
+  changeFieldPlaceholder,
+  changePhraseExamples,
+  exploreTerritoryAction,
+  exploreTerritoryHelp,
+  LINK_OPTIONS,
+  type ChangePhraseExample,
+} from '@/lib/plan-design';
+import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { SelectField, TextAreaField } from '@/components/ui/Field';
+import { MkIcon, goalIconConcept, territoryIconConcept } from '@/components/ui/MkIcon';
+import styles from './StepChange.module.css';
 
 type Props = {
   territory: string;
   context: DesignContext;
   design: DesignView | null;
-  onContext: (context: DesignContext) => void;
-  onSaved: (view: DesignView) => void;
+  onSaved: (view: DesignView, meta?: { advance?: boolean; leaveTo?: string }) => void;
 };
 
-function ReadingCard({
-  reading,
-  selected,
-  busy,
-  onRecognize,
-  onToggle,
-}: {
-  reading: Reading;
-  selected: boolean;
-  busy: boolean;
-  onRecognize: (outcome: Recognition) => void;
-  onToggle: () => void;
-}) {
-  const oriented = reading.recognition === 'REPRESENTS' || reading.recognition === 'PARTIAL';
-  return (
-    <article className="mk-dp-reading">
-      {reading.declared.map((line) => <p key={line} className="mk-dp-reading__quote">{line}</p>)}
-      <p>{reading.interpretation}</p>
-      {oriented ? (
-        <label className="mk-ds-check">
-          <input type="checkbox" checked={selected} onChange={onToggle} />
-          Quiero tenerlo en cuenta en este plan
-        </label>
-      ) : (
-        <fieldset className="mk-ds-recognition">
-          <legend>{reading.question}</legend>
-          {RECOGNITION.map((option) => (
-            <button key={option.value} type="button" className="mk-mx__action" disabled={busy} onClick={() => onRecognize(option.value)}>
-              {option.label}
-            </button>
-          ))}
-        </fieldset>
-      )}
-    </article>
-  );
+function isOriented(reading: Reading): boolean {
+  return reading.recognition === 'REPRESENTS' || reading.recognition === 'PARTIAL';
 }
 
-export function StepChange({ territory, context, design, onContext, onSaved }: Props) {
+function answerLine(declared: string): string {
+  const scale = declared.match(/marcaste (\d) de 5/);
+  const answer = declared.match(/respondiste «([^»]+)»/);
+  if (scale) return `Marcaste ${scale[1]} de 5.`;
+  if (answer) return `Respondiste ${answer[1].toLowerCase()}.`;
+  return declared;
+}
+
+export function StepChange({ territory, context, design, onSaved }: Props) {
+  const router = useRouter();
   const label = territoryLabel(context.territory);
   const [change, setChange] = useState(design?.change.text ?? '');
   const [why, setWhy] = useState(design?.change.why ?? '');
@@ -79,55 +64,102 @@ export function StepChange({ territory, context, design, onContext, onSaved }: P
   const [readingIds, setReadingIds] = useState<string[]>(design?.change.contextReadingIds ?? []);
   const [linked, setLinked] = useState(Boolean(design?.change.purposeRevisionId));
   const [linkKind, setLinkKind] = useState(design?.change.linkKind ?? '');
-  const [showAllReadings, setShowAllReadings] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(Boolean(design?.change.why));
+  const [examplesOpen, setExamplesOpen] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [answersOpen, setAnswersOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [fromExploration, setFromExploration] = useState(false);
   const keyRef = useRef<string | null>(null);
+  const changeRef = useRef<HTMLTextAreaElement>(null);
+  const savedText = design?.change.text ?? '';
+  const savedWhy = design?.change.why ?? '';
+  const dirty = change.trim() !== savedText.trim() || why.trim() !== savedWhy.trim();
+  useLeaveGuard(dirty);
+
+  const phraseExamples = changePhraseExamples(context.territory, goal);
+  const written = change.trim();
+  const visibleExamples = phraseExamples.filter((row) => row.phrase.trim() !== written);
+  const placeholder = changeFieldPlaceholder(context.territory, goal);
+  const goalLabel = goal ? context.goals.find((row) => row.id === goal)?.label ?? null : null;
+  const hasChangeText = Boolean(change.trim());
+  const exploreAction = exploreTerritoryAction(context.territory);
+  const exploreHelp = exploreTerritoryHelp(context.territory);
+  const orientedReadings = context.readings.filter(isOriented);
+  const consultReadings = context.readings;
+  const activePlans = context.priorPlans.filter((row) => row.stage === 'ACTIVE' || row.stage === 'MAINTENANCE');
+  const direction = context.direction;
 
   useEffect(() => {
     if (design) return;
-    const handoff = readDirectionExploreHandoff();
-    const brought = handoff?.trialWhat?.trim() || '';
-    if (brought) setChange((current) => current || brought);
-  }, [design]);
-
-  const direction = context.direction;
-  const directionStatus = direction?.mode && direction.mode in DIRECTION_STATUS
-    ? DIRECTION_STATUS[direction.mode as keyof typeof DIRECTION_STATUS]
-    : null;
-  const readings = context.readings;
-  const visibleReadings = showAllReadings ? readings : readings.slice(0, 3);
-  const active = context.priorPlans.filter((row) => row.stage === 'ACTIVE' || row.stage === 'MAINTENANCE');
-
-  async function recognize(reading: Reading, outcome: Recognition) {
+    const resume = readDesignResume();
+    if (resume?.territory === territory) {
+      if (resume.change) setChange((current) => current || resume.change);
+      if (resume.why) {
+        setWhy((current) => current || resume.why);
+        setWhyOpen(true);
+      }
+      if (resume.goal) setGoal((current) => current || resume.goal);
+    }
+    let cancelled = false;
     const token = getAccessToken();
     if (!token) return;
-    setBusy(true);
+    void resolveDirectionExploreHandoff(token).then((handoff) => {
+      if (cancelled || !handoff) return;
+      const brought = handoff.trialWhat?.trim() || '';
+      if (brought) {
+        setChange((current) => current || brought);
+        setFromExploration(true);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [design, territory]);
+
+  function snapshotResume(planId: string | null) {
+    writeDesignResume({
+      planId,
+      territory: context.territory,
+      paso: 1,
+      goal,
+      change,
+      why,
+    });
+  }
+
+  function focusChangeField() {
+    requestAnimationFrame(() => changeRef.current?.focus());
+  }
+
+  function applyExample(row: ChangePhraseExample) {
+    setGoal(row.goalId);
     setError(null);
-    try {
-      await recognizeReading(token, context.territory, { readingId: reading.id, outcome, signature: reading.signature });
-      onContext(await fetchDesignContext(token, context.territory));
-      if (outcome === 'NOT') setReadingIds((ids) => ids.filter((id) => id !== reading.id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar tu respuesta.');
-    } finally {
-      setBusy(false);
+    if (!change.trim()) {
+      setChange(row.phrase);
+      setExamplesOpen(false);
+      focusChangeField();
     }
   }
 
-  function toggleReading(reading: Reading) {
-    const on = !readingIds.includes(reading.id);
-    setReadingIds((ids) => (on ? [...ids, reading.id] : ids.filter((id) => id !== reading.id)));
-    if (on && !goal) setGoal(reading.goal);
-    if (on && !change.trim()) setChange(context.goals.find((row) => row.id === reading.goal)?.label ?? '');
+  function applyReading(reading: Reading) {
+    if (!goal) setGoal(reading.goal);
+    if (!change.trim()) {
+      setChange(reading.interpretation.slice(0, 180));
+      focusChangeField();
+    }
+    if (isOriented(reading) && !readingIds.includes(reading.id)) {
+      setReadingIds((ids) => [...ids, reading.id]);
+    }
   }
 
-  async function save() {
+  async function persist(): Promise<DesignView | null> {
     const token = getAccessToken();
-    if (!token) return;
+    if (!token) return null;
     if (!change.trim()) {
       setError('Escribe qué te gustaría cambiar.');
-      return;
+      return null;
     }
     const body = {
       change: change.trim(),
@@ -139,148 +171,293 @@ export function StepChange({ territory, context, design, onContext, onSaved }: P
     };
     setBusy(true);
     setError(null);
+    setSaveFailed(false);
     try {
       if (design) {
-        onSaved(await patchDesign(token, territory, design.planId, { section: 'change', ...body }));
-      } else {
-        keyRef.current = keyRef.current ?? newCommandKey('design');
-        onSaved(await createDesign(token, territory, { ...body, commandKey: keyRef.current }));
+        return await patchDesign(token, territory, design.planId, { section: 'change', ...body });
       }
+      keyRef.current = keyRef.current ?? newCommandKey('design');
+      return await createDesign(token, territory, { ...body, commandKey: keyRef.current });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar. Lo que escribiste sigue aquí.');
+      setSaveFailed(true);
+      setError(designSaveError(err));
+      window.requestAnimationFrame(() => document.getElementById('design-save-error')?.focus());
+      return null;
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <div className="mk-ds-proposal">
-      <div>
-        <h2 className="mk-ds-question">¿Qué te gustaría cambiar en {label}?</h2>
-        <p className="mk-ds-help">Piensa en algo que te gustaría hacer o vivir de otra manera. Después veremos cómo llevarlo a la práctica.</p>
-        {!design ? <Link href="/disenar?elegir=1" className="mk-ds-direction-link">Elegir otro ámbito</Link> : null}
-      </div>
+  async function save() {
+    const view = await persist();
+    if (!view) return;
+    clearDesignResume();
+    onSaved(view, { advance: true });
+  }
 
-      {direction ? (
-        <details className="mk-dp-context">
-          <summary className="mk-dp-context__title">Tu dirección{linked ? ', vinculada a este plan' : ''}</summary>
-          {directionStatus ? <p className="mk-m-muted">{directionStatus.label}. {directionStatus.help}</p> : null}
-          {direction.statement ? <p>{direction.statement}</p> : null}
-          {direction.desiredChange ? <p className="mk-m-muted">Cambio que buscas: {direction.desiredChange}</p> : null}
-          {direction.values.length ? <p className="mk-m-muted">Lo que valoras: {direction.values.join(', ')}</p> : null}
-          <div className="mk-ds-actions">
-            {direction.desiredChange && !change.trim() ? (
-              <button type="button" className="mk-mx__action" onClick={() => setChange(direction.desiredChange ?? '')}>Usar este cambio como punto de partida</button>
-            ) : null}
-            {direction.statement && !why.trim() ? (
-              <button type="button" className="mk-mx__action" onClick={() => setWhy(direction.statement ?? '')}>Usar mi dirección como motivo</button>
+  async function saveAndExplore() {
+    snapshotResume(design?.planId ?? null);
+    const leaveTo = `/ambito/${context.territory}?fase=descubre`;
+    if (!change.trim()) {
+      setExploreOpen(false);
+      router.push(leaveTo);
+      return;
+    }
+    const view = await persist();
+    if (!view) return;
+    snapshotResume(view.planId);
+    setExploreOpen(false);
+    onSaved(view, { advance: false, leaveTo });
+  }
+
+  const showUnclearHelp = !hasChangeText && !context.hasAnswers;
+  const showAnswersHelp = !hasChangeText && consultReadings.length > 0;
+
+  return (
+    <div className={`mk-ds-proposal mk-ds-step1 ${styles.step}`}>
+      <div className={`mk-ds-step1__body ${styles.body}`}>
+        <Button
+          variant="ghost"
+          className={styles.selector}
+          aria-haspopup="dialog"
+          aria-expanded={focusOpen}
+          aria-label={`Ámbito ${label}${goalLabel ? `, ${goalLabel}` : ''}. Cambiar enfoque`}
+          onClick={() => setFocusOpen(true)}
+        >
+          <span className={styles.selectorIcon} aria-hidden="true">
+            <MkIcon concept={goal ? goalIconConcept(goal, context.territory) : territoryIconConcept(context.territory)} size={18} />
+          </span>
+          <span className={styles.selectorText}>
+            <span className={styles.selectorTitle}>{label}</span>
+            <span className={styles.selectorGoal}>{goalLabel ?? 'Elige el enfoque'}</span>
+          </span>
+          <ChevronDown size={18} className={styles.selectorChev} aria-hidden="true" />
+        </Button>
+
+        <header className={`mk-ds-step1__intro ${styles.intro}`}>
+          <h2 id="design-change-question" className={`mk-ds-question ${styles.question}`}>¿Qué te gustaría mejorar?</h2>
+          <p className={`mk-ds-help ${styles.support}`}>
+            Describe una situación concreta que quieras cambiar.
+          </p>
+        </header>
+
+        <div className={`mk-ds-field ${styles.field}`}>
+          <TextAreaField
+            ref={changeRef}
+            id="design-change"
+            label="El cambio que buscas"
+            hideLabel
+            error={error === 'Escribe qué te gustaría cambiar.' ? error : undefined}
+            aria-describedby={fromExploration && change.trim() ? 'design-change-explore' : undefined}
+            rows={4}
+            grow
+            value={change}
+            maxLength={180}
+            placeholder={placeholder}
+            onChange={(event) => {
+              setChange(event.target.value);
+              if (error === 'Escribe qué te gustaría cambiar.') setError(null);
+            }}
+          />
+          {fromExploration && change.trim() ? (
+            <p id="design-change-explore" className={`mk-ds-help ${styles.note}`}>Viene de tu exploración. Puedes editarlo.</p>
+          ) : null}
+        </div>
+
+        {visibleExamples.length ? (
+          <div className={styles.inspire}>
+            <Button
+              variant="ghost"
+              className={styles.inspireToggle}
+              aria-expanded={examplesOpen}
+              data-open={examplesOpen ? 'true' : 'false'}
+              onClick={() => setExamplesOpen((open) => !open)}
+            >
+              <MkIcon concept="tool.idea" size={16} />
+              Necesito inspiración
+              <ChevronDown size={16} className={styles.inspireChev} aria-hidden="true" />
+            </Button>
+            {examplesOpen ? (
+              <div className="mk-ds-step1-examples-panel" role="region" aria-label="Ejemplos de cambio">
+                <ul className={styles.inspireList}>
+                  {visibleExamples.map((row) => (
+                    <li key={row.goalId}>
+                      <Button
+                        className={styles.inspireItem}
+                        aria-label={hasChangeText ? `Ver ejemplo: ${row.phrase}` : `Usar: ${row.phrase}`}
+                        onClick={() => applyExample(row)}
+                      >
+                        {row.phrase}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
           </div>
-          {direction.desiredChange && change.trim() === direction.desiredChange.trim() ? (
-            <p className="mk-ds-need">Es una aspiración de largo plazo. En el paso 2 la bajas a algo que puedas ver en pocas semanas.</p>
-          ) : null}
-          <label className="mk-ds-check">
-            <input type="checkbox" checked={linked} onChange={(event) => setLinked(event.target.checked)} />
-            Vincular este plan a mi dirección
-          </label>
-          <p className="mk-m-muted">
-            Es opcional. No todo cambio tiene que servir a tu dirección. Si después la cambias, este plan conserva la versión con la que lo vinculaste.
-          </p>
-          {linked ? (
-            <label className="mk-ds-field">
-              ¿Cómo se relaciona este plan con tu dirección? (opcional)
-              <select value={linkKind} onChange={(event) => setLinkKind(event.target.value)}>
-                <option value="">Prefiero no decirlo</option>
-                {LINK_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </label>
-          ) : null}
-        </details>
-      ) : null}
+        ) : null}
 
-      {readings.length ? (
-        <details className="mk-dp-context">
-          <summary className="mk-dp-context__title">
-            Desde tus respuestas: {readings.length === 1 ? '1 lectura' : `${readings.length} lecturas`}
-            {readingIds.length ? `, ${readingIds.length === 1 ? '1 elegida' : `${readingIds.length} elegidas`}` : ''}
-          </summary>
-          <p className="mk-m-muted">Son lecturas de lo que respondiste, sin orden de importancia. Solo cuentan si te representan y eliges tenerlas en cuenta.</p>
-          {visibleReadings.map((reading) => (
-            <ReadingCard
-              key={reading.id}
-              reading={reading}
-              selected={readingIds.includes(reading.id)}
-              busy={busy}
-              onRecognize={(outcome) => void recognize(reading, outcome)}
-              onToggle={() => toggleReading(reading)}
-            />
-          ))}
-          {readings.length > 3 && !showAllReadings ? (
-            <button type="button" className="mk-mx__textlink" onClick={() => setShowAllReadings(true)}>Ver {readings.length - 3} más</button>
-          ) : null}
-        </details>
-      ) : !context.hasAnswers ? (
-        <p className="mk-ds-need">
-          Si quieres, puedes responder las preguntas de {label} para ver lo que ya dijiste antes de diseñar. No hace falta.{' '}
-          <Link href={`/ambito/${context.territory}?fase=descubre`} className="mk-mx__textlink">Responder preguntas</Link>
-        </p>
-      ) : null}
+        {why.trim() || whyOpen ? (
+          <TextAreaField
+            id="design-why"
+            label="¿Por qué es importante para mí?"
+            hint="Opcional"
+            rows={2}
+            grow
+            value={why}
+            maxLength={1000}
+            onChange={(event) => setWhy(event.target.value)}
+          />
+        ) : (
+          <Button variant="ghost" className={styles.whyToggle} onClick={() => setWhyOpen(true)}>
+            <span className={styles.whyLabel}>
+              <Plus size={16} aria-hidden="true" />
+              ¿Por qué es importante para mí?
+            </span>
+            <span className={styles.whyOptional}>Opcional</span>
+          </Button>
+        )}
 
-      {context.priorPlans.length ? (
-        <details className="mk-dp-context">
-          <summary className="mk-dp-context__title">Lo que ya probaste en {label}{active.length ? ', con un plan en marcha' : ''}</summary>
-          <ul className="mk-dp-list">
-            {context.priorPlans.map((row) => (
-              <li key={row.id}>
-                <strong>{row.title}</strong> <span className="mk-m-muted">{planStageLabel(row.stage)}</span>
-                {row.learning ? <p className="mk-m-muted">Aprendiste: {row.learning}</p> : null}
-              </li>
-            ))}
-          </ul>
-          {active.length ? <p className="mk-ds-need">Ya tienes un plan en marcha aquí. Puedes sumar otro, pero conviene que todo quepa en tu semana.</p> : null}
-        </details>
-      ) : null}
+        {showUnclearHelp ? (
+          <section className={styles.help} aria-labelledby="design-unclear-title">
+            <div className={styles.helpHead}>
+              <span className={styles.helpIcon} aria-hidden="true">
+                <MkIcon concept="tool.exploracion" size={16} />
+              </span>
+              <div className={styles.helpCopy}>
+                <h3 id="design-unclear-title" className={styles.helpTitle}>¿Todavía no tienes claro qué cambiar?</h3>
+                <p className={styles.helpBody}>{exploreHelp}</p>
+              </div>
+            </div>
+            <Button variant="ghost" className={styles.helpAction} onClick={() => setExploreOpen(true)}>
+              {exploreAction}
+              <ChevronRight size={16} aria-hidden="true" />
+            </Button>
+          </section>
+        ) : null}
 
-      <label className="mk-ds-field">
-        Quiero…
-        <textarea rows={2} value={change} maxLength={180} placeholder={CHANGE_EXAMPLES[context.territory]} aria-invalid={error === 'Escribe qué te gustaría cambiar.'} onChange={(event) => setChange(event.target.value)} />
-      </label>
+        {showAnswersHelp ? (
+          <details className={`mk-dp-context ${styles.fold}`} open={answersOpen || undefined} onToggle={(event) => setAnswersOpen((event.target as HTMLDetailsElement).open)}>
+            <summary className="mk-dp-context__title">
+              {orientedReadings.length ? 'Usar una lectura como inspiración' : 'Consultar lo que ya respondí'}
+            </summary>
+            <div className={styles.foldBody}>
+              {orientedReadings.length ? (
+                <p className="mk-m-muted">Solo entra al plan si la eliges. No sustituye un texto que ya escribiste.</p>
+              ) : null}
+              {consultReadings.map((reading) => (
+                <article key={reading.id} className={styles.reading}>
+                  <p className={styles.readingClaim}>{reading.interpretation}</p>
+                  <p className={styles.readingFact}>{reading.declared.map(answerLine).join(' ')}</p>
+                  {isOriented(reading) ? (
+                    <Button onClick={() => applyReading(reading)}>Usar como punto de partida</Button>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </details>
+        ) : null}
 
-      <fieldset className="mk-dp-chips">
-        <legend>¿Cuál de estas opciones se acerca más a tu cambio? (opcional)</legend>
-        <p className="mk-m-muted">Elige una opción para recibir sugerencias más relevantes, o continúa sin elegir.</p>
-        <div className="mk-ds-actions">
-          {context.goals.map((row) => (
-            <button
-              key={row.id}
-              type="button"
-              className="mk-mx__action"
-              aria-pressed={goal === row.id}
-              onClick={() => {
-                setGoal(goal === row.id ? null : row.id);
-                if (goal !== row.id && !change.trim()) setChange(row.label);
+        {direction && !hasChangeText ? (
+          <details className={`mk-dp-context ${styles.fold}`}>
+            <summary className="mk-dp-context__title">Tu dirección personal{linked ? ', vinculada' : ''}</summary>
+            <div className={styles.foldBody}>
+              {direction.statement ? <p>{direction.statement}</p> : null}
+              {direction.desiredChange ? <p className="mk-m-muted">{direction.desiredChange}</p> : null}
+              {direction.desiredChange && !change.trim() ? (
+                <Button onClick={() => setChange(direction.desiredChange ?? '')}>Partir de este cambio</Button>
+              ) : null}
+              <CheckboxField checked={linked} onCheckedChange={setLinked} label="Vincular este plan a mi dirección" />
+              {linked ? (
+                <SelectField label="¿Cómo se conecta este cambio con tu dirección? (opcional)" value={linkKind} onChange={(event) => setLinkKind(event.target.value)}>
+                  <option value="">Prefiero no decirlo</option>
+                  {LINK_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </SelectField>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
+
+        {activePlans.length ? (
+          <p className={`mk-ds-need ${styles.caution}`}>Ya tienes un plan en marcha. Cuida que todo quepa en tu semana.</p>
+        ) : null}
+      </div>
+
+      <div className={`mk-ds-foot mk-ds-foot--step1 mk-ds-foot--after-content ${styles.foot}`}>
+        {saveFailed && error ? <p id="design-save-error" className="mk-ds-error" role="alert" tabIndex={-1}>{error}</p> : null}
+        {!change.trim() ? <p className="mk-ds-foot__hint">Describe el cambio que quieres lograr para continuar.</p> : null}
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          loading={busy}
+          loadingLabel="Guardando…"
+          disabled={!change.trim()}
+          onClick={() => void save()}
+        >
+          {saveFailed ? 'Reintentar' : 'Continuar'}
+        </Button>
+      </div>
+
+      <BottomSheet
+        open={focusOpen}
+        onOpenChange={setFocusOpen}
+        title="Elige el enfoque"
+        description={`Ámbito: ${label}. Puedes cambiarlo si este no es el plan que quieres diseñar.`}
+      >
+        <div className={styles.sheetGoals}>
+          {context.goals.length ? (
+            <ChoiceGroup
+              name="design-goal"
+              aria-label="Tipo de cambio"
+              value={goal}
+              onValueChange={(value) => {
+                setGoal(value);
+                setFocusOpen(false);
               }}
             >
-              {row.label}
-            </button>
-          ))}
+              {context.goals.map((row) => (
+                <ChoiceOption
+                  key={row.id}
+                  value={row.id}
+                  icon={<MkIcon concept={goalIconConcept(row.id, context.territory)} size={18} />}
+                  title={row.label}
+                />
+              ))}
+            </ChoiceGroup>
+          ) : null}
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setFocusOpen(false);
+              router.push('/disenar?elegir=1');
+            }}
+          >
+            Cambiar ámbito
+          </Button>
         </div>
-      </fieldset>
+      </BottomSheet>
 
-      <label className="mk-ds-field">
-        ¿Por qué es importante para ti? (opcional)
-        <textarea rows={2} value={why} maxLength={1000} onChange={(event) => setWhy(event.target.value)} />
-        <small>Tener presente tu motivo puede ayudarte cuando sea difícil sostener el plan.</small>
-      </label>
-
-      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
-      {!change.trim() ? <p className="mk-ds-need">Escribe qué te gustaría cambiar para continuar.</p> : null}
-      <div className="mk-ds-foot">
-        <span>{design ? 'Borrador guardado en tu cuenta.' : 'Guardaremos tu plan cuando continúes.'}</span>
-        <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy || !change.trim()} onClick={() => void save()}>
-          {busy ? 'Guardando' : 'Continuar'}
-        </button>
-      </div>
+      <BottomSheet
+        open={exploreOpen}
+        onOpenChange={setExploreOpen}
+        title="Puedes guardar y volver"
+        description={
+          change.trim()
+            ? 'Guardamos este borrador, el ámbito y el enfoque. Cuando termines de explorar, puedes seguir diseñando este mismo plan.'
+            : 'Conservamos el ámbito, el enfoque y lo que hayas escrito. El plan se crea cuando describas el cambio. Puedes volver a Diseñar y seguir aquí.'
+        }
+        actions={(
+          <>
+            <Button variant="primary" block loading={busy} loadingLabel="Guardando…" onClick={() => void saveAndExplore()}>
+              Guardar y explorar
+            </Button>
+            <Button variant="ghost" block onClick={() => setExploreOpen(false)}>
+              Seguir diseñando
+            </Button>
+          </>
+        )}
+      />
     </div>
   );
 }

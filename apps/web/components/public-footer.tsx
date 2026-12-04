@@ -6,6 +6,7 @@ import { LandingHashLink } from '@/components/landing-hash-link';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { FooterSocialBar } from './footer-social-bar';
 import { Logo } from './logo';
+import styles from './public-footer.module.css';
 import {
   footerLegalNav,
   footerPlatformNav,
@@ -51,7 +52,7 @@ export function PublicFooter() {
   const showGuestAccess = status !== 'authenticated';
 
   return (
-    <footer className="site-footer" role="contentinfo">
+    <footer className={`${styles.root} site-footer`} role="contentinfo">
       <div className="site-footer__glow" aria-hidden />
       <div className="site-footer__inner">
         <div className="site-footer__panel">

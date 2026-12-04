@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   addDomainAction,
   journeyDomain,
-  saveRecord,
+  saveRecordLegacyWithoutRevision,
   type ActionDomainName,
   type DomainView,
 } from '@/lib/journey-api';
@@ -72,7 +72,7 @@ export function AmbitTasks({ domain }: { domain: ActionDomainName }) {
     if (!token || !view) return;
     setNotice(null);
     try {
-      await saveRecord(token, { actionId, day: view.today, status });
+      await saveRecordLegacyWithoutRevision(token, { actionId, day: view.today, status });
       await load();
     } catch (err) {
       setNotice(noticeFrom(err, 'No se pudo registrar.'));

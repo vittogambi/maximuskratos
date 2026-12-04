@@ -21,6 +21,7 @@ import { LandingPrecios } from '@/components/landing/landing-precios';
 import { applyLandingHashFromLocation } from '@/lib/landing-nav';
 import { LANDING_FAQ_CLOSE, LANDING_FAQ_ITEMS } from '@/lib/landing-faq';
 import { LANDING_PRIMARY_CTA } from '@/lib/landing-copy';
+import touch from '@/components/public-touch.module.css';
 
 export function AethelgardLanding() {
   const reduced = useReducedMotion();
@@ -32,7 +33,7 @@ export function AethelgardLanding() {
 
   return (
     <div
-      className="ag-landing flex min-h-screen flex-col overflow-x-hidden antialiased"
+      className={`${touch.mark} ag-landing flex min-h-screen flex-col overflow-x-hidden antialiased`}
       style={{ background: '#0e0e0e', color: '#e5e2e1' }}
     >
       <PublicNav />

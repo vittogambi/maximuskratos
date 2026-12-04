@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { DesignAction, Template } from '@/lib/intervention-api';
-import { actionsForSave, emptyAction, loadLine, moveItem, scheduleLabel, weeklyLoad, withTemplateMinimum } from '@/lib/plan-design';
+import {
+  actionsForSave,
+  changeFieldPlaceholder,
+  changePhraseExamples,
+  emptyAction,
+  exploreTerritoryAction,
+  loadLine,
+  moveItem,
+  scheduleLabel,
+  weeklyLoad,
+  withTemplateMinimum,
+} from '@/lib/plan-design';
 
 const template = {
   id: 'MEN-A2',
@@ -20,10 +31,20 @@ const seeded: DesignAction = {
   basis: 1,
 };
 
+describe('ejemplos del paso 1', () => {
+  it('filtra por ámbito y objetivo sin mezclar otros enfoques', () => {
+    const pareja = changePhraseExamples('RELACIONES', 'pareja');
+    expect(pareja).toHaveLength(1);
+    expect(pareja[0]?.phrase).toMatch(/pareja/);
+    expect(changeFieldPlaceholder('RELACIONES', 'pareja')).toBe('Me gustaría que mi pareja y yo...');
+    expect(exploreTerritoryAction('SALUD_FISICA')).toBe('Explorar mi salud física');
+  });
+});
+
 describe('editor de acciones', () => {
   it('describe la frecuencia en palabras', () => {
-    expect(scheduleLabel({ kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 20 })).toBe('1 vez por semana, 20 minutos cada vez');
-    expect(scheduleLabel({ kind: 'ONCE', week: 2, minutesPerOccasion: 30 })).toBe('Una vez, en la semana 2 del ciclo, 30 minutos');
+    expect(scheduleLabel({ kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 20 })).toBe('1 vez por semana · 20 min');
+    expect(scheduleLabel({ kind: 'ONCE', week: 2, minutesPerOccasion: 30 })).toBe('Semana 2 · Una vez · 30 min');
   });
 
   it('reordena sin perder elementos y no sale de los límites', () => {
@@ -42,8 +63,12 @@ describe('editor de acciones', () => {
     const once: DesignAction = { ...emptyAction(3), title: 'Llamar', schedule: { kind: 'ONCE', week: 2, minutesPerOccasion: 30 } };
     const byWeek = weeklyLoad([seeded, once], 3);
     expect(byWeek).toEqual([90, 120, 90]);
-    expect(loadLine(byWeek)).toBe('semana 1: 90 minutos, semana 2: 120 minutos, semana 3: 90 minutos.');
-    expect(loadLine([60, 60])).toBe('60 minutos por semana.');
+    expect(loadLine(byWeek, { substantiveActionCount: 2 })).toBe('Semana 1: 90 min · Semana 2: 120 min · Semana 3: 90 min');
+    expect(loadLine([60, 60], { substantiveActionCount: 1 })).toBe('60 min por semana');
+    expect(loadLine([0], { substantiveActionCount: 0 })).toBe('Aún no has añadido acciones.');
+    expect(loadLine([0], { substantiveActionCount: 2 })).toBe(
+      'Revisa los minutos de cada acción para estimar la dedicación.',
+    );
   });
 
   it('una acción nueva no inventa una clave ni un origen', () => {

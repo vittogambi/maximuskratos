@@ -1,8 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
+import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import {
   confirmDirectionExploration,
   fetchDirectionExploration,
@@ -12,6 +15,11 @@ import {
   type ExplorationStep,
   type ExplorationView,
 } from '@/lib/journey-api';
+import { ChevronLeft } from 'lucide-react';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button } from '@/components/ui/Button';
+import { TextAreaField, TextField } from '@/components/ui/Field';
+import styles from './Direction.module.css';
 import { DirectionUnknownWelcome } from './DirectionUnknownWelcome';
 
 type Learning = ExplorationView['learning'];
@@ -46,9 +54,11 @@ const ALT_PROMPTS = {
   },
 } as const;
 
+export type DirectionExplorationSavedKind = 'published' | 'card';
+
 type Props = {
   onExit: () => void;
-  onSavedDirection: () => void;
+  onSavedDirection: (kind: DirectionExplorationSavedKind) => void;
   /** When true, skip the welcome intro and open the first exploration step. */
   skipIntro?: boolean;
 };
@@ -88,12 +98,18 @@ function canAdvance(step: ExplorationStep, draft: DirectionExplorationDraft, sou
   }
   if (step === 'experience') return Boolean(draft.experience?.trim());
   if (step === 'important') return true;
-  if (step === 'contribution') return true;
+  if (step === 'contribution') return Boolean(draft.contribution?.trim());
   if (step === 'connection') return true;
   if (step === 'synthesis') return Boolean(draft.provisionalDirection?.trim());
   if (step === 'trial') return true;
   return true;
 }
+
+const BLOCKED_HINT: Partial<Record<ExplorationStep, string>> = {
+  sources: 'Elige una opción en cada respuesta para continuar.',
+  experience: 'Escribe algo, aunque sea breve, para continuar.',
+  contribution: 'Escribe qué te gustaría aportar o cuidar, aunque sea en una frase breve.',
+};
 
 const RECOGNITION_OPTIONS = [
   { value: 'represents', label: 'Esta conexión tiene sentido para mí' },
@@ -126,6 +142,7 @@ function SynthesisStep({
   const phrase = draft.provisionalDirection ?? '';
   const writing = recognition === 'represents' || recognition === 'partial' || recognition === 'reword' || (!askPair && recognition !== 'unseen');
   const contribution = pair?.to.id === 'contribution' ? pair.to.text : '';
+  const sharedRows = (synthesis?.shared ?? []).filter((row) => !(own && row.text.trim() === own.trim()));
 
   function choose(value: Recognition) {
     void onPersist({
@@ -137,9 +154,9 @@ function SynthesisStep({
   return (
     <section className="mk-dir-exp__panel" aria-labelledby="dir-exp-shared-title">
       <h2 id="dir-exp-shared-title" className="mk-dir-exp__question">Lo que compartiste</h2>
-      {synthesis?.shared.length ? (
+      {sharedRows.length ? (
         <ul className="mk-dir-exp__supports">
-          {synthesis.shared.map((row) => (
+          {sharedRows.map((row) => (
             <li key={row.id}>
               <span className="mk-m-muted">{row.label}</span>
               <p className="mk-plans-body">{row.text}</p>
@@ -168,85 +185,81 @@ function SynthesisStep({
             <legend className="mk-m-label">¿Qué te parece?</legend>
             <div className="mk-m-actions">
               {RECOGNITION_OPTIONS.map((row) => (
-                <button
+                <Button
                   key={row.value}
-                  type="button"
-                  className="mk-mx__action"
                   aria-pressed={recognition === row.value}
                   disabled={busy}
                   onClick={() => choose(row.value)}
                 >
                   {row.label}
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>
-          {recognition ? (
-            <p className="mk-m-muted">Elegiste: {RECOGNITION_OPTIONS.find((row) => row.value === recognition)?.label}.</p>
-          ) : null}
         </div>
       ) : null}
 
       {!own && !askPair ? (
         <p className="mk-m-callout mk-plans-body">
           {synthesis?.reason === 'REJECTED'
-            ? 'Dijiste que no ves relación entre esas respuestas, así que no guardamos ninguna conexión como tuya. Puedes seguir explorando o escribir una dirección con tus propias palabras.'
-            : 'Todavía no tenemos suficiente información para proponerte una conexión útil. Puedes seguir explorando o escribir una dirección con tus propias palabras.'}
+            ? 'Dijiste que no ves relación entre esas respuestas, así que no guardamos ninguna conexión como tuya. Puedes escribir una dirección con tus palabras o volver a las preguntas.'
+            : 'Con lo que escribiste todavía no hay una conexión que proponerte. Puedes escribir una dirección con tus palabras o volver a las preguntas.'}
         </p>
       ) : null}
 
       {recognition === 'unseen' && askPair ? (
         <div className="mk-dir-exp__finish-block">
           <p className="mk-plans-body">Está bien. Esta conexión no queda guardada como tuya.</p>
-          <button type="button" className="mk-mx__textlink" disabled={busy} onClick={() => choose('reword')}>
+          <Button variant="ghost" disabled={busy} onClick={() => choose('reword')}>
             Escribir una dirección con mis palabras
-          </button>
+          </Button>
         </div>
       ) : null}
 
       {recognition === 'partial' ? (
-        <label className="mk-m-label">
-          ¿Qué parte sí tiene sentido y qué parte no? (opcional)
-          <textarea className="mk-m-textarea" rows={2} value={draft.partialNote ?? ''} onChange={(e) => onPatch({ partialNote: e.target.value })} />
-        </label>
+        <TextAreaField
+          label={<>¿Qué parte sí tiene sentido y qué parte no? <span className={styles.optional}>Opcional</span></>}
+          rows={2}
+          value={draft.partialNote ?? ''}
+          onChange={(e) => onPatch({ partialNote: e.target.value })}
+        />
       ) : null}
 
       {writing ? (
         <div className="mk-dir-exp__finish-block">
-          <label className="mk-m-label" htmlFor="dir-exp-phrase">Si quieres, escribe con tus palabras la dirección que te gustaría explorar</label>
-          <textarea
+          <TextAreaField
             id="dir-exp-phrase"
-            className="mk-m-textarea"
+            label="Si quieres, escribe con tus palabras la dirección que te gustaría explorar"
             rows={3}
             value={phrase}
             onChange={(e) => onPatch({ provisionalDirection: e.target.value, synthesisEdit: e.target.value })}
           />
           {contribution && !phrase.trim() ? (
-            <button type="button" className="mk-mx__textlink" onClick={() => onPatch({ provisionalDirection: contribution, synthesisEdit: contribution })}>
+            <Button variant="ghost" onClick={() => onPatch({ provisionalDirection: contribution, synthesisEdit: contribution })}>
               Partir de lo que escribiste sobre lo que te gustaría aportar
-            </button>
+            </Button>
           ) : null}
           <p className="mk-m-field-help">Puede ser breve. Queda como dirección en exploración, no como una conclusión.</p>
         </div>
       ) : null}
 
       {recognition || !askPair ? (
-        <label className="mk-m-label">
-          Una duda que quieras seguir (opcional)
-          <textarea className="mk-m-textarea" rows={2} value={draft.openDoubt ?? ''} onChange={(e) => onPatch({ openDoubt: e.target.value })} />
-        </label>
+        <TextAreaField
+          label={<>Una duda que quieras seguir <span className={styles.optional}>Opcional</span></>}
+          rows={2}
+          value={draft.openDoubt ?? ''}
+          onChange={(e) => onPatch({ openDoubt: e.target.value })}
+        />
       ) : null}
 
-      <div className="mk-m-actions mk-dir-exp__synthesis-actions">
+      <div className="mk-dir-exp__actions">
         {phrase.trim() ? (
-          <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy} onClick={() => onSaveCard(true)}>
+          <Button variant="primary" disabled={busy} onClick={() => onSaveCard(true)}>
             Guardar como dirección en exploración
-          </button>
+          </Button>
         ) : null}
         {phrase.trim() || draft.openDoubt?.trim() ? (
-          <button
-            type="button"
-            className="mk-mx__action"
+          <Button
             disabled={busy}
             onClick={() => void onPersist({
               provisionalDirection: phrase.trim(),
@@ -255,14 +268,14 @@ function SynthesisStep({
             }, 'trial')}
           >
             Pensar en una prueba pequeña
-          </button>
+          </Button>
         ) : null}
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={() => onSaveCard(false)}>
-          Guardar la exploración sin dirección
-        </button>
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={() => void onPersist({ recognition: null }, 'experience')}>
-          Seguir explorando
-        </button>
+        <Button disabled={busy} onClick={() => onSaveCard(false)}>
+          Guardar sin dirección
+        </Button>
+        <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={() => void onPersist({ recognition: null }, 'experience')}>
+          Volver a las preguntas
+        </Button>
       </div>
     </section>
   );
@@ -312,12 +325,14 @@ function TrialStep({
 
   if (!recognized && !doubt) {
     return (
-      <section className="mk-dir-exp__panel" aria-label="Ficha de exploración">
-        <h2 className="mk-m-section-title">Todavía no hay algo reconocido</h2>
-        <p className="mk-plans-body">Puedes volver a elegir qué te importa, o guardar la ficha. No armo una prueba para completar el recorrido.</p>
-        <div className="mk-m-actions">
-          <button type="button" className="mk-mx__action" disabled={busy} onClick={() => void onPersist({}, 'synthesis')}>Volver</button>
-          <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy} onClick={onSaveCard}>Guardar por ahora</button>
+      <section className="mk-dir-exp__panel" aria-labelledby="dir-exp-trial-empty">
+        <h2 id="dir-exp-trial-empty" className="mk-dir-exp__question">Todavía no hay una prueba que proponer</h2>
+        <p className="mk-plans-body">
+          Para proponerte una prueba hace falta algo que hayas reconocido como importante. Puedes volver al paso anterior o guardar tu exploración tal como está.
+        </p>
+        <div className="mk-dir-exp__actions">
+          <Button variant="primary" disabled={busy} onClick={onSaveCard}>Guardar por ahora</Button>
+          <Button disabled={busy} onClick={() => void onPersist({}, 'synthesis')}>Volver al paso anterior</Button>
         </div>
       </section>
     );
@@ -325,85 +340,118 @@ function TrialStep({
 
   return (
     <section className="mk-dir-exp__panel" aria-label="Qué quieres comprender">
-      <p className="mk-plans-body">De lo que contaste, esto es lo que reconociste como importante: {recognized || doubt}</p>
+      <div className="mk-dir-exp__finish-block">
+        <h3 className="mk-dir-exp__finish-label">Lo que reconociste como importante</h3>
+        <p className="mk-plans-body">{recognized || doubt}</p>
+      </div>
       {!accepted ? (
         <>
-          <h2 className="mk-m-section-title">¿Qué te gustaría descubrir al darle un poco de espacio?</h2>
+          <h2 className="mk-dir-exp__question">¿Qué te gustaría descubrir al darle un poco de espacio?</h2>
           {doubt ? (
             <>
               <p className="mk-plans-body">{doubt}</p>
-              <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy} onClick={() => void onPersist({ questionAccepted: doubt, openDoubt: doubt })}>
-                Usar esta duda
-              </button>
+              <div className="mk-dir-exp__actions">
+                <Button variant="primary" disabled={busy} onClick={() => void onPersist({ questionAccepted: doubt, openDoubt: doubt })}>
+                  Usar esta duda
+                </Button>
+              </div>
             </>
           ) : null}
           {!doubt && learning?.question ? (
             <>
-              <p className="mk-m-muted">Propuesta de MK</p>
-              <p className="mk-plans-body">{editingQuestion || ownQuestion ? '' : learning.question}</p>
+              <p className="mk-dir-mode__source-label">Una propuesta de MK</p>
               {editingQuestion || ownQuestion ? (
-                <textarea className="mk-m-textarea" rows={3} value={questionText} onChange={(e) => setQuestionText(e.target.value)} />
-              ) : null}
-              <div className="mk-m-actions">
-                <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy} onClick={() => void onPersist({ questionSuggested: learning.question, questionAccepted: editingQuestion || ownQuestion ? questionText.trim() : learning.question })}>
-                  {editingQuestion || ownQuestion ? 'Usar esta versión' : 'Usarla'}
-                </button>
-                <button type="button" className="mk-mx__action" onClick={() => { setEditingQuestion(true); setOwnQuestion(false); setQuestionText(learning.question || ''); }}>
-                  Editarla
-                </button>
-                <button type="button" className="mk-mx__action" onClick={() => { setOwnQuestion(true); setEditingQuestion(false); setQuestionText(''); }}>
-                  Escribir otra
-                </button>
-                <button type="button" className="mk-mx__action" disabled={busy} onClick={onSaveCard}>Guardar por ahora</button>
+                <TextAreaField
+                  label={ownQuestion ? 'Tu pregunta' : 'Edita la pregunta'}
+                  rows={3}
+                  value={questionText}
+                  onChange={(e) => setQuestionText(e.target.value)}
+                />
+              ) : (
+                <p className="mk-plans-body">{learning.question}</p>
+              )}
+              <div className="mk-dir-exp__actions">
+                <Button variant="primary" disabled={busy || ((editingQuestion || ownQuestion) && !questionText.trim())} onClick={() => void onPersist({ questionSuggested: learning.question, questionAccepted: editingQuestion || ownQuestion ? questionText.trim() : learning.question })}>
+                  {editingQuestion || ownQuestion ? 'Usar esta versión' : 'Usar esta pregunta'}
+                </Button>
+                {!editingQuestion ? (
+                  <Button onClick={() => { setEditingQuestion(true); setOwnQuestion(false); setQuestionText(learning.question || ''); }}>
+                    Editarla
+                  </Button>
+                ) : null}
+                {!ownQuestion ? (
+                  <Button onClick={() => { setOwnQuestion(true); setEditingQuestion(false); setQuestionText(''); }}>
+                    Escribir otra
+                  </Button>
+                ) : null}
+                <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={onSaveCard}>Guardar por ahora</Button>
               </div>
             </>
           ) : null}
           {!doubt && !learning?.question && learning?.contextual ? (
             <>
               <p className="mk-plans-body">{learning.contextual}</p>
-              <textarea className="mk-m-textarea" rows={3} value={questionText} onChange={(e) => setQuestionText(e.target.value)} />
-              <div className="mk-m-actions">
-                <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy || questionText.trim().length < 12} onClick={() => void onPersist({ questionAccepted: questionText.trim() })}>
+              <TextAreaField label="Tu pregunta" rows={3} value={questionText} onChange={(e) => setQuestionText(e.target.value)} />
+              <div className="mk-dir-exp__actions">
+                <Button variant="primary" disabled={busy || questionText.trim().length < 12} onClick={() => void onPersist({ questionAccepted: questionText.trim() })}>
                   Usar lo que escribí
-                </button>
-                <button type="button" className="mk-mx__action" disabled={busy} onClick={onSaveCard}>Guardar por ahora</button>
+                </Button>
+                {questionText.trim().length < 12 ? <p className="mk-m-field-help">Escribe una frase un poco más larga para usarla.</p> : null}
+                <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={onSaveCard}>Guardar por ahora</Button>
               </div>
             </>
           ) : null}
         </>
       ) : (
         <>
-          <h2 className="mk-m-section-title">Una prueba pequeña, si quieres</h2>
-          <p className="mk-m-muted">Qué quiero comprender</p>
-          <p className="mk-plans-body">{accepted}</p>
+          <h2 className="mk-dir-exp__question">Una prueba pequeña, si quieres</h2>
+          <div className="mk-dir-exp__finish-block">
+            <h3 className="mk-dir-exp__finish-label">Qué quiero comprender</h3>
+            <p className="mk-plans-body">{accepted}</p>
+          </div>
           {learning?.trial || editingTrial || trialText.trim() ? (
-            <>
-              <p className="mk-m-muted">Qué podría probar. No está aceptada hasta que tú lo digas.</p>
-              {editingTrial || !learning?.trial ? (
-                <textarea className="mk-m-textarea" rows={3} value={trialText} onChange={(e) => setTrialText(e.target.value)} />
-              ) : (
-                <p className="mk-plans-body">{trialText || learning.trial}</p>
-              )}
-              <p className="mk-m-muted">Qué observaré después</p>
-              {editingTrial || !learning?.trial ? (
-                <textarea className="mk-m-textarea" rows={2} value={observeText} onChange={(e) => setObserveText(e.target.value)} />
-              ) : (
-                <p className="mk-plans-body">{observeText || learning.observe}</p>
-              )}
-            </>
+            editingTrial || !learning?.trial ? (
+              <>
+                <TextAreaField
+                  label="Qué podría probar"
+                  rows={3}
+                  value={trialText}
+                  onChange={(e) => setTrialText(e.target.value)}
+                />
+                <TextAreaField
+                  label="Qué observaré después"
+                  rows={2}
+                  value={observeText}
+                  onChange={(e) => setObserveText(e.target.value)}
+                />
+              </>
+            ) : (
+              <>
+                <div className="mk-dir-exp__finish-block">
+                  <h3 className="mk-dir-exp__finish-label">Qué podría probar</h3>
+                  <p className="mk-plans-body">{trialText || learning.trial}</p>
+                  <p className="mk-m-field-help">Es una propuesta. Solo cuenta si la aceptas.</p>
+                </div>
+                <div className="mk-dir-exp__finish-block">
+                  <h3 className="mk-dir-exp__finish-label">Qué observaré después</h3>
+                  <p className="mk-plans-body">{observeText || learning.observe}</p>
+                </div>
+              </>
+            )
           ) : (
             <p className="mk-m-callout mk-plans-body">
-              Todavía no tenemos una prueba concreta que salga de lo que escribiste. Puedes describir una tú o seguir sin ella.
+              De lo que escribiste no sale una prueba concreta. Puedes describir una tú o seguir sin ella.
             </p>
           )}
-          <label className="mk-m-label">
-            Cuándo quiero volver a mirarlo
-            <input className="mk-m-input" value={draft.returnWhen ?? ''} onChange={(e) => onPatch({ returnWhen: e.target.value })} placeholder="Cuando tú lo decidas" />
-          </label>
-          <div className="mk-m-actions">
-            <button
-              type="button"
-              className="mk-mx__action mk-mx__action--primary"
+          <TextField
+            label={<>Cuándo quiero volver a mirarlo <span className={styles.optional}>Opcional</span></>}
+            value={draft.returnWhen ?? ''}
+            onChange={(e) => onPatch({ returnWhen: e.target.value })}
+            placeholder="Por ejemplo: en dos semanas"
+          />
+          <div className="mk-dir-exp__actions">
+            <Button
+              variant="primary"
               disabled={busy || !(editingTrial ? trialText.trim() : (trialText || learning?.trial || '').trim())}
               onClick={() => void onPersist({
                 questionSuggested: learning?.question ?? draft.questionSuggested,
@@ -420,13 +468,15 @@ function TrialStep({
               }, 'done')}
             >
               Quiero probarlo
-            </button>
-            <button type="button" className="mk-mx__action" onClick={() => { setEditingTrial(true); setTrialText(trialText || learning?.trial || ''); setObserveText(observeText || learning?.observe || ''); }}>
-              {learning?.trial ? 'Cambiar la propuesta' : 'Escribir una prueba'}
-            </button>
-            <button type="button" className="mk-mx__action" disabled={busy} onClick={() => void onPersist({ questionAccepted: accepted, trialChoice: 'skipped' }, 'done')}>
+            </Button>
+            {!editingTrial ? (
+              <Button onClick={() => { setEditingTrial(true); setTrialText(trialText || learning?.trial || ''); setObserveText(observeText || learning?.observe || ''); }}>
+                {learning?.trial ? 'Cambiar la propuesta' : 'Escribir una prueba'}
+              </Button>
+            ) : null}
+            <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={() => void onPersist({ questionAccepted: accepted, trialChoice: 'skipped' }, 'done')}>
               Guardar sin probar
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -463,7 +513,7 @@ function SavedExploration({
     <section className="mk-dir-exp__panel mk-dir-exp__finish" aria-label="Resumen de tu exploración">
       <h2 className="mk-dir-welcome__title">Tu exploración</h2>
       <p className="mk-dir-welcome__lead">
-        Esto es lo que quedó registrado. Puedes conservarlo, ajustarlo o llevarlo a Diseñar cuando quieras.
+        Esto es lo que quedó guardado. Puedes llevarlo a Diseñar, ajustarlo o explorar otra duda.
       </p>
 
       {answered.length > 0 ? (
@@ -504,50 +554,56 @@ function SavedExploration({
       ) : null}
 
       {tried ? (
-        <>
-          <p className="mk-m-muted">Prueba que aceptaste</p>
+        <div className="mk-dir-exp__finish-block">
+          <h3 className="mk-dir-exp__finish-label">La prueba que aceptaste</h3>
           <p className="mk-plans-body">{draft.trialAccepted || draft.trialWhat}</p>
-          <p className="mk-m-muted">Qué observarás</p>
+          <h3 className="mk-dir-exp__finish-label">Qué observarás</h3>
           <p className="mk-plans-body">{draft.observeAccepted || draft.trialObserve}</p>
-          {draft.returnWhen ? <p className="mk-plans-body">Vuelves a mirarlo: {draft.returnWhen}</p> : null}
-          <div className="mk-m-actions" role="group" aria-label="Cómo te fue con la prueba">
-            <button type="button" className="mk-mx__action" aria-pressed={draft.trialFollowup === 'tried'} onClick={() => onPersist({ trialFollowup: 'tried' })}>La probé</button>
-            <button type="button" className="mk-mx__action" aria-pressed={draft.trialFollowup === 'not_tried'} onClick={() => onPersist({ trialFollowup: 'not_tried' })}>No la probé</button>
-            <button type="button" className="mk-mx__action" aria-pressed={draft.trialFollowup === 'adapted'} onClick={() => onPersist({ trialFollowup: 'adapted' })}>La adapté</button>
+          {draft.returnWhen ? <p className="mk-m-field-help">Vuelves a mirarlo: {draft.returnWhen}</p> : null}
+          <p className="mk-m-label mk-dir-exp__followup-label" id="dir-exp-followup">¿Cómo te fue?</p>
+          <div className="mk-dir-exp__followup" role="group" aria-labelledby="dir-exp-followup">
+            <Button aria-pressed={draft.trialFollowup === 'tried'} disabled={busy} onClick={() => onPersist({ trialFollowup: 'tried' })}>La probé</Button>
+            <Button aria-pressed={draft.trialFollowup === 'adapted'} disabled={busy} onClick={() => onPersist({ trialFollowup: 'adapted' })}>La adapté</Button>
+            <Button aria-pressed={draft.trialFollowup === 'not_tried'} disabled={busy} onClick={() => onPersist({ trialFollowup: 'not_tried' })}>No la probé</Button>
           </div>
           {draft.trialFollowup ? (
             <>
-              <label className="mk-m-label">
-                Qué ocurrió
-                <textarea className="mk-m-textarea" rows={2} value={draft.trialHappened ?? ''} onChange={(e) => onPatch({ trialHappened: e.target.value })} />
-              </label>
-              <label className="mk-m-label">
-                Qué quieres conservar o cambiar
-                <textarea className="mk-m-textarea" rows={2} value={draft.trialKeep ?? ''} onChange={(e) => onPatch({ trialKeep: e.target.value })} />
-              </label>
-              {draft.trialFollowup === 'not_tried' ? <p className="mk-m-muted">No haberla probado no es un fracaso ni una deuda.</p> : null}
+              <TextAreaField
+                label="Qué ocurrió"
+                rows={2}
+                value={draft.trialHappened ?? ''}
+                onChange={(e) => onPatch({ trialHappened: e.target.value })}
+              />
+              <TextAreaField
+                label="Qué quieres conservar o cambiar"
+                rows={2}
+                value={draft.trialKeep ?? ''}
+                onChange={(e) => onPatch({ trialKeep: e.target.value })}
+              />
+              {draft.trialFollowup === 'not_tried' ? <p className="mk-m-field-help">No haberla probado no es un fracaso ni una deuda.</p> : null}
+              <Button disabled={busy} onClick={() => onPersist({ step: 'done' })}>Guardar lo que anotaste</Button>
             </>
           ) : null}
-        </>
+        </div>
       ) : (
-        <p className="mk-plans-body">Guardaste la ficha sin una prueba.</p>
+        <p className="mk-m-field-help">Guardaste la exploración sin una prueba.</p>
       )}
-      <div className="mk-m-actions">
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={() => onPersist({ step: 'done' })}>Conservar lo aprendido</button>
-        {tried ? (
-          <button type="button" className="mk-mx__action" disabled={busy} onClick={() => onPersist({ step: 'trial', trialChoice: null })}>Ajustar la prueba</button>
-        ) : null}
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={() => onPersist({ step: 'experience', recognition: null, questionAccepted: null, trialChoice: null, provisionalDirection: '', synthesisEdit: '', directionPublished: false, connection: '', connectionRejected: false })}>Explorar otra duda</button>
+      <div className="mk-dir-exp__actions">
+        <Button variant="primary" disabled={busy} onClick={onDesign}>Llevar a Diseñar</Button>
         {directionLine && !draft.directionPublished ? (
-          <button type="button" className="mk-mx__action" disabled={busy} onClick={onDirection}>Guardar como dirección en exploración</button>
+          <Button disabled={busy} onClick={onDirection}>Guardar como dirección en exploración</Button>
         ) : null}
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={onDesign}>Llevar a Diseñar</button>
+        {tried ? (
+          <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={() => onPersist({ step: 'trial', trialChoice: null })}>Ajustar la prueba</Button>
+        ) : null}
+        <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={() => onPersist({ step: 'experience', recognition: null, questionAccepted: null, trialChoice: null, provisionalDirection: '', synthesisEdit: '', directionPublished: false, connection: '', connectionRejected: false })}>Explorar otra duda</Button>
       </div>
     </section>
   );
 }
 
 export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro = false }: Props) {
+  const router = useRouter();
   const [view, setView] = useState<ExplorationView | null>(null);
   const [draft, setDraft] = useState<DirectionExplorationDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -580,6 +636,8 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
   const step = draft?.step ?? 'intro';
   const synthesis = view?.synthesis;
   draftRef.current = draft;
+  const wizardDirty = Boolean(draft && explorationHasProgress(draft) && step !== 'done');
+  useLeaveGuard(wizardDirty && !busy);
 
   function patchDraft(patch: Partial<DirectionExplorationDraft>) {
     setDraft((prev) => {
@@ -625,10 +683,6 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
   async function goNext() {
     const current = draftRef.current;
     if (!current) return;
-    if (step === 'contribution' && !current.contribution?.trim()) {
-      setError('Escribe qué te gustaría aportar o cuidar, aunque sea en una frase breve.');
-      return;
-    }
     if (step === 'important' && !current.whyImportant?.trim()) {
       await persist({ whyImportant: '' }, nextStep(step, hasSources));
       return;
@@ -679,8 +733,7 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
           commandKey: crypto.randomUUID(),
           draft: { ...draft, provisionalDirection: statement, recognition: draft.recognition ?? 'reword' },
         });
-        setSavedNotice('Dirección guardada en exploración. No es un plan.');
-        onSavedDirection();
+        setSavedNotice('Guardamos tu dirección en exploración.');
       }
       await persist({
         step: 'done',
@@ -690,7 +743,12 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
         directionPublished: publishDirection,
         ...(publishDirection ? { recognition: draft.recognition ?? 'reword' } : {}),
       });
-      if (!publishDirection) setSavedNotice('Exploración guardada, sin prueba y sin dirección publicada.');
+      if (publishDirection) {
+        onSavedDirection('published');
+      } else {
+        setSavedNotice('Guardamos tu exploración. Puedes retomarla cuando quieras.');
+        onSavedDirection('card');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar. Inténtalo nuevamente.');
     } finally {
@@ -706,26 +764,15 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       trialDiscover: draft?.questionAccepted?.trim(),
       trialObserve: draft?.observeAccepted?.trim() || draft?.trialObserve?.trim(),
     });
-    window.location.assign('/disenar');
+    router.push('/disenar');
   }
 
   if (error && !view) {
-    return (
-      <div className="mk-m-page">
-        <p className="mk-m-error">{error}</p>
-        <button type="button" className="mk-mx__action" onClick={load}>
-          Reintentar
-        </button>
-      </div>
-    );
+    return <MemberError title="Exploración" message={error} onRetry={load} />;
   }
 
   if (!view || !draft) {
-    return (
-      <div className="mk-m-page" aria-busy="true">
-        <div className="mk-mx-skeleton"><span /><span /></div>
-      </div>
-    );
+    return <MemberLoading label="Cargando exploración…" lines={3} />;
   }
 
   const progress = progressIndex(step, hasSources);
@@ -734,24 +781,29 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
   return (
     <div className="mk-m-page mk-dir-exp">
       <header className="mk-dir-exp__header">
+        {step !== 'intro' ? (
+          <div className={styles.back}>
+            <Button variant="ghost" onClick={requestExit}>
+              <ChevronLeft size={18} aria-hidden="true" />
+              Cambiar forma de empezar
+            </Button>
+          </div>
+        ) : null}
         {step === 'intro' ? (
           <h1 className="mk-m-title">Tu dirección</h1>
+        ) : step === 'done' ? (
+          <p className="mk-m-eyebrow">Exploración guiada</p>
         ) : (
           <>
             <p className="mk-m-eyebrow">Exploración guiada</p>
             <p className="mk-dir-exp__progress" aria-live="polite">
-              Paso {progress} de {total}
-              <span className="mk-dir-exp__progress-sep" aria-hidden>
-                {' '}
-                ·{' '}
-              </span>
-              <span className="mk-dir-exp__progress-step">{STEP_LABELS[step]}</span>
+              Paso {progress} de {total}: <span className="mk-dir-exp__progress-step">{STEP_LABELS[step]}</span>
             </p>
+            <div className="mk-dir-exp__bar" aria-hidden>
+              <span style={{ width: `${Math.round((progress / total) * 100)}%` }} />
+            </div>
           </>
         )}
-        <button type="button" className="mk-mx__textlink mk-dir-exp__change-mode" onClick={requestExit}>
-          Elegir otra forma de empezar
-        </button>
       </header>
 
       {step === 'intro' && !skipIntro ? (
@@ -772,8 +824,8 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       {step === 'sources' ? (
         <section className="mk-dir-exp__panel">
           <h2 className="mk-dir-exp__question">¿Sigue representándote?</h2>
-          <p className="mk-plans-body">
-            Esto viene de respuestas que ya guardaste. Puedes usarlo, ajustarlo o dejarlo fuera.
+          <p className="mk-m-field-help">
+            Vienen de respuestas que ya guardaste. Para cada una, elige si la usas, la ajustas o la dejas fuera.
           </p>
           <ul className="mk-dir-exp__sources">
             {sources.map((row) => {
@@ -781,22 +833,20 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
               const editing = choice === 'edit';
               return (
                 <li key={row.id} className="mk-dir-exp__source">
-                  <p className="mk-m-muted">{row.origin}</p>
+                  <p className="mk-dir-mode__source-label">{row.origin}</p>
                   <p className="mk-plans-body">{row.text}</p>
                   <div className="mk-dir-exp__source-actions">
-                    <button
-                      type="button"
-                      className={`mk-mx__action${choice === 'yes' ? ' is-selected' : ''}`}
+                    <Button
+                      aria-pressed={choice === 'yes'}
                       onClick={() => setDraft((prev) => prev && ({
                         ...prev,
                         sourceConfirmations: { ...prev.sourceConfirmations, [row.id]: 'yes' },
                       }))}
                     >
                       Sí, me representa
-                    </button>
-                    <button
-                      type="button"
-                      className={`mk-mx__action${choice === 'edit' ? ' is-selected' : ''}`}
+                    </Button>
+                    <Button
+                      aria-pressed={choice === 'edit'}
                       onClick={() => setDraft((prev) => prev && ({
                         ...prev,
                         sourceConfirmations: { ...prev.sourceConfirmations, [row.id]: 'edit' },
@@ -804,21 +854,20 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
                       }))}
                     >
                       Quiero cambiarla
-                    </button>
-                    <button
-                      type="button"
-                      className={`mk-mx__action${choice === 'skip' ? ' is-selected' : ''}`}
+                    </Button>
+                    <Button
+                      aria-pressed={choice === 'skip'}
                       onClick={() => setDraft((prev) => prev && ({
                         ...prev,
                         sourceConfirmations: { ...prev.sourceConfirmations, [row.id]: 'skip' },
                       }))}
                     >
                       Dejarla fuera
-                    </button>
+                    </Button>
                   </div>
                   {editing ? (
-                    <textarea
-                      className="mk-m-textarea"
+                    <TextAreaField
+                      label={`Tu versión de: ${row.origin}`}
                       rows={2}
                       value={draft.sourceEdits?.[row.id] ?? row.text}
                       onChange={(e) => setDraft((prev) => prev && ({
@@ -838,25 +887,28 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
         <section className="mk-dir-exp__panel mk-dir-exp__step">
           <h2 className="mk-dir-exp__question">{experiencePrompt.title}</h2>
           <p className="mk-m-field-help">{experiencePrompt.help}</p>
-          <textarea
-            className="mk-m-textarea"
+          <TextAreaField
+            label={experiencePrompt.title}
+            hideLabel
             rows={4}
             value={draft.experience ?? ''}
             placeholder={experiencePrompt.placeholder}
             onChange={(e) => patchDraft({ experience: e.target.value })}
           />
           <div className="mk-dir-exp__alt">
-            <p className="mk-m-muted">Si no recuerdas un momento, prueba otra entrada:</p>
-            <div className="mk-m-actions">
+            <p className="mk-m-field-help" id="dir-exp-alt-label">¿No te viene ningún momento? Prueba con otra pregunta:</p>
+            <div className="mk-dir-exp__chips" role="group" aria-labelledby="dir-exp-alt-label">
               {(['keep', 'miss', 'improve'] as const).map((kind) => (
-                <button
+                <Button
                   key={kind}
-                  type="button"
-                  className={`mk-mx__action${draft.altEntry === kind ? ' is-selected' : ''}`}
-                  onClick={() => setDraft((prev) => prev && { ...prev, altEntry: kind, experience: '' })}
+                  aria-pressed={draft.altEntry === kind}
+                  onClick={() => {
+                    if (draft.altEntry === kind) return;
+                    setDraft((prev) => prev && { ...prev, altEntry: kind, experience: '' });
+                  }}
                 >
-                  {kind === 'keep' ? 'Algo que conservar' : kind === 'miss' ? 'Algo que echo de menos' : 'Algo a mejorar'}
-                </button>
+                  {kind === 'keep' ? 'Algo que conservar' : kind === 'miss' ? 'Algo que echo de menos' : 'Algo que quiero mejorar'}
+                </Button>
               ))}
             </div>
           </div>
@@ -865,32 +917,46 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
 
       {step === 'important' ? (
         <section className="mk-dir-exp__panel">
+          {draft.experience?.trim() ? (
+            <p className="mk-dir-exp__recall">
+              <span className="mk-dir-exp__recall-label">Lo que escribiste</span>
+              {draft.experience}
+            </p>
+          ) : null}
           <h2 className="mk-dir-exp__question">¿Qué hizo que ese momento fuera importante para ti?</h2>
           <p className="mk-m-field-help">Identifica qué valoraste, no lo que “deberías” sentir.</p>
-          <textarea
-            className="mk-m-textarea"
+          <TextAreaField
+            label="¿Qué hizo que ese momento fuera importante para ti?"
+            hideLabel
             rows={3}
             value={draft.whyImportant ?? ''}
             placeholder="Por ejemplo: me importó que después pudiera resolverlo solo"
             onChange={(e) => patchDraft({ whyImportant: e.target.value })}
           />
-          <button
-            type="button"
-            className="mk-mx__textlink"
+          <Button
+            variant="ghost"
+            disabled={busy}
             onClick={() => void persist({ whyImportant: '' }, nextStep(step, hasSources))}
           >
-            Prefiero no responder esto ahora
-          </button>
+            Prefiero no responder ahora
+          </Button>
         </section>
       ) : null}
 
       {step === 'contribution' ? (
         <section className="mk-dir-exp__panel">
+          {draft.experience?.trim() ? (
+            <p className="mk-dir-exp__recall">
+              <span className="mk-dir-exp__recall-label">Lo que escribiste</span>
+              {draft.experience}
+            </p>
+          ) : null}
           <h2 className="mk-dir-exp__question">
             ¿Qué te gustaría aportar, cuidar o hacer posible para otras personas o tu entorno?
           </h2>
-          <textarea
-            className="mk-m-textarea"
+          <TextAreaField
+            label="¿Qué te gustaría aportar, cuidar o hacer posible para otras personas o tu entorno?"
+            hideLabel
             rows={3}
             value={draft.contribution ?? ''}
             placeholder="Por ejemplo: querría hacer eso con personas que están empezando"
@@ -916,25 +982,22 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
               </li>
             </ul>
           ) : (
-            <p className="mk-m-field-help">Con lo que escribiste hasta aquí no hay dos respuestas que poner lado a lado. Puedes escribir igual lo que veas, o seguir.</p>
+            <p className="mk-m-field-help">Todavía no hay dos respuestas que poner lado a lado. Puedes escribir igual lo que veas o continuar.</p>
           )}
-          <label className="mk-m-label" htmlFor="dir-exp-connection">Si ves una relación, escríbela con tus palabras (opcional)</label>
-          <textarea
+          <TextAreaField
             id="dir-exp-connection"
-            className="mk-m-textarea"
+            label={<>Si ves una relación, escríbela con tus palabras <span className={styles.optional}>Opcional</span></>}
             rows={3}
             value={draft.connection ?? ''}
             onChange={(e) => patchDraft({ connection: e.target.value, connectionRejected: false })}
           />
           {synthesis?.pair ? (
-            <button
-              type="button"
-              className="mk-mx__action"
+            <Button
               aria-pressed={Boolean(draft.connectionRejected)}
               onClick={() => patchDraft({ connection: '', connectionRejected: !draft.connectionRejected })}
             >
               No veo relación entre estas respuestas
-            </button>
+            </Button>
           ) : null}
         </section>
       ) : null}
@@ -977,39 +1040,43 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       {savedNotice ? <p className="mk-m-success" role="status">{savedNotice}</p> : null}
 
       {step !== 'intro' && step !== 'synthesis' && step !== 'trial' && step !== 'done' ? (
-        <div className="mk-m-actions mk-dir-exp__nav" role="navigation" aria-label="Pasos de la exploración">
-          <button type="button" className="mk-mx__action mk-dir-exp__nav-back" disabled={busy} onClick={() => void goBack()}>
+        <div className={styles.nav} role="navigation" aria-label="Pasos de la exploración">
+          {!busy && !canAdvance(step, draftRef.current ?? draft, sources) && BLOCKED_HINT[step] ? (
+            <p id="dir-exp-continue-hint" className={styles.navHint}>{BLOCKED_HINT[step]}</p>
+          ) : null}
+          <Button disabled={busy} onClick={() => void goBack()}>
             Anterior
-          </button>
-          <button
-            type="button"
-            className="mk-mx__action mk-mx__action--primary mk-dir-exp__nav-next"
-            disabled={busy || !canAdvance(step, draftRef.current ?? draft, sources)}
+          </Button>
+          <Button
+            variant="primary"
+            className={styles.navNext}
+            loading={busy}
+            loadingLabel="Guardando…"
+            disabled={!canAdvance(step, draftRef.current ?? draft, sources)}
+            aria-describedby={!busy && !canAdvance(step, draftRef.current ?? draft, sources) && BLOCKED_HINT[step] ? 'dir-exp-continue-hint' : undefined}
             onClick={() => void goNext()}
           >
             Continuar
-          </button>
+          </Button>
         </div>
       ) : null}
 
-      {exitOpen ? (
-        <div className="mk-m-modal" role="dialog" aria-labelledby="dir-exp-exit-title">
-          <div className="mk-m-modal__panel">
-            <h2 id="dir-exp-exit-title">¿Elegir otra forma de empezar?</h2>
-            <p className="mk-plans-body">
-              Tu progreso en esta exploración ya está guardado en el servidor. Puedes volver al selector de modos y retomarlo más tarde.
-            </p>
-            <div className="mk-week-task__actions">
-              <button type="button" className="mk-mx__action mk-mx__action--primary" onClick={() => { setExitOpen(false); onExit(); }}>
-                Ir al selector
-              </button>
-              <button type="button" className="mk-mx__action" onClick={() => setExitOpen(false)}>
-                Seguir explorando
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <BottomSheet
+        open={exitOpen}
+        onOpenChange={(next) => { if (!next) setExitOpen(false); }}
+        title="¿Cambiar la forma de empezar?"
+        description="Tu avance queda guardado hasta el último paso que completaste. Lo que escribiste en este paso sin continuar no se guarda."
+        actions={(
+          <>
+            <Button variant="primary" block onClick={() => { setExitOpen(false); onExit(); }}>
+              Cambiar forma de empezar
+            </Button>
+            <Button block onClick={() => setExitOpen(false)}>
+              Seguir explorando
+            </Button>
+          </>
+        )}
+      />
 
     </div>
   );

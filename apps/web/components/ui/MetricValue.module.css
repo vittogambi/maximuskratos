@@ -1,0 +1,59 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+  line-height: 1.35;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-display-metric, var(--font-bitte-fallback), var(--font-sans), sans-serif);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.94;
+}
+
+.value {
+  font-size: clamp(40px, 10vw, 50px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.denom {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-text-muted, #8b909c);
+}
+
+.unit {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.context {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #a6a9b2);
+  overflow-wrap: anywhere;
+}
+
+.compact .value {
+  font-size: 32px;
+}
+
+.compact .denom {
+  font-size: 18px;
+}

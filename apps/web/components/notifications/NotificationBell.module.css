@@ -1,0 +1,131 @@
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bell:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bell:hover {
+    color: var(--color-text, #f3f1ed);
+  }
+}
+
+.dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mk-gold, #ddb878);
+  box-shadow: 0 0 0 2px var(--mk-canvas, #0c0d10);
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowUnread .rowTitle {
+  color: var(--mk-gold, #ddb878);
+}
+
+.rowLink {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.rowTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+}
+
+.rowBody {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.rowState {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted, #8b909c);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--color-text-muted, #8b909c);
+  cursor: pointer;
+}
+
+.iconBtn:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: -2px;
+}
+
+.sheetFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  justify-content: flex-end;
+}

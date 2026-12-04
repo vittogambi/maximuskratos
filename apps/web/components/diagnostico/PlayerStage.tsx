@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode, Ref } from 'react';
-import { AppIcon } from '@/components/app-icon';
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 type Action = {
   label: string;
@@ -32,16 +33,17 @@ export function PlayerStage({ header, children, primary, sectionsRail, described
       </div>
       <div className="dk-stage__nav">
         {sectionsRail}
-        <button
-          type="button"
-          className="ag-btn-cta"
+        <Button
+          variant="primary"
+          size="lg"
+          block
           onClick={primary.onClick}
           disabled={primary.disabled}
           aria-describedby={describedBy}
         >
           {primary.label}
-          <AppIcon name="arrow-right" size={16} aria-hidden />
-        </button>
+          <ArrowRight size={18} aria-hidden="true" />
+        </Button>
         <p className="dk-stage__note">{note ?? ''}</p>
       </div>
     </main>

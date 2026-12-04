@@ -1,0 +1,134 @@
+/* The bar itself keeps the shell hook `.mk-bottom-tabs`: position, hiding with the keyboard and in focused flows. */
+
+.tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--mk-tabbar-h, calc(56px + env(safe-area-inset-bottom, 0px)));
+  margin: 0;
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted, #8b909c);
+  font-family: var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: -2px;
+}
+
+.active {
+  color: var(--color-text, #f3f1ed);
+}
+
+.indicator {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 22px;
+  height: 2px;
+  margin-left: -11px;
+  border-radius: 0 0 2px 2px;
+  background: var(--mk-gold, #ddb878);
+  pointer-events: none;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.more {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
+/* Leaves the tab bar uncovered so «Más» can close the panel. */
+.backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: var(--mk-tabbar-h, calc(56px + env(safe-area-inset-bottom, 0px)));
+  z-index: 55;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-overlay, rgba(0, 0, 0, 0.45));
+  cursor: default;
+}
+
+.sheet {
+  position: fixed;
+  right: 12px;
+  left: 12px;
+  bottom: calc(var(--mk-tabbar-h, calc(56px + env(safe-area-inset-bottom, 0px))) + 8px);
+  z-index: 60;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(70dvh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+  border-radius: var(--radius-panel, 16px);
+  background: var(--mk-elevated, #2e2a25);
+  box-shadow: var(--shadow-e3, 0 12px 32px rgba(0, 0, 0, 0.4));
+}
+
+.sheetLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius-control, 12px);
+  color: var(--color-text, #f4f0e8);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sheetLink:active {
+  background: color-mix(in srgb, var(--color-text, #f4f0e8) 6%, transparent);
+}
+
+.sheetLink:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: -2px;
+}
+
+.sheetLink[aria-current='page'] {
+  background: var(--color-selected-fill, #332c20);
+  color: var(--mk-gold, #d6b878);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+
+  .tab:active {
+    transform: none;
+  }
+}

@@ -1,21 +1,37 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { Clock, Pencil, Plus, Repeat } from 'lucide-react';
+import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
+import { Button } from '@/components/ui/Button';
+import { cardClassName } from '@/components/ui/Card';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
+import { cn } from '@/lib/cn';
+import { DesignStepContext } from './DesignStepContext';
 import { getAccessToken } from '@/lib/auth-storage';
+import { designSaveError } from '@/lib/design-flow';
 import { patchDesign, type ContentMark, type DesignAction, type DesignView, type Template } from '@/lib/intervention-api';
 import {
   MARK_LABELS,
   NOTHING_TO_PROTECT,
+  TRIGGER_LOAD_NOTE,
   actionsForSave,
   emptyAction,
+  isNothingToProtect,
   loadLine,
   moveItem,
-  scheduleLabel,
+  planHasTriggerActions,
+  protectNoteForEditor,
+  substantiveActionCount,
   weeklyLoad,
   withTemplateMinimum,
 } from '@/lib/plan-design';
+import styles from './StepActions.module.css';
 
-type Props = { design: DesignView; onSaved: (view: DesignView, next?: number) => void; onBack: () => void };
+type Props = { design: DesignView; onSaved: (view: DesignView, next?: number) => void };
 
 const MAX_ACTIONS = 6;
 const MAX_OBSTACLES = 3;
@@ -23,6 +39,16 @@ const MAX_OBSTACLES = 3;
 function minutes(value: string): number {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function scheduleBadges(schedule: DesignAction['schedule']): string[] {
+  const length = `${schedule.minutesPerOccasion} min`;
+  if (schedule.kind === 'WEEKLY') {
+    const times = schedule.occasionsPerWeek === 1 ? '1 vez por semana' : `${schedule.occasionsPerWeek} veces por semana`;
+    return [times, length];
+  }
+  if (schedule.kind === 'ONCE') return [`Semana ${schedule.week}`, length];
+  return [schedule.trigger, length];
 }
 
 function ActionEditor({
@@ -58,144 +84,190 @@ function ActionEditor({
   const schedule = action.schedule;
   const fromTemplate = action.source.kind === 'TEMPLATE' && template ? template : null;
   const tools = (extra?: ReactNode) => (
-    <div className="mk-dp-action__tools">
-      <button type="button" className="mk-mx__action" aria-expanded={open} aria-controls={`${id}-form`} onClick={onToggle}>{open ? 'Ver resumen' : 'Editar acción'}</button>
-      <button type="button" className="mk-mx__action" disabled={index === 0} aria-label={`Subir la acción ${index + 1}`} onClick={() => onMove(index - 1)}>Subir</button>
-      <button type="button" className="mk-mx__action" disabled={index === count - 1} aria-label={`Bajar la acción ${index + 1}`} onClick={() => onMove(index + 1)}>Bajar</button>
+    <div className={styles.tools}>
+      <Button variant="ghost" aria-expanded={open} aria-controls={`${id}-form`} onClick={onToggle}>{open ? 'Listo' : 'Editar'}</Button>
       {extra}
+      {count > 1 ? (
+        <span className={styles.order}>
+          <Button disabled={index === 0} aria-label={`Subir la acción ${index + 1}`} onClick={() => onMove(index - 1)}>Subir</Button>
+          <Button disabled={index === count - 1} aria-label={`Bajar la acción ${index + 1}`} onClick={() => onMove(index + 1)}>Bajar</Button>
+        </span>
+      ) : null}
     </div>
   );
   if (!open) {
+    const iconConcept = fromTemplate ? templateIconConcept(fromTemplate.id) : 'tool.accion';
+    const [freqLabel, durLabel] = scheduleBadges(schedule);
     return (
-      <article className={flagged || restricted ? 'mk-dp-action is-flagged' : 'mk-dp-action'} aria-label={`Acción ${index + 1}`}>
-        <p className="mk-dp-action__head">Acción {index + 1}{fromTemplate ? ', propuesta por la estrategia' : ''}</p>
-        <p className="mk-dp-action__title">{action.title.trim() || 'Acción sin describir'}</p>
-        <p className="mk-m-muted">{scheduleLabel(schedule)}{action.cue?.trim() ? `. ${action.cue}` : ''}</p>
-        {flagged ? <p className="mk-ds-error">Falta completar esta acción.</p> : null}
-        {restricted ? <p className="mk-ds-error">{restricted}</p> : null}
-        {tools()}
+      <article className={cn(cardClassName({ padded: true }), styles.action, (flagged || restricted) && styles.flagged)} aria-label={`Acción ${index + 1}`}>
+        <div className={styles.cardHeader}>
+          <span className={styles.actionIcon} aria-hidden="true">
+            <MkIcon concept={iconConcept} size={18} />
+          </span>
+          <div className={styles.cardHeading}>
+            <p className={styles.title}>{action.title.trim() || 'Acción sin describir'}</p>
+            <p className={styles.origin}>
+              {fromTemplate ? 'Acción sugerida, editable' : 'Acción propia'}
+            </p>
+          </div>
+          <Button
+            variant="icon"
+            aria-label={`Editar acción ${index + 1}`}
+            aria-expanded={open}
+            aria-controls={`${id}-form`}
+            onClick={onToggle}
+          >
+            <Pencil size={16} aria-hidden="true" />
+          </Button>
+        </div>
+
+        <div className={styles.scheduleRow}>
+          <span className={styles.scheduleItem}>
+            <Repeat size={14} aria-hidden="true" />
+            <span>{freqLabel}</span>
+          </span>
+          <span className={styles.scheduleItem}>
+            <Clock size={14} aria-hidden="true" />
+            <span>{durLabel}</span>
+          </span>
+        </div>
+
+        {action.cue?.trim() ? <p className={styles.meta}>{action.cue}</p> : null}
+        {action.doneWhen.trim() ? (
+          <div className={styles.doneWhenBlock}>
+            <p className={styles.doneWhenLabel}>La darás por hecha cuando</p>
+            <p className={styles.doneWhenValue}>{action.doneWhen}</p>
+          </div>
+        ) : null}
+        {flagged ? <p className={styles.error}>Falta completar esta acción.</p> : null}
+        {restricted ? <p className={styles.error}>{restricted}</p> : null}
+        {count > 1 ? tools() : null}
       </article>
     );
   }
+  const scheduleOptions = [
+    { value: 'WEEKLY', title: 'Cada semana' },
+    { value: 'ONCE', title: 'Una vez' },
+    ...(action.source.kind === 'TEMPLATE' && template?.schedule.kind === 'TRIGGER' ? [{ value: 'TRIGGER', title: 'Cuando ocurra' }] : []),
+  ];
   return (
-    <fieldset id={`${id}-form`} className={flagged ? 'mk-dp-action is-flagged' : 'mk-dp-action'} aria-labelledby={`${id}-legend`}>
-      <legend id={`${id}-legend`} className="mk-dp-action__head">
-        <span>Acción {index + 1}{fromTemplate ? ', propuesta por la estrategia' : ''}</span>
+    <fieldset id={`${id}-form`} className={cn(cardClassName({ padded: true }), styles.action, flagged && styles.flagged)} aria-labelledby={`${id}-legend`}>
+      <legend id={`${id}-legend`} className={styles.head}>
+        Acción {index + 1}{fromTemplate ? ', sugerida' : ''}
       </legend>
-      <label className="mk-ds-field">
-        Qué harás
-        <textarea className="mk-dp-short" rows={2} value={action.title} maxLength={180} aria-invalid={flagged && action.title.trim().length < 3} onChange={(event) => onChange({ ...action, title: event.target.value })} />
-      </label>
+      <TextAreaField
+        label="Qué harás"
+        rows={2}
+        grow
+        value={action.title}
+        maxLength={180}
+        aria-invalid={flagged && action.title.trim().length < 3}
+        onChange={(event) => onChange({ ...action, title: event.target.value })}
+      />
 
-      <div className="mk-dp-schedule" role="radiogroup" aria-label={`Frecuencia de la acción ${index + 1}`}>
-        <label className="mk-ds-check">
-          <input
-            type="radio"
-            name={`${id}-kind`}
-            checked={schedule.kind === 'WEEKLY'}
-            onChange={() => onChange({ ...action, schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: schedule.minutesPerOccasion } })}
-          />
-          Cada semana
-        </label>
-        <label className="mk-ds-check">
-          <input
-            type="radio"
-            name={`${id}-kind`}
-            checked={schedule.kind === 'ONCE'}
-            onChange={() => onChange({ ...action, schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: schedule.minutesPerOccasion } })}
-          />
-          Una vez
-        </label>
-        {action.source.kind === 'TEMPLATE' && template?.schedule.kind === 'TRIGGER' ? (
-          <label className="mk-ds-check">
-            <input
-              type="radio"
-              name={`${id}-kind`}
-              checked={schedule.kind === 'TRIGGER'}
-              onChange={() => onChange({ ...action, schedule: { kind: 'TRIGGER', trigger: template.schedule.kind === 'TRIGGER' ? template.schedule.trigger : '', minutesPerOccasion: schedule.minutesPerOccasion } })}
-            />
-            Cuando ocurra
-          </label>
-        ) : null}
-      </div>
-      <div className="mk-dp-row">
+      <ChoiceGroup
+        name={`${id}-kind`}
+        aria-label={`Frecuencia de la acción ${index + 1}`}
+        value={schedule.kind}
+        onValueChange={(kind) => {
+          if (kind === 'WEEKLY') onChange({ ...action, schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: schedule.minutesPerOccasion } });
+          else if (kind === 'ONCE') onChange({ ...action, schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: schedule.minutesPerOccasion } });
+          else if (template?.schedule.kind === 'TRIGGER') onChange({ ...action, schedule: { kind: 'TRIGGER', trigger: template.schedule.trigger, minutesPerOccasion: schedule.minutesPerOccasion } });
+        }}
+      >
+        {scheduleOptions.map((option) => <ChoiceOption key={option.value} value={option.value} title={option.title} />)}
+      </ChoiceGroup>
+      <div className={styles.row}>
         {schedule.kind === 'WEEKLY' ? (
-          <label className="mk-ds-field">
-            Veces por semana
-            <select value={schedule.occasionsPerWeek} onChange={(event) => onChange({ ...action, schedule: { ...schedule, occasionsPerWeek: Number(event.target.value) } })}>
-              {Array.from({ length: 7 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
+          <SelectField
+            label="Veces por semana"
+            value={schedule.occasionsPerWeek}
+            onChange={(event) => onChange({ ...action, schedule: { ...schedule, occasionsPerWeek: Number(event.target.value) } })}
+          >
+            {Array.from({ length: 7 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+          </SelectField>
         ) : null}
         {schedule.kind === 'ONCE' ? (
-          <label className="mk-ds-field">
-            ¿En qué semana?
-            <select value={schedule.week} onChange={(event) => onChange({ ...action, schedule: { ...schedule, week: Number(event.target.value) } })}>
-              {Array.from({ length: horizon }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n === 1 ? 'Semana 1, la de activación' : `Semana ${n}`}</option>)}
-            </select>
-          </label>
+          <SelectField
+            label="¿En qué semana?"
+            value={schedule.week}
+            onChange={(event) => onChange({ ...action, schedule: { ...schedule, week: Number(event.target.value) } })}
+          >
+            {Array.from({ length: horizon }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n === 1 ? 'Semana 1, la de activación' : `Semana ${n}`}</option>)}
+          </SelectField>
         ) : null}
-        {schedule.kind === 'TRIGGER' ? <p className="mk-m-muted mk-dp-trigger">{schedule.trigger}. No tiene días fijos.</p> : null}
-        <label className="mk-ds-field">
-          Duración estimada por vez
-          <input inputMode="numeric" value={String(schedule.minutesPerOccasion)} onChange={(event) => onChange({ ...action, schedule: { ...schedule, minutesPerOccasion: minutes(event.target.value) } })} />
-        </label>
+        {schedule.kind === 'TRIGGER' ? <p className={styles.meta}>{schedule.trigger}. No tiene días fijos.</p> : null}
+        <TextField
+          label="Minutos"
+          inputMode="numeric"
+          value={String(schedule.minutesPerOccasion)}
+          onChange={(event) => onChange({ ...action, schedule: { ...schedule, minutesPerOccasion: minutes(event.target.value) } })}
+        />
       </div>
 
-      <label className="mk-ds-field">
-        ¿En qué momento lo harás? (opcional)
-        <input value={action.cue ?? ''} maxLength={200} placeholder="Ej.: lunes y jueves, después de cenar" onChange={(event) => onChange({ ...action, cue: event.target.value })} />
-        <small>Decidirlo ahora hace más fácil empezar. El día exacto lo eliges en tu semana.</small>
-      </label>
-      <label className="mk-ds-field">
-        Esta acción estará hecha cuando…
-        <textarea className="mk-dp-short" rows={2} value={action.doneWhen} maxLength={500} aria-invalid={flagged && !action.doneWhen.trim()} onChange={(event) => onChange({ ...action, doneWhen: event.target.value })} />
-      </label>
-      <label className="mk-ds-field">
-        Versión mínima para un día difícil (opcional)
-        <input value={action.minimum ?? ''} maxLength={500} onChange={(event) => onChange({ ...action, minimum: event.target.value })} />
-      </label>
+      <TextField
+        label="¿Cuándo? (opcional)"
+        value={action.cue ?? ''}
+        maxLength={200}
+        placeholder="Después de cenar. El día lo eliges en la semana."
+        onChange={(event) => onChange({ ...action, cue: event.target.value })}
+      />
+      <TextAreaField
+        label="La darás por hecha cuando"
+        rows={2}
+        value={action.doneWhen}
+        maxLength={500}
+        aria-invalid={flagged && !action.doneWhen.trim()}
+        onChange={(event) => onChange({ ...action, doneWhen: event.target.value })}
+      />
+      <TextField
+        label="El paso mínimo (opcional)"
+        value={action.minimum ?? ''}
+        maxLength={500}
+        onChange={(event) => onChange({ ...action, minimum: event.target.value })}
+      />
       {fromTemplate && action.source.kind === 'TEMPLATE' ? (
-        <label className="mk-ds-check">
-          <input type="checkbox" checked={action.source.usesMinimum} onChange={(event) => onChange(withTemplateMinimum(action, fromTemplate, event.target.checked))} />
-          Empezar con la carga mínima de la estrategia: {fromTemplate.minimum.text}
-        </label>
+        <CheckboxField
+          checked={action.source.usesMinimum}
+          onCheckedChange={(checked) => onChange(withTemplateMinimum(action, fromTemplate, checked))}
+          label={`Empezar con menos: ${fromTemplate.minimum.text}`}
+        />
       ) : null}
       {marks.length ? (
-        <fieldset className="mk-dp-marks">
-          <legend className="mk-dp-legend">¿Esta acción implica alguna de estas situaciones?</legend>
+        <fieldset className={styles.marks}>
+          <legend className={styles.legend}>Cuida lo que importa</legend>
           {marks.map((mark) => (
-            <label key={mark} className="mk-ds-check">
-              <input
-                type="checkbox"
-                checked={action.contentTags.includes(mark)}
-                onChange={(event) => onChange({ ...action, contentTags: event.target.checked ? [...action.contentTags, mark] : action.contentTags.filter((tag) => tag !== mark) })}
-              />
-              {MARK_LABELS[mark]}
-            </label>
+            <CheckboxField
+              key={mark}
+              checked={action.contentTags.includes(mark)}
+              onCheckedChange={(checked) => onChange({ ...action, contentTags: checked ? [...action.contentTags, mark] : action.contentTags.filter((tag) => tag !== mark) })}
+              label={MARK_LABELS[mark]}
+            />
           ))}
-          <small className="mk-m-muted">Esto nos ayuda a mostrarte las precauciones necesarias antes de activar tu plan.</small>
+          <small className={styles.marksNote}>Estas consideraciones ayudan a incorporar las precauciones adecuadas al diseñar tu plan.</small>
         </fieldset>
       ) : null}
-      {restricted ? <p className="mk-ds-error" role="alert">{restricted}</p> : null}
-      {tools(<button type="button" className="mk-mx__action" aria-label={`Eliminar la acción ${index + 1}`} onClick={onRemove}>Eliminar</button>)}
+      {restricted ? <p className={styles.error} role="alert">{restricted}</p> : null}
+      {tools(<Button variant="danger" aria-label={`Eliminar la acción ${index + 1}`} onClick={onRemove}>Eliminar</Button>)}
     </fieldset>
   );
 }
 
-export function StepActions({ design, onSaved, onBack }: Props) {
+export function StepActions({ design, onSaved }: Props) {
   const horizon = design.result.horizonWeeks;
   const template = design.template;
   const [actions, setActions] = useState<DesignAction[]>(design.actions);
   const [obstacles, setObstacles] = useState(design.obstacles.length ? design.obstacles : [{ obstacle: '', response: '' }]);
   const [resources, setResources] = useState(design.resources ?? '');
-  const [protect, setProtect] = useState(design.protectNote ?? '');
+  const [extrasOpen] = useState(() => design.obstacles.length > 0 || Boolean(design.resources?.trim()));
+  const [protect, setProtect] = useState(() => protectNoteForEditor(design.protectNote));
   const [environment, setEnvironment] = useState(design.environmentAccepted);
   const [loadConfirmed, setLoadConfirmed] = useState(design.loadConfirmed);
   const [acknowledge, setAcknowledge] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [missing, setMissing] = useState(design.readiness.missing.filter((row) => row.step === 4 && row.code !== 'LOAD' && row.code !== 'PROTECT'));
   const [openKeys, setOpenKeys] = useState<Set<string>>(() => new Set(design.actions.filter((row) => !row.title.trim() || !row.doneWhen.trim()).map((row) => row.key)));
 
@@ -208,12 +280,19 @@ export function StepActions({ design, onSaved, onBack }: Props) {
     });
   }
 
+  useLeaveGuard(dirty && !busy);
+
   useEffect(() => {
-    if (!dirty) return;
-    const onLeave = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', onLeave);
-    return () => window.removeEventListener('beforeunload', onLeave);
-  }, [dirty]);
+    setActions(design.actions);
+    setObstacles(design.obstacles.length ? design.obstacles : [{ obstacle: '', response: '' }]);
+    setResources(design.resources ?? '');
+    setProtect(protectNoteForEditor(design.protectNote));
+    setEnvironment(design.environmentAccepted);
+    setLoadConfirmed(design.loadConfirmed);
+    setMissing(design.readiness.missing.filter((row) => row.step === 4 && row.code !== 'LOAD' && row.code !== 'PROTECT'));
+    setDirty(false);
+    setAcknowledge(false);
+  }, [design.version, design.planId]);
 
   function update(next: DesignAction[]) {
     setActions(next);
@@ -233,6 +312,7 @@ export function StepActions({ design, onSaved, onBack }: Props) {
     if (!token) return;
     setBusy(true);
     setError(null);
+    setSaveFailed(false);
     try {
       const view = await patchDesign(token, design.territory, design.planId, {
         section: 'actions',
@@ -254,40 +334,70 @@ export function StepActions({ design, onSaved, onBack }: Props) {
         return;
       }
       if (blocking.length) {
-        setError(`Antes de seguir: ${blocking.map((row) => row.message).join(' ')}`);
+        const step4 = blocking.filter((row) => row.step <= 4);
+        setMissing(step4.filter((row) => row.step === 4));
+        const elsewhere = blocking.filter((row) => row.step > 4);
+        setError(elsewhere.length ? `Antes de seguir: ${elsewhere.map((row) => row.message).join(' ')}` : null);
         onSaved(view);
+        const anchor = step4.some((row) => row.code === 'LOAD')
+          ? 'mk-dp-load'
+          : step4.some((row) => row.code === 'PROTECT' || row.code === 'MINIMUM_PROTECT_CONFIRM')
+            ? 'mk-dp-protect'
+            : null;
+        if (anchor) document.getElementById(anchor)?.focus();
         return;
       }
       onSaved(view, 5);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar. Lo que escribiste sigue aquí.');
+      setSaveFailed(true);
+      setError(designSaveError(err));
+      window.requestAnimationFrame(() => document.getElementById('design-save-error')?.focus());
     } finally {
       setBusy(false);
     }
   }
 
+  const otherMissing = missing.filter((row) => row.code !== 'LOAD' && row.code !== 'PROTECT' && row.code !== 'MINIMUM_PROTECT_CONFIRM');
+
   return (
     <div className="mk-ds-proposal">
       <div>
-        <h2 className="mk-ds-question">¿Qué vas a hacer y cuándo?</h2>
-        <p className="mk-ds-help">
-          {design.strategy?.kind === 'CATALOG' ? 'La estrategia propone estas acciones como punto de partida.' : 'Estas acciones siguen la forma de trabajo que elegiste.'}{' '}
-          Puedes cambiarlas, reordenarlas, quitarlas o sumar otras.
-        </p>
+        <h2 className="mk-ds-question">¿Qué vas a hacer?</h2>
+        <p className="mk-ds-help">Puedes cambiarlas, quitarlas o sumar otras.</p>
       </div>
 
+      <DesignStepContext design={design} showResult />
+
       {design.stale ? (
-        <section className="mk-m-callout" aria-live="polite">
-          <p><strong>Cambiaste el cambio o el resultado después de armar estas acciones.</strong></p>
-          <p className="mk-m-muted">Revisa si siguen sirviendo para lo que buscas ahora. No borramos nada.</p>
-          <label className="mk-ds-check">
-            <input type="checkbox" checked={acknowledge} onChange={(event) => { setAcknowledge(event.target.checked); setDirty(true); }} />
-            Mis acciones siguen sirviendo para el resultado actual
-          </label>
+        <section className={cn(cardClassName({ tone: 'raised', padded: true }), styles.section)} aria-live="polite">
+          <p className={styles.title}>Cambiaste el resultado después de armar las acciones.</p>
+          <p className={styles.meta}>Mira si siguen sirviendo. No borramos nada.</p>
+          <CheckboxField
+            checked={acknowledge}
+            onCheckedChange={(checked) => { setAcknowledge(checked); setDirty(true); }}
+            label="Siguen sirviendo para este resultado"
+          />
         </section>
       ) : null}
 
       {usesTemplateMinimum && design.context.modifiers.suggestMinimum ? <p className="mk-ds-need">{design.context.modifiers.suggestMinimum.because}</p> : null}
+
+      <div className={styles.actionsBar}>
+        <h3 className={styles.sectionTitle}>Mis acciones</h3>
+        <Button
+          variant="ghost"
+          className={styles.addBtn}
+          disabled={actions.length >= MAX_ACTIONS}
+          onClick={() => {
+            const fresh = { ...emptyAction(horizon), key: `tmp-${Date.now()}` };
+            update([...actions, fresh]);
+            setOpenKeys((current) => new Set(current).add(fresh.key));
+          }}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Añadir
+        </Button>
+      </div>
 
       {actions.map((action, index) => (
         <ActionEditor
@@ -307,83 +417,112 @@ export function StepActions({ design, onSaved, onBack }: Props) {
           onRemove={() => update(actions.filter((_, i) => i !== index))}
         />
       ))}
-      <button
-        type="button"
-        className="mk-mx__action"
-        disabled={actions.length >= MAX_ACTIONS}
-        onClick={() => {
-          const fresh = { ...emptyAction(horizon), key: `tmp-${Date.now()}` };
-          update([...actions, fresh]);
-          setOpenKeys((current) => new Set(current).add(fresh.key));
-        }}
-      >
-        Agregar una acción
-      </button>
-      {actions.length >= MAX_ACTIONS ? <p className="mk-ds-need">Un plan admite hasta seis acciones. Empezar con menos suele funcionar mejor.</p> : null}
+      {actions.length >= MAX_ACTIONS ? <p className="mk-ds-need">Hasta seis acciones. Con menos suele alcanzar.</p> : null}
 
-      <section className="mk-dp-context" aria-labelledby="mk-dp-load">
-        <h3 id="mk-dp-load" className="mk-dp-context__title">Tiempo estimado</h3>
-        <p>{loadLine(byWeek)}</p>
-        {design.context.otherActiveMinutes > 0 ? <p className="mk-m-muted">Con tus otros planes activos serían hasta {combined} minutos por semana.</p> : null}
-        {demanding ? <p className="mk-ds-need">Es un plan exigente. Puedes empezar con menos y sumar después de la primera revisión.</p> : null}
-        <label className="mk-ds-check">
-          <input type="checkbox" checked={loadConfirmed} onChange={(event) => { setLoadConfirmed(event.target.checked); setDirty(true); }} />
-          Puedo dedicar este tiempo a mi plan
-        </label>
+      <section className={cn(cardClassName({ padded: true }), styles.section)} aria-labelledby="mk-dp-load" tabIndex={-1}>
+        <h3 id="mk-dp-load" className={styles.dedicationLabel}>Dedicación semanal estimada</h3>
+        <p className={styles.dedicationValue}>
+          {loadLine(byWeek, { substantiveActionCount: substantiveActionCount(actions) })}
+        </p>
+        {planHasTriggerActions(actions) ? (
+          <p className="mk-ds-help">{TRIGGER_LOAD_NOTE}</p>
+        ) : null}
+        {design.context.otherActiveMinutes > 0 ? <p className={styles.meta}>Total declarado entre tus planes: {combined} min por semana.</p> : null}
+        {demanding ? <p className="mk-ds-need">Es exigente. Puedes empezar con menos.</p> : null}
+        <div className={styles.dedicationCheck}>
+          <CheckboxField
+            checked={loadConfirmed}
+            onCheckedChange={(checked) => { setLoadConfirmed(checked); setDirty(true); }}
+            label="Puedo dedicar este tiempo"
+          />
+        </div>
+        {missing.filter((row) => row.code === 'LOAD').map((row) => (
+          <p key={row.code} className={styles.error} role="alert">{row.message}</p>
+        ))}
       </section>
 
-      <section className="mk-dp-context" aria-labelledby="mk-dp-obstacles">
-        <h3 id="mk-dp-obstacles" className="mk-dp-context__title">Si algo se interpone (opcional)</h3>
-        <p className="mk-m-muted">Piensa en lo que más probablemente te frene y qué harás si pasa.</p>
-        {obstacles.map((row, index) => (
-          <div key={index} className="mk-dp-row">
-            <label className="mk-ds-field">
-              Si…
-              <input value={row.obstacle} maxLength={300} placeholder="Ej.: llego cansado del trabajo" onChange={(event) => { setObstacles(obstacles.map((item, i) => (i === index ? { ...item, obstacle: event.target.value } : item))); setDirty(true); }} />
-            </label>
-            <label className="mk-ds-field">
-              entonces…
-              <input value={row.response} maxLength={300} placeholder="Ej.: hago la versión mínima" onChange={(event) => { setObstacles(obstacles.map((item, i) => (i === index ? { ...item, response: event.target.value } : item))); setDirty(true); }} />
-            </label>
-          </div>
+      <section className={cn(cardClassName({ padded: true }), styles.section)} aria-labelledby="mk-dp-protect" tabIndex={-1}>
+        <div className={styles.careHeader}>
+          <span className={styles.careIcon} aria-hidden="true">
+            <MkIcon concept="tool.cuidado" size={18} />
+          </span>
+          <h3 id="mk-dp-protect" className={styles.sectionTitle}>Lo que necesitas cuidar</h3>
+        </div>
+        <TextAreaField
+          label="Identifica si tu plan incluye decisiones o acciones que requieren especial atención."
+          rows={2}
+          maxLength={500}
+          value={isNothingToProtect(protect) ? '' : protect}
+          disabled={isNothingToProtect(protect)}
+          placeholder="El sueño, la familia, un límite de salud."
+          onChange={(event) => { setProtect(event.target.value); setDirty(true); }}
+        />
+        <CheckboxField
+          checked={isNothingToProtect(protect)}
+          onCheckedChange={(checked) => { setProtect(checked ? NOTHING_TO_PROTECT : ''); setDirty(true); }}
+          label="Marcar que no identifico aspectos con atención especial"
+        />
+        {missing.filter((row) => row.code === 'PROTECT' || row.code === 'MINIMUM_PROTECT_CONFIRM').map((row) => (
+          <p key={row.code} className={styles.error} role="alert">{row.message}</p>
         ))}
-        {obstacles.length < MAX_OBSTACLES ? (
-          <button type="button" className="mk-mx__textlink" onClick={() => setObstacles([...obstacles, { obstacle: '', response: '' }])}>Agregar otro</button>
+        {design.context.modifiers.environmentAlternative ? (
+          <CheckboxField
+            checked={environment}
+            onCheckedChange={(checked) => { setEnvironment(checked); setDirty(true); }}
+            label={design.context.modifiers.environmentAlternative.text}
+          />
         ) : null}
       </section>
 
-      <label className="mk-ds-field">
-        ¿Qué necesitas tener a mano? (opcional)
-        <input value={resources} maxLength={500} placeholder="Ej.: las zapatillas listas, la planilla abierta" onChange={(event) => { setResources(event.target.value); setDirty(true); }} />
-      </label>
-      <label className="mk-ds-field">
-        ¿Qué necesitas cuidar para que este plan encaje?
-        <textarea rows={2} maxLength={500} value={protect} onChange={(event) => { setProtect(event.target.value); setDirty(true); }} />
-        <small>Por ejemplo: el sueño, el tiempo con tu familia o un límite de salud.</small>
-      </label>
-      <label className="mk-ds-check">
-        <input type="checkbox" checked={protect === NOTHING_TO_PROTECT} onChange={(event) => { setProtect(event.target.checked ? NOTHING_TO_PROTECT : ''); setDirty(true); }} />
-        Por ahora no hay nada que cuidar.
-      </label>
-      {design.context.modifiers.environmentAlternative ? (
-        <label className="mk-ds-check">
-          <input type="checkbox" checked={environment} onChange={(event) => { setEnvironment(event.target.checked); setDirty(true); }} />
-          {design.context.modifiers.environmentAlternative.text}
-        </label>
-      ) : null}
+      <details className="mk-dp-context" open={extrasOpen || undefined}>
+        <summary className="mk-dp-context__title">Para los días difíciles (opcional)</summary>
+        {obstacles.map((row, index) => (
+          <div key={index} className={styles.row}>
+            <TextField
+              label="Si…"
+              value={row.obstacle}
+              maxLength={300}
+              placeholder="Ej.: llego cansado del trabajo"
+              onChange={(event) => { setObstacles(obstacles.map((item, i) => (i === index ? { ...item, obstacle: event.target.value } : item))); setDirty(true); }}
+            />
+            <TextField
+              label="entonces…"
+              value={row.response}
+              maxLength={300}
+              placeholder="Ej.: hago el paso mínimo"
+              onChange={(event) => { setObstacles(obstacles.map((item, i) => (i === index ? { ...item, response: event.target.value } : item))); setDirty(true); }}
+            />
+          </div>
+        ))}
+        {obstacles.length < MAX_OBSTACLES ? (
+          <Button onClick={() => setObstacles([...obstacles, { obstacle: '', response: '' }])}>
+            <Plus size={18} aria-hidden="true" />
+            Sumar otro
+          </Button>
+        ) : null}
+        <TextField
+          label="Qué tener a mano"
+          value={resources}
+          maxLength={500}
+          placeholder="Ej.: las zapatillas listas, la planilla abierta"
+          onChange={(event) => { setResources(event.target.value); setDirty(true); }}
+        />
+      </details>
 
-      {missing.length ? (
-        <ul className="mk-dp-missing" aria-label="Falta completar">
-          {missing.map((row) => <li key={`${row.code}-${row.actionKey ?? ''}`}>{row.message}</li>)}
+      {otherMissing.length ? (
+        <ul className={styles.missing} aria-label="Falta completar">
+          {otherMissing.map((row) => <li key={`${row.code}-${row.actionKey ?? ''}`}>{row.message}</li>)}
         </ul>
       ) : null}
-      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
-      <div className="mk-ds-foot">
-        <button type="button" className="mk-mx__action" onClick={onBack}>Anterior</button>
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={() => void save(false)}>{dirty ? 'Guardar borrador' : 'Guardado'}</button>
-        <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy || !actions.length} onClick={() => void save(true)}>
-          {busy ? 'Guardando' : 'Revisar el plan'}
-        </button>
+      {saveFailed && error ? <p id="design-save-error" className={styles.error} role="alert" tabIndex={-1}>{error}</p> : error ? <p className={styles.error} role="alert">{error}</p> : null}
+      <div className="mk-ds-foot mk-ds-foot--after-content">
+        {!actions.length ? <p className="mk-ds-foot__hint">Agrega al menos una acción para revisar el plan.</p> : null}
+        {dirty ? (
+          <Button disabled={busy} onClick={() => void save(false)}>Guardar borrador</Button>
+        ) : null}
+        <Button variant="primary" size="lg" block loading={busy} loadingLabel="Guardando…" disabled={!actions.length} onClick={() => void save(true)}>
+          {saveFailed ? 'Reintentar' : 'Revisar el plan'}
+        </Button>
       </div>
     </div>
   );

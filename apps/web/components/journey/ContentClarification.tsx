@@ -1,5 +1,8 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
+import styles from './WeekReview.module.css';
+
 /** The server asked for one dated answer. The buttons resubmit the same draft. */
 export function ContentClarification({
   scope,
@@ -18,11 +21,11 @@ export function ContentClarification({
         { value: 'UNSAFE', label: 'No es seguro tener esta conversación' },
       ];
   return (
-    <div className="mk-form__actions">
+    <div className={styles.actions}>
       {choices.map((choice) => (
-        <button key={choice.value} type="button" className="mk-member-btn" onClick={() => onChoose(choice.value)}>
+        <Button key={choice.value} onClick={() => onChoose(choice.value)}>
           {choice.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

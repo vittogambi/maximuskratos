@@ -41,18 +41,20 @@ describe('LAB-010 dirty-state e2e', () => {
         await page.waitForSelector('.lab[data-lab-dirty]', { timeout: 5000 });
         await page.waitForTimeout(400);
         for (const label of STEPS) {
-          const step = page.locator('button.lab-step', { hasText: label }).first();
+          const step = page
+            .getByRole('navigation', { name: 'Progreso de la sesión' })
+            .getByRole('button', { name: label })
+            .first();
           if (!(await step.count())) continue;
-          const state = await step.getAttribute('class');
-          if (state?.includes('is-locked')) continue;
+          if (await step.isDisabled()) continue;
           await step.click({ timeout: 3000 }).catch(() => undefined);
           await page.waitForTimeout(400);
-          const lock = page.locator('.lab-modal__title', { hasText: 'todavía no está disponible' });
+          const lock = page.getByRole('dialog').filter({ hasText: 'todavía no está disponible' });
           if (await lock.count()) {
             await page.locator('button', { hasText: 'Entendido' }).click().catch(() => undefined);
             continue;
           }
-          const dirtyModal = page.locator('.lab-modal__title', { hasText: 'Tienes cambios sin guardar' });
+          const dirtyModal = page.getByRole('dialog', { name: 'Tienes cambios sin guardar' });
           if (await dirtyModal.count()) {
             leaks.push(`${runId} ${label} on-step`);
             await page.locator('button', { hasText: 'Seguir editando' }).click().catch(() => undefined);
@@ -63,9 +65,9 @@ describe('LAB-010 dirty-state e2e', () => {
             leaks.push(`${runId} ${label} ${dirty}`);
           }
         }
-        await page.locator('button.lab-back').click();
+        await page.getByRole('button', { name: /^Volver a/ }).click();
         await page.waitForTimeout(400);
-        const leaveModal = page.locator('.lab-modal__title', { hasText: 'Tienes cambios sin guardar' });
+        const leaveModal = page.getByRole('dialog', { name: 'Tienes cambios sin guardar' });
         if (await leaveModal.count()) {
           leaks.push(`${runId} leave`);
           await page.locator('button', { hasText: 'Salir sin guardar' }).click().catch(() => undefined);

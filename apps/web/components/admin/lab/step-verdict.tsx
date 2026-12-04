@@ -23,6 +23,8 @@ import {
 import { type ReviewDraft } from './step-review';
 import { type ChangePreset } from '@/lib/lab-ui/change-preset';
 import { definitionChangeFromCause, findingLayerFromProblem } from '@/lib/lab-ui/review-followup';
+import { Button, TextAreaField, TextField } from '@/components/ui';
+import lab from './lab.module.css';
 
 export function StepVerdict({
   run,
@@ -217,9 +219,9 @@ export function StepVerdict({
             {plan ? `. ${plan.name}` : ''}
           </p>
           {hasFinding ? <p className="lab-muted">Hay un hallazgo vinculado a este caso.</p> : null}
-          <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setReopen(true)}>
+          <Button onClick={() => setReopen(true)}>
             Reabrir revisión
-          </button>
+          </Button>
         </LabCard>
       </div>
     );
@@ -227,7 +229,7 @@ export function StepVerdict({
 
   return (
     <div className="lab-stack">
-      <div className="lab-ctabar lab-ctabar--dock">
+      <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
         <p className="lab-ctabar__note">
           {wantFinding && !findingReady
             ? 'Si encontraste un problema, regístralo como hallazgo. No hace falta probar un cambio para cerrar.'
@@ -235,14 +237,14 @@ export function StepVerdict({
               ? 'Si cambias el cierre, se guarda y vuelves a los casos.'
               : 'Cerrar termina la revisión de este caso y vuelve al listado.'}
         </p>
-        <button
-          type="button"
-          className="lab-btn"
-          disabled={pending || saving || !caseVerdict || !findingReady}
+        <Button
+          variant="primary"
+          loading={pending || saving}
+          disabled={!caseVerdict || !findingReady}
           onClick={() => void save()}
         >
           {alreadyClosed ? 'Guardar y volver' : 'Cerrar revisión'}
-        </button>
+        </Button>
       </div>
 
       <LabCard
@@ -370,44 +372,33 @@ export function StepVerdict({
                   onChange={setFindingLayer}
                 />
               </div>
-              <label className="lab-field">
-                <span className="lab-label">Qué observaste</span>
-                <input
-                  className="lab-input"
-                  value={findingTitle}
-                  onChange={(event) => setFindingTitle(event.target.value)}
-                  placeholder="La diferencia concreta que no tiene sentido"
-                />
-              </label>
-              <label className="lab-field">
-                <span className="lab-label">Qué debería haber ocurrido</span>
-                <textarea
-                  className="lab-textarea"
-                  value={findingSummary}
-                  onChange={(event) => setFindingSummary(event.target.value)}
-                  placeholder="La lectura que consideras correcta y por qué"
-                />
-              </label>
-              <label className="lab-field">
-                <span className="lab-label">
-                  Por qué importa
-                  {findingSeverity === 'IMPORTANT' || findingSeverity === 'CRITICAL' ? '' : ' (si aplica)'}
-                </span>
-                <textarea
-                  className="lab-textarea"
-                  value={findingWhy}
-                  onChange={(event) => setFindingWhy(event.target.value)}
-                  placeholder="Por qué este problema cambia la Matriz o la experiencia"
-                />
-              </label>
-              <label className="lab-field">
-                <span className="lab-label">Hipótesis de causa (opcional)</span>
-                <textarea
-                  className="lab-textarea"
-                  value={hypothesis}
-                  onChange={(event) => setHypothesis(event.target.value)}
-                />
-              </label>
+              <TextField
+                label="Qué observaste"
+                value={findingTitle}
+                onChange={(event) => setFindingTitle(event.target.value)}
+                placeholder="La diferencia concreta que no tiene sentido"
+              />
+              <TextAreaField
+                label="Qué debería haber ocurrido"
+                value={findingSummary}
+                onChange={(event) => setFindingSummary(event.target.value)}
+                placeholder="La lectura que consideras correcta y por qué"
+              />
+              <TextAreaField
+                label={
+                  findingSeverity === 'IMPORTANT' || findingSeverity === 'CRITICAL'
+                    ? 'Por qué importa'
+                    : 'Por qué importa (si aplica)'
+                }
+                value={findingWhy}
+                onChange={(event) => setFindingWhy(event.target.value)}
+                placeholder="Por qué este problema cambia la Matriz o la experiencia"
+              />
+              <TextAreaField
+                label="Hipótesis de causa (opcional)"
+                value={hypothesis}
+                onChange={(event) => setHypothesis(event.target.value)}
+              />
               <div className="lab-field">
                 <span className="lab-label">Severidad</span>
                 <RadioCards
@@ -446,10 +437,7 @@ export function StepVerdict({
           <p className="lab-muted">
             Puedes cerrar el caso sin cambiar la Matriz. Queda como decisión pendiente.
           </p>
-          <label className="lab-field">
-            <span className="lab-label">Qué te falta para decidir</span>
-            <textarea className="lab-textarea" value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} />
-          </label>
+          <TextAreaField label="Qué te falta para decidir" value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} />
         </LabCard>
       ) : null}
 

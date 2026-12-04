@@ -18,7 +18,9 @@ coverage
 !.cursor/rules/
 !.cursor/rules/**
 apps/api/dist
+apps/api/dist-*/
 apps/web/.next
+apps/web/.next-*/
 docs/
 _archive/
 presentation/
@@ -27,6 +29,8 @@ presentation/
 .qa/
 apps/api/test/artifacts/
 apps/web/.next-audit
+apps/web/.next-perf
+apps/web/.next-p03-b
 apps/api/dist-audit
 apps/api/dist-test
 tmp/

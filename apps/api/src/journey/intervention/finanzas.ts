@@ -10,8 +10,8 @@ const ind = (ref: string, role: Indicator['role'], question: string, kind: Indic
 const templates: Template[] = [
   {
     id: 'FIN-A1', version: VERSION, group: 'A', goal: 'margen',
-    title: 'Ver qué queda en el mes',
-    seeks: 'Saber si los ingresos de este período cubren los costos fijos y qué margen queda.',
+    title: 'Conoce tu margen financiero',
+    seeks: 'Revisa tus ingresos y costos fijos para saber con cuánto dinero cuentas este mes.',
     action: 'Una vez por semana, anota los ingresos del período, los costos fijos y lo que queda.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 25 },
     minimum: { text: 'Anotar solo los costos fijos, en 10 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 10 },
@@ -22,8 +22,8 @@ const templates: Template[] = [
   },
   {
     id: 'FIN-B1', version: VERSION, group: 'B', goal: 'ahorro',
-    title: 'Apartar antes de gastar',
-    seeks: 'Que el ahorro ocurra antes de los otros gastos, con el monto que tú definas.',
+    title: 'Prioriza tu ahorro',
+    seeks: 'Reserva una parte de tus ingresos antes de destinarlos a otros gastos.',
     action: 'En el día que elijas, aparta el monto que definiste antes de otros gastos.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 10 },
     minimum: { text: 'Apartar una sola vez, aunque el monto sea menor.', occasionsPerWeek: 1, minutesPerOccasion: 5 },
@@ -35,8 +35,8 @@ const templates: Template[] = [
   },
   {
     id: 'FIN-C1', version: VERSION, group: 'C', goal: 'gastos',
-    title: 'Registrar lo que no estaba decidido',
-    seeks: 'Ver los gastos que ocurren sin que los hayas decidido antes.',
+    title: 'Identifica tus gastos imprevistos',
+    seeks: 'Registra los gastos no planificados y toma conciencia de tus patrones de consumo.',
     action: 'Cuando aparezca un gasto que no estaba previsto, anótalo ese día: qué fue y cuánto.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 5, minutesPerOccasion: 5 },
     minimum: { text: 'Anotar los gastos no previstos de tres días.', occasionsPerWeek: 3, minutesPerOccasion: 5 },
@@ -48,8 +48,8 @@ const templates: Template[] = [
   },
   {
     id: 'FIN-D1', version: VERSION, group: 'D', goal: 'deudas',
-    title: 'El próximo pago, por escrito',
-    seeks: 'Tener claras las deudas y saber cuál es el próximo pago.',
+    title: 'Ordena tus deudas',
+    seeks: 'Ten claridad sobre tus compromisos financieros y prepara tu próximo pago.',
     action: 'Anota cada deuda que conozcas, el próximo vencimiento y si el pago está al día.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 30 },
     minimum: { text: 'Anotar solo la deuda del próximo vencimiento, en 15 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 15 },
@@ -60,8 +60,8 @@ const templates: Template[] = [
   },
   {
     id: 'FIN-E1', version: VERSION, group: 'E', goal: 'plan',
-    title: 'Un presupuesto de una página',
-    seeks: 'Tener un plan escrito y usarlo al decidir un gasto.',
+    title: 'Define tu presupuesto',
+    seeks: 'Crea un presupuesto sencillo que te ayude a tomar mejores decisiones financieras.',
     action: 'Escribe en una página lo fijo, lo variable y lo que apartas. Revísalo una vez en la semana.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 20 },
     minimum: { text: 'Escribir tres líneas: fijo, variable y apartado.', occasionsPerWeek: 1, minutesPerOccasion: 10 },

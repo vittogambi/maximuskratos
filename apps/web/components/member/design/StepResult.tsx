@@ -1,147 +1,273 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
-import { clearDirectionExploreHandoff, readDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import { clearDirectionExploreHandoff, resolveDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import { designSaveError } from '@/lib/design-flow';
 import { patchDesign, type DesignView, type ResultMode } from '@/lib/intervention-api';
 import { HORIZON_OPTIONS, weeksLabel } from '@/lib/plan-design';
+import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
+import { Button } from '@/components/ui/Button';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { MkIcon } from '@/components/ui/MkIcon';
+import { DesignStepContext } from './DesignStepContext';
+import styles from './StepResult.module.css';
 
-type Props = { design: DesignView; onSaved: (view: DesignView) => void; onBack: () => void };
+type Props = { design: DesignView; onSaved: (view: DesignView) => void };
 
-export function StepResult({ design, onSaved, onBack }: Props) {
+type ExploreHandoff = {
+  trialDiscover?: string | null;
+  trialObserve?: string | null;
+};
+
+type ModeDrafts = {
+  RESULT: { sought: string; criterion: string; evidence: string };
+  EXPLORATION: { sought: string; criterion: string };
+};
+
+export function StepResult({ design, onSaved }: Props) {
   const saved = design.result;
-  const [mode, setMode] = useState<ResultMode | null>(saved.mode);
-  const [sought, setSought] = useState(saved.soughtOutcome ?? '');
-  const [criterion, setCriterion] = useState(saved.criterion ?? '');
-  const [evidence, setEvidence] = useState(saved.evidenceHint ?? '');
+  const [mode, setMode] = useState<ResultMode | null>(saved.saved ? saved.mode : null);
+  const [drafts, setDrafts] = useState<ModeDrafts>(() => ({
+    RESULT: {
+      sought: saved.mode === 'RESULT' ? (saved.soughtOutcome ?? '') : '',
+      criterion: saved.mode === 'RESULT' ? (saved.criterion ?? '') : '',
+      evidence: saved.mode === 'RESULT' ? (saved.evidenceHint ?? '') : '',
+    },
+    EXPLORATION: {
+      sought: saved.mode === 'EXPLORATION' ? (saved.soughtOutcome ?? '') : '',
+      criterion: saved.mode === 'EXPLORATION' ? (saved.criterion ?? '') : '',
+    },
+  }));
   const [horizon, setHorizon] = useState(saved.horizonWeeks);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [fieldError, setFieldError] = useState<{ field: 'sought' | 'criterion'; text: string } | null>(null);
+  const exploreHandoff = useRef<ExploreHandoff | null>(null);
+
+  const activeSought = mode === 'EXPLORATION' ? drafts.EXPLORATION.sought : drafts.RESULT.sought;
+  const activeCriterion = mode === 'EXPLORATION' ? drafts.EXPLORATION.criterion : drafts.RESULT.criterion;
+  const activeEvidence = drafts.RESULT.evidence;
+
+  const dirty =
+    mode !== (saved.saved ? saved.mode : null)
+    || activeSought.trim() !== (saved.soughtOutcome ?? '').trim()
+    || activeCriterion.trim() !== (saved.criterion ?? '').trim()
+    || (mode === 'RESULT' && activeEvidence.trim() !== (saved.evidenceHint ?? '').trim())
+    || horizon !== saved.horizonWeeks;
+  useLeaveGuard(dirty && !busy);
 
   useEffect(() => {
     if (saved.saved) return;
-    const handoff = readDirectionExploreHandoff();
-    if (!handoff?.trialDiscover?.trim()) return;
-    setMode('EXPLORATION');
-    setSought((current) => current || handoff.trialDiscover!.trim());
-    setCriterion((current) => current || handoff.trialObserve?.trim() || '');
+    let cancelled = false;
+    const token = getAccessToken();
+    if (!token) return;
+    void resolveDirectionExploreHandoff(token).then((handoff) => {
+      if (cancelled || !handoff?.trialDiscover?.trim()) return;
+      exploreHandoff.current = {
+        trialDiscover: handoff.trialDiscover,
+        trialObserve: handoff.trialObserve,
+      };
+    });
+    return () => { cancelled = true; };
   }, [saved.saved]);
+
+  function applyExploreHandoff() {
+    const handoff = exploreHandoff.current;
+    if (!handoff?.trialDiscover?.trim()) return;
+    setDrafts((prev) => ({
+      ...prev,
+      EXPLORATION: {
+        sought: prev.EXPLORATION.sought || handoff.trialDiscover!.trim(),
+        criterion: prev.EXPLORATION.criterion || handoff.trialObserve?.trim() || '',
+      },
+    }));
+  }
 
   function choose(next: ResultMode) {
     if (next === mode) return;
     setMode(next);
-    if (saved.mode !== next) {
-      setSought('');
-      setCriterion('');
-    }
+    setFieldError(null);
+    setError(null);
+    setSaveFailed(false);
+    if (next === 'EXPLORATION') applyExploreHandoff();
   }
 
   async function save() {
     const token = getAccessToken();
     if (!token || !mode) return;
     const exploring = mode === 'EXPLORATION';
+    const sought = exploring ? drafts.EXPLORATION.sought : drafts.RESULT.sought;
+    const criterion = exploring ? drafts.EXPLORATION.criterion : drafts.RESULT.criterion;
     if (!sought.trim()) {
-      setError(exploring ? 'Describe qué te gustaría explorar.' : 'Describe qué resultado te gustaría alcanzar en este ciclo.');
+      setFieldError({ field: 'sought', text: exploring ? 'Describe qué te gustaría explorar.' : 'Describe qué resultado te gustaría alcanzar en este ciclo.' });
+      document.getElementById('design-sought')?.focus();
       return;
     }
     if (!criterion.trim()) {
-      setError(exploring ? 'Escribe qué te gustaría aprender al terminar el ciclo.' : 'Explica cómo sabrás que alcanzaste ese resultado.');
+      setFieldError({ field: 'criterion', text: exploring ? 'Escribe qué te gustaría aprender al terminar el ciclo.' : 'Explica cómo sabrás que alcanzaste ese resultado.' });
+      document.getElementById('design-criterion')?.focus();
       return;
     }
     setBusy(true);
     setError(null);
+    setSaveFailed(false);
+    setFieldError(null);
     try {
       const view = await patchDesign(token, design.territory, design.planId, {
         section: 'result',
         mode,
         soughtOutcome: sought.trim(),
         criterion: criterion.trim(),
-        evidenceHint: exploring ? null : evidence.trim() || null,
+        evidenceHint: exploring ? null : drafts.RESULT.evidence.trim() || null,
         horizonWeeks: horizon,
       });
       clearDirectionExploreHandoff();
       onSaved(view);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar. Lo que escribiste sigue aquí.');
+      setSaveFailed(true);
+      setError(designSaveError(err));
+      window.requestAnimationFrame(() => document.getElementById('design-save-error')?.focus());
     } finally {
       setBusy(false);
     }
   }
 
+  const fieldError_ = (field: 'sought' | 'criterion') => (fieldError?.field === field ? fieldError.text : undefined);
+  const clearError = (field: 'sought' | 'criterion') => {
+    if (fieldError?.field === field) setFieldError(null);
+  };
+
   return (
-    <div className="mk-ds-proposal">
-      <div>
-        <h2 className="mk-ds-question">¿Qué te gustaría conseguir con este cambio?</h2>
-        <p className="mk-ds-help">Tu cambio: {design.change.text}</p>
+    <div className="mk-ds-proposal mk-dp-result mk-ds-step2">
+      <div className={`mk-dp-result__change-card ${styles.changeContext}`}>
+        <p className={`mk-dp-result__change-kicker ${styles.changeKicker}`}>Tu cambio</p>
+        <p className={`mk-dp-result__change-text ${styles.changeText}`}>{design.change.text}</p>
       </div>
-      <fieldset className="mk-ds-choices">
-        <legend className="mk-dp-legend">¿Tienes claro qué resultado quieres alcanzar?</legend>
-        <label className={mode === 'RESULT' ? 'is-selected' : undefined}>
-          <input type="radio" name="result-mode" checked={mode === 'RESULT'} onChange={() => choose('RESULT')} />
-          <span>
-            <strong>Sé qué quiero conseguir</strong>
-            <small>Defines un resultado y cómo vas a reconocerlo.</small>
-          </span>
-        </label>
-        <label className={mode === 'EXPLORATION' ? 'is-selected' : undefined}>
-          <input type="radio" name="result-mode" checked={mode === 'EXPLORATION'} onChange={() => choose('EXPLORATION')} />
-          <span>
-            <strong>Todavía quiero explorar</strong>
-            <small>Defines qué vas a probar y qué quieres aprender. Al revisar anotas lo aprendido, no un resultado conseguido.</small>
-          </span>
-        </label>
-      </fieldset>
+
+      <header className="mk-ds-step2__intro">
+        <h2 className="mk-ds-question">¿Qué quieres conseguir?</h2>
+        <p className="mk-ds-help">Define un resultado concreto que te permita reconocer tu avance, o prueba algo para aprender.</p>
+      </header>
+
+      <ChoiceGroup
+        name="result-mode"
+        aria-label="Resultado o exploración"
+        value={mode}
+        onValueChange={(value) => choose(value as ResultMode)}
+      >
+        <ChoiceOption
+          value="RESULT"
+          icon={<MkIcon concept="tool.resultado" size={18} />}
+          title="Definir un resultado"
+          description="Quiero conseguir un resultado concreto y saber cómo reconocerlo."
+        />
+        <ChoiceOption
+          value="EXPLORATION"
+          icon={<MkIcon concept="tool.aprendizaje" size={18} />}
+          title="Probar y aprender"
+          description="Quiero probar algo concreto y observar qué aprendo."
+        />
+      </ChoiceGroup>
 
       {mode === 'RESULT' ? (
-        <>
-          <label className="mk-ds-field">
-            ¿Qué te gustaría que fuera diferente al terminar este ciclo?
-            <textarea rows={2} maxLength={500} value={sought} onChange={(event) => setSought(event.target.value)} />
-            <small>Algo que pueda pasar en pocas semanas. Si es una meta grande, elige el primer tramo.</small>
-          </label>
-          <label className="mk-ds-field">
-            ¿Cómo sabrás que lo conseguiste?
-            <textarea rows={2} maxLength={500} value={criterion} onChange={(event) => setCriterion(event.target.value)} />
-            <small>Algo que puedas ver o contar. No hace falta un número.</small>
-          </label>
-          <label className="mk-ds-field">
-            ¿Qué podría ayudarte a comprobarlo? (opcional)
-            <input maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} placeholder="Ej.: el comprobante, una foto, lo que me diga otra persona" />
-          </label>
-          <p className="mk-ds-need">Completar las acciones no demuestra por sí solo que lograste el resultado. Por eso lo revisamos aparte.</p>
-        </>
+        <div className="mk-dp-result__fields">
+          <TextAreaField
+            id="design-sought"
+            label="¿Qué sería distinto al terminar?"
+            error={fieldError_('sought')}
+            rows={2}
+            grow
+            maxLength={500}
+            value={drafts.RESULT.sought}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDrafts((prev) => ({ ...prev, RESULT: { ...prev.RESULT, sought: value } }));
+              clearError('sought');
+            }}
+            placeholder="En pocas semanas. Si la meta es grande, el primer tramo."
+          />
+          <TextAreaField
+            id="design-criterion"
+            label="¿Cómo sabrás que ocurrió?"
+            error={fieldError_('criterion')}
+            rows={2}
+            grow
+            maxLength={500}
+            value={drafts.RESULT.criterion}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDrafts((prev) => ({ ...prev, RESULT: { ...prev.RESULT, criterion: value } }));
+              clearError('criterion');
+            }}
+            placeholder="Algo que puedas ver o contar."
+          />
+          <TextField
+            label="Cómo podrías comprobarlo (opcional)"
+            maxLength={500}
+            value={drafts.RESULT.evidence}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDrafts((prev) => ({ ...prev, RESULT: { ...prev.RESULT, evidence: value } }));
+            }}
+            placeholder="Una foto, un mensaje, lo que te diga otra persona"
+          />
+          <p className="mk-ds-help">Completar las acciones no demuestra el resultado.</p>
+        </div>
       ) : null}
 
       {mode === 'EXPLORATION' ? (
-        <>
-          <label className="mk-ds-field">
-            ¿Qué quieres explorar?
-            <textarea rows={2} maxLength={500} value={sought} onChange={(event) => setSought(event.target.value)} placeholder="Ej.: ¿qué tipo de ejercicio disfruto lo suficiente para repetirlo?" />
-          </label>
-          <label className="mk-ds-field">
-            ¿Qué te gustaría haber aprendido al terminar?
-            <textarea rows={2} maxLength={500} value={criterion} onChange={(event) => setCriterion(event.target.value)} placeholder="Ej.: cuál de dos opciones quiero seguir" />
-          </label>
-        </>
+        <div className="mk-dp-result__fields">
+          <TextAreaField
+            id="design-sought"
+            label="¿Qué quieres explorar?"
+            error={fieldError_('sought')}
+            rows={2}
+            grow
+            maxLength={500}
+            value={drafts.EXPLORATION.sought}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDrafts((prev) => ({ ...prev, EXPLORATION: { ...prev.EXPLORATION, sought: value } }));
+              clearError('sought');
+            }}
+            placeholder="Una pregunta concreta."
+          />
+          <TextAreaField
+            id="design-criterion"
+            label="¿Qué quieres aprender?"
+            error={fieldError_('criterion')}
+            rows={2}
+            grow
+            maxLength={500}
+            value={drafts.EXPLORATION.criterion}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDrafts((prev) => ({ ...prev, EXPLORATION: { ...prev.EXPLORATION, criterion: value } }));
+              clearError('criterion');
+            }}
+            placeholder="Qué te quedaría claro."
+          />
+          <p className="mk-ds-help">Al revisar anotas lo aprendido, no un resultado conseguido.</p>
+        </div>
       ) : null}
 
       {mode ? (
-        <label className="mk-ds-field">
-          ¿Cuándo quieres revisar tu avance?
-          <select value={horizon} onChange={(event) => setHorizon(Number(event.target.value))}>
-            {HORIZON_OPTIONS.map((weeks) => <option key={weeks} value={weeks}>En {weeksLabel(weeks)}</option>)}
-          </select>
-          <small>Es el momento de mirar si la estrategia te sirve. No es una promesa de resultado.</small>
-        </label>
+        <SelectField label="¿Cuándo lo revisas?" value={horizon} onChange={(event) => setHorizon(Number(event.target.value))}>
+          {HORIZON_OPTIONS.map((weeks) => <option key={weeks} value={weeks}>En {weeksLabel(weeks)}</option>)}
+        </SelectField>
       ) : null}
 
-      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
-      {!mode ? <p className="mk-ds-need">Elige si buscas un resultado concreto o si quieres explorar.</p> : null}
-      <div className="mk-ds-foot">
-        <button type="button" className="mk-mx__action" onClick={onBack}>Anterior</button>
-        <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy || !mode} onClick={() => void save()}>
-          {busy ? 'Guardando' : 'Continuar'}
-        </button>
+      <DesignStepContext design={design} omitChange />
+
+      <div className={`mk-ds-foot mk-ds-foot--step1 mk-ds-foot--after-content ${styles.footReserve}`}>
+        {saveFailed && error ? <p id="design-save-error" className="mk-ds-error" role="alert" tabIndex={-1}>{error}</p> : null}
+        {!mode ? <p className="mk-ds-foot__hint">Elige cómo quieres avanzar.</p> : null}
+        <Button variant="primary" size="lg" block loading={busy} loadingLabel="Guardando…" disabled={!mode} onClick={() => void save()}>
+          {saveFailed ? 'Reintentar' : 'Continuar'}
+        </Button>
       </div>
     </div>
   );

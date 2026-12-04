@@ -1,8 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
 import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
+import { ActionMenu } from '@/components/ui/ActionMenu';
+import { Button } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { ChoiceToggle } from '@/components/ui/ChoiceControl';
+import { TextAreaField } from '@/components/ui/Field';
 import type { IkigaiDefinition, IkigaiDraft, IkigaiFieldKey, IkigaiHypothesis, IkigaiItem } from '@/lib/ikigai-api';
 import { HYPOTHESIS_GUIDE_NOTE } from '@/lib/ikigai-ui/copy';
 import { fieldTitle, FIELD_STEPS, filledItems, HYPOTHESIS_MAX, newItemId } from '@/lib/ikigai-ui/format';
@@ -60,7 +66,6 @@ export function IkigaiRelateStep({
   const [confirmDrop, setConfirmDrop] = useState<string | null>(null);
   const [confirmNone, setConfirmNone] = useState(false);
   const [adding, setAdding] = useState<IkigaiFieldKey | null>(null);
-  const [manage, setManage] = useState<IkigaiFieldKey | null>(null);
   const [shape, setShape] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [live, setLive] = useState('');
@@ -106,7 +111,7 @@ export function IkigaiRelateStep({
 
   useEffect(() => {
     if (!showSavedPanel) return;
-    document.querySelector<HTMLElement>('.ik-connect__card .ag-btn-primary')?.focus();
+    document.querySelector<HTMLElement>('[data-ik-explore]')?.focus();
   }, [showSavedPanel]);
 
   function announce(message: string) {
@@ -155,7 +160,6 @@ export function IkigaiRelateStep({
     setComposer((state) => ({ ...state, ids: [...state.ids, item.id] }));
     setComposing(true);
     setAdding(null);
-    setManage(null);
     announce('Idea añadida.');
     setFlashId(item.id);
   }
@@ -188,9 +192,9 @@ export function IkigaiRelateStep({
         />
       ))}
       {!atLimit ? (
-        <button type="button" className="ik-connect__secondary" onClick={() => setComposing(true)}>
+        <Button variant="secondary" onClick={() => setComposing(true)}>
           Escribir otra posibilidad
-        </button>
+        </Button>
       ) : (
         <p className="ik-hint">Tres posibilidades es el límite. Edita o elimina una para escribir otra.</p>
       )}
@@ -223,7 +227,7 @@ export function IkigaiRelateStep({
       <div className="ik-connect__pick">
         <h1 className="ik-connect__title">Conecta tus ideas</h1>
         <p className="ik-connect__lead">Ahora conecta las ideas que para ti van en la misma dirección. Toca una idea para llevarla al centro.</p>
-        <button type="button" className="ik-text" onClick={() => setAsList((value) => !value)}>{asList ? 'Ver como mapa' : 'Ver como lista'}</button>
+        <Button variant="ghost" onClick={() => setAsList((value) => !value)}>{asList ? 'Ver como mapa' : 'Ver como lista'}</Button>
         {!asList ? (
           <IkigaiCircles
             definition={definition}
@@ -250,12 +254,7 @@ export function IkigaiRelateStep({
             return (
               <section className={`ik-connect__lens${expanded ? ' is-open' : ''}`} id={`ik-lens-${key}`} key={key}>
                 <div className="ik-connect__lens-head">
-                  <button
-                    type="button"
-                    className="ik-connect__lens-toggle"
-                    aria-expanded={expanded}
-                    onClick={() => undefined}
-                  >
+                  <div className="ik-connect__lens-toggle">
                     <IkigaiLensMark field={key} />
                     <span>
                       <span className="ik-connect__lens-name">{fieldTitle(definition, key)}</span>
@@ -263,31 +262,14 @@ export function IkigaiRelateStep({
                         {unclear[key] ? 'sin ideas' : `${counts[key]} ${counts[key] === 1 ? 'idea' : 'ideas'}`}
                       </span>
                     </span>
-                  </button>
-                  <div className="ik-connect__manage">
-                    <button
-                      type="button"
-                      className="ik-connect__manage-btn"
-                      aria-haspopup="menu"
-                      aria-expanded={manage === key}
-                      aria-label={`Gestionar ideas de ${fieldTitle(definition, key)}`}
-                      onClick={() => setManage(manage === key ? null : key)}
-                    >
-                      Gestionar
-                    </button>
-                    {manage === key ? (
-                      <div className="ik-connect__menu" role="menu">
-                        {items.length < 5 ? (
-                          <button type="button" role="menuitem" onClick={() => { setAdding(key); setManage(null); }}>
-                            Añadir idea
-                          </button>
-                        ) : null}
-                        <button type="button" role="menuitem" onClick={() => onEditField(key)}>
-                          Editar respuestas
-                        </button>
-                      </div>
-                    ) : null}
                   </div>
+                  <ActionMenu
+                    label={`Gestionar ideas de ${fieldTitle(definition, key)}`}
+                    items={[
+                      ...(items.length < 5 ? [{ label: 'Añadir idea', onSelect: () => setAdding(key) }] : []),
+                      { label: 'Editar respuestas', onSelect: () => onEditField(key) },
+                    ]}
+                  />
                 </div>
                 {expanded ? (
                   <div className="ik-connect__lens-body">
@@ -295,16 +277,12 @@ export function IkigaiRelateStep({
                     {items.map((item) => {
                       const on = composer.ids.includes(item.id);
                       return (
-                        <button
+                        <ChoiceToggle
                           key={item.id}
-                          type="button"
-                          className={`ik-connect__idea${on ? ' is-on' : ''}${flashId === item.id ? ' is-flash' : ''}`}
-                          aria-pressed={on}
-                          onClick={() => toggle(item.id)}
-                        >
-                          <span className="ik-connect__check" aria-hidden />
-                          <span>{item.text}</span>
-                        </button>
+                          selected={on}
+                          title={item.text}
+                          onSelect={() => toggle(item.id)}
+                        />
                       );
                     })}
                     {adding === key ? (
@@ -316,51 +294,62 @@ export function IkigaiRelateStep({
             );
           })}
         </div>
-        <button type="button" className="ik-connect__exit" onClick={() => setConfirmNone(true)}>
+        <Button variant="ghost" onClick={() => setConfirmNone(true)}>
           {definition.hypothesis.noHypothesisLabel}
-        </button>
+        </Button>
       </div>
       <aside className="ik-connect__shape">{shapeNode}</aside>
       {narrow && ideasMet && !shape ? (
         <div className="ik-connect__tray">
           <p>{composer.ids.length === 1 ? '1 seleccionada' : `${composer.ids.length} seleccionadas`}</p>
-          <button
-            type="button"
-            className="ag-btn-primary font-label-lg"
+          <Button
+            variant="primary"
+            size="lg"
             onClick={() => {
               setShape(true);
               window.setTimeout(() => document.querySelector('.ik-connect__shape')?.scrollIntoView({ block: 'start' }), 0);
             }}
           >
             Darles forma
-          </button>
+          </Button>
         </div>
       ) : null}
-      {confirmDrop ? (
-        <Confirm
-          title="Eliminar posibilidad"
-          body="Se eliminará solo esta posibilidad."
-          confirmLabel="Eliminar"
-          onCancel={() => setConfirmDrop(null)}
-          onConfirm={() => {
-            onChange({
-              hypotheses: draft.hypotheses.filter((hyp) => hyp.id !== confirmDrop),
-              selectedHypothesisId: draft.selectedHypothesisId === confirmDrop ? null : draft.selectedHypothesisId,
-            });
-            if (composer.editingId === confirmDrop) setComposer(EMPTY_COMPOSER);
-            setConfirmDrop(null);
-          }}
-        />
-      ) : null}
-      {confirmNone ? (
-        <Confirm
-          title="También es un resultado."
-          body="Puedes terminar con lo que encontraste hasta ahora y volver más adelante."
-          confirmLabel="Guardar mi mapa"
-          onCancel={() => setConfirmNone(false)}
-          onConfirm={onNoHypothesis}
-        />
-      ) : null}
+      <BottomSheet
+        open={confirmDrop != null}
+        onOpenChange={(open) => { if (!open) setConfirmDrop(null); }}
+        title="Eliminar posibilidad"
+        description="Se eliminará solo esta posibilidad."
+        actions={
+          <>
+            <Button
+              variant="danger"
+              onClick={() => {
+                onChange({
+                  hypotheses: draft.hypotheses.filter((hyp) => hyp.id !== confirmDrop),
+                  selectedHypothesisId: draft.selectedHypothesisId === confirmDrop ? null : draft.selectedHypothesisId,
+                });
+                if (composer.editingId === confirmDrop) setComposer(EMPTY_COMPOSER);
+                setConfirmDrop(null);
+              }}
+            >
+              Eliminar
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirmDrop(null)}>Cancelar</Button>
+          </>
+        }
+      />
+      <BottomSheet
+        open={confirmNone}
+        onOpenChange={setConfirmNone}
+        title="También es un resultado."
+        description="Puedes terminar con lo que encontraste hasta ahora y volver más adelante."
+        actions={
+          <>
+            <Button variant="primary" size="lg" onClick={onNoHypothesis}>Guardar mi mapa</Button>
+            <Button variant="secondary" onClick={() => setConfirmNone(false)}>Cancelar</Button>
+          </>
+        }
+      />
     </div>
   );
 }
@@ -402,20 +391,21 @@ function ComposerPanel({
         {picks.map((row) => (
           <div className={`ik-connect__pickrow${flashId === row.id ? ' is-in' : ''}`} key={row.id}>
             <p><b>{row.text}</b><span>{row.field}</span></p>
-            <button type="button" aria-label={`Quitar ${row.text}`} onClick={() => onRemove(row.id)}>×</button>
+            <Button variant="icon" aria-label={`Quitar ${row.text}`} onClick={() => onRemove(row.id)}>
+              <X size={18} aria-hidden="true" />
+            </Button>
           </div>
         ))}
       </div>
       {atLimit ? <p className="ik-hint">Tres posibilidades es el límite. Edita o elimina una para escribir otra.</p> : null}
-      <label htmlFor="hyp-text">Descríbela con tus palabras</label>
-      <textarea id="hyp-text" className="ik-connect__text" rows={4} maxLength={HYPOTHESIS_MAX} placeholder="Me gustaría…" value={text} onChange={(event) => onText(event.target.value)} />
+      <TextAreaField id="hyp-text" label="Descríbela con tus palabras" rows={4} maxLength={HYPOTHESIS_MAX} placeholder="Me gustaría…" value={text} onChange={(event) => onText(event.target.value)} />
       <ul className="ik-connect__reqs" aria-label="Condiciones para guardar">
         <li className={ideasMet ? 'is-met' : ''} id="req-ideas"><span aria-hidden />Elige al menos una idea</li>
         <li className={charsMet ? 'is-met' : ''} id="req-chars"><span aria-hidden />Escribe al menos 12 caracteres</li>
       </ul>
-      <button type="button" className="ag-btn-primary font-label-lg ik-connect__save" disabled={disabled} aria-describedby="req-ideas req-chars" onClick={onSave}>
+      <Button variant="primary" size="lg" block disabled={disabled} aria-describedby="req-ideas req-chars" onClick={onSave}>
         Guardar posibilidad
-      </button>
+      </Button>
       <p className="ik-hint">Guardar crea un borrador. Después podrás decidir si quieres explorar esta posibilidad.</p>
       <details className="ik-guide">
         <summary>¿Te cuesta conectarlas? Ver una guía</summary>
@@ -461,13 +451,14 @@ function SavedCard({
           </li>
         ))}
       </ul>
-      <button type="button" className="ag-btn-primary font-label-lg" disabled={!ready} onClick={onExplore}>
+      {!ready ? <p className="ik-hint">{gapCopy(hyp.text, hyp.itemIds.length)}</p> : null}
+      <Button variant="primary" size="lg" block disabled={!ready} data-ik-explore="" onClick={onExplore}>
         Explorar esta posibilidad
-      </button>
+      </Button>
       <div className="ik-aux-row">
-        <button type="button" className="ik-text" onClick={onEdit}>Editar</button>
-        <button type="button" className="ik-text" onClick={onDrop}>Eliminar</button>
-        {onStop ? <button type="button" className="ik-text" onClick={onStop}>Dejar de explorar esta</button> : null}
+        <Button variant="ghost" onClick={onEdit}>Editar</Button>
+        <Button variant="ghost" onClick={onDrop}>Eliminar</Button>
+        {onStop ? <Button variant="ghost" onClick={onStop}>Dejar de explorar esta</Button> : null}
       </div>
     </article>
   );
@@ -478,28 +469,11 @@ function IdeaBox({ onCancel, onSubmit }: { onCancel: () => void; onSubmit: (text
   const short = text.length > 0 && text.trim().length < 3;
   return (
     <div className="ik-editor">
-      <label htmlFor="ik-relate-add">Escribe tu idea</label>
-      <textarea id="ik-relate-add" className="ik-area" rows={3} maxLength={140} value={text} onChange={(event) => setText(event.target.value)} />
+      <TextAreaField id="ik-relate-add" label="Escribe tu idea" rows={3} maxLength={140} value={text} onChange={(event) => setText(event.target.value)} />
       {short ? <p className="ik-hint">Escribe al menos 3 caracteres.</p> : null}
       <div className="ik-editor__actions">
-        <button type="button" className="ik-text" onClick={onCancel}>Cancelar</button>
-        <button type="button" className="ag-btn-primary font-label-lg" disabled={text.trim().length < 3} onClick={() => onSubmit(text.trim())}>Añadir</button>
-      </div>
-    </div>
-  );
-}
-
-function Confirm({ title, body, confirmLabel, onCancel, onConfirm }: { title: string; body: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void }) {
-  return (
-    <div className="ik-modal" role="dialog" aria-modal aria-labelledby="ik-confirm-title">
-      <button type="button" className="ik-modal__scrim" aria-label="Cerrar" onClick={onCancel} />
-      <div className="ik-modal__panel">
-        <h2 id="ik-confirm-title" className="ik-question font-body">{title}</h2>
-        <p className="font-body-md ik-support">{body}</p>
-        <div className="ik-inline-actions">
-          <button type="button" className="ag-btn-primary font-label-lg" onClick={onConfirm}>{confirmLabel}</button>
-          <button type="button" className="ik-text" onClick={onCancel}>Cancelar</button>
-        </div>
+        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
+        <Button variant="primary" disabled={text.trim().length < 3} onClick={() => onSubmit(text.trim())}>Añadir</Button>
       </div>
     </div>
   );

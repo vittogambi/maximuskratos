@@ -1,5 +1,7 @@
 import { LabCard } from './primitives';
 import type { LabChangeSetRow } from '@/lib/lab-api';
+import { Button, TextAreaField } from '@/components/ui';
+import lab from './lab.module.css';
 
 export function ComposeAcceptedChanges({
   accepted,
@@ -24,7 +26,7 @@ export function ComposeAcceptedChanges({
         <p className="lab-muted">Todavía no hay cambios conservados como candidato.</p>
       ) : (
         accepted.map((row) => (
-          <label key={row.id} className="lab-check">
+          <label key={row.id} className={`lab-check ${lab.checkRow}`}>
             <input
               type="checkbox"
               checked={selected.includes(row.id)}
@@ -34,22 +36,15 @@ export function ComposeAcceptedChanges({
           </label>
         ))
       )}
-      <label className="lab-field">
-        <span className="lab-label">Motivo</span>
-        <textarea
-          className="lab-textarea"
-          value={reason}
-          onChange={(event) => onReason(event.target.value)}
-        />
-      </label>
-      <button
-        type="button"
-        className="lab-btn"
-        disabled={busy || selected.length === 0 || !reason.trim()}
+      <TextAreaField label="Motivo" value={reason} onChange={(event) => onReason(event.target.value)} />
+      <Button
+        variant="primary"
+        loading={busy}
+        disabled={selected.length === 0 || !reason.trim()}
         onClick={onCompose}
       >
         Crear versión candidata combinada
-      </button>
+      </Button>
     </LabCard>
   );
 }

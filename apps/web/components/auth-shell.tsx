@@ -4,8 +4,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
 import { PublicNav } from './public-nav';
-import { AUTH_ATMOSPHERE, type AuthAtmosphereVariant } from '@/lib/assets';
+import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES, type AuthAtmosphereVariant } from '@/lib/assets';
+import { StillPicture } from '@/components/still-picture';
 import { cn } from '@/lib/cn';
+import { usePublicInstantScroll } from '@/components/use-public-instant-scroll';
+import '@/styles/human-mastery.css';
+import styles from './auth-shell.module.css';
 
 type AuthShellProps = {
   title: string;
@@ -26,23 +30,25 @@ export function AuthShell({
   atmosphere = 'default',
   showNav = false,
 }: AuthShellProps) {
+  usePublicInstantScroll();
   const scene = AUTH_ATMOSPHERE[atmosphere];
 
   return (
-    <div className={cn('auth-shell', showNav && 'auth-shell--with-nav')}>
+    <div data-mk-surface="auth" className={cn(styles.shell, 'auth-shell', showNav && 'auth-shell--with-nav')}>
       {showNav ? <PublicNav /> : null}
-      <div className="auth-page">
+      <main className="auth-page">
       <div
         className={`auth-atmosphere auth-atmosphere--${atmosphere}`}
         aria-hidden
       >
         <div className="auth-atmosphere__image">
-          {/* Native img — same as landing sticky scenes; avoids Next Image resize/compression */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <StillPicture
+            avif={scene.avif}
+            webp={scene.webp}
             src={scene.src}
-            alt=""
-            decoding="async"
+            sizes={AUTH_STILL_SIZES}
+            width={scene.width}
+            height={scene.height}
             style={{ objectPosition: scene.objectPosition }}
           />
         </div>
@@ -68,7 +74,7 @@ export function AuthShell({
           {footer ? <footer className="auth-footer">{footer}</footer> : null}
         </div>
       </div>
-    </div>
+    </main>
     </div>
   );
 }

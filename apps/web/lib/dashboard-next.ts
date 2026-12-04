@@ -1,9 +1,11 @@
 import type { MatrixPlan, MatrixRow } from '@/lib/journey-api';
+import { territoryDisplayLabel } from '@/lib/territory-ui-copy';
 
 export type DashboardNext = {
   kind:
     | 'choose'
     | 'empty'
+    | 'organized'
     | 'draft'
     | 'active'
     | 'maintenance'
@@ -39,6 +41,7 @@ type ReturnCue = {
 
 type NextInput = {
   reviewAt: string | null;
+  weekStart?: string | null;
 };
 
 function firstPlan(rows: MatrixRow[], stage: MatrixPlan['stage']): MatrixPlan | null {
@@ -56,19 +59,69 @@ function needsReview(plan: MatrixPlan): boolean {
 
 function nextLine(plan: MatrixPlan): string {
   if (plan.nextOccasion) return `Tu próxima acción es: ${plan.nextOccasion.title}.`;
-  const open = plan.week ? plan.week.upcoming + plan.week.dueUnmarked : 0;
-  if (open === 1) return 'Te queda 1 registro por completar esta semana.';
-  if (open > 1) return `Te quedan ${open} registros por completar esta semana.`;
+  const dueUnmarked = plan.week?.dueUnmarked ?? 0;
+  if (dueUnmarked === 1) return 'Te queda 1 acción sin registrar esta semana.';
+  if (dueUnmarked > 1) return `Te quedan ${dueUnmarked} acciones sin registrar esta semana.`;
   return 'No tienes otra acción programada por ahora.';
 }
 
 const EMPTY_HOME_DESCRIPTION =
-  'Elige algo importante para ti. Puedes crear un plan directamente o explorar tus respuestas para encontrar por dónde empezar.';
+  'Empieza por un cambio que quieras intentar. Si aún no sabes cuál, las preguntas pueden ayudarte a elegir.';
 
-function reviewMeta(reviewAt: string | null): string | null {
+function emptyHomeCard(rows: MatrixRow[]): DashboardNext {
+  const allExplored = rows.length === 4 && rows.every((row) => row.discover.state === 'EXPLORED' && !row.plan);
+  const started = rows.some((row) => row.discover.state === 'PARTIAL' || row.discover.state === 'EXPLORED' || row.discover.settled > 0);
+  if (started && !allExplored) {
+    return withLegacy({
+      kind: 'choose',
+      eyebrow: null,
+      title: 'Tu perfil empieza a tomar forma',
+      description: 'Puedes retomar las preguntas donde las dejaste.',
+      primaryAction: 'Continuar mi exploración',
+      primaryHref: '/diagnostico?alcance=general',
+      secondaryAction: 'Organizar mi semana',
+      secondaryHref: '/semana/organizar',
+      meta: null,
+      focusMatrix: false,
+      planId: null,
+      resumePaused: false,
+    });
+  }
+  return withLegacy({
+    kind: allExplored ? 'choose' : 'empty',
+    eyebrow: null,
+    title: allExplored ? '¿Qué te gustaría cambiar?' : '¿Por dónde quieres empezar?',
+    description: allExplored
+      ? EMPTY_HOME_DESCRIPTION
+      : 'Puedes organizar la semana, crear un plan, explorar o mirar IKIGAI. Ninguno exige completar los otros.',
+    primaryAction: 'Crear un plan',
+    primaryHref: '/disenar',
+    secondaryAction: allExplored ? 'Ver mis respuestas' : 'Explorar con preguntas',
+    secondaryHref: allExplored ? '/proposito/respuestas' : '/diagnostico?alcance=general',
+    meta: null,
+    focusMatrix: false,
+    planId: null,
+    resumePaused: false,
+  });
+}
+
+function weekEndIso(weekStart: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return null;
+  const [year, month, day] = weekStart.split('-').map(Number);
+  const end = new Date(Date.UTC(year, month - 1, day));
+  end.setUTCDate(end.getUTCDate() + 6);
+  const monthText = String(end.getUTCMonth() + 1).padStart(2, '0');
+  const dayText = String(end.getUTCDate()).padStart(2, '0');
+  return `${end.getUTCFullYear()}-${monthText}-${dayText}`;
+}
+
+function reviewMeta(reviewAt: string | null, weekStart?: string | null): string | null {
   if (!reviewAt) return null;
   const label = civilDayLabel(reviewAt);
-  return label ? `Revisión · ${label}` : null;
+  if (!label) return null;
+  const end = weekStart ? weekEndIso(weekStart) : null;
+  if (end && reviewAt >= weekStart! && reviewAt <= end) return `Revisión de esta semana: ${label}`;
+  return `Próxima revisión de este plan: ${label}`;
 }
 
 function withLegacy(next: Omit<DashboardNext, 'action' | 'href'>): DashboardNext {
@@ -83,6 +136,7 @@ function activePresentation(
   plan: MatrixPlan,
   row: MatrixRow | null,
   reviewAt: string | null,
+  weekStart: string | null | undefined,
   maintenance: boolean,
 ): DashboardNext {
   const territory = row?.label ?? 'Plan';
@@ -95,7 +149,7 @@ function activePresentation(
     primaryHref: `/semana?planId=${encodeURIComponent(plan.id)}`,
     secondaryAction: 'Ver plan',
     secondaryHref: `/planes/${plan.id}`,
-    meta: reviewMeta(reviewAt),
+    meta: reviewMeta(reviewAt, weekStart),
     focusMatrix: false,
     planId: plan.id,
     resumePaused: false,
@@ -103,8 +157,57 @@ function activePresentation(
 }
 
 /** Una sola orientación. El resto de decisiones sigue visible en la matriz. */
-export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: NextInput = { reviewAt: null }): DashboardNext {
+export type WeekPlanEntryHint = {
+  draftOpen: boolean;
+  currentWeekOrganized: boolean;
+  reviewDueWeekStarts: string[];
+  primaryEntry: 'organize' | 'resume_draft' | 'review_organization' | 'semana';
+};
+
+function weekOrganizePresentation(entry: WeekPlanEntryHint): DashboardNext | null {
+  if (entry.primaryEntry === 'resume_draft') {
+    return withLegacy({
+      kind: 'draft',
+      eyebrow: 'Tu semana',
+      title: 'Tienes una semana en borrador',
+      description: 'Puedes seguir con lo que ya anotaste.',
+      primaryAction: 'Continuar organización',
+      primaryHref: '/semana/organizar',
+      secondaryAction: 'Ver semana',
+      secondaryHref: '/semana',
+      meta: null,
+      focusMatrix: false,
+      planId: null,
+      resumePaused: false,
+    });
+  }
+  if (entry.primaryEntry === 'review_organization') {
+    return withLegacy({
+      kind: 'review',
+      eyebrow: 'Tu semana',
+      title: 'Revisa la organización de tu semana',
+      description: 'Mira qué te sirvió y qué ajustarías para la próxima.',
+      primaryAction: 'Revisar organización',
+      primaryHref: '/semana/organizacion',
+      secondaryAction: 'Ver acciones',
+      secondaryHref: '/semana',
+      meta: null,
+      focusMatrix: false,
+      planId: null,
+      resumePaused: false,
+    });
+  }
+  return null;
+}
+
+export function dashboardNextStep(
+  rows: MatrixRow[],
+  retorno: ReturnCue,
+  input: NextInput = { reviewAt: null },
+  weekEntry?: WeekPlanEntryHint | null,
+): DashboardNext {
   const reviewAt = input.reviewAt;
+  const weekStart = input.weekStart;
 
   if (retorno?.stage === 'PAUSED' && retorno.planId) {
     const row = rowForPlan(rows, retorno.planId);
@@ -121,23 +224,6 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
       focusMatrix: false,
       planId: retorno.planId,
       resumePaused: true,
-    });
-  }
-
-  if ((retorno?.daysAway ?? 0) >= 7 && retorno?.headline) {
-    return withLegacy({
-      kind: 'return',
-      eyebrow: 'Retorno',
-      title: retorno.headline,
-      description: retorno.protectedNote || 'Puedes continuar desde donde lo dejaste.',
-      primaryAction: 'Ver la semana',
-      primaryHref: '/semana',
-      secondaryAction: null,
-      secondaryHref: null,
-      meta: null,
-      focusMatrix: false,
-      planId: retorno.planId ?? null,
-      resumePaused: false,
     });
   }
 
@@ -180,7 +266,7 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
   }
 
   if (focus && (focus.stage === 'ACTIVE' || focus.stage === 'MAINTENANCE')) {
-    return activePresentation(focus, rowForPlan(rows, focus.id), reviewAt, focus.stage === 'MAINTENANCE');
+    return activePresentation(focus, rowForPlan(rows, focus.id), reviewAt, weekStart, focus.stage === 'MAINTENANCE');
   }
 
   const review = rows.find((row) => row.plan && (row.plan.stage === 'ACTIVE' || row.plan.stage === 'MAINTENANCE') && needsReview(row.plan));
@@ -203,7 +289,7 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
 
   const active = firstPlan(rows, 'ACTIVE') ?? firstPlan(rows, 'MAINTENANCE');
   if (active) {
-    return activePresentation(active, rowForPlan(rows, active.id), reviewAt, active.stage === 'MAINTENANCE');
+    return activePresentation(active, rowForPlan(rows, active.id), reviewAt, weekStart, active.stage === 'MAINTENANCE');
   }
 
   const paused = firstPlan(rows, 'PAUSED');
@@ -230,12 +316,10 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
     const row = rowForPlan(rows, draft.id);
     return withLegacy({
       kind: 'draft',
-      eyebrow: row?.label ? `${row.label} · Preparación` : 'Preparación',
-      title: 'Tienes un plan por terminar',
-      description: draft.title
-        ? `Puedes continuar «${draft.title}» donde lo dejaste.`
-        : 'Puedes continuar tu plan donde lo dejaste.',
-      primaryAction: 'Continuar plan',
+      eyebrow: row ? `${territoryDisplayLabel(row.territory)} · Borrador` : 'Borrador',
+      title: draft.title?.trim() || 'Plan en diseño',
+      description: '',
+      primaryAction: 'Continuar diseño',
       primaryHref: `/disenar/${draft.id}`,
       secondaryAction: null,
       secondaryHref: null,
@@ -251,11 +335,11 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
     return withLegacy({
       kind: 'closed',
       eyebrow: rowForPlan(rows, closed.id)?.label ?? null,
-      title: 'Terminaste este ciclo',
+      title: 'Cerraste este plan',
       description: closed.title,
       primaryAction: 'Ver cierre',
       primaryHref: `/planes/${closed.id}`,
-      secondaryAction: 'Diseñar otro plan',
+      secondaryAction: 'Crear otro plan',
       secondaryHref: '/disenar',
       meta: null,
       focusMatrix: false,
@@ -264,17 +348,21 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
     });
   }
 
-  const explored = rows.filter((row) => row.discover.state === 'EXPLORED').length;
-  if (rows.length === 4 && explored === 4 && rows.every((row) => !row.plan)) {
+  if (weekEntry?.primaryEntry === 'review_organization' || weekEntry?.primaryEntry === 'resume_draft') {
+    const urgent = weekOrganizePresentation(weekEntry);
+    if (urgent) return urgent;
+  }
+
+  if (weekEntry?.currentWeekOrganized) {
     return withLegacy({
-      kind: 'choose',
-      eyebrow: null,
-      title: '¿Qué te gustaría mejorar?',
-      description: EMPTY_HOME_DESCRIPTION,
-      primaryAction: 'Crear un plan',
-      primaryHref: '/disenar',
-      secondaryAction: 'Explorar con preguntas',
-      secondaryHref: '/diagnostico?alcance=general',
+      kind: 'organized',
+      eyebrow: 'Tu semana',
+      title: 'Tu semana ya está organizada',
+      description: 'Consulta tu agenda diaria o ajusta horarios si cambia tu semana. Si quieres dar seguimiento a un cambio concreto, puedes crear un plan.',
+      primaryAction: 'Abrir mi semana',
+      primaryHref: '/semana',
+      secondaryAction: 'Crear un plan',
+      secondaryHref: '/disenar',
       meta: null,
       focusMatrix: false,
       planId: null,
@@ -282,20 +370,7 @@ export function dashboardNextStep(rows: MatrixRow[], retorno: ReturnCue, input: 
     });
   }
 
-  return withLegacy({
-    kind: 'empty',
-    eyebrow: null,
-    title: '¿Qué te gustaría mejorar?',
-    description: EMPTY_HOME_DESCRIPTION,
-    primaryAction: 'Crear un plan',
-    primaryHref: '/disenar',
-    secondaryAction: 'Explorar con preguntas',
-    secondaryHref: '/diagnostico?alcance=general',
-    meta: null,
-    focusMatrix: false,
-    planId: null,
-    resumePaused: false,
-  });
+  return emptyHomeCard(rows);
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

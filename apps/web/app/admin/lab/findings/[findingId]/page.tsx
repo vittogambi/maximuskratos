@@ -19,6 +19,8 @@ import {
   FINDING_STATUS_OPTIONS,
   labUiLabels,
 } from '@/lib/lab-ui/labels';
+import { Button, ButtonLink, SelectField, TextAreaField, TextField, fieldControlClassName } from '@/components/ui';
+import lab from '@/components/admin/lab/lab.module.css';
 
 export default function LabFindingDetailPage() {
   const params = useParams<{ findingId: string }>();
@@ -70,9 +72,9 @@ export default function LabFindingDetailPage() {
     <div className="lab">
       <LabNav />
       <header className="lab-hero">
-        <Link className="lab-back" href="/admin/lab/findings">
+        <ButtonLink variant="ghost" href="/admin/lab/findings">
           Volver a hallazgos
-        </Link>
+        </ButtonLink>
         <p className="lab-eyebrow">{finding.code}</p>
         <h1 className="admin-page-header__title">{finding.title}</h1>
         {finding.status === 'DRAFT' ? (
@@ -83,9 +85,8 @@ export default function LabFindingDetailPage() {
         ) : null}
         <div className="lab-actions">
           {finding.status === 'DRAFT' && finding.ready_to_open ? (
-            <button
-              type="button"
-              className="lab-btn"
+            <Button
+              variant="primary"
               onClick={() => {
                 labApi
                   .patchFinding(finding.id, { status: 'OPEN' })
@@ -94,11 +95,9 @@ export default function LabFindingDetailPage() {
               }}
             >
               Pasar a Abierto
-            </button>
+            </Button>
           ) : null}
-          <button
-            type="button"
-            className="lab-btn lab-btn--ghost"
+          <Button
             onClick={() => {
               labApi
                 .patchFinding(finding.id, {
@@ -111,7 +110,7 @@ export default function LabFindingDetailPage() {
             }}
           >
             Descartar como inválido
-          </button>
+          </Button>
         </div>
         <div className="lab-case__meta">
           <span className="lab-badge">{labUiLabels.findingLayer(finding.layer)}</span>
@@ -142,6 +141,7 @@ export default function LabFindingDetailPage() {
           {finding.cases.length === 0 ? (
             <p className="lab-muted">Todavía no hay casos vinculados.</p>
           ) : (
+            <div className={lab.tableScroll}>
             <table className="lab-table">
               <thead>
                 <tr>
@@ -161,7 +161,8 @@ export default function LabFindingDetailPage() {
                     <td>{item.difference ?? 'Sin registrar'}</td>
                     <td>
                       <select
-                        className="lab-select"
+                        className={fieldControlClassName}
+                        aria-label="Sostiene el hallazgo"
                         value={item.supports_finding ?? ''}
                         onChange={(event) => {
                           labApi
@@ -183,6 +184,7 @@ export default function LabFindingDetailPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </LabCard>
         <LabCard title="Preguntas involucradas">
@@ -205,24 +207,22 @@ export default function LabFindingDetailPage() {
             ))}
           </ul>
           <div className="lab-actions">
-            <select className="lab-select" value={linkId} onChange={(event) => setLinkId(event.target.value)}>
+            <SelectField label="Vincular otro caso" hideLabel value={linkId} onChange={(event) => setLinkId(event.target.value)}>
               <option value="">Vincular otro caso</option>
               {cases.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.label}
                 </option>
               ))}
-            </select>
-            <button
-              type="button"
-              className="lab-btn lab-btn--ghost"
+            </SelectField>
+            <Button
               disabled={!linkId}
               onClick={() => {
                 labApi.linkFindingCases(finding.id, [linkId]).then(setFinding).catch(() => undefined);
               }}
             >
               Vincular
-            </button>
+            </Button>
           </div>
         </LabCard>
         <LabCard title="Respuestas citadas">
@@ -255,6 +255,7 @@ export default function LabFindingDetailPage() {
           {finding.experiments.length === 0 ? (
             <p className="lab-muted">Todavía no hay cambios probados.</p>
           ) : (
+            <div className={lab.tableScroll}>
             <table className="lab-table">
               <thead>
                 <tr>
@@ -269,7 +270,7 @@ export default function LabFindingDetailPage() {
                   <tr key={item.id}>
                     <td>
                       {item.replay_id ? (
-                        <Link href={`/admin/lab/replays/${item.replay_id}`}>{item.candidate_ref ?? item.id}</Link>
+                        <Link className={lab.inlineLink} href={`/admin/lab/replays/${item.replay_id}`}>{item.candidate_ref ?? item.id}</Link>
                       ) : (
                         item.candidate_ref ?? item.id
                       )}
@@ -281,6 +282,7 @@ export default function LabFindingDetailPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </LabCard>
         <LabCard title="Hipótesis">
@@ -293,14 +295,16 @@ export default function LabFindingDetailPage() {
             En un caso aceptaste este mecanismo y en otro no. ¿Crees que estos casos requieren reglas distintas?
           </p>
           <div className="lab-grid-2">
-            <input
-              className="lab-input"
+            <TextField
+              label="Clave del caso donde se aceptó"
+              hideLabel
               placeholder="Clave del caso donde se aceptó"
               value={acceptedKey}
               onChange={(event) => setAcceptedKey(event.target.value)}
             />
-            <input
-              className="lab-input"
+            <TextField
+              label="Clave del caso donde no"
+              hideLabel
               placeholder="Clave del caso donde no"
               value={rejectedKey}
               onChange={(event) => setRejectedKey(event.target.value)}
@@ -312,15 +316,14 @@ export default function LabFindingDetailPage() {
             options={CONSISTENCY_OPTIONS}
             onChange={setConsistencyAnswer}
           />
-          <textarea
-            className="lab-textarea"
+          <TextAreaField
+            label="Notas"
+            hideLabel
             value={consistencyNotes}
             placeholder="Notas"
             onChange={(event) => setConsistencyNotes(event.target.value)}
           />
-          <button
-            type="button"
-            className="lab-btn lab-btn--ghost"
+          <Button
             disabled={!acceptedKey || !rejectedKey}
             onClick={() => {
               labApi
@@ -335,7 +338,7 @@ export default function LabFindingDetailPage() {
             }}
           >
             Registrar nota
-          </button>
+          </Button>
           {finding.consistencies.map((item) => (
             <p key={item.id} className="lab-muted">
               {item.acceptedCaseKey} aceptado, {item.rejectedCaseKey} no.{' '}
@@ -353,23 +356,19 @@ export default function LabFindingDetailPage() {
               labApi.patchFinding(finding.id, { status: value }).then(setFinding).catch(() => undefined);
             }}
           />
-          <label className="lab-field">
-            <span className="lab-label">Nota de decisión</span>
-            <textarea
-              className="lab-textarea"
-              value={decisionReason}
-              onChange={(event) => setDecisionReason(event.target.value)}
-            />
-          </label>
-          <input
-            className="lab-input"
+          <TextAreaField
+            label="Nota de decisión"
+            value={decisionReason}
+            onChange={(event) => setDecisionReason(event.target.value)}
+          />
+          <TextField
+            label="Decisión"
+            hideLabel
             value={decision}
             placeholder="Decisión"
             onChange={(event) => setDecision(event.target.value)}
           />
-          <button
-            type="button"
-            className="lab-btn lab-btn--ghost"
+          <Button
             onClick={() => {
               labApi
                 .patchFinding(finding.id, { decision: decision || null, decision_reason: decisionReason || null })
@@ -378,7 +377,7 @@ export default function LabFindingDetailPage() {
             }}
           >
             Guardar decisión
-          </button>
+          </Button>
         </LabCard>
         <LabCard title="Cambios relacionados">
           {finding.experiments.length === 0 ? (

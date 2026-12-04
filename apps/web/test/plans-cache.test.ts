@@ -35,4 +35,23 @@ describe('fetchPlansList', () => {
     await fetchPlansList('token-abc', { userId: 'u1', force: true });
     expect(spy).toHaveBeenCalledTimes(2);
   });
+
+  it('does not cache without userId', async () => {
+    const spy = vi.spyOn(journey, 'journeyPlans').mockResolvedValue([
+      { id: 'p1', title: 'T', outcome: 'O', priorityNote: null, linkKind: null, valueRef: null, purposeRevisionId: null, status: 'ACTIVE', actions: [] },
+    ]);
+    await fetchPlansList('token-abc');
+    await fetchPlansList('token-abc');
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears cache on invalidatePlansListCache', async () => {
+    const spy = vi.spyOn(journey, 'journeyPlans').mockResolvedValue([
+      { id: 'p1', title: 'T', outcome: 'O', priorityNote: null, linkKind: null, valueRef: null, purposeRevisionId: null, status: 'ACTIVE', actions: [] },
+    ]);
+    await fetchPlansList('token-abc', { userId: 'u1' });
+    invalidatePlansListCache();
+    await fetchPlansList('token-abc', { userId: 'u1' });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
 });

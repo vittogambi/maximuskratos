@@ -12,6 +12,7 @@ import {
   type LabRuleCoverage,
 } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
+import { Button, ButtonLink, TextAreaField } from '@/components/ui';
 
 const DECISIONS = [
   { value: 'READY', label: 'Marcar Matriz v2 como lista' },
@@ -138,16 +139,17 @@ export default function LabReadinessPage() {
           ) : (
             <LabCard title="Cierre">
               <RadioCards name="ready-decision" value={decision} options={DECISIONS} onChange={setDecision} />
-              <textarea
-                className="lab-textarea"
+              <TextAreaField
+                label="Nota"
+                hideLabel
                 value={note}
                 placeholder="Nota"
                 onChange={(event) => setNote(event.target.value)}
               />
-              <button
-                type="button"
-                className="lab-btn"
-                disabled={busy || decision !== 'READY'}
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={decision !== 'READY'}
                 onClick={() => {
                   if (!data.candidate) return;
                   setBusy(true);
@@ -164,7 +166,7 @@ export default function LabReadinessPage() {
                 }}
               >
                 Marcar Matriz v2 como lista
-              </button>
+              </Button>
             </LabCard>
           )}
         </div>

@@ -1,7 +1,12 @@
 'use client';
 
-import Link from 'next/link';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MemberLoading } from '@/components/member/MemberState';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { ChoiceToggle } from '@/components/ui/ChoiceControl';
+import { TextAreaField } from '@/components/ui/Field';
 import { formatWeekRange, addDays } from '@/lib/week-screen';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
@@ -11,6 +16,7 @@ import {
   saveMenA1WeekPrep,
   type MenA1WeekPrepView,
 } from '@/lib/intervention-api';
+import styles from './MenA1PrioritiesWorkspace.module.css';
 
 type PriorityRow = { id: string; advance: string; recognize: string; nextStep: string };
 
@@ -93,149 +99,176 @@ export function MenA1PrioritiesWorkspace({ territory, planId, weekStart }: { ter
     }
   }
 
+  const back = (
+    <ButtonLink variant="ghost" className={styles.back} href={`/planes/${planId}`}>
+      <ChevronLeft size={18} aria-hidden />
+      Volver al plan
+    </ButtonLink>
+  );
+
   if (!view) {
+    if (status === 'error') {
+      return (
+        <div className={styles.page}>
+          {back}
+          <section className={styles.alert} role="alert">
+            <p className={styles.prose}>{message || 'No pudimos cargar tus prioridades. Inténtalo nuevamente.'}</p>
+            <Button onClick={() => { setStatus('idle'); void load().catch((err: Error) => { setMessage(err.message); setStatus('error'); }); }}>
+              Reintentar
+            </Button>
+          </section>
+        </div>
+      );
+    }
     return (
-      <div className="mk-plans-wrap" aria-busy="true">
-        <div className="mk-mx-skeleton"><span /><span /></div>
+      <div className={styles.page}>
+        <MemberLoading label="Cargando tus prioridades" lines={2} />
       </div>
     );
   }
 
   const max = view.maxPriorities;
   const weekEnd = addDays(view.weekStart, 6);
+  const occasions = view.load?.occasionsPerWeek ?? 1;
   const loadSummary = view.load
-    ? `${view.load.weeklyMinutes} min esta semana · ${view.load.occasionsPerWeek ?? 1} ${(view.load.occasionsPerWeek ?? 1) === 1 ? 'ocasión' : 'ocasiones'}`
+    ? `${view.load.weeklyMinutes} min esta semana, ${occasions} ${occasions === 1 ? 'acción programada' : 'acciones programadas'}`
     : null;
+  const hasPriorityText = priorities.some((row) => row.advance.trim());
 
   return (
-    <div className="mk-plans-wrap mk-prep-wrap">
-      <header className="mk-plans-head">
-        <h1 className="mk-plans-head__title">Prepara tus prioridades</h1>
-        <p className="mk-mx-next__body">Elige qué quieres dejar avanzado esta semana.</p>
-        <p className="mk-mx-next__meta">{formatWeekRange(view.weekStart, weekEnd)}</p>
-        {loadSummary ? <p className="mk-mx-next__meta">{loadSummary}</p> : null}
-        {view.weekClosed ? <p role="status" className="mk-mx-next__body">Semana cerrada. Lo acordado queda como referencia.</p> : null}
-        {status === 'saving' ? <p aria-live="polite">Guardando.</p> : null}
-        {status === 'saved' ? <p aria-live="polite">Borrador guardado.</p> : null}
-        {status === 'error' && message ? <p role="alert">{message}</p> : null}
+    <div className={styles.page}>
+      {back}
+      <header className={styles.head}>
+        <h1 className={styles.title}>Prepara tus prioridades</h1>
+        <div className={styles.strip}>
+          <span>{formatWeekRange(view.weekStart, weekEnd)}</span>
+          {loadSummary ? <span>{loadSummary}</span> : null}
+        </div>
+        {view.weekClosed ? <p role="status" className={styles.callout}>Esta semana ya cerró. Lo acordado queda como referencia.</p> : null}
+        {status === 'saving' ? <p className={styles.meta} aria-live="polite">Guardando…</p> : null}
+        {status === 'saved' && phase === 'edit' ? <p className={styles.meta} aria-live="polite">Borrador guardado.</p> : null}
+        {status === 'error' && message ? <p className={styles.error} role="alert">{message}</p> : null}
       </header>
 
-      <details className="mk-prep-context">
-        <summary className="mk-mx__textlink">Resultado buscado y cuidados</summary>
-        <div className="mk-prep-context__body">
-          <p className="mk-mx-next__body">{view.seeks}</p>
-          {view.focusText ? <p className="mk-mx-next__meta">Meta: {view.focusText}</p> : null}
-          {view.protectNote ? <p className="mk-mx-next__meta">Cuidar: {view.protectNote}</p> : null}
+      <details className={styles.context}>
+        <summary>
+          Ver el resultado que buscas y qué cuidar
+          <ChevronDown size={18} className={styles.summaryChevron} aria-hidden />
+        </summary>
+        <div className={styles.contextBody}>
+          <p className={styles.prose}>{view.seeks}</p>
+          {view.focusText ? <p className={styles.meta}>Meta: {view.focusText}</p> : null}
+          {view.protectNote ? <p className={styles.meta}>Cuidar: {view.protectNote}</p> : null}
         </div>
       </details>
 
       {phase === 'edit' && view.editable ? (
         <>
-          <section aria-label="Prioridades" className="mk-prep-priorities">
+          <section aria-label="Prioridades" className={styles.priorities}>
             {priorities.slice(0, max).map((row, index) => {
               const open = expanded[row.id] ?? index === 0;
+              const focus = open && priorities.slice(0, max).findIndex((item, itemIndex) => expanded[item.id] ?? itemIndex === 0) === index;
               return (
-                <div key={row.id} className="mk-mx-surface mk-prep-priority">
-                  <button
-                    type="button"
-                    className="mk-prep-priority__toggle"
+                <Card key={row.id} tone={focus ? 'raised' : 'surface'} className={styles.priority} data-focus={focus || undefined}>
+                  <Button
+                    variant="ghost"
+                    block
+                    className={styles.toggle}
                     aria-expanded={open}
                     onClick={() => setExpanded({ ...expanded, [row.id]: !open })}
                   >
-                    {max === 1 ? 'Tu prioridad' : `Prioridad ${index + 1}`}
-                    {primaryId === row.id && max > 1 ? ' (principal)' : ''}
-                  </button>
+                    <span className={styles.toggleText}>
+                      {max === 1 ? 'Tu prioridad' : `Prioridad ${index + 1}`}
+                      {primaryId === row.id && priorities.length > 1 ? <span className={styles.badge}>Principal</span> : null}
+                    </span>
+                    <ChevronDown size={18} className={styles.chevron} aria-hidden />
+                  </Button>
                   {open ? (
-                    <div className="mk-prep-priority__fields">
-                      <label className="mk-week-field">
-                        ¿Qué quieres dejar avanzado?
-                        <textarea value={row.advance} onChange={(e) => updateRow(row.id, 'advance', e.target.value)} rows={2} />
-                      </label>
-                      <label className="mk-week-field">
-                        ¿Cómo reconocerás ese avance?
-                        <textarea value={row.recognize} onChange={(e) => updateRow(row.id, 'recognize', e.target.value)} rows={2} />
-                      </label>
-                      <label className="mk-week-field">
-                        ¿Cuál es el siguiente paso?
-                        <textarea value={row.nextStep} onChange={(e) => updateRow(row.id, 'nextStep', e.target.value)} rows={2} />
-                      </label>
-                      {max > 1 ? (
-                        <label className="mk-week-field mk-week-field--row">
-                          <input
-                            type="radio"
-                            name="primary"
-                            checked={primaryId === row.id}
-                            onChange={() => setPrimaryId(row.id)}
-                          />
-                          Prioridad principal
-                        </label>
+                    <div className={styles.fields}>
+                      <TextAreaField label="¿Qué quieres dejar avanzado?" value={row.advance} onChange={(e) => updateRow(row.id, 'advance', e.target.value)} rows={2} />
+                      <TextAreaField label="¿Cómo reconocerás ese avance?" value={row.recognize} onChange={(e) => updateRow(row.id, 'recognize', e.target.value)} rows={2} />
+                      <TextAreaField label="¿Cuál es el siguiente paso?" value={row.nextStep} onChange={(e) => updateRow(row.id, 'nextStep', e.target.value)} rows={2} />
+                      {priorities.length > 1 ? (
+                        <ChoiceToggle
+                          title="Prioridad principal"
+                          selected={primaryId === row.id}
+                          onSelect={() => setPrimaryId(row.id)}
+                        />
                       ) : null}
                     </div>
                   ) : (
-                    <p className="mk-mx-next__meta">{row.advance.trim() || 'Sin texto todavía'}</p>
+                    <p className={styles.preview}>{row.advance.trim() || 'Sin texto todavía'}</p>
                   )}
-                </div>
+                </Card>
               );
             })}
             {max > 1 && priorities.length < max ? (
-              <button type="button" className="mk-mx__action" onClick={() => {
+              <Button variant="ghost" className={styles.back} onClick={() => {
                 const row = emptyPriority();
                 setPriorities([...priorities, row]);
                 setExpanded({ ...expanded, [row.id]: true });
               }}>
-                Añadir prioridad
-              </button>
+                + Añadir otra prioridad
+              </Button>
             ) : null}
           </section>
-          <div className="mk-week-task__actions">
-            <button type="button" className="mk-mx__action" disabled={status === 'saving'} onClick={() => void persistDraft()}>
+          {!hasPriorityText ? (
+            <p className={styles.meta}>Escribe al menos qué quieres dejar avanzado para revisar tu preparación.</p>
+          ) : null}
+          <div className={styles.actions}>
+            <Button variant="primary" className={styles.action} disabled={status === 'saving' || !hasPriorityText} onClick={() => setPhase('check')}>
+              Revisar antes de confirmar
+            </Button>
+            <Button className={styles.action} disabled={status === 'saving'} onClick={() => void persistDraft()}>
               Guardar borrador
-            </button>
-            <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={status === 'saving'} onClick={() => setPhase('check')}>
-              Revisar viabilidad
-            </button>
+            </Button>
           </div>
         </>
       ) : null}
 
       {phase === 'check' && view.editable ? (
-        <section className="mk-mx-surface mk-plans-block" aria-label="Comprobación de viabilidad">
-          <p className="mk-mx-next__body">Revisa que encaje con la carga acordada. No cambiamos la programación del plan desde aquí.</p>
-          <ul className="mk-week-prep-list">
+        <section className={styles.panel} aria-labelledby="prep-check-title">
+          <h2 id="prep-check-title" className={styles.panelTitle}>¿Cabe en tu semana?</h2>
+          <p className={styles.prose}>Revisa que encaje con la carga acordada. Desde aquí no cambia la programación del plan.</p>
+          <ul className={styles.list}>
             {priorities.filter((row) => row.advance.trim()).map((row) => (
-              <li key={row.id} className="mk-week-prep-list__item">
-                <p className="mk-week-review-block__body">{row.advance}</p>
-                <p className="mk-mx-next__meta">Paso: {row.nextStep.trim() || 'sin paso escrito'}</p>
+              <li key={row.id} className={styles.item}>
+                <p className={styles.body}>
+                  {row.advance}
+                  {primaryId === row.id && priorities.filter((p) => p.advance.trim()).length > 1 ? <span className={styles.badge}>Principal</span> : null}
+                </p>
+                <p className={styles.meta}>Siguiente paso: {row.nextStep.trim() || 'sin escribir'}</p>
               </li>
             ))}
           </ul>
-          <div className="mk-week-task__actions">
-            <button type="button" className="mk-mx__action" onClick={() => setPhase('edit')}>Ajustar prioridades</button>
-            <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={status === 'saving'} onClick={() => void confirmPrep()}>
+          <div className={styles.actions}>
+            <Button variant="primary" className={styles.action} loading={status === 'saving'} loadingLabel="Confirmando…" onClick={() => void confirmPrep()}>
               Confirmar preparación
-            </button>
+            </Button>
+            <Button className={styles.action} onClick={() => setPhase('edit')}>Ajustar prioridades</Button>
           </div>
-          <p className="mk-mx-next__meta">Confirmar no marca la acción como hecha ni el resultado como conseguido.</p>
+          <p className={styles.meta}>Confirmar no marca la acción como hecha ni el resultado como conseguido.</p>
         </section>
       ) : null}
 
       {(phase === 'summary' || !view.editable) ? (
-        <section className="mk-mx-surface mk-plans-block" aria-label="Resumen">
-          <h2 className="mk-mx-section-title">Preparación confirmada</h2>
-          <ul className="mk-week-prep-list">
+        <section className={styles.panel} aria-label="Resumen">
+          <h2 className={styles.panelTitle}>Preparación confirmada</h2>
+          <ul className={styles.list}>
             {view.prep.priorities.filter((row) => row.advance.trim()).map((row) => (
-              <li key={row.id} className="mk-week-prep-list__item">
-                <p className="mk-week-review-block__body">
+              <li key={row.id} className={styles.item}>
+                <p className={styles.body}>
                   {row.advance}
-                  {view.prep.primaryId === row.id ? ' (principal)' : ''}
+                  {view.prep.primaryId === row.id && view.prep.priorities.length > 1 ? <span className={styles.badge}>Principal</span> : null}
                 </p>
-                <p className="mk-mx-next__meta">Reconocerás: {row.recognize}. Paso: {row.nextStep}.</p>
+                {row.recognize.trim() ? <p className={styles.meta}>Lo reconocerás: {row.recognize}</p> : null}
+                {row.nextStep.trim() ? <p className={styles.meta}>Siguiente paso: {row.nextStep}</p> : null}
               </li>
             ))}
           </ul>
-          <Link className="mk-mx__action mk-mx__action--primary" href={`/semana?planId=${planId}`}>
-            Volver a mi semana
-          </Link>
+          <ButtonLink variant="primary" className={styles.done} href={`/semana?planId=${planId}`}>
+            Ir a mi semana
+          </ButtonLink>
         </section>
       ) : null}
     </div>

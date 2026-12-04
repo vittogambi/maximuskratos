@@ -1,6 +1,8 @@
 'use client';
 
-import { AppIcon } from '@/components/app-icon';
+import { ArrowUpRight } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import styles from './Direction.module.css';
 
 type Props = {
   onPrimary: () => void;
@@ -18,6 +20,13 @@ export function DirectionUnknownWelcome({
   busy = false,
   variant = 'compact',
 }: Props) {
+  const primary = (
+    <Button variant="primary" size="lg" className={styles.cta} loading={busy} onClick={onPrimary}>
+      {primaryLabel}
+      <ArrowUpRight size={16} aria-hidden="true" />
+    </Button>
+  );
+
   if (variant === 'compact') {
     return (
       <section className="mk-dir-welcome mk-dir-welcome--compact" aria-labelledby="dir-unknown-title">
@@ -29,17 +38,7 @@ export function DirectionUnknownWelcome({
           No necesitas tener tu propósito definido. Empecemos por experiencias que puedan ayudarte a reconocer qué
           valoras y qué te mueve.
         </p>
-        <div className="mk-dir-welcome__actions mk-dir-welcome__actions--single">
-          <button
-            type="button"
-            className="mk-mx__action mk-mx__action--primary mk-dir-welcome__cta"
-            disabled={busy}
-            onClick={onPrimary}
-          >
-            {primaryLabel}
-            <AppIcon name="arrow-right" size={16} className="mk-dir-welcome__cta-icon" aria-hidden />
-          </button>
-        </div>
+        <div className="mk-dir-welcome__actions mk-dir-welcome__actions--single">{primary}</div>
       </section>
     );
   }
@@ -64,19 +63,11 @@ export function DirectionUnknownWelcome({
         </p>
       </div>
       <div className="mk-dir-welcome__actions">
-        <button
-          type="button"
-          className="mk-mx__action mk-mx__action--primary mk-dir-welcome__cta"
-          disabled={busy}
-          onClick={onPrimary}
-        >
-          {primaryLabel}
-          <AppIcon name="arrow-right" size={16} className="mk-dir-welcome__cta-icon" aria-hidden />
-        </button>
+        {primary}
         {onSecondary ? (
-          <button type="button" className="mk-mx__textlink mk-dir-welcome__secondary" onClick={onSecondary}>
+          <Button variant="ghost" className={styles.textAction} onClick={onSecondary}>
             Elegir otra forma de empezar
-          </button>
+          </Button>
         ) : null}
       </div>
     </section>

@@ -7,6 +7,7 @@ import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabCandidateList, type LabChangeSetRow, type LabContracts, type LabReplay } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';
+import { Button } from '@/components/ui';
 
 export default function LabCandidatesPage() {
   const [data, setData] = useState<LabCandidateList | null>(null);
@@ -75,10 +76,10 @@ export default function LabCandidatesPage() {
                 <p className="lab-muted">Estado: {labUiLabels.definitionStatus(item.status)}</p>
                 <p className="lab-q__id">Detalle técnico: {item.definition_ref}</p>
                 <div className="lab-actions">
-                  <button
-                    type="button"
-                    className="lab-btn"
-                    disabled={busy || !item.changeset_id}
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    disabled={!item.changeset_id}
                     onClick={() => {
                       if (!item.changeset_id) return;
                       setBusy(true);
@@ -96,7 +97,7 @@ export default function LabCandidatesPage() {
                     }}
                   >
                     Volver a probar los casos
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))

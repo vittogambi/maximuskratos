@@ -2,13 +2,20 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MemberLoading, MemberNote } from '@/components/member/MemberState';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
+import { weekPeriodLabel } from '@/lib/dashboard-next';
+import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';
-import { addDays, buildWeekQuery, weekOffsetFromStart } from '@/lib/week-screen';
+import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
+import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
 import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';
 import { WeekScreenShell } from './WeekScreenShell';
+import shellStyles from './WeekScreenShell.module.css';
+import styles from './WeekReview.module.css';
 
 const INTERVENTION_TERRITORIES = new Set(['MENTALIDAD', 'FINANZAS', 'RELACIONES', 'SALUD_FISICA']);
 
@@ -28,27 +35,90 @@ export function WeekReviewScreen() {
   const [data, setData] = useState<CalendarPayload | null>(null);
   const [weeks, setWeeks] = useState<{ id: string; weekStart: string; note: string | null; snapshot: unknown }[]>([]);
   const [error, setError] = useState('');
+  const [screenReady, setScreenReady] = useState(false);
+  const [priorPendingWeek, setPriorPendingWeek] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [organizationHref, setOrganizationHref] = useState<string | null>(null);
+  const [openOccasions, setOpenOccasions] = useState(0);
 
   const load = useCallback(async () => {
     const token = getAccessToken();
-    if (!token) return;
-    const [calendar, history] = await Promise.all([journeyCalendar(token), journeyWeeks(token)]);
-    setData(calendar);
-    setWeeks(history);
+    if (!token) {
+      setError('Inicia sesión para ver tu revisión.');
+      setData(null);
+      setScreenReady(true);
+      return;
+    }
+    try {
+      const [calendar, history] = await Promise.all([journeyCalendar(token), journeyWeeks(token)]);
+      setData(calendar);
+      setWeeks(history);
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos cargar la revisión.');
+    } finally {
+      setScreenReady(true);
+    }
   }, []);
 
-  useEffect(() => { void load().catch((err: Error) => setError(err.message)); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
     if (!data?.weekStart || !semanaParam) return;
     setOffset(weekOffsetFromStart(data.weekStart, semanaParam));
   }, [data?.weekStart, semanaParam]);
 
+  useEffect(() => {
+    if (offset !== 0 || !data?.weekStart) {
+      setPriorPendingWeek(null);
+      return;
+    }
+    const token = getAccessToken();
+    if (!token) return;
+    const priorWeek = addDays(data.weekStart, -7);
+    let cancelled = false;
+    void fetchPendingInterventionWeek(token, priorWeek)
+      .then((row) => {
+        if (cancelled) return;
+        if (row.pending.length > 0 && !row.weekClosed && !row.laterCloseWeek) {
+          setPriorPendingWeek(priorWeek);
+        } else {
+          setPriorPendingWeek(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPriorPendingWeek(null);
+      });
+    return () => { cancelled = true; };
+  }, [offset, data?.weekStart, refreshToken]);
+
   const currentWeek = data?.weekStart ?? '';
   const viewedWeek = currentWeek ? addDays(currentWeek, offset * 7) : '';
   const weekEnd = viewedWeek ? addDays(viewedWeek, 6) : '';
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token || !viewedWeek) {
+      setOrganizationHref(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchWeekPlanEntry(token)
+      .then((entryView) => {
+        if (cancelled) return;
+        const entry = entryView.entry;
+        if (entry.primaryEntry === 'review_organization' && entry.reviewDueWeekStarts.includes(viewedWeek)) {
+          setOrganizationHref(`/semana/organizacion?semana=${viewedWeek}`);
+        } else {
+          setOrganizationHref(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOrganizationHref(null);
+      });
+    return () => { cancelled = true; };
+  }, [viewedWeek]);
 
   const syncWeek = useCallback(
     (nextOffset: number) => {
@@ -83,10 +153,32 @@ export function WeekReviewScreen() {
   const pausedActions = legacyPlans.flatMap((plan) => plan.actions.filter((a) => a.active !== false && a.pausedAt));
   const hasReview = interventionPlans.length > 0 || legacyPlans.length > 0;
 
-  if (!data && !error) {
+  const onWrite = useCallback(() => {
+    setRefreshToken((v) => v + 1);
+    void load();
+  }, [load]);
+
+  if (!screenReady && !error) {
     return (
-      <div className="mk-week-wrap" aria-busy="true">
-        <div className="mk-mx-skeleton"><span /><span /></div>
+      <div className={shellStyles.wrap}>
+        <MemberLoading label="Cargando la revisión" lines={2} />
+      </div>
+    );
+  }
+
+  if (screenReady && !data && error) {
+    return (
+      <div className={shellStyles.wrap}>
+        <MemberNote
+          tone="error"
+          actions={(
+            <Button variant="primary" onClick={() => { setScreenReady(false); void load(); }}>
+              Reintentar
+            </Button>
+          )}
+        >
+          <p>{error}</p>
+        </MemberNote>
       </div>
     );
   }
@@ -97,17 +189,48 @@ export function WeekReviewScreen() {
       viewedWeek={viewedWeek}
       weekEnd={weekEnd}
       query={query}
+      offset={offset}
+      showOrganizeLink={false}
       onPrevWeek={() => syncWeek(offset - 1)}
       onNextWeek={() => syncWeek(offset + 1)}
       onToday={() => syncWeek(0)}
     >
-      {error ? <p className="mk-week-alert" role="alert">{error}</p> : null}
+      <header className={styles.intro}>
+        <p className={styles.kicker}>Revisión del plan</p>
+        <h1 className={styles.introTitle}>{interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Revisión del plan'}</h1>
+        {viewedWeek && weekEnd ? <p className={styles.meta}>{formatWeekRange(viewedWeek, weekEnd)}</p> : null}
+        {organizationHref ? (
+          <ButtonLink variant="ghost" className={styles.alignStart} href={organizationHref}>
+            Revisar la organización
+          </ButtonLink>
+        ) : null}
+      </header>
+      {error && data ? (
+        <MemberNote tone="error">
+          <p>{error}</p>
+        </MemberNote>
+      ) : null}
+      {priorPendingWeek && offset === 0 ? (
+        <MemberNote
+          tone="info"
+          actions={(
+            <Button onClick={() => syncWeek(-1)}>
+              Ir a esa semana
+            </Button>
+          )}
+        >
+          <p>
+            La semana del {weekPeriodLabel(priorPendingWeek)} tiene decisiones guardadas sin aplicar.
+          </p>
+        </MemberNote>
+      ) : null}
       {!hasReview ? (
-        <section className="mk-mx-next">
-          <h2 className="mk-mx-next__title">Sin plan activo en esta vista</h2>
-          <p className="mk-mx-next__body">Activa un plan o elige otro desde Inicio.</p>
+        <section className={styles.empty}>
+          <h2 className={styles.emptyTitle}>Sin plan en marcha en esta vista</h2>
+          <p className={styles.prose}>Activa un plan o elige otro desde Inicio.</p>
         </section>
       ) : null}
+      <div className={styles.flow}>
       {interventionPlans.map((plan) => {
           const territory = TERRITORY_LABEL[plan.territory ?? 'MENTALIDAD'] ?? territoryParam ?? 'mentalidad';
           return (
@@ -118,10 +241,10 @@ export function WeekReviewScreen() {
               weekStart={viewedWeek}
               surface="review"
               planTitle={plan.title}
-              onActivity={() => {
-                setRefreshToken((v) => v + 1);
-                void load();
-              }}
+              showHeading={interventionPlans.length > 1}
+              editable={Boolean(data?.today && viewedWeek && weekEnd && data.today >= viewedWeek && data.today <= weekEnd && !weekClosed)}
+              onOpenOccasions={setOpenOccasions}
+              onActivity={onWrite}
             />
           );
         })}
@@ -136,8 +259,9 @@ export function WeekReviewScreen() {
         />
       ) : null}
       {viewedWeek ? (
-        <InterventionWeekApplyPanel weekStart={viewedWeek} refreshToken={refreshToken} onApplied={() => void load()} />
+        <InterventionWeekApplyPanel weekStart={viewedWeek} refreshToken={refreshToken} openOccasions={openOccasions} onApplied={() => void load()} />
       ) : null}
+      </div>
     </WeekScreenShell>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { continueHint } from '@/components/diagnostico/QuestionCard';
 import type { MeResponse, QuestionDto } from '@/lib/api';
-import { getPostAuthPath } from '@/lib/auth-redirect';
+import { getPostAuthPath, safeNextPath } from '@/lib/auth-redirect';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';
 
 type Who = Pick<MeResponse, 'role' | 'onboardingStep' | 'access'>;
@@ -46,6 +46,15 @@ describe('member access on the web', () => {
     expect(getPostAuthPath(reviewer)).toBe('/panel');
     expect(getPostAuthPath({ ...reviewer, onboardingStep: 'PROFILE_COMPLETE' })).toBe('/panel');
     expect(getPostAuthPath({ ...reviewer, role: 'ADMIN' })).toBe('/admin');
+  });
+
+  it('safeNextPath accepts member routes only', () => {
+    expect(safeNextPath('/semana?semana=2026-01-01')).toBe('/semana?semana=2026-01-01');
+    expect(safeNextPath('//evil.com')).toBeNull();
+    expect(safeNextPath('/login')).toBeNull();
+    expect(safeNextPath('/admin')).toBeNull();
+    expect(getPostAuthPath(reviewer, '/planes')).toBe('/planes');
+    expect(getPostAuthPath(reviewer, '//evil')).toBe('/panel');
   });
 });
 

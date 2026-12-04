@@ -1,12 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminKpiCard } from '@/components/admin/admin-kpi-card';
 import { AdminPageHeader, AdminStatusBadge } from '@/components/admin/admin-page-header';
 import { AppIcon } from '@/components/app-icon';
-import { FadeIn } from '@/components/motion';
-import { Badge } from '@/components/ui/badge';
+import { Badge, ButtonLink } from '@/components/ui';
+import styles from '@/components/admin/admin.module.css';
 import {
   apiAdminLeads,
   apiAdminStats,
@@ -86,7 +85,7 @@ export default function AdminDashboardPage() {
   const totalLeads = stats?.leads.total ?? 0;
 
   return (
-    <FadeIn className="admin-dashboard">
+    <div className="admin-dashboard">
       <AdminPageHeader
         eyebrow="MK · Validación MVP"
         title="Resumen"
@@ -133,13 +132,13 @@ export default function AdminDashboardPage() {
                   Últimos contactos desde el sitio público
                 </p>
               </div>
-              <Link href="/admin/leads" className="admin-card__link">
+              <ButtonLink href="/admin/leads" variant="ghost">
                 Ver todos
                 <AppIcon name="arrow-right" size={14} />
-              </Link>
+              </ButtonLink>
             </div>
             <div className="admin-table-wrap">
-              <table className="admin-table">
+              <table className={`admin-table ${styles.mobileTable}`}>
                 <thead>
                   <tr>
                     <th>Contacto</th>
@@ -151,15 +150,15 @@ export default function AdminDashboardPage() {
                 <tbody>
                   {recentLeads.map((lead) => (
                     <tr key={lead.id}>
-                      <td className="admin-table__primary">
+                      <td className="admin-table__primary" data-label="Contacto">
                         <span className="admin-table__name">{lead.name ?? 'Sin nombre'}</span>
                         <span className="admin-table__meta">{lead.email}</span>
                       </td>
-                      <td>
+                      <td data-label="Origen">
                         <Badge variant="muted">{lead.source ?? 'contact'}</Badge>
                       </td>
-                      <td className="admin-table__truncate">{lead.message ?? '—'}</td>
-                      <td className="admin-table__muted">{formatRelativeAdmin(lead.createdAt)}</td>
+                      <td className="admin-table__truncate" data-label="Mensaje">{lead.message ?? '—'}</td>
+                      <td className="admin-table__muted" data-label="Fecha">{formatRelativeAdmin(lead.createdAt)}</td>
                     </tr>
                   ))}
                   {recentLeads.length === 0 ? (
@@ -180,13 +179,13 @@ export default function AdminDashboardPage() {
                 <h2 className="admin-card__title">Usuarios recientes</h2>
                 <p className="admin-card__subtitle">Registros y estado de onboarding</p>
               </div>
-              <Link href="/admin/users" className="admin-card__link">
+              <ButtonLink href="/admin/users" variant="ghost">
                 Ver todos
                 <AppIcon name="arrow-right" size={14} />
-              </Link>
+              </ButtonLink>
             </div>
             <div className="admin-table-wrap">
-              <table className="admin-table">
+              <table className={`admin-table ${styles.mobileTable}`}>
                 <thead>
                   <tr>
                     <th>Correo</th>
@@ -199,17 +198,17 @@ export default function AdminDashboardPage() {
                 <tbody>
                   {recentUsers.map((user) => (
                     <tr key={user.id}>
-                      <td className="admin-table__email">{user.email}</td>
-                      <td>
+                      <td className="admin-table__email" data-label="Correo">{user.email.replace(/([.@])/g, '$1\u200b')}</td>
+                      <td data-label="Rol">
                         <Badge variant={user.role === 'ADMIN' ? 'admin' : 'user'}>
-                          {user.role}
+                          {user.role === 'ADMIN' ? 'Admin' : 'Miembro'}
                         </Badge>
                       </td>
-                      <td>
+                      <td data-label="Onboarding">
                         <Badge variant="muted">{formatOnboarding(user.onboardingStep)}</Badge>
                       </td>
-                      <td className="admin-table__muted">{user.subscriptionStatus ?? '—'}</td>
-                      <td className="admin-table__muted">
+                      <td className="admin-table__muted" data-label="Plan">{user.subscriptionStatus ?? '—'}</td>
+                      <td className="admin-table__muted" data-label="Alta">
                         {formatAdminDateTime(user.createdAt)}
                       </td>
                     </tr>
@@ -264,15 +263,12 @@ export default function AdminDashboardPage() {
                 <p>Auth, leads y endpoints admin</p>
               </div>
             </div>
-            <a
-              href={getApiDocsUrl()}
-              className="admin-btn admin-btn--secondary"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <AppIcon name="external-link" size={14} />
-              Abrir documentación
-            </a>
+            <div className={styles.cardAction}>
+              <ButtonLink href={getApiDocsUrl()} block target="_blank" rel="noreferrer">
+                <AppIcon name="external-link" size={14} />
+                Abrir documentación
+              </ButtonLink>
+            </div>
           </section>
 
           <section className="admin-card">
@@ -283,13 +279,15 @@ export default function AdminDashboardPage() {
                 <p>Landing, sistema, eventos y contacto</p>
               </div>
             </div>
-            <Link href="/" className="admin-btn admin-btn--secondary">
-              <AppIcon name="external-link" size={14} />
-              Ver sitio
-            </Link>
+            <div className={styles.cardAction}>
+              <ButtonLink href="/" block>
+                <AppIcon name="external-link" size={14} />
+                Ver sitio
+              </ButtonLink>
+            </div>
           </section>
         </aside>
       </div>
-    </FadeIn>
+    </div>
   );
 }

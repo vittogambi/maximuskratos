@@ -2,8 +2,12 @@
 
 import { useEffect, useId, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
+import { JourneyApiError } from '@/lib/journey-api';
 import { newCommandKey, patchOutcomeContract } from '@/lib/intervention-api';
 import type { OutcomeContractMeta, PlanOutcomeContractView } from '@/lib/intervention-api';
+import { Button } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { TextAreaField, TextField } from '@/components/ui/Field';
 
 const PENDING_LABEL: Record<string, string> = {
   CRITERION: 'criterio de reconocimiento',
@@ -43,6 +47,7 @@ export function PlanOutcomeContractEditor({
   const [provisional, setProvisional] = useState(contract?.criterionStatus === 'PROVISIONAL');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     if (!open || initialFocus !== 'evidence') return;
@@ -65,40 +70,34 @@ export function PlanOutcomeContractEditor({
           Falta: {meta.pendingFields.map((field) => PENDING_LABEL[field] ?? 'completar un dato pendiente').join(', ')}.
         </p>
       ) : null}
-      <label className="mk-week-field">
-        Resultado que buscas
-        <textarea rows={2} value={sought} onChange={(e) => setSought(e.target.value)} />
-      </label>
-      <label className="mk-week-field">
-        Cómo lo reconocerás
-        <textarea rows={2} value={criterion} onChange={(e) => setCriterion(e.target.value)} />
-      </label>
-      <label className="mk-week-field mk-week-field--row">
-        <input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} />
-        Todavía estoy concretando el criterio
-      </label>
-      <label className="mk-week-field">
-        Evidencia que te permitiría juzgarlo
-        <textarea
-          id={evidenceFieldId}
-          rows={2}
-          value={evidenceHint}
-          onChange={(e) => setEvidenceHint(e.target.value)}
-        />
-      </label>
-      <label className="mk-week-field">
-        Fecha de comprobación
-        <input type="date" value={checkAt} onChange={(e) => setCheckAt(e.target.value)} />
-      </label>
-      {error ? <p role="alert">{error}</p> : null}
-      <div className="mk-week-task__actions">
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={onClose}>
+      <TextAreaField label="Resultado que buscas" rows={2} value={sought} onChange={(e) => setSought(e.target.value)} />
+      <TextAreaField label="Cómo lo reconocerás" rows={2} value={criterion} onChange={(e) => setCriterion(e.target.value)} />
+      <CheckboxField
+        checked={provisional}
+        onCheckedChange={setProvisional}
+        label="Todavía estoy concretando el criterio"
+      />
+      <TextAreaField
+        id={evidenceFieldId}
+        label="Qué evidencia te permitirá comprobarlo"
+        rows={2}
+        value={evidenceHint}
+        onChange={(e) => setEvidenceHint(e.target.value)}
+      />
+      <TextField label="Cuándo lo comprobarás" type="date" value={checkAt} onChange={(e) => setCheckAt(e.target.value)} />
+      {error ? <p className="mk-m-error" role="alert">{error}</p> : null}
+      {!sought.trim() || !criterion.trim() ? (
+        <p className="mk-mx-next__meta">Para guardar, escribe el resultado y cómo lo reconocerás.</p>
+      ) : null}
+      <div className="mk-week-task__actions mk-plans-editor__actions">
+        <Button disabled={busy} onClick={onClose}>
           Cancelar
-        </button>
-        <button
-          type="button"
-          className="mk-mx__action mk-mx__action--primary"
-          disabled={busy || !sought.trim() || !criterion.trim()}
+        </Button>
+        <Button
+          variant="primary"
+          loading={busy}
+          loadingLabel="Guardando…"
+          disabled={!sought.trim() || !criterion.trim()}
           onClick={async () => {
             const token = getAccessToken();
             if (!token) return;
@@ -111,19 +110,25 @@ export function PlanOutcomeContractEditor({
                 criterionStatus: provisional ? 'PROVISIONAL' : 'CONFIRMED',
                 evidenceHint: evidenceHint.trim() || null,
                 checkAt: checkAt.trim() || null,
+                confirmed: confirming,
                 commandKey: newCommandKey(`oc-edit-${planId}`),
               });
               onSaved();
               onClose();
             } catch (err) {
-              setError(err instanceof Error ? err.message : 'No se pudo guardar.');
+              if (err instanceof JourneyApiError && err.code === 'OUTCOME_CONTRACT_CONFIRM') {
+                setConfirming(true);
+                setError(err.message);
+                return;
+              }
+              setError(err instanceof Error ? err.message : 'No pudimos guardar. Inténtalo nuevamente.');
             } finally {
               setBusy(false);
             }
           }}
         >
-          {busy ? 'Guardando' : 'Guardar'}
-        </button>
+          {confirming ? 'Confirmar el cambio' : 'Guardar'}
+        </Button>
       </div>
     </section>
   );

@@ -5,7 +5,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { AnswerOptionDto } from '@/lib/api';
 import { isBareScaleLabel, resolveScaleLabel } from '@/lib/scale-labels';
 import type { ScalePrompt } from '@/lib/scale-prompts';
+import { cn } from '@/lib/cn';
 import { optionListContainer, optionListItem } from '../diagnostic-motion';
+import styles from './options.module.css';
 
 type Props = {
   options: AnswerOptionDto[];
@@ -68,23 +70,23 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
 
   if (!labeled) {
     return (
-      <div className="dk-scale-thumb">
-        <div className="dk-scale-anchors" id="dk-scale-anchors">
+      <div className={styles.thumb}>
+        <div className={styles.anchors} id="dk-scale-anchors">
           {captions[0] ? (
-            <p className="dk-scale-anchor">
-              <span className="dk-scale-anchor__n">{sorted[0]?.order}</span>
+            <p className={styles.anchor}>
+              <span className={styles.anchorNumber}>{sorted[0]?.order}</span>
               <span>{captions[0]}</span>
             </p>
           ) : null}
           {captions[last] ? (
-            <p className="dk-scale-anchor">
-              <span className="dk-scale-anchor__n">{sorted[last]?.order}</span>
+            <p className={styles.anchor}>
+              <span className={styles.anchorNumber}>{sorted[last]?.order}</span>
               <span>{captions[last]}</span>
             </p>
           ) : null}
         </div>
         <div
-          className="dk-scale-thumb__row"
+          className={styles.keys}
           role="radiogroup"
           aria-labelledby="dk-question-title"
           aria-describedby="dk-scale-anchors"
@@ -104,7 +106,7 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
                 tabIndex={index === tabStop ? 0 : -1}
                 onKeyDown={(event) => onKeyDown(event, index)}
                 onClick={() => onSelect(opt.id)}
-                className={`dk-scale-key${isSelected ? ' is-selected' : ''}`}
+                className={styles.key}
               >
                 {opt.order}
               </button>
@@ -117,7 +119,7 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
 
   return (
     <motion.div
-      className="dk-scale-options"
+      className={styles.rows}
       role="radiogroup"
       aria-labelledby="dk-question-title"
       variants={reduced ? undefined : optionListContainer}
@@ -142,14 +144,14 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
             onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => onKeyDown(event, index)}
             onClick={() => onSelect(opt.id)}
             variants={reduced ? undefined : optionListItem}
-            className={`dk-scale-row${isSelected ? ' is-selected' : ''}${caption ? '' : ' dk-scale-row--bare'}${detail ? ' dk-scale-row--defined' : ''}`}
+            className={cn(styles.row, detail && styles.defined)}
           >
-            <span className="dk-scale-number">{opt.order}</span>
-            <span className="dk-scale-label">
+            <span className={styles.number}>{opt.order}</span>
+            <span className={styles.caption}>
               {caption}
-              {detail ? <span className="dk-scale-detail">{detail}</span> : null}
+              {detail ? <span className={styles.detail}>{detail}</span> : null}
             </span>
-            <span className="dk-scale-radio" aria-hidden />
+            <span className={styles.radio} aria-hidden />
           </motion.button>
         );
       })}

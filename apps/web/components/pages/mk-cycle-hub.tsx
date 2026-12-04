@@ -45,7 +45,8 @@ function spurGearPath({
   return parts.join(' ');
 }
 
-const GEAR_OUTER = spurGearPath({ cx: 50, cy: 50, teeth: 16, tipR: 47, rootR: 37 });
+export const MK_GEAR_PATH = spurGearPath({ cx: 50, cy: 50, teeth: 16, tipR: 47, rootR: 37 });
+const GEAR_OUTER = MK_GEAR_PATH;
 
 /**
  * Cycle engine hub: real spur gear around the MK shield mark.

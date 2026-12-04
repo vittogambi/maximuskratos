@@ -1,0 +1,113 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text, #f3f1ed);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-error, #e87979);
+}
+
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: var(--radius-control, 12px);
+  background: rgba(9, 10, 13, 0.72);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+  color: var(--color-text, #f3f1ed);
+  font-family: var(--font-body);
+  font-size: max(16px, 1rem);
+  line-height: 1.5;
+  caret-color: var(--mk-gold, #ddb878);
+  scroll-margin-block: 108px;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.control::placeholder {
+  color: var(--color-text-muted, #8b909c);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .control:hover:not(:disabled):not(:focus-visible) {
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+}
+
+.control:focus-visible {
+  outline: none;
+  border-color: var(--mk-gold, #ddb878);
+  background: rgba(12, 13, 16, 0.92);
+  box-shadow: 0 0 0 3px rgba(221, 184, 120, 0.18);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-error, #e87979);
+  box-shadow: 0 0 0 2px rgba(232, 121, 121, 0.16);
+}
+
+.control:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Personal writing experience: generous breathing room & comfortable reading cadence */
+textarea.control {
+  min-height: 112px;
+  padding: 14px 16px 20px;
+  line-height: 1.58;
+  resize: vertical;
+}
+
+textarea.control.grow {
+  max-height: 16rem;
+  resize: none;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  textarea.control {
+    resize: none;
+  }
+}
+
+select.control {
+  appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a6a9b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control {
+    transition: none;
+  }
+}

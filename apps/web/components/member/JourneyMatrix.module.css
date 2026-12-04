@@ -1,0 +1,333 @@
+.matrixHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Phase tabs: only rendered below 1024 px, where the table is hidden. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-outer, 14px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-ring, 0 0 0 1px rgba(255, 255, 255, 0.075));
+}
+
+.tab {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--radius-inner, 10px);
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--mk-elevated, #1c1f25);
+  color: var(--color-text, #f3f1ed);
+  box-shadow: var(--mk-bevel, inset 0 1px 0 rgba(255, 255, 255, 0.065)), 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
+/*
+ * Cell actions are ghost Buttons. The two-class selectors below win over the
+ * primitive by specificity, not by load order.
+ */
+.action.action {
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.actionLabel {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.actionGlyph {
+  flex: none;
+}
+
+/* Desktop Precision Operational Group: 4 compact rows inside one obsidian surface, preserving full semantic <table> roles */
+.table {
+  display: block;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table thead {
+  display: block;
+}
+
+.table thead tr {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 1.35fr) repeat(3, minmax(0, 1fr));
+  gap: 2px 10px;
+  align-items: end;
+  padding: 8px 14px 4px;
+}
+
+.table thead th {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.table tbody {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+  overflow: hidden;
+}
+
+.table tbody tr {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 1.35fr) repeat(3, minmax(0, 1fr));
+  gap: 2px 10px;
+  align-items: center;
+  padding: 6px 14px;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 0;
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+}
+
+.table tbody tr th,
+.table tbody tr td {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.table tbody tr th:first-child {
+  grid-column: auto;
+  min-width: 0;
+}
+
+.table tbody tr th .territoryName {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.table tbody tr th .territoryName > span {
+  min-width: 0;
+}
+
+.table tbody tr th :global(.mk-mx-table__cell--territory),
+.table tbody tr th :global(.mk-mx-table__cell) {
+  background: transparent;
+  padding: 0;
+}
+
+.table tbody tr td {
+  min-width: 0;
+}
+
+.table tbody tr td :global(.mk-mx-table__cell) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+}
+
+.table .covBar {
+  max-width: 120px;
+  height: 3px;
+  margin-top: 4px;
+}
+
+.table .action.action {
+  justify-content: flex-start;
+  gap: 5px;
+  margin-inline: 0;
+  padding-inline: 0;
+  max-width: none;
+  min-height: 32px;
+  padding-block: 2px;
+  overflow: visible;
+  font-size: 14px;
+  --btn-ink: var(--color-text, #f4f0e8);
+}
+
+.table tbody tr td:nth-of-type(1) .action {
+  --btn-ink: var(--mk-gold, #ddb878);
+}
+
+.table tbody tr td:nth-of-type(1) .actionGlyph {
+  color: var(--mk-gold, #ddb878);
+}
+
+.phaseList {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.phaseRowCard {
+  padding-block: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.phaseRowCard:first-child {
+  border-top: 0;
+}
+
+.focusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--mk-gold-subtle, rgba(221, 184, 120, 0.13));
+  color: var(--mk-gold, #ddb878);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.covBar {
+  display: block;
+  width: 100%;
+  max-width: 140px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.covFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mk-gold, #ddb878);
+}
+
+.covFillDone {
+  background: var(--color-success, #62c48c);
+}
+
+.table .action {
+  justify-content: flex-start;
+  gap: 6px;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  font-size: 14px;
+  --btn-ink: var(--color-text, #f4f0e8);
+}
+
+.table .actionGlyph {
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.phaseList .action {
+  gap: 4px;
+  padding-inline: 8px;
+  margin-inline-end: -8px;
+  font-size: 15px;
+  --btn-ink: var(--mk-gold, #d6b878);
+}
+
+.inlineError {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-error, #ffb4ab);
+}
+
+.metaLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-secondary, #c6bdad);
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--color-text-secondary, #c6bdad) 50%, transparent);
+}
+
+.metaLink:hover {
+  color: var(--color-text, #f4f0e8);
+}
+
+.metaLink:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.matrixIntro {
+  margin: 6px 0 0;
+  max-width: 42ch;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--color-text-secondary, #a6a9b2);
+  text-wrap: pretty;
+}
+
+.phaseLead {
+  margin: 10px 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a6a9b2);
+  text-wrap: pretty;
+}
+
+.actEmptyBlock {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+}
+
+.actEmptyTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text, #f4f0e8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}

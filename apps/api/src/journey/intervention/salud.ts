@@ -12,8 +12,8 @@ const care = 'Si hay dolor o una indicación médica, sigue esa indicación. Est
 const templates: Template[] = [
   {
     id: 'SAL-A1', version: VERSION, group: 'A', goal: 'entrenar',
-    title: 'Sesiones en días que eliges',
-    seeks: 'Que el entrenamiento tenga un lugar en la semana, con la actividad que tú eliges.',
+    title: 'Incorpora el movimiento a tu semana',
+    seeks: 'Reserva tiempo para realizar actividad física de forma constante y a tu ritmo.',
     action: 'Elige la actividad y hazla en los días que marcaste.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 3, minutesPerOccasion: 30 },
     minimum: { text: 'Dos sesiones de 20 minutos.', occasionsPerWeek: 2, minutesPerOccasion: 20 },
@@ -25,8 +25,8 @@ const templates: Template[] = [
   },
   {
     id: 'SAL-B1', version: VERSION, group: 'B', goal: 'comer',
-    title: 'Una comida con estructura',
-    seeks: 'Que una comida del día tenga la estructura que tú defines, sin buscar una dieta perfecta.',
+    title: 'Aliméntate con intención',
+    seeks: 'Dale estructura a tu alimentación, sin exigirte una dieta perfecta.',
     action: 'Elige una comida del día y respeta la estructura que escribiste.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 5, minutesPerOccasion: 10 },
     minimum: { text: 'Esa comida, tres días de la semana.', occasionsPerWeek: 3, minutesPerOccasion: 10 },
@@ -38,8 +38,8 @@ const templates: Template[] = [
   },
   {
     id: 'SAL-C1', version: VERSION, group: 'C', goal: 'dormir',
-    title: 'Una hora para acostarte',
-    seeks: 'Acostarte a la hora que elegiste, las noches que marques.',
+    title: 'Construye una rutina de descanso',
+    seeks: 'Establece un horario para acostarte y favorece la regularidad de tu descanso.',
     action: 'A la hora que definiste, deja la pantalla y te acuestas.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 5, minutesPerOccasion: 10 },
     minimum: { text: 'Tres noches a la hora elegida.', occasionsPerWeek: 3, minutesPerOccasion: 5 },

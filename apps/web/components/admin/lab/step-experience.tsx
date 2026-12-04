@@ -14,6 +14,8 @@ import {
   labUiLabels,
   type Option,
 } from '@/lib/lab-ui/labels';
+import { Button, TextAreaField, TextField } from '@/components/ui';
+import lab from './lab.module.css';
 
 const DOMAIN_OPTIONS: Option[] = [
   { value: 'MENTALIDAD', label: 'Mentalidad' },
@@ -141,18 +143,18 @@ export function StepExperience({
 
   return (
     <div className="lab-stack">
-      <div className="lab-ctabar lab-ctabar--dock">
+      <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
         <p className="lab-ctabar__note">
           Esto sirve para imaginar cómo se traduciría este caso a la experiencia de MK. No cambia la Matriz.
         </p>
-        <button
-          type="button"
-          className="lab-btn"
-          disabled={pending || !draft.focusChoice}
+        <Button
+          variant="primary"
+          loading={pending}
+          disabled={!draft.focusChoice}
           onClick={onProject}
         >
           Generar vista de la persona
-        </button>
+        </Button>
       </div>
 
       <LabCard
@@ -170,7 +172,7 @@ export function StepExperience({
 
       <div className="lab-grid-2">
         <LabCard title="Lo que sabemos">
-          <table className="lab-table">
+          <div className={lab.tableScroll}><table className="lab-table">
             <tbody>
               <tr>
                 <th scope="row">Dirección</th>
@@ -203,7 +205,7 @@ export function StepExperience({
                 <td>{purposeStage ? labUiLabels.purposeStage(purposeStage) : 'Todavía sin registrar'}</td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </LabCard>
 
         <LabCard title="Qué decidiríamos para este ciclo">
@@ -211,7 +213,7 @@ export function StepExperience({
             Esto es la Ruta MK: foco, objetivo y acción de la semana. El Manifiesto es el relato de Dirección; no se
             calcula aquí.
           </p>
-          <table className="lab-table">
+          <div className={lab.tableScroll}><table className="lab-table">
             <tbody>
               <tr>
                 <th scope="row">Foco del ciclo</th>
@@ -238,7 +240,7 @@ export function StepExperience({
                 </td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
           {projection?.restrictions.length ? (
             <ul className="lab-muted" style={{ paddingLeft: '1.1rem' }}>
               {projection.restrictions.map((code) => (
@@ -269,15 +271,12 @@ export function StepExperience({
           </div>
         ) : null}
         {draft.focusChoice && draft.focusChoice !== 'UNSURE' ? (
-          <label className="lab-field">
-            <span className="lab-label">¿Por qué ese foco?</span>
-            <span className="lab-hint">Opcional. Queda registrado como tu criterio.</span>
-            <textarea
-              className="lab-textarea"
-              value={draft.selectionReason}
-              onChange={(event) => set('selectionReason', event.target.value)}
-            />
-          </label>
+          <TextAreaField
+            label="¿Por qué ese foco?"
+            hint="Opcional. Queda registrado como tu criterio."
+            value={draft.selectionReason}
+            onChange={(event) => set('selectionReason', event.target.value)}
+          />
         ) : null}
         {projection?.focus.selected_focus ? (
           <div className="lab-stack lab-stack--tight">
@@ -301,18 +300,13 @@ export function StepExperience({
       </LabCard>
 
       <LabCard title="Dirección actual">
-        <label className="lab-field">
-          <span className="lab-label">Dirección de esta persona</span>
-          <span className="lab-hint">
-            Si la dejas vacía, la experiencia dirá que todavía está en construcción.
-          </span>
-          <textarea
-            className="lab-textarea"
-            value={draft.direction}
-            placeholder="Ej.: Construir una vida profesional con más autonomía sin desaparecer de mi familia."
-            onChange={(event) => set('direction', event.target.value)}
-          />
-        </label>
+        <TextAreaField
+          label="Dirección de esta persona"
+          hint="Si la dejas vacía, la experiencia dirá que todavía está en construcción."
+          value={draft.direction}
+          placeholder="Ej.: Construir una vida profesional con más autonomía sin desaparecer de mi familia."
+          onChange={(event) => set('direction', event.target.value)}
+        />
         <div className="lab-field">
           <span className="lab-label">Fuente de la dirección</span>
           <RadioCards
@@ -385,59 +379,47 @@ export function StepExperience({
             <p className="lab-muted">
               No hay un objetivo definido por la Matriz para este foco.
             </p>
-            <label className="lab-field">
-              <span className="lab-label">Escribir objetivo para esta simulación</span>
-              <span className="lab-hint">Queda registrado como hipótesis de producto, no como Matriz.</span>
-              <input
-                className="lab-input"
-                value={draft.customObjective}
-                onChange={(event) => set('customObjective', event.target.value)}
-              />
-            </label>
+            <TextField
+              label="Escribir objetivo para esta simulación"
+              hint="Queda registrado como hipótesis de producto, no como Matriz."
+              value={draft.customObjective}
+              onChange={(event) => set('customObjective', event.target.value)}
+            />
           </>
         )}
       </LabCard>
 
       <LabCard title="¿Qué haría esta persona esta semana?">
-        <label className="lab-field">
-          <span className="lab-label">Acción de la semana</span>
-          <span className="lab-hint">
-            Una acción concreta que pueda realizar esta semana. No buscamos crear todo el plan.
-          </span>
-          <textarea
-            className="lab-textarea"
-            value={draft.actionText}
-            onChange={(event) => set('actionText', event.target.value)}
-          />
-        </label>
+        <TextAreaField
+          label="Acción de la semana"
+          hint="Una acción concreta que pueda realizar esta semana. No buscamos crear todo el plan."
+          value={draft.actionText}
+          onChange={(event) => set('actionText', event.target.value)}
+        />
       </LabCard>
 
       {experience ? (
         <>
-          <div className="lab-filters">
-            <button
-              type="button"
-              className={showUserView ? 'lab-chip is-active' : 'lab-chip'}
+          <div className={lab.seg}>
+            <Button
               aria-pressed={showUserView}
               onClick={() => setShowUserView(true)}
             >
               Vista de la persona
-            </button>
-            <button
-              type="button"
-              className={!showUserView ? 'lab-chip is-active' : 'lab-chip'}
+            </Button>
+            <Button
               aria-pressed={!showUserView}
               onClick={() => setShowUserView(false)}
             >
               Lectura del laboratorio
-            </button>
+            </Button>
           </div>
 
           {showUserView ? (
             <UserView experience={experience} result={result} />
           ) : (
             <LabCard title="Lectura del laboratorio">
-              <table className="lab-table">
+              <div className={lab.tableScroll}><table className="lab-table">
                 <tbody>
                   <tr>
                     <th scope="row">Propuesta de la Matriz</th>
@@ -470,7 +452,7 @@ export function StepExperience({
                     </td>
                   </tr>
                 </tbody>
-              </table>
+              </table></div>
               <Tech>
                 <pre className="lab-pre">{JSON.stringify(experience.projection, null, 2)}</pre>
               </Tech>
@@ -479,9 +461,9 @@ export function StepExperience({
 
           <div className="lab-ctabar">
             <div>{productSaved ? <SavedNote>Evaluación del producto guardada.</SavedNote> : null}</div>
-            <button type="button" className="lab-btn" disabled={pending} onClick={onSaveProductReview}>
+            <Button variant="primary" loading={pending} onClick={onSaveProductReview}>
               Guardar evaluación
-            </button>
+            </Button>
           </div>
 
           <LabCard
@@ -534,22 +516,16 @@ export function StepExperience({
               options={PRODUCT_DIVERGENCE_OPTIONS}
               onChange={(value) => onProductDraft({ ...productDraft, divergence: value })}
             />
-            <label className="lab-field">
-              <span className="lab-label">¿Qué cambiarías?</span>
-              <textarea
-                className="lab-textarea"
-                value={productDraft.wouldChange}
-                onChange={(event) => onProductDraft({ ...productDraft, wouldChange: event.target.value })}
-              />
-            </label>
-            <label className="lab-field">
-              <span className="lab-label">¿Qué información falta?</span>
-              <textarea
-                className="lab-textarea"
-                value={productDraft.missing}
-                onChange={(event) => onProductDraft({ ...productDraft, missing: event.target.value })}
-              />
-            </label>
+            <TextAreaField
+              label="¿Qué cambiarías?"
+              value={productDraft.wouldChange}
+              onChange={(event) => onProductDraft({ ...productDraft, wouldChange: event.target.value })}
+            />
+            <TextAreaField
+              label="¿Qué información falta?"
+              value={productDraft.missing}
+              onChange={(event) => onProductDraft({ ...productDraft, missing: event.target.value })}
+            />
           </LabCard>
         </>
       ) : (

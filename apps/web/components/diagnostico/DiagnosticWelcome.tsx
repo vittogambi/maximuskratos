@@ -64,6 +64,10 @@ export function DiagnosticWelcome() {
       await apiDiagnosticWelcomeSeen(token);
       await refresh({ force: true });
       let state = await apiDiagnosticStart(token);
+      if (state.sessionState.showWelcomeScreen) {
+        await apiDiagnosticWelcomeSeen(token);
+        state = await apiDiagnosticState(token);
+      }
       try {
         state = await settleModuleOutro(token, state);
       } catch {

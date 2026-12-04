@@ -5,6 +5,9 @@ import { IkigaiIdeaLibrary } from '@/components/ikigai/idea-library';
 import { IkigaiItemEditor } from '@/components/ikigai/item-editor';
 import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
 import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
+import { Button } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { TextAreaField } from '@/components/ui/Field';
 import type { FieldClarity, IkigaiDefinition, IkigaiFieldKey, IkigaiItem } from '@/lib/ikigai-api';
 import { trackIkigai } from '@/lib/ikigai-ui/analytics';
 import { EXPLORE_CTA, FIELD_UI, PIECES_FULL, UNCLEAR_LABEL } from '@/lib/ikigai-ui/copy';
@@ -43,6 +46,8 @@ export function IkigaiFieldStep({
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [explore, setExplore] = useState(false);
   const [draftText, setDraftText] = useState('');
+  const [removePrompt, setRemovePrompt] = useState<string | null>(null);
+  const [mapExpanded, setMapExpanded] = useState(false);
 
   useEffect(() => {
     onEditingChange?.(Boolean(editing));
@@ -87,25 +92,46 @@ export function IkigaiFieldStep({
 
   return (
     <div className="ik-explore">
-      <IkigaiCircles
-        definition={definition}
-        counts={{
-          PASION: filledItems(mapItems.PASION).length,
-          CAPACIDAD: filledItems(mapItems.CAPACIDAD).length,
-          NECESIDAD: filledItems(mapItems.NECESIDAD).length,
-          VALOR: filledItems(mapItems.VALOR).length,
-        }}
-        unclear={{
-          PASION: (clarityByField?.PASION ?? (fieldKey === 'PASION' ? clarity : null)) === 'UNCLEAR',
-          CAPACIDAD: (clarityByField?.CAPACIDAD ?? (fieldKey === 'CAPACIDAD' ? clarity : null)) === 'UNCLEAR',
-          NECESIDAD: (clarityByField?.NECESIDAD ?? (fieldKey === 'NECESIDAD' ? clarity : null)) === 'UNCLEAR',
-          VALOR: (clarityByField?.VALOR ?? (fieldKey === 'VALOR' ? clarity : null)) === 'UNCLEAR',
-        }}
-        markers={[]}
-        interactive={false}
-        focus={fieldKey}
-        reached={[...FIELD_STEPS.slice(0, FIELD_STEPS.indexOf(fieldKey)), ...(canContinue ? [fieldKey] : [])]}
-      />
+      <div className="ik-map-dock" data-expanded={mapExpanded ? 'true' : 'false'}>
+        <div className="ik-map-dock__visual">
+          <IkigaiCircles
+            definition={definition}
+            counts={{
+              PASION: filledItems(mapItems.PASION).length,
+              CAPACIDAD: filledItems(mapItems.CAPACIDAD).length,
+              NECESIDAD: filledItems(mapItems.NECESIDAD).length,
+              VALOR: filledItems(mapItems.VALOR).length,
+            }}
+            unclear={{
+              PASION: (clarityByField?.PASION ?? (fieldKey === 'PASION' ? clarity : null)) === 'UNCLEAR',
+              CAPACIDAD: (clarityByField?.CAPACIDAD ?? (fieldKey === 'CAPACIDAD' ? clarity : null)) === 'UNCLEAR',
+              NECESIDAD: (clarityByField?.NECESIDAD ?? (fieldKey === 'NECESIDAD' ? clarity : null)) === 'UNCLEAR',
+              VALOR: (clarityByField?.VALOR ?? (fieldKey === 'VALOR' ? clarity : null)) === 'UNCLEAR',
+            }}
+            markers={[]}
+            interactive={false}
+            focus={fieldKey}
+            reached={[...FIELD_STEPS.slice(0, FIELD_STEPS.indexOf(fieldKey)), ...(canContinue ? [fieldKey] : [])]}
+          />
+        </div>
+        <div className="ik-map-dock__meta">
+          <p className="ik-map-dock__eyebrow">
+            Exploración · {FIELD_STEPS.indexOf(fieldKey) + 1} de 4
+          </p>
+          <p className="ik-map-dock__title">
+            <IkigaiLensMark field={fieldKey} />
+            <span>{field.title}</span>
+          </p>
+          <button
+            type="button"
+            className="ik-map-dock__toggle"
+            aria-expanded={mapExpanded}
+            onClick={() => setMapExpanded((open) => !open)}
+          >
+            {mapExpanded ? 'Ocultar mapa' : 'Ver mapa completo'}
+          </button>
+        </div>
+      </div>
       <section className="ik-create" aria-labelledby="ik-q">
         <p className="ik-create__lens">
           <IkigaiLensMark field={fieldKey} />
@@ -131,12 +157,19 @@ export function IkigaiFieldStep({
               draftItem
                 ? () => {
                     const uses = linkedUses?.(draftItem.id) ?? 0;
-                    if (uses > 0 && !window.confirm(`Esta idea se usa en ${uses} posibilidades. Se quitará de ellas y tendrás que revisar sus respuestas.`)) return;
-                    const next = filled.filter((item) => item.id !== draftItem.id).map((item, order) => ({ ...item, order }));
-                    onChange(next);
-                    onClarity(next.length > 0 ? 'ANSWERED' : null);
-                    trackIkigai('item_removed', { field: fieldKey });
-                    setEditing(null);
+                    const drop = () => {
+                      const next = filled.filter((item) => item.id !== draftItem.id).map((item, order) => ({ ...item, order }));
+                      onChange(next);
+                      onClarity(next.length > 0 ? 'ANSWERED' : null);
+                      trackIkigai('item_removed', { field: fieldKey });
+                      setEditing(null);
+                      setRemovePrompt(null);
+                    };
+                    if (uses > 0) {
+                      setRemovePrompt(`Esta idea se usa en ${uses} posibilidades. Se quitará de ellas y tendrás que revisar sus respuestas.`);
+                      return;
+                    }
+                    drop();
                   }
                 : undefined
             }
@@ -147,35 +180,73 @@ export function IkigaiFieldStep({
           />
         ) : (
           <div className="ik-create__row">
-            <label className="sr-only" htmlFor="ik-piece-in">Escribe una idea para {field.title}</label>
-            <textarea id="ik-piece-in" rows={1} maxLength={140} placeholder="Escribe una idea" value={draftText} onChange={(event) => setDraftText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitDraft(); } }} />
+            <TextAreaField
+              id="ik-piece-in"
+              hideLabel
+              label={`Escribe una idea para ${field.title}`}
+              rows={1}
+              maxLength={140}
+              placeholder="Escribe una idea"
+              value={draftText}
+              onChange={(event) => setDraftText(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitDraft(); } }}
+            />
             <div className="ik-create__foot">
               <span className="ik-create__count">{draftText.length} / 140</span>
-              <button type="button" className={typing && canAdd ? 'ag-btn-primary font-label-lg' : 'ik-create__add is-secondary'} disabled={!typing || !canAdd} onClick={submitDraft}>Añadir al círculo</button>
+              <Button variant={typing && canAdd ? 'primary' : 'secondary'} disabled={!typing || !canAdd} onClick={submitDraft}>Añadir al círculo</Button>
             </div>
           </div>
         )}
         {filled.length > 0 && !editing ? (
           <div className="ik-create__own">
             {filled.map((item) => (
-              <button key={item.id} type="button" className="ik-text" aria-label={`${field.title}: ${item.text}`} onClick={() => setEditing(item.id)}>{item.text}</button>
+              <Button key={item.id} variant="ghost" aria-label={`${field.title}: ${item.text}`} onClick={() => setEditing(item.id)}>{item.text}</Button>
             ))}
           </div>
         ) : null}
         {!canAdd && !editing ? <p className="ik-hint">{PIECES_FULL}</p> : null}
-        {n === 0 && !editing ? (
-          <button type="button" className={`ik-unclear${unclear ? ' is-on' : ''}`} aria-pressed={unclear} onClick={() => onClarity(unclear ? null : 'UNCLEAR')}>
-            {UNCLEAR_LABEL}
-          </button>
-        ) : null}
-        <button type="button" className="ik-text" onClick={() => { setExplore(true); trackIkigai('idea_library_opened', { field: fieldKey }); }}>{EXPLORE_CTA}</button>
+        <div className="ik-create__alts">
+          {n === 0 && !editing ? (
+            <Button variant="secondary" aria-pressed={unclear} onClick={() => onClarity(unclear ? null : 'UNCLEAR')}>
+              {UNCLEAR_LABEL}
+            </Button>
+          ) : null}
+          <Button variant="secondary" onClick={() => { setExplore(true); trackIkigai('idea_library_opened', { field: fieldKey }); }}>{EXPLORE_CTA}</Button>
+        </div>
+        {!canContinue && !typing ? <p className="ik-hint ik-create__need">Para seguir, coloca una idea en el círculo o marca que todavía no lo tienes claro.</p> : null}
         {onContinue ? (
-          <button id="ik-next" type="button" className={`font-label-lg ik-create__next${nextIsPrimary ? ' ag-btn-primary' : ' is-secondary'}`} disabled={!canContinue || typing} onClick={onContinue}>
-            {continueLabel ?? 'Continuar'}
-          </button>
+          <div className="ik-create__next">
+            <Button id="ik-next" variant={nextIsPrimary ? 'primary' : 'secondary'} size="lg" block disabled={!canContinue || typing} onClick={onContinue}>
+              {continueLabel ?? 'Continuar'}
+            </Button>
+          </div>
         ) : null}
-        {!canContinue && !typing ? <p className="ik-hint">Para seguir, coloca una idea en el círculo o marca que todavía no lo tienes claro.</p> : null}
       </section>
+      <BottomSheet
+        open={removePrompt != null}
+        onOpenChange={(open) => { if (!open) setRemovePrompt(null); }}
+        title="Quitar esta idea"
+        description={removePrompt ?? ''}
+        actions={
+          <>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (!draftItem) return;
+                const next = filled.filter((item) => item.id !== draftItem.id).map((item, order) => ({ ...item, order }));
+                onChange(next);
+                onClarity(next.length > 0 ? 'ANSWERED' : null);
+                trackIkigai('item_removed', { field: fieldKey });
+                setEditing(null);
+                setRemovePrompt(null);
+              }}
+            >
+              Quitar
+            </Button>
+            <Button variant="secondary" onClick={() => setRemovePrompt(null)}>Cancelar</Button>
+          </>
+        }
+      />
       <IkigaiIdeaLibrary
         open={explore}
         fieldKey={fieldKey}

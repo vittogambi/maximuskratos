@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { TextAreaField } from '@/components/ui/Field';
 
 export function IkigaiItemEditor({
   htmlId = 'ik-item-text',
@@ -34,11 +36,10 @@ export function IkigaiItemEditor({
 
   return (
     <div className="ik-editor">
-      <label htmlFor={htmlId}>{label}</label>
-      <textarea
+      <TextAreaField
         id={htmlId}
         ref={ref}
-        className="ik-area"
+        label={label}
         rows={3}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -53,25 +54,20 @@ export function IkigaiItemEditor({
         {onRemove || onCancel ? (
           <div className="ik-editor__aux">
             {onRemove ? (
-              <button type="button" className="ik-text" onClick={onRemove}>
+              <Button variant="ghost" onClick={onRemove}>
                 Quitar
-              </button>
+              </Button>
             ) : null}
             {onCancel ? (
-              <button type="button" className="ik-text" onClick={onCancel}>
+              <Button variant="ghost" onClick={onCancel}>
                 Cancelar
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
-        <button
-          type="button"
-          className="ag-btn-primary font-label-lg"
-          disabled={!ready}
-          onClick={() => onSubmit(text.trim())}
-        >
+        <Button variant="primary" size="lg" disabled={!ready} onClick={() => onSubmit(text.trim())}>
           {submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );

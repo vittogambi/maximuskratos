@@ -22,7 +22,7 @@ El orden no está fijo. Se puede diseñar sin haber respondido nada. Se puede re
 
 ## 2. Entrada
 
-La cuenta entra por `/login` o se crea en `/register`. Después del acceso cae en `/panel`. No hay una puerta que obligue a completar el formulario antes de ver el recorrido.
+La cuenta entra por `/login` o se crea en `/register`. Un enlace profundo válido se respeta. Si no hay enlace y la cuenta es nueva, la primera entrada abre `/bienvenida`: cuatro escenas opcionales, con atrás, continuar y omitir. Omitir o terminar guarda una preferencia de navegación en la cuenta (`bienvenida@1`). No crea planes, semanas ni respuestas. Una cuenta anterior, o una versión de bienvenida distinta, sigue cayendo en `/panel`. Desde Cuenta se puede volver a ver con «Conoce Maximus Kratos», sin cambiar datos salvo que la persona confirme un camino nuevo.
 
 En escritorio el menú izquierdo tiene Inicio, Semana, Diseñar, Planes, Propósito, Memoria y Cuenta. En el teléfono la barra inferior tiene Inicio, Semana y Planes. Diseñar, Propósito, Memoria y Cuenta están en Más.
 
@@ -30,18 +30,30 @@ Propósito (`/proposito`) es **Mi dirección**: texto editable, cambio deseado y
 
 ## 3. Inicio
 
-`/panel` se llama «Tu recorrido». Primero hay una sola tarjeta de siguiente paso. Después, la matriz de cuatro filas por tres fases. El cumplimiento de la semana, cuando se muestra, va dentro de Actúa. No es una cuarta columna.
+`/panel` se llama «Tu recorrido». Con una cuenta sin actividad, Inicio muestra una composición centrada en el área principal («Tu punto de partida») con una acción principal vinculada a la intención elegida en `bienvenida@1` (o a organizar la semana si se omitió), un grupo compacto de alternativas con acceso separado a IKIGAI y Dirección, y un acceso discreto a «Conoce Maximus Kratos». Con actividad inicial aislada (un borrador de plan, una dirección guardada, un diagnóstico parcial en un ámbito, una semana en preparación o un plan pausado), Inicio muestra el siguiente paso real sin abrir todavía el cruce completo y conserva el grupo compacto de otras herramientas. La matriz Descubre/Diseña/Actúa aparece cuando aporta una vista transversal útil: señales en dos o más ámbitos (incluido diagnóstico parcial o completo en varios ámbitos), dos o más planes, o cruce de descubrimiento y plan dentro de un ámbito. Con uso cotidiano siguen la agenda, la continuidad (`continuidad@0.1`) y el paso que calcula `dashboardNextStep`, sin animaciones cinematográficas.
 
-La tarjeta no inventa una prioridad entre ámbitos. Mira, en este orden, si hay algo concreto que hacer:
+Primero, cuando ya hay actividad suficiente, hay una sola tarjeta de siguiente paso. Después, la matriz de cuatro filas por tres fases si el cruce aporta contexto. El cumplimiento de la semana, cuando se muestra, va dentro de Actúa. No es una cuarta columna.
 
-1. Si la persona lleva siete días o más fuera y hay una lectura de retorno, la tarjeta propone ver la semana.
-2. Si el plan en foco está activo o en mantenimiento y a la semana le faltan registros, propone revisar esa semana.
-3. Si el foco está en pausa, abre ese plan.
-4. Si el foco está activo o en mantenimiento, dice la próxima ocasión, o cuántas quedan, y abre la semana. El día lo elige la persona.
-5. Si no hay foco, repite esa lógica con cualquier plan activo, en mantenimiento, en pausa o en preparación.
-6. Si todo está cerrado, ofrece ver el cierre.
-7. Si los cuatro ámbitos están explorados y no hay plan, pide elegir un ámbito en la matriz.
-8. Si no hay nada de eso, dice que se puede explorar un ámbito o preparar un plan, sin un orden obligatorio.
+La tarjeta no inventa una prioridad entre ámbitos. Sigue el orden que calcula `dashboardNextStep` en el cliente, en cadena:
+
+1. Retorno con plan en pausa: retomar o ver el plan.
+2. Retorno de siete días o más con titular de lectura: ver la semana.
+3. Plan en foco activo o en mantenimiento con registros faltantes: revisar esa semana.
+4. Plan en foco en pausa: retomar o ver el plan.
+5. Plan en foco activo o en mantenimiento: próxima ocasión, registros pendientes o semana abierta.
+6. Sin foco, el mismo criterio sobre otro plan activo o en mantenimiento con registros faltantes.
+7. Otro plan activo o en mantenimiento.
+8. Otro plan en pausa.
+9. Plan en preparación.
+10. Solo planes cerrados: ver cierre o diseñar otro.
+11. Semana en borrador o revisión de organización pendiente, si no hay plan activo o en mantenimiento.
+12. Organizar la semana, solo si no hay plan activo o en mantenimiento.
+13. Cuatro ámbitos explorados y sin plan: crear plan o explorar con preguntas.
+14. Cuenta vacía o parcial: crear plan o explorar con preguntas.
+
+Cuando el paso siguiente apunta a un plan con semana en curso, la tarjeta puede llevar una franja con el período civil y conteos de ocasiones (hechas, no hechas, sin registro, por delante, no aplica). Sin porcentajes. Si la franja ya muestra el estado y no hay próxima ocasión, la descripción invita a elegir el día en la semana en lugar de repetir cuántos registros faltan. Con más de un plan activo además del foco, un enlace discreto abre el índice de planes.
+
+La acción principal abre la semana, el diseño, el plan o el flujo que corresponda. No obliga a pasar por Descubre.
 
 Debajo hay un enlace a `/diagnostico?alcance=general` para quien no sabe qué quiere cambiar. Eso abre el cuestionario general. No crea un plan.
 
@@ -74,7 +86,7 @@ El catálogo activo en local es `formulario-completo@6`. El corte por ámbito, e
 
 Responder no calcula un índice y no diagnostica personalidad. Guarda la respuesta, con revisión. Si la persona marca que no sabe, que no aplica o que no quiere responder, eso queda como excepción. Una excepción no se lee como un «sí» ni como un «no».
 
-En la ficha del ámbito, Descubre puede mostrar hasta seis líneas de síntesis de lo ya respondido, marcadas como lectura parcial cuando corresponde. Si no hay nada usable, lo dice. Desde ahí se sigue el cuestionario o se pasa a Diseñar.
+En la ficha del ámbito, con el ámbito explorado, Descubre muestra hasta seis lecturas de lo ya respondido. Son las mismas de Diseñar (`design-context`), en solo lectura, con la respuesta literal; las que la persona marcó como «No me representa» no aparecen. Si no hay ninguna, lo dice. La ficha muestra también la cobertura, las excepciones y una tarjeta de siguiente paso según el plan del ámbito: diseñar, continuar el borrador, ir a la semana o ver el plan. Ya no tiene pestañas de fase; `?fase=disena` y `?fase=actua` siguen redirigiendo como antes.
 
 No hace falta explorar el ámbito para diseñar. La cobertura solo dice cuánto hay respondido. En Diseñar, la elección de ámbito muestra esa cobertura en una línea: sin empezar, en curso o explorado.
 
@@ -461,7 +473,7 @@ Mantener, `/planes/[id]/mantener`, es la puerta al mantenimiento, no un resumen 
 
 Cambiar acciones de un plan activo no se hace en Diseñar: la ficha lleva a «Ajustar en la revisión» y `/disenar/[id]` de un plan activo explica eso mismo. Ajustar acciones no cambia el resultado buscado. El resultado se edita desde la ficha y queda como una versión nueva del contrato.
 
-Memoria lista los planes con su etapa y, si existe, el contrato firmado, solo lectura. `/proposito` es la dirección editable (`DirectionScreen`): texto, cambio deseado y tres modos. Cada guardado crea una versión. La firma de la hoja de ruta completa sigue fuera del recorrido.
+Memoria muestra la dirección en el tiempo con fecha y estado, los aprendizajes de planes cerrados y solo los planes ya cerrados, con enlace a cada ficha. Si existe, la hoja firmada es solo lectura. `/proposito` es la dirección editable (`DirectionScreen`): texto, cambio deseado, exploración guiada y retorno sin reabrir el asistente al salir. Cada guardado crea una versión. La firma de la hoja de ruta completa sigue fuera del recorrido.
 
 ## 12. Qué no hace, en concreto
 
@@ -532,19 +544,22 @@ Casi todas las rutas de miembro exigen `JwtAuthGuard` y `DiagnosticOpenGuard`. E
 | Ruta | Página | Componente que pinta |
 |---|---|---|
 | `/login`, `/register` | `apps/web/app/login/page.tsx`, `register/page.tsx` | formulario de acceso. Tras entrar, `getPostAuthPath` manda a `/panel`. |
-| `/panel` | `apps/web/app/(member)/panel/page.tsx` | `StartDashboard` |
+| `/panel` | `apps/web/app/(member)/panel/page.tsx` | `InicioDashboard` → `StartDashboard` cuando hay acceso de miembro |
 | `/ambito/[territory]` | `apps/web/app/(member)/ambito/[territory]/page.tsx` | `TerritoryScreen`. `fase` en la query: `descubre`, `disena`, `actua`. |
 | `/diagnostico/...` | `apps/web/app/diagnostico/modulo/[moduleSlug]/pregunta/page.tsx` y hermanas | `DiagnosticPlayer` |
 | `/disenar` | `apps/web/app/(member)/disenar/page.tsx` | `DesignStudio` sin `planId`. Lee `territorio` de la query. |
 | `/disenar/[planId]` | `apps/web/app/(member)/disenar/[planId]/page.tsx` | `DesignStudio` con `planId` |
 | `/semana` | `apps/web/app/(member)/semana/page.tsx` | `CalendarScreen` |
+| `/semana/organizar` | `apps/web/app/(member)/semana/organizar/page.tsx` | `WeekOrganizer`. Borrador de contexto de la semana. Sin entrada enlazada en el shell. |
 | `/semana/revision` | `apps/web/app/(member)/semana/revision/page.tsx` | `WeekReviewScreen`. Indicador y, si hay cambio pendiente, aplicarlo. |
 | `/planes` | `apps/web/app/(member)/planes/page.tsx` | `PlansIndex` |
-| `/planes/[planId]` | ficha | página del plan |
-| `/planes/[planId]/logro` | logro | evidencia y declaración |
-| `/planes/[planId]/mantener` | mantenimiento | transición |
+| `/planes/[planId]` | `apps/web/app/(member)/planes/[planId]/page.tsx` | `PlanDetailScreen` |
+| `/planes/[planId]/logro` | `apps/web/app/(member)/planes/[planId]/logro/page.tsx` | página con `MemberPage` |
+| `/planes/[planId]/mantener` | `apps/web/app/(member)/planes/[planId]/mantener/page.tsx` | página con `MemberPage` |
+| `/planes/[planId]/preparar` | `apps/web/app/(member)/planes/[planId]/preparar/page.tsx` | `MenA1PrioritiesWorkspace` |
 | `/memoria` | `apps/web/app/(member)/memoria/page.tsx` | `MemoryScreen` |
 | `/proposito` | `apps/web/app/(member)/proposito/page.tsx` | `DirectionScreen`. Dirección editable. No es pantalla de espera. |
+| `/proposito/respuestas` | `apps/web/app/(member)/proposito/respuestas/page.tsx` | `PurposeAnswersScreen` |
 | `/cuenta` | cuenta | sesión y salida |
 
 El cascarón está en `apps/web/components/app-shell/MemberSideNav.tsx` (escritorio) y `BottomTabBar.tsx` (teléfono). Los href activos se calculan en `apps/web/lib/member-nav.ts`.
@@ -635,7 +650,7 @@ Funciones puras de `engine.ts`:
 
 `InterventionService` methods públicos: `view`, `recognize`, `createPlan`, `adjustPlan`, `recordIndicator`, `planView`. El reloj es `JourneyClock`. La semana civil es `weekStartForDay` y `addIsoDays`. La ejecución acumulada usa `weekCounts` y `loadActionSchedules`, como el calendario.
 
-`JourneyService.addAction` (`apps/api/src/journey/journey.service.ts`) valida `templateRef` con `templateById` del registro. Si la plantilla es `TRIGGER` y el cuerpo trae `occasionsPerWeek`, rechaza. La activación del borrador sigue en `JourneyService`, no en el servicio de intervención: `POST /api/v1/journey/plans/:planId/activate`.
+`JourneyService.addAction` (`apps/api/src/journey/journey.service.ts`) valida `templateRef` con `templateById` del registro. Si la plantilla es `TRIGGER` y el cuerpo trae `occasionsPerWeek`, rechaza. En Diseñar, el botón de activar usa `activateInterventionPlan` → `POST /api/v1/journey/intervention/:territory/plans/:planId/activate` (`StepReview.tsx`, `InterventionService.activatePlan`). También existe `POST /api/v1/journey/plans/:planId/activate` en `JourneyController` sin consumidor en la UI vigente.
 
 ### Semana
 

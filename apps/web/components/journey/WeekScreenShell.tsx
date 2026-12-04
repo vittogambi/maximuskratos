@@ -1,13 +1,19 @@
 'use client';
 
-import Link from 'next/link';
+import { useEffect, useState, type KeyboardEvent } from 'react';
+import { ChevronLeft, ChevronRight, Calendar, Plus } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { formatWeekRange } from '@/lib/week-screen';
+import styles from './WeekScreenShell.module.css';
 
 type Props = {
   view: 'actions' | 'review';
   viewedWeek: string;
   weekEnd: string;
   query: string;
+  offset: number;
+  showOrganizeLink: boolean;
+  onAdd?: () => void;
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onToday: () => void;
@@ -19,52 +25,134 @@ export function WeekScreenShell({
   viewedWeek,
   weekEnd,
   query,
+  offset,
+  showOrganizeLink,
+  onAdd,
   onPrevWeek,
   onNextWeek,
   onToday,
   children,
 }: Props) {
-  const actionsHref = `/semana${query}`;
-  const reviewHref = `/semana/revision${query}`;
+  if (view === 'review') {
+    return (
+      <div className={styles.wrap}>
+        <header className={styles.head}>
+          <ButtonLink variant="ghost" className={styles.back} href={`/semana${query}`} aria-label="Volver a Semana">
+            <ChevronLeft size={18} aria-hidden />
+            Semana
+          </ButtonLink>
+        </header>
+        {children}
+      </div>
+    );
+  }
 
   return (
-    <div className="mk-week-wrap">
-      <header className="mk-week-head">
-        <div className="mk-week-head__title">
-          <h1 className="mk-week-head__name">Tu semana</h1>
-          <p className="mk-week-head__range">{formatWeekRange(viewedWeek, weekEnd)}</p>
+    <div className={styles.wrap}>
+      <header className={styles.head}>
+        <div className={styles.top}>
+          <h1 className={styles.name}>Tu semana</h1>
+          <div className={styles.controls}>
+            {showOrganizeLink ? (
+              <ButtonLink variant="ghost" href="/semana/organizar">
+                <Calendar size={16} aria-hidden />
+                Organizar
+              </ButtonLink>
+            ) : null}
+            {onAdd ? (
+              <Button variant="secondary" onClick={onAdd} aria-label="Añadir a mi semana">
+                <Plus size={16} aria-hidden />
+                Añadir
+              </Button>
+            ) : null}
+          </div>
         </div>
-        <div className="mk-week-period" aria-label="Navegación del período">
-          <button type="button" className="mk-mx__action" onClick={onPrevWeek}>
-            Anterior
-          </button>
-          <button type="button" className="mk-mx__action" onClick={onToday}>
-            Hoy
-          </button>
-          <button type="button" className="mk-mx__action" onClick={onNextWeek}>
-            Siguiente
-          </button>
-        </div>
+        <MotionBar viewedWeek={viewedWeek} weekEnd={weekEnd} offset={offset} onPrevWeek={onPrevWeek} onNextWeek={onNextWeek} onToday={onToday} />
       </header>
-
-      <nav className="mk-week-tabs" aria-label="Vistas de la semana">
-        <Link
-          href={actionsHref}
-          className={view === 'actions' ? 'mk-week-tabs__tab is-active' : 'mk-week-tabs__tab'}
-          aria-current={view === 'actions' ? 'page' : undefined}
-        >
-          Acciones
-        </Link>
-        <Link
-          href={reviewHref}
-          className={view === 'review' ? 'mk-week-tabs__tab is-active' : 'mk-week-tabs__tab'}
-          aria-current={view === 'review' ? 'page' : undefined}
-        >
-          Revisión
-        </Link>
-      </nav>
-
       {children}
+    </div>
+  );
+}
+
+function MotionBar({
+  viewedWeek,
+  weekEnd,
+  offset,
+  onPrevWeek,
+  onNextWeek,
+  onToday,
+}: {
+  viewedWeek: string;
+  weekEnd: string;
+  offset: number;
+  onPrevWeek: () => void;
+  onNextWeek: () => void;
+  onToday: () => void;
+}) {
+  const here = offset === 0;
+  const [motion, setMotion] = useState({ week: viewedWeek, dir: 0 as 0 | 1 | -1 });
+  const [announcement, setAnnouncement] = useState('');
+
+  if (viewedWeek !== motion.week) {
+    setMotion({
+      week: viewedWeek,
+      dir: viewedWeek > motion.week ? 1 : -1,
+    });
+  }
+
+  useEffect(() => {
+    if (motion.dir === 0) return;
+    setAnnouncement(`Semana del ${formatWeekRange(viewedWeek, weekEnd)}`);
+  }, [motion, viewedWeek, weekEnd]);
+
+  function onPeriodKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      onPrevWeek();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      onNextWeek();
+    } else if (event.key === 'Home' && !here) {
+      event.preventDefault();
+      onToday();
+    }
+  }
+
+  const range = formatWeekRange(viewedWeek, weekEnd);
+
+  return (
+    <div className={styles.period} role="group" aria-label="Navegación de la semana" onKeyDown={onPeriodKey}>
+      <p className={here ? `${styles.range} ${styles.rangeHere}` : styles.range}>
+        <time
+          key={viewedWeek}
+          dateTime={viewedWeek}
+          className={styles.rangeValue}
+          data-dir={motion.dir === 1 ? 'next' : motion.dir === -1 ? 'prev' : undefined}
+        >
+          {range}
+        </time>
+      </p>
+      <div className={styles.controls}>
+        <Button
+          variant="ghost"
+          className={here ? styles.today : `${styles.today} ${styles.todayAway}`}
+          onClick={onToday}
+          disabled={here}
+          aria-label={here ? 'Hoy. Ya estás en esta semana.' : 'Hoy. Vuelve a la semana actual.'}
+        >
+          Hoy
+        </Button>
+        <div className={styles.stepper}>
+          <Button variant="icon" className={`${styles.step} ${styles.stepPrev}`} aria-label="Semana anterior" onClick={onPrevWeek}>
+            <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+          </Button>
+          <Button variant="icon" className={`${styles.step} ${styles.stepNext}`} aria-label="Semana siguiente" onClick={onNextWeek}>
+            <ChevronRight size={20} strokeWidth={2} aria-hidden />
+          </Button>
+        </div>
+      </div>
+      <p className={styles.live} role="status">{announcement}</p>
     </div>
   );
 }

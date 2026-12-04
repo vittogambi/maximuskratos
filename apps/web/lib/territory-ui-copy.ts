@@ -34,7 +34,7 @@ export function planStageLabel(stage: string | null | undefined): string {
     case 'PREPARING':
       return 'En preparación';
     case 'ACTIVE':
-      return 'Activo';
+      return 'En marcha';
     case 'PAUSED':
       return 'En pausa';
     case 'MAINTENANCE':
@@ -54,10 +54,10 @@ const TERRITORY_NAMES: Record<string, string> = {
 };
 
 const TERRITORY_DESIGN_HINTS: Record<string, string> = {
-  MENTALIDAD: 'Creencias, hábitos y formas de enfrentar lo que ocurre.',
-  FINANZAS: 'Orden, prioridades y decisiones sobre el dinero.',
-  RELACIONES: 'Vínculos con familia, pareja, amistades o trabajo.',
-  SALUD_FISICA: 'Energía, descanso, alimentación y movimiento.',
+  MENTALIDAD: 'Tus hábitos, creencias, decisiones y forma de afrontar los desafíos.',
+  FINANZAS: 'La relación con tu dinero, tus prioridades y tu estabilidad financiera.',
+  RELACIONES: 'La forma en que construyes y cuidas tus vínculos personales y profesionales.',
+  SALUD_FISICA: 'Tu energía, alimentación, descanso y actividad física.',
 };
 
 /** Una línea bajo el nombre del ámbito al elegir dónde diseñar. */
@@ -85,14 +85,14 @@ export function territoryDisplayLabel(code: string | null | undefined): string {
 }
 
 export function discoverActionLabel(state: string | undefined): string {
-  if (state === 'EXPLORED') return 'Ver respuestas';
+  if (state === 'EXPLORED') return 'Ver resultados';
   if (state === 'PARTIAL') return 'Continuar';
-  return 'Empezar';
+  return 'Explorar';
 }
 
 export function designActionLabel(stage: string | null | undefined): string {
   if (!stage) return 'Crear plan';
-  if (stage === 'PREPARING') return 'Continuar borrador';
+  if (stage === 'PREPARING') return 'Continuar diseño';
   if (stage === 'CLOSED') return 'Ver cierre';
   return 'Ver plan';
 }
@@ -115,8 +115,8 @@ export function actStatusCopy(
   if (week?.percentReason === 'OPEN_WEEK' || (week && (week.done > 0 || week.upcoming > 0 || week.dueUnmarked > 0))) {
     return 'En curso';
   }
-  if (nextTitle) return 'Próxima ocasión programada';
-  return 'Sin ocasiones esta semana';
+  if (nextTitle) return 'Próxima acción programada';
+  return 'Sin acciones programadas esta semana';
 }
 
 export function actWeekDetail(
@@ -124,26 +124,34 @@ export function actWeekDetail(
 ): string | null {
   if (!week) return null;
   const pending = week.upcoming + week.dueUnmarked;
-  if (pending === 1) return '1 ocasión pendiente';
-  if (pending > 1) return `${pending} ocasiones pendientes`;
-  if (week.done === 1) return '1 ocasión hecha';
-  if (week.done > 1) return `${week.done} ocasiones hechas`;
+  if (pending === 1) return '1 acción pendiente';
+  if (pending > 1) return `${pending} acciones pendientes`;
+  if (week.done === 1) return '1 acción registrada';
+  if (week.done > 1) return `${week.done} acciones registradas`;
   if ((week.noInformation ?? 0) > 0) return 'Faltan registros';
   return null;
 }
 
-export function actActionLabel(stage: string | null | undefined): string {
+export function actActionLabel(
+  stage: string | null | undefined,
+  week?: { dueUnmarked: number; upcoming: number; done: number } | null,
+): string {
   if (stage === 'CLOSED') return 'Ver historial';
   if (stage === 'PAUSED') return 'Revisar la pausa';
-  return 'Ver mi semana';
+  if (week) {
+    const pending = week.dueUnmarked + week.upcoming;
+    if (pending > 0) return 'Ver acciones';
+    if (week.done > 0) return 'Ver progreso';
+  }
+  return 'Ver acciones';
 }
 
 export function complianceCopy(week: { percent: number | null; percentReason: string | null; done: number; upcoming: number; dueUnmarked: number; noInformation: number } | null): string {
-  if (!week) return 'Sin ocasiones';
+  if (!week) return 'Sin acciones programadas';
   if (week.percent != null) return `${week.percent} %`;
   if (week.percentReason === 'OPEN_WEEK') return 'En curso';
   if (week.percentReason === 'NO_INFORMATION') return 'Sin completar registros';
   if (week.percentReason === 'EXCEPTIONS') return 'Hay excepciones. Sin porcentaje';
   if (week.percentReason === 'LEGACY_WEEK') return 'Semana anterior. Sin porcentaje nuevo';
-  return 'Sin ocasiones';
+  return 'Sin acciones programadas';
 }

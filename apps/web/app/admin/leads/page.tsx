@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminToolbar } from '@/components/admin/admin-toolbar';
 import { AppIcon } from '@/components/app-icon';
-import { FadeIn } from '@/components/motion';
-import { Badge } from '@/components/ui/badge';
+import { Badge, Button } from '@/components/ui';
+import styles from '@/components/admin/admin.module.css';
 import { apiAdminLeads, downloadAdminLeadsCsv, type Lead } from '@/lib/api';
 import { formatAdminDateTime } from '@/lib/admin-format';
 import { getAccessToken } from '@/lib/auth-storage';
@@ -61,20 +61,20 @@ export default function AdminLeadsPage() {
   }
 
   return (
-    <FadeIn>
+    <div>
       <AdminPageHeader
         title="Leads"
         description="Contactos capturados desde formularios del sitio público."
         actions={
-          <button
-            type="button"
-            className="admin-btn admin-btn--secondary"
+          <Button
             onClick={handleExport}
-            disabled={exporting || leads.length === 0}
+            disabled={leads.length === 0}
+            loading={exporting}
+            loadingLabel="Exportando…"
           >
             <AppIcon name="download" size={14} />
-            {exporting ? 'Exportando…' : 'Exportar CSV'}
-          </button>
+            Exportar CSV
+          </Button>
         }
       />
 
@@ -95,7 +95,7 @@ export default function AdminLeadsPage() {
         />
 
         <div className="admin-table-wrap">
-          <table className="admin-table admin-table--wide">
+          <table className={`admin-table admin-table--wide ${styles.mobileTable}`}>
             <thead>
               <tr>
                 <th>Contacto</th>
@@ -107,15 +107,15 @@ export default function AdminLeadsPage() {
             <tbody>
               {filtered.map((l) => (
                 <tr key={l.id}>
-                  <td className="admin-table__primary">
+                  <td className="admin-table__primary" data-label="Contacto">
                     <span className="admin-table__name">{l.name ?? 'Sin nombre'}</span>
                     <span className="admin-table__meta">{l.email}</span>
                   </td>
-                  <td className="admin-table__truncate">{l.message ?? '—'}</td>
-                  <td>
+                  <td className="admin-table__truncate" data-label="Mensaje">{l.message ?? '—'}</td>
+                  <td data-label="Origen">
                     <Badge variant="muted">{l.source ?? 'contact'}</Badge>
                   </td>
-                  <td className="admin-table__muted">{formatAdminDateTime(l.createdAt)}</td>
+                  <td className="admin-table__muted" data-label="Fecha">{formatAdminDateTime(l.createdAt)}</td>
                 </tr>
               ))}
               {filtered.length === 0 ? (
@@ -131,6 +131,6 @@ export default function AdminLeadsPage() {
           </table>
         </div>
       </section>
-    </FadeIn>
+    </div>
   );
 }

@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabQuestionBankRow } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';
+import { Button } from '@/components/ui';
+import lab from '@/components/admin/lab/lab.module.css';
 
 type IntegrityFilter = 'all' | 'without_role' | 'without_current_consumer' | 'broken_config' | 'review';
 
@@ -63,21 +65,20 @@ export default function QuestionBankPage() {
               ['review', 'Piden criterio'],
             ] as const
           ).map(([value, label]) => (
-            <button
+            <Button
               key={value}
-              type="button"
-              className={filter === value ? 'lab-btn' : 'lab-btn lab-btn--ghost'}
+              aria-pressed={filter === value}
               onClick={() => setFilter(value)}
             >
               {label}
-            </button>
+            </Button>
           ))}
         </p>
       ) : null}
       {!rows ? (
         <Skeleton lines={6} />
       ) : (
-        <table className="lab-table">
+        <div className={lab.tableScroll}><table className="lab-table">
           <thead>
             <tr>
               <th>Pregunta</th>
@@ -116,7 +117,7 @@ export default function QuestionBankPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );

@@ -9,6 +9,9 @@ import {
   type InterventionPlanView,
   type OutcomeAssessmentStatus,
 } from '@/lib/intervention-api';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { TextAreaField } from '@/components/ui/Field';
+import styles from './WeekReview.module.css';
 
 const STATUS: { value: OutcomeAssessmentStatus; label: string }[] = [
   { value: 'ACHIEVED', label: 'Sí' },
@@ -30,6 +33,32 @@ type Props = {
   onSaved: () => void;
 };
 
+function missingResultCopy(pending: Array<'CRITERION' | 'CRITERION_CONFIRM' | 'EVIDENCE' | 'CHECK_AT'>, criterion: string | null | undefined): string {
+  const written = criterion?.trim() ?? '';
+  const automatic = written.startsWith('Reconozco que ocurrió cuando:');
+  if (pending.includes('CRITERION') || !written || automatic) {
+    return 'Este plan aún no tiene un criterio para evaluar el resultado.';
+  }
+  if (pending.includes('CRITERION_CONFIRM') && pending.includes('EVIDENCE')) {
+    return 'El criterio todavía es provisional y falta definir qué evidencia usarás.';
+  }
+  if (pending.includes('CRITERION_CONFIRM')) return 'El criterio todavía es provisional. Confírmalo antes de evaluar el resultado.';
+  if (pending.includes('EVIDENCE')) return 'Falta definir qué evidencia usarás para evaluar el resultado.';
+  if (pending.includes('CHECK_AT')) return 'Falta fijar cuándo vas a comprobar el resultado.';
+  return 'Falta un dato del resultado antes de evaluarlo.';
+}
+
+export function OutcomeGap({ planId, view }: { planId: string; view: InterventionPlanView }) {
+  const meta = view.outcomeContractMeta;
+  if (!meta?.recoveredFromLegacy || meta.complete) return null;
+  return (
+    <p className={styles.meta}>
+      {missingResultCopy(meta.pendingFields, view.outcomeContract?.criterion)}{' '}
+      <ButtonLink variant="ghost" href={`/planes/${planId}`}>Ver ficha del plan</ButtonLink>
+    </p>
+  );
+}
+
 export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved }: Props) {
   const contract = view.outcomeContract;
   const [status, setStatus] = useState<OutcomeAssessmentStatus | ''>(view.outcomeAssessment?.status ?? '');
@@ -43,12 +72,9 @@ export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved 
 
   if (view.outcomeContractMeta?.recoveredFromLegacy && !view.outcomeContractMeta.complete) {
     return (
-      <div className="mk-week-review-block" aria-label="Resultado propio del plan">
-        <p className="mk-week-review-block__label">Resultado que buscabas</p>
-        <p className="mk-week-review-block__body">{contract?.soughtOutcome ?? view.observableOutcome}</p>
-        <p className="mk-mx-next__body">
-          Información recuperada del plan. Completa criterio y evidencia en la ficha antes de evaluar.
-        </p>
+      <div className={styles.block} aria-label="Resultado propio del plan">
+        <p className={styles.label}>Lo que querías lograr</p>
+        <p className={styles.body}>{contract?.soughtOutcome ?? view.observableOutcome}</p>
       </div>
     );
   }
@@ -66,61 +92,63 @@ export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved 
   const showSummaryOnly = notYet && !expanded && !savedStatus;
 
   return (
-    <div className="mk-week-review-block" aria-label="Resultado propio del plan">
-      <p className="mk-week-review-block__label">{exploring ? 'Lo que estás explorando' : 'Resultado'}</p>
-      <p className="mk-week-review-block__body">{sought}</p>
+    <div className={styles.block} aria-label="Resultado propio del plan">
+      <p className={styles.label}>Lo que querías lograr</p>
+      <p className={styles.body}>{sought}</p>
       {criterion ? (
-        <p className="mk-mx-next__meta">
+        <p className={styles.meta}>
           {exploring ? `Quieres saber: ${criterion}` : `Criterio: ${criterion}${contract?.criterionStatus === 'PROVISIONAL' ? ' (provisional)' : ''}`}
         </p>
       ) : null}
-      {exploring ? <p className="mk-mx-next__meta">Lo que aprendas se registra como aprendizaje, no como resultado conseguido.</p> : null}
+      {exploring ? <p className={styles.meta}>Lo que aprendas se registra como aprendizaje, no como resultado conseguido.</p> : null}
       {savedStatus ? (
-        <p className="mk-week-task__state">
+        <p className={styles.muted}>
           {options.find((row) => row.value === savedStatus)?.label ?? savedStatus}
           {view.outcomeAssessment?.text ? `. ${view.outcomeAssessment.text}` : ''}
         </p>
       ) : showSummaryOnly ? (
         <>
-          <p className="mk-week-task__state">Aún sin comprobar.</p>
+          <p className={styles.muted}>Aún sin comprobar.</p>
           {checkLabel ? (
-            <p className="mk-mx-next__meta">Comprobación prevista: {checkLabel}. Todavía no toca revisarlo con rigor.</p>
+            <p className={styles.meta}>Comprobación prevista: {checkLabel}. Todavía no toca revisarlo con rigor.</p>
           ) : null}
-          <button type="button" className="mk-mx__textlink" onClick={() => setExpanded(true)}>
+          <Button variant="ghost" className={styles.alignStart} onClick={() => setExpanded(true)}>
             Registrar evidencia anticipada
-          </button>
+          </Button>
         </>
       ) : null}
       {linked ? (
-        <p className="mk-mx-next__body">La herramienta ya recoge esta comprobación. No hace falta duplicarla.</p>
+        <p className={styles.prose}>La herramienta ya recoge esta comprobación. No hace falta duplicarla.</p>
       ) : null}
       {!linked && canAssess ? (
         <>
-          <p className="mk-week-review-block__question">{exploring ? '¿Qué aprendiste hasta ahora?' : '¿Se consiguió el resultado que buscabas?'}</p>
-          <div className="mk-indicator__choices" role="group" aria-label={exploring ? 'Lo que aprendiste' : 'Comprobación del resultado'}>
+          <p className={styles.question}>{exploring ? '¿Qué aprendiste hasta ahora?' : '¿Se consiguió el resultado que buscabas?'}</p>
+          <div className={styles.choices} role="group" aria-label={exploring ? 'Lo que aprendiste' : 'Comprobación del resultado'}>
             {options.map((row) => (
-              <button
+              <Button
                 key={row.value}
-                type="button"
-                className="mk-mx__action"
                 aria-pressed={status === row.value}
                 onClick={() => setStatus(row.value)}
               >
                 {row.label}
-              </button>
+              </Button>
             ))}
           </div>
           {status === 'ACHIEVED' || status === 'NOT_YET' || status === 'LEARNED' ? (
-            <label className="mk-week-field">
-              {exploring ? 'Qué aprendiste, en tus palabras' : 'Evidencia en tus palabras'}
-              <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} />
-            </label>
+            <TextAreaField
+              label={exploring ? 'Qué aprendiste, en tus palabras' : 'Evidencia en tus palabras'}
+              rows={2}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
           ) : null}
-          {error ? <p role="alert">{error}</p> : null}
-          <button
-            type="button"
-            className="mk-mx__action mk-mx__action--primary"
-            disabled={busy || !status}
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          <Button
+            variant="primary"
+            className={styles.alignStart}
+            disabled={!status}
+            loading={busy}
+            loadingLabel="Guardando"
             onClick={async () => {
               const token = getAccessToken();
               if (!token || !status) return;
@@ -142,8 +170,8 @@ export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved 
               }
             }}
           >
-            {busy ? 'Guardando' : exploring ? 'Guardar lo aprendido' : 'Guardar comprobación'}
-          </button>
+            {exploring ? 'Guardar lo aprendido' : 'Guardar comprobación'}
+          </Button>
         </>
       ) : null}
     </div>

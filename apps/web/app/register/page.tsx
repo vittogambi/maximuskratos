@@ -1,10 +1,12 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { AuthFormError } from '@/components/auth-form-error';
 import { AuthFooterLink, AuthShell } from '@/components/auth-shell';
+import { PreloadStill } from '@/components/still-picture';
+import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES } from '@/lib/assets';
 import { AuthSubmitButton } from '@/components/auth-submit-button';
 import { PasswordInput } from '@/components/password-input';
 import { getPostAuthPath } from '@/lib/auth-redirect';
@@ -21,18 +23,19 @@ function RegisterDescription() {
   );
 }
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get('next');
   const { refresh, status: authStatus, user } = useAuthSession();
   const status = useRequireGuest();
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
 
-  // Safety valve: if the hook's effect is late (user arrived after status),
-  // redirect from here too.
   useEffect(() => {
     if (authStatus === 'authenticated' && user) {
-      router.replace(getPostAuthPath(user));
+      router.replace(getPostAuthPath(user, next));
     }
-  }, [authStatus, user, router]);
+  }, [authStatus, user, router, next]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -46,7 +49,7 @@ export default function RegisterPage() {
       const data = await apiRegister(email, password);
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
-      router.replace(getPostAuthPath(me));
+      router.replace(getPostAuthPath(me, next));
       return;
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
@@ -80,7 +83,7 @@ export default function RegisterPage() {
         <AuthFooterLink
           text="¿Ya tienes cuenta?"
           linkText="Iniciar sesión"
-          href="/login"
+          href={loginHref}
         />
       }
     >
@@ -96,6 +99,8 @@ export default function RegisterPage() {
               autoComplete="email"
               placeholder="tu@email.com"
               disabled={loading}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'register-error' : undefined}
             />
           </label>
           <label>
@@ -107,10 +112,12 @@ export default function RegisterPage() {
               autoComplete="new-password"
               placeholder="Mínimo 8 caracteres"
               disabled={loading}
+              invalid={Boolean(error)}
+              describedBy={error ? 'register-error' : undefined}
             />
           </label>
           <div className="auth-form__error-slot">
-            <AuthFormError message={error} context="register" />
+            <AuthFormError id="register-error" message={error} context="register" />
           </div>
           <AuthSubmitButton loading={loading} loadingLabel="Creando cuenta…">
             Crear cuenta
@@ -118,5 +125,25 @@ export default function RegisterPage() {
         </div>
       </form>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  const still = AUTH_ATMOSPHERE.register;
+  return (
+    <>
+      <PreloadStill srcSet={still.avif} sizes={AUTH_STILL_SIZES} />
+      <Suspense
+        fallback={(
+          <AuthShell atmosphere="register" title="Crea tu cuenta" description="Un momento…">
+            <div className="auth-loading">
+              <span className="auth-spinner" aria-hidden />
+            </div>
+          </AuthShell>
+        )}
+      >
+        <RegisterForm />
+      </Suspense>
+    </>
   );
 }

@@ -20,6 +20,8 @@ import {
   type NumberFieldSpec,
   type NumberLayout,
 } from '@/lib/lab-ui/play-scale';
+import { Button, fieldControlClassName } from '@/components/ui';
+import lab from './lab.module.css';
 
 export function Questionnaire({
   run,
@@ -132,7 +134,7 @@ export function Questionnaire({
   return (
     <div className="lab-qplay">
       {hybrid ? (
-        <div className="lab-seg lab-qprog" role="tablist" aria-label="Sección">
+        <div className={lab.tabs} role="tablist" aria-label="Sección">
           {phases.map((item) => {
             const rows = questions.filter((row) => item.question_ids.includes(row.id));
             const done = rows.filter((row) => row.status === 'ANSWERED').length;
@@ -142,7 +144,7 @@ export function Questionnaire({
                 type="button"
                 role="tab"
                 aria-selected={item.key === phase}
-                className={item.key === phase ? 'lab-chip is-active' : 'lab-chip'}
+                className={lab.tab}
                 onClick={() => {
                   setPhase(item.key);
                   setModuleKey(item.modules?.[0]?.key ?? null);
@@ -154,7 +156,7 @@ export function Questionnaire({
           })}
         </div>
       ) : (
-        <div className="lab-seg lab-qprog" role="tablist" aria-label="Ámbito">
+        <div className={lab.tabs} role="tablist" aria-label="Ámbito">
           {domains.map((item) => {
             const token = domainToken(item.key);
             const rows = questions.filter((row) => row.domain === item.key);
@@ -165,7 +167,7 @@ export function Questionnaire({
                 type="button"
                 role="tab"
                 aria-selected={item.key === domain}
-                className={item.key === domain ? 'lab-chip is-active' : 'lab-chip'}
+                className={lab.tab}
                 onClick={() => {
                   setDomain(item.key);
                   setSection(item.sections[0]?.key ?? null);
@@ -190,19 +192,18 @@ export function Questionnaire({
                 Interferencia, Integración, Tendencias, Hipótesis, Contraste y Huella son opcionales en un caso de
                 prueba.
               </p>
-              <div className="lab-seg">
+              <div className={lab.seg}>
                 {activePhase.modules.map((item) => {
                   const done = questions.filter((row) => item.question_ids.includes(row.id) && row.status === 'ANSWERED')
                     .length;
                   return (
-                    <button
+                    <Button
                       key={item.key}
-                      type="button"
-                      className={item.key === activeModule?.key ? 'lab-chip is-active' : 'lab-chip'}
+                      aria-pressed={item.key === activeModule?.key}
                       onClick={() => setModuleKey(item.key)}
                     >
                       {item.name} {done}/{item.question_ids.length}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -210,16 +211,15 @@ export function Questionnaire({
           ) : null}
         </div>
       ) : domains.length ? (
-        <div className="lab-seg">
+        <div className={lab.seg}>
           {(domains.find((item) => item.key === domain)?.sections ?? []).map((item) => (
-            <button
+            <Button
               key={item.key}
-              type="button"
-              className={item.key === currentSection ? 'lab-chip is-active' : 'lab-chip'}
+              aria-pressed={item.key === currentSection}
               onClick={() => setSection(item.key)}
             >
               {humanDimensionLabel(item.label)}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
@@ -235,29 +235,25 @@ export function Questionnaire({
       )}
 
       <div className="lab-qnav">
-        <button
-          type="button"
-          className="lab-btn lab-btn--ghost"
+        <Button
           disabled={index <= 0}
           onClick={() => setIndex((value) => Math.max(0, value - 1))}
         >
           Anterior
-        </button>
+        </Button>
         {editable ? (
-          <button
-            type="button"
-            className="lab-btn lab-btn--ghost"
+          <Button
             disabled={!question}
             onClick={() => setAnswer(null, 'SKIPPED_BY_USER')}
           >
             Omitir
-          </button>
+          </Button>
         ) : (
           <span className="lab-qnav__slot" aria-hidden />
         )}
-        <button type="button" className="lab-btn lab-btn--ghost" disabled={!canGoNext} onClick={goForward}>
+        <Button disabled={!canGoNext} onClick={goForward}>
           Siguiente
-        </button>
+        </Button>
         <span className="lab-muted lab-qnav__count">
           {Math.min(index + 1, inSection.length || 1)} de {inSection.length || 1}
         </span>
@@ -266,9 +262,9 @@ export function Questionnaire({
             <p className="lab-save" role="status">
               {saving ? 'Guardando…' : dirty ? 'Hay cambios sin guardar.' : '\u00a0'}
             </p>
-            <button type="button" className="lab-btn lab-btn--ghost" disabled={!dirty || saving} onClick={onSave}>
+            <Button disabled={!dirty || saving} onClick={onSave}>
               Guardar respuestas
-            </button>
+            </Button>
           </>
         ) : null}
       </div>
@@ -337,10 +333,11 @@ function QuestionPlay({
           <NumericAnswer question={question} layout={layout} onChange={onChange} />
         </div>
       ) : typed ? (
-        <div className="lab-qplay__choices">
+        <div className={`lab-qplay__choices ${lab.playChoices}`}>
           <textarea
-            className="lab-textarea lab-qplay__text"
+            className={fieldControlClassName}
             value={rawText}
+            aria-label="Respuesta"
             onChange={(event) => onChange(event.target.value.trim() ? event.target.value : null)}
           />
         </div>
@@ -416,13 +413,14 @@ function SingleNumberField({
   const invalid = text.trim() !== '' && parsed == null;
   return (
     <label className="lab-qnum">
-      <span className="lab-qnum__row">
+      <span className={`lab-qnum__row ${lab.numberRow}`}>
         <input
-          className="lab-input lab-qplay__value"
+          className={fieldControlClassName}
           type="text"
           inputMode={layout.integers ? 'numeric' : 'decimal'}
           aria-invalid={invalid}
           aria-describedby={invalid ? `${questionId}-range` : undefined}
+          aria-label={layout.unit ?? 'Valor'}
           value={text}
           onChange={(event) => {
             const next = filterDecimalInput(event.target.value, layout.integers);
@@ -472,9 +470,9 @@ function NumberFields({
               {field.label}
               {field.optional ? ' (opcional)' : ''}
             </span>
-            <span className="lab-qnum__row">
+            <span className={`lab-qnum__row ${lab.numberRow}`}>
               <input
-                className="lab-input lab-qplay__value"
+                className={fieldControlClassName}
                 type="text"
                 inputMode={field.integers ? 'numeric' : 'decimal'}
                 aria-invalid={invalid}

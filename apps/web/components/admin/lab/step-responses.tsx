@@ -12,6 +12,8 @@ import { factualCoverageCopy, formatDomainAccordionLine, isPurposeDomain, resolv
 import { humanDimensionLabel } from '@/lib/lab-ui/domain';
 import { labUiLabels } from '@/lib/lab-ui/labels';
 import { answersSnapshot, changedResponses } from '@/lib/lab-ui/response-draft';
+import { Button, fieldControlClassName } from '@/components/ui';
+import lab from './lab.module.css';
 
 type StatusFilter = 'todas' | 'respondidas' | 'sin-respuesta' | 'omitidas' | 'marcadas' | 'seguridad';
 
@@ -217,25 +219,21 @@ export function StepResponses({
           ) : (
             <>
               <p className="lab-muted">{describeResponseBuckets(counts)}.</p>
-              <div className="lab-seg" role="group" aria-label="Ámbito">
-                <button
-                  type="button"
-                  className={domain === 'todos' ? 'lab-chip is-active' : 'lab-chip'}
+              <div className={lab.seg} role="group" aria-label="Ámbito">
+                <Button
                   aria-pressed={domain === 'todos'}
                   onClick={() => setDomain('todos')}
                 >
                   Todos
-                </button>
+                </Button>
                 {domains.map((item) => (
-                  <button
+                  <Button
                     key={item}
-                    type="button"
-                    className={domain === item ? 'lab-chip is-active' : 'lab-chip'}
                     aria-pressed={domain === item}
                     onClick={() => setDomain(item)}
                   >
                     {labUiLabels.domain(item)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </>
@@ -264,25 +262,24 @@ export function StepResponses({
       ) : null}
 
       {filling ? (
-        <div className="lab-ctabar lab-ctabar--dock lab-ctabar--slim">
+        <div className={`lab-ctabar lab-ctabar--dock lab-ctabar--slim ${lab.dock}`}>
           <p className="lab-ctabar__note">
             Puedes guardar y seguir después. Las respuestas se cierran cuando tú lo decidas.
           </p>
-          <button
-            type="button"
-            className="lab-btn"
-            disabled={pending || saving}
+          <Button
+            variant="primary"
+            loading={pending || saving}
             onClick={() => setConfirming(true)}
           >
             Cerrar respuestas y registrar mi criterio
-          </button>
+          </Button>
         </div>
       ) : (
-        <div className={frozen ? 'lab-qbar' : 'lab-qbar lab-ctabar lab-ctabar--dock'}>
+        <div className={frozen ? 'lab-qbar' : `lab-qbar lab-ctabar lab-ctabar--dock ${lab.dock}`}>
           <div className="lab-qbar__tools">
             <div className="lab-qbar__search">
               <input
-                className="lab-input"
+                className={fieldControlClassName}
                 type="search"
                 value={query}
                 placeholder="Buscar pregunta"
@@ -290,71 +287,56 @@ export function StepResponses({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
-            <div className="lab-seg" role="group" aria-label="Estado de la respuesta">
+            <div className={lab.seg} role="group" aria-label="Estado de la respuesta">
               {STATUS_FILTERS.filter((item) => item.id !== 'marcadas' && item.id !== 'seguridad').map((item) => (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
-                  className={status === item.id ? 'lab-chip is-active' : 'lab-chip'}
                   aria-pressed={status === item.id}
                   onClick={() => setStatus(item.id)}
                 >
                   {item.label}
-                </button>
+                </Button>
               ))}
             </div>
-            <div className="lab-seg" role="group" aria-label="Marcas">
+            <div className={lab.seg} role="group" aria-label="Marcas">
               {STATUS_FILTERS.filter((item) => item.id === 'marcadas' || item.id === 'seguridad').map((item) => (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
-                  className={[
-                    'lab-chip',
-                    status === item.id ? 'is-active' : '',
-                    item.id === 'seguridad' ? 'lab-chip--safety' : '',
-                    item.id === 'seguridad' && (firedSafetyIds?.length ?? 0) > 0 ? 'is-fired' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                  className={item.id === 'seguridad' && (firedSafetyIds?.length ?? 0) > 0 ? lab.fired : undefined}
                   aria-pressed={status === item.id}
                   onClick={() => setStatus(item.id)}
                 >
-                  {item.id === 'seguridad' ? <AppIcon name="shield" size={13} /> : null}
+                  {item.id === 'seguridad' ? <AppIcon name="shield" size={14} /> : null}
                   {item.label}
-                </button>
+                </Button>
               ))}
             </div>
             {frozen ? null : (
-            <div className="lab-seg lab-view" role="group" aria-label="Vista">
+            <div className={lab.seg} role="group" aria-label="Vista">
               <span className="sr-only">Vista</span>
-              <button
-                type="button"
-                className={grouped ? 'lab-chip is-active' : 'lab-chip'}
+              <Button
                 aria-pressed={grouped}
                 onClick={() => setGrouped(true)}
               >
                 Por ámbito
-              </button>
-              <button
-                type="button"
-                className={!grouped ? 'lab-chip is-active' : 'lab-chip'}
+              </Button>
+              <Button
                 aria-pressed={!grouped}
                 onClick={() => setGrouped(false)}
               >
                 Lista
-              </button>
+              </Button>
             </div>
             )}
           </div>
           {frozen ? null : (
-            <button
-              type="button"
-              className="lab-btn lab-ctabar__cta"
-              disabled={pending || saving}
+            <Button
+              variant="primary" className="lab-ctabar__cta"
+              loading={pending || saving}
               onClick={() => setConfirming(true)}
             >
               Cerrar respuestas y registrar mi criterio
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -403,16 +385,14 @@ export function StepResponses({
       ) : frozen ? (
         <>
           <div className="lab-actions">
-            <button
-              type="button"
-              className="lab-btn lab-btn--ghost"
+            <Button
               onClick={() => {
                 setExpandAll((value) => !value);
                 setOpenDomain(null);
               }}
             >
               {expandAll ? 'Ver por ámbito' : 'Ver todas las respuestas'}
-            </button>
+            </Button>
           </div>
           {expandAll ? (
             <ResponseGroups
@@ -465,13 +445,12 @@ export function StepResponses({
           onClose={() => setConfirming(false)}
           actions={
             <>
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setConfirming(false)}>
+              <Button onClick={() => setConfirming(false)}>
                 Volver
-              </button>
-              <button
-                type="button"
-                className="lab-btn"
-                disabled={pending}
+              </Button>
+              <Button
+                variant="primary"
+                loading={pending}
                 onClick={() => {
                   setConfirming(false);
                   if (dirty) {
@@ -484,7 +463,7 @@ export function StepResponses({
                 }}
               >
                 {dirty ? 'Guardar y cerrar respuestas' : 'Cerrar respuestas'}
-              </button>
+              </Button>
             </>
           }
         >
@@ -676,7 +655,7 @@ function ResponseTech({ run, visible }: { run: LabRunSummary; visible: LabQuesti
             </p>
           ))
         : null}
-      <table className="lab-table">
+      <div className={lab.tableScroll}><table className="lab-table">
         <thead>
           <tr>
             <th>question_id</th>
@@ -701,7 +680,7 @@ function ResponseTech({ run, visible }: { run: LabRunSummary; visible: LabQuesti
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </Tech>
   );
 }

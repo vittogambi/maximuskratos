@@ -16,8 +16,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:05:52.584Z",
-      "computedAt": "2026-11-05T03:06:03.698Z",
+      "answeredAt": "2026-12-03T18:53:42.020Z",
+      "computedAt": "2026-12-03T18:53:53.171Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -231,8 +231,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "ca455c95-8d41-4ee9-aef3-f9ee1cb1110f",
-    "actionId": "983d584b-8fb8-4e83-a7b8-5efe532e9f57"
+    "planId": "e43e5857-7510-4a20-ad6f-4d9b64218af9",
+    "actionId": "c8f5fe9f-b39e-4b92-b432-c020f10b58d3"
   },
   "MK-S02": {
     "index": {
@@ -253,8 +253,8 @@
       "pending": [
         "IN7 UNKNOWN"
       ],
-      "answeredAt": "2026-11-05T03:06:04.564Z",
-      "computedAt": "2026-11-05T03:06:15.831Z",
+      "answeredAt": "2026-12-03T18:53:54.045Z",
+      "computedAt": "2026-12-03T18:54:05.213Z",
       "explanation": "Lectura inicial del cuestionario. Falta cobertura para el general. No es cero.",
       "delta": null
     },
@@ -490,8 +490,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "39ee31e4-6c2a-4bac-8021-f1a68b4edac0",
-    "actionId": "751f70fa-404b-4749-a4da-d2e0bdda618b"
+    "planId": "fa3ed6c4-5fff-421b-9671-c6ef8be9daac",
+    "actionId": "751372d0-5fea-4113-adc9-8adcd066a1c0"
   },
   "MK-S03": {
     "index": {
@@ -510,8 +510,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:06:16.648Z",
-      "computedAt": "2026-11-05T03:06:27.614Z",
+      "answeredAt": "2026-12-03T18:54:05.970Z",
+      "computedAt": "2026-12-03T18:54:17.149Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -723,8 +723,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "24646e1a-6460-468d-83c9-22af937eff4a",
-    "actionId": "556141fc-2971-4ea2-9347-4d967ebe78ab"
+    "planId": "52cae046-a31c-430a-8c10-faab0694cd4a",
+    "actionId": "bbf6a834-c95a-4051-9163-d2c37acca91d"
   },
   "MK-S04": {
     "index": {
@@ -743,8 +743,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:06:28.523Z",
-      "computedAt": "2026-11-05T03:06:39.924Z",
+      "answeredAt": "2026-12-03T18:54:18.068Z",
+      "computedAt": "2026-12-03T18:54:29.287Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -926,8 +926,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:06:40.677Z",
-      "computedAt": "2026-11-05T03:06:52.372Z",
+      "answeredAt": "2026-12-03T18:54:30.024Z",
+      "computedAt": "2026-12-03T18:54:41.309Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -1126,8 +1126,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "88cdf140-0954-4193-ad66-08b39a69818b",
-    "actionId": "eae10078-2fb2-4137-a11c-9a26951f63d3"
+    "planId": "b77f5845-3741-4e3e-97bd-d46f4137aac0",
+    "actionId": "c87a617f-0160-48c0-9b55-64098c25ee9b"
   },
   "MK-S06": {
     "index": {
@@ -1146,8 +1146,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:06:53.180Z",
-      "computedAt": "2026-11-05T03:07:04.413Z",
+      "answeredAt": "2026-12-03T18:54:42.064Z",
+      "computedAt": "2026-12-03T18:54:53.262Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -1354,8 +1354,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "9d4ccd98-2683-401d-ae08-77cf6661feff",
-    "actionId": "d28a8b3c-782c-415f-8cfb-21bd0242a640"
+    "planId": "b63aa2a2-69e6-462c-98b4-3e4de5709ef5",
+    "actionId": "db0cad43-a271-4480-b2cd-07637dce2dcd"
   },
   "MK-S07": {
     "index": {
@@ -1374,8 +1374,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:07:05.163Z",
-      "computedAt": "2026-11-05T03:07:16.214Z",
+      "answeredAt": "2026-12-03T18:54:54.014Z",
+      "computedAt": "2026-12-03T18:55:05.222Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -1566,8 +1566,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "37798e02-39f5-4b16-95e6-05921a7dc6b4",
-    "actionId": "0c1a6f01-1fd8-4d00-8c3c-873c31382ef5"
+    "planId": "97973e05-858c-42f9-addb-4cc770eaca8f",
+    "actionId": "d82195be-7edd-4678-9f88-924d93e4bdbe"
   },
   "MK-S08": {
     "index": {
@@ -1586,8 +1586,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:07:16.987Z",
-      "computedAt": "2026-11-05T03:07:28.344Z",
+      "answeredAt": "2026-12-03T18:55:06.029Z",
+      "computedAt": "2026-12-03T18:55:17.457Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -1801,8 +1801,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "47711249-62d4-45ee-a2d8-965b13136795",
-    "actionId": "aeea7ce8-a3f6-4520-a6fe-951ae74978b0"
+    "planId": "06ca4b6e-5415-4716-ba5e-b6d8b13a33f9",
+    "actionId": "e188e74c-19d2-4427-af6d-801303f50178"
   },
   "MK-S09": {
     "index": {
@@ -1821,8 +1821,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:07:29.123Z",
-      "computedAt": "2026-11-05T03:07:40.829Z",
+      "answeredAt": "2026-12-03T18:55:18.233Z",
+      "computedAt": "2026-12-03T18:55:29.704Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -2056,8 +2056,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "d378d941-c85f-4bb5-8d22-777c4fc02f50",
-    "actionId": "a0a487a1-78c4-424a-9884-498cbc7c6a28"
+    "planId": "d1d34444-ef11-496d-8316-3835ae37dc11",
+    "actionId": "287f4cf0-34c0-4c90-bdd8-78ab24f31fb7"
   },
   "MK-S10": {
     "index": {
@@ -2076,8 +2076,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:07:41.659Z",
-      "computedAt": "2026-11-05T03:07:53.268Z",
+      "answeredAt": "2026-12-03T18:55:30.575Z",
+      "computedAt": "2026-12-03T18:55:42.213Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -2272,8 +2272,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "e29a08f6-b278-4086-9b58-0e0720097eeb",
-    "actionId": "3ca7a028-7407-459c-b29b-deab9a559f0a"
+    "planId": "f4b62c62-4dc8-47e7-ab3c-416432806afc",
+    "actionId": "c1df3763-8c8a-4e74-a19b-532c4ba52994"
   },
   "MK-S11": {
     "index": {
@@ -2292,8 +2292,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:07:54.205Z",
-      "computedAt": "2026-11-05T03:08:05.507Z",
+      "answeredAt": "2026-12-03T18:55:43.129Z",
+      "computedAt": "2026-12-03T18:55:54.717Z",
       "explanation": "Índice de alineación MK. Lectura inicial del cuestionario. Método en revisión.",
       "delta": null
     },
@@ -2507,8 +2507,8 @@
       "weekSubstitute": "USER_AUTHORED",
       "records": "SCRIPTED_SIMULATION"
     },
-    "planId": "5c728120-7d6c-476c-b5e2-670237e2d8ef",
-    "actionId": "dba0356b-d080-4a01-b54f-72156b6ab4bc"
+    "planId": "51958516-a9ff-4231-b43e-ab538f523c71",
+    "actionId": "ca44b7cb-0057-490b-a9ab-6e7da7c16754"
   },
   "MK-S12": {
     "before": {
@@ -2540,8 +2540,8 @@
         "I86 OPCIONES_SIN_SIGNIFICADO",
         "E57 ANCLAJES_OCULTOS"
       ],
-      "answeredAt": "2026-11-05T03:08:06.201Z",
-      "computedAt": "2026-11-05T03:08:06.343Z",
+      "answeredAt": "2026-12-03T18:55:55.422Z",
+      "computedAt": "2026-12-03T18:55:55.577Z",
       "explanation": "Lectura inicial del cuestionario. Falta cobertura para el general. No es cero.",
       "delta": null
     },
@@ -2561,8 +2561,8 @@
         "required": 20
       },
       "pending": [],
-      "answeredAt": "2026-11-05T03:08:06.350Z",
-      "computedAt": "2026-11-05T03:08:06.402Z",
+      "answeredAt": "2026-12-03T18:55:55.585Z",
+      "computedAt": "2026-12-03T18:55:55.650Z",
       "explanation": "Reconstrucción de la captura. No se presenta como mejora frente a una captura que no era elegible.",
       "delta": null
     },

@@ -11,6 +11,7 @@ import { labUiLabels } from '@/lib/lab-ui/labels';
 import { anticipatedMatrix, compareOptionalPrediction } from '@/lib/lab-ui/compare';
 import { criterionVsMatrix, stanceFromRecord } from '@/lib/lab-ui/criterion-compare';
 import { resolveCaseCounts } from '@/lib/lab-ui/question-counts';
+import lab from './lab.module.css';
 
 const PLANNED = ['MENTALIDAD', 'RELACIONES', 'FINANZAS', 'CUERPO'];
 
@@ -393,7 +394,7 @@ function CriterionVsMatrixCard({
 
   return (
     <LabCard title="Tu lectura antes de ver la Matriz">
-      <table className="lab-table">
+      <div className={lab.tableScroll}><table className="lab-table">
         <thead>
           <tr>
             <th> </th>
@@ -410,7 +411,7 @@ function CriterionVsMatrixCard({
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       <p className="lab-lead">{view.phrase}</p>
       {view.firstDifference ? (
         <p className="lab-muted">

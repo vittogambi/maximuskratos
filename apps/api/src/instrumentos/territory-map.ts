@@ -62,6 +62,41 @@ export function territoryMap(evidence: TerritoryEvidence[]): TerritoryCell[] {
   return cells;
 }
 
+/** How many published references belong to this crossing. Zero means the crossing has no linked evidence to explore. */
+export function documentedReferenceCount(pillar: Pillar, territory: Territory): number {
+  const home = HOME[territory];
+  return pillar === home.pillar ? home.refs.length : 0;
+}
+
+/** Evidence is kept only when a documented home reference already names that source. */
+export function matrixFromDocumentedRefs(entries: { sourceRef: string; note: string }[]): TerritoryCell[] {
+  const evidence: TerritoryEvidence[] = entries
+    .filter((entry) => Object.values(HOME).some((home) => home.refs.includes(entry.sourceRef)))
+    .map((entry) => ({ sourceRef: entry.sourceRef, role: 'senal' as const, note: entry.note }));
+  return territoryMap(evidence);
+}
+
+export function matrixExplanation(state: CellState): { represents: string; exists: string; cannot: string; next: string } {
+  const shared = {
+    represents: 'Cruce documentado entre un pilar y un ámbito. No es una puntuación.',
+    cannot: 'No se promedian señales ni se concluye una causa o una tendencia.',
+  };
+  if (state === 'SIN_INFORMACION') {
+    return {
+      ...shared,
+      exists: 'No hay respuestas en las referencias de este cruce.',
+      next: 'Puedes explorar el ámbito o dejar el cruce sin información.',
+    };
+  }
+  return {
+    ...shared,
+    exists: state === 'PARCIAL'
+      ? 'Hay alguna respuesta en las referencias de este cruce.'
+      : 'Hay más de una respuesta en las referencias de este cruce.',
+    next: 'Puedes consultar la evidencia o revisar el ámbito.',
+  };
+}
+
 /** The four published territories at their home pillar. Other crossings stay without a figure. */
 export function territoryHomes(evidence: TerritoryEvidence[]): TerritoryCell[] {
   const cells = territoryMap(evidence);

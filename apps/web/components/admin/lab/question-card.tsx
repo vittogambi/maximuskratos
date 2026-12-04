@@ -15,6 +15,7 @@ import {
   labUiLabels,
 } from '@/lib/lab-ui/labels';
 import { Tech } from './primitives';
+import { Button } from '@/components/ui';
 
 export function LabDomainBadge({
   domain,
@@ -358,9 +359,9 @@ export function LabProvenance({
           </dl>
         )}
         {onEvaluate ? (
-          <button type="button" className="lab-btn lab-btn--ghost" onClick={onEvaluate}>
+          <Button onClick={onEvaluate}>
             Revisar el origen
-          </button>
+          </Button>
         ) : null}
         <Tech>
           <p className="lab-mono">{mapping.v2_question_id}</p>
@@ -413,9 +414,9 @@ function MatrixReading({
           : `Entra al cálculo de ${labUiLabels.domain(itemTrace.domain)} con ${itemTrace.normalized_score} de 100.`}
       </p>
       {onOpenWhy && itemTrace.domain ? (
-        <button type="button" className="lab-btn lab-btn--ghost" onClick={() => onOpenWhy(itemTrace.domain)}>
+        <Button onClick={() => onOpenWhy(itemTrace.domain)}>
           Ver el cálculo de {labUiLabels.domain(itemTrace.domain)}
-        </button>
+        </Button>
       ) : null}
       <Tech>
         <p className="lab-mono">weight {itemTrace.weight}</p>

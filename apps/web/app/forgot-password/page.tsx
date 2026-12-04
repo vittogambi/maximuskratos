@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
+import { FormEvent, Suspense, useState } from 'react';
 import { AuthShell } from '@/components/auth-shell';
 import { useRequireGuest } from '@/lib/use-require-guest';
 import { AuthSubmitButton } from '@/components/auth-submit-button';
 import { apiForgotPassword } from '@/lib/api';
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
   const status = useRequireGuest();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -73,10 +73,12 @@ export default function ForgotPasswordPage() {
                 autoComplete="email"
                 placeholder="tu@email.com"
                 disabled={loading}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'forgot-error' : undefined}
               />
             </label>
             {error ? (
-              <p className="auth-error" role="alert">
+              <p id="forgot-error" className="auth-error" role="alert">
                 {error}
               </p>
             ) : null}
@@ -87,5 +89,21 @@ export default function ForgotPasswordPage() {
         </form>
       )}
     </AuthShell>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense
+      fallback={(
+        <AuthShell title="Recuperar contraseña" description="Un momento…">
+          <div className="auth-loading">
+            <span className="auth-spinner" aria-hidden />
+          </div>
+        </AuthShell>
+      )}
+    >
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

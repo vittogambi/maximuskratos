@@ -1,0 +1,66 @@
+.chrome:global(.public-nav) :global(a.mk-logo-link) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.chrome:global(.public-nav) :global(a.mk-logo-link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chrome:global(.public-nav) :global(button.public-nav__hamburger) {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.chrome:global(.mobile-drawer) {
+  visibility: hidden;
+  transition:
+    transform var(--duration-drawer-out) var(--ease-exit),
+    opacity var(--duration-drawer-out) var(--ease-exit),
+    visibility 0s linear var(--duration-drawer-out);
+}
+
+.chrome:global(.mobile-drawer.is-open) {
+  visibility: visible;
+  transition:
+    transform var(--duration-drawer-in) var(--ease-entrance),
+    opacity var(--duration-drawer-in) var(--ease-entrance),
+    visibility 0s linear 0s;
+}
+
+.chrome:global(.mobile-drawer) :global(a.mk-logo-link) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.chrome:global(.mobile-drawer) :global(button.mobile-drawer__close) {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.chrome:global(.mobile-drawer) :global(.mobile-drawer__links) {
+  gap: 8px;
+}
+
+.chrome:global(.mobile-drawer) :global(a.mobile-drawer__link) {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.chrome:global(.mobile-drawer) :global(.mobile-drawer__actions) {
+  gap: 8px;
+}
+
+.chrome:global(.mobile-drawer) :global(a.public-nav__cta),
+.chrome:global(.mobile-drawer) :global(a.mobile-drawer__login),
+.chrome:global(.mobile-drawer) :global(button.mobile-drawer__login) {
+  min-height: 44px;
+  box-sizing: border-box;
+}

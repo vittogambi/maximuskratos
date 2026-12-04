@@ -1,0 +1,350 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.section > h3,
+.section > h4,
+.section > p {
+  margin-bottom: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stack > p,
+.stack > .list,
+.group > p {
+  margin: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.legend {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text, #f4f0e8);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset > .legend {
+  margin-bottom: 4px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+/* A list row that is itself the button: the card is the target. */
+.rowButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 12px 14px;
+  font: inherit;
+  text-align: left;
+}
+
+.rowButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowMain {
+  font-weight: 600;
+}
+
+.rowMeta {
+  font-size: 14px;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.rowChevron {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips .chip[aria-checked='true'] {
+  --btn-bg: var(--color-selected-fill, #332c20);
+  --btn-border: var(--mk-gold, #d6b878);
+  --btn-ink: var(--color-text, #f4f0e8);
+}
+
+/* Seven equal days. At 320 px they are narrower than 44 px; the height stays at 44 px. */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.days .day {
+  min-width: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.timeRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.timeRowNote {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.placementRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alignStart {
+  align-self: flex-start;
+}
+
+.disclosure {
+  justify-content: space-between;
+  text-align: left;
+}
+
+.disclosureChevron {
+  flex: 0 0 auto;
+  transition: transform 150ms ease;
+}
+
+.disclosure[aria-expanded='true'] .disclosureChevron {
+  transform: rotate(180deg);
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.groups,
+.form,
+.confirm,
+.summaryBody,
+.effects,
+.correct {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.groups {
+  gap: 12px;
+}
+
+.form,
+.confirm {
+  gap: 16px;
+}
+
+.form {
+  gap: 28px;
+}
+
+.hint,
+.footEffect,
+.confirm p,
+.summaryBody p,
+.summaryBody ul,
+.correct > p,
+.banner p {
+  margin: 0;
+}
+
+.hint,
+.footEffect {
+  color: var(--color-text-secondary, #c6bdad);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+  border-radius: var(--radius-panel, 16px);
+  background: var(--mk-surface, #23211e);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.footActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--color-text, #f4f0e8);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.confirmList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.confirmItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-control, 12px);
+  background: var(--mk-canvas, #181715);
+  color: var(--color-text-secondary, #c6bdad);
+  overflow-wrap: anywhere;
+}
+
+.confirmItem strong {
+  color: var(--color-text, #f4f0e8);
+}
+
+.effects ul,
+.summaryBody ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.correct {
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.summaryBody {
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 768px) {
+  .footActions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .main {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosureChevron {
+    transition: none;
+  }
+}

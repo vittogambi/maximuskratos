@@ -68,7 +68,21 @@ describe('cierre conjunto frente a revisión de un plan', () => {
 
   it('el panel de la semana sí ofrece aplicar las decisiones pendientes', async () => {
     render(<InterventionWeekApplyPanel weekStart="2026-10-26" />);
-    expect(await screen.findByRole('button', { name: 'Aplicar cambios de la semana' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Aplicar ajustes y cerrar semana' })).toBeTruthy();
+  });
+
+  it('con cierre posterior no ofrece aplicar y enlaza a la revisión actual', async () => {
+    const { fetchPendingInterventionWeek } = await import('@/lib/intervention-api');
+    vi.mocked(fetchPendingInterventionWeek).mockResolvedValueOnce({
+      weekStart: '2026-10-12',
+      appliesFrom: null,
+      laterCloseWeek: '2026-10-19',
+      pending: [{ planId: 'a', planTitle: 'Plan A', territory: 'MENTALIDAD', choice: 'KEEP', previewSummary: 'Se mantiene.' }],
+      weekClosed: false,
+    });
+    render(<InterventionWeekApplyPanel weekStart="2026-10-12" />);
+    expect(await screen.findByRole('link', { name: 'Revisar la semana actual' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Aplicar/ })).toBeNull();
   });
 
   it('la revisión monta el mismo panel de cierre y Diseña activa por el contrato de intervención', () => {

@@ -1,0 +1,43 @@
+/* Shared by «Registrar un logro» and «Pasar a mantenimiento». */
+.cta {
+  width: 100%;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.groupLabel {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text, #f4f0e8);
+}
+
+.count {
+  align-self: flex-end;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cta {
+    width: auto;
+    align-self: flex-start;
+  }
+}

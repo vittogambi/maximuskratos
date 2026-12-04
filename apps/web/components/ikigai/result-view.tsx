@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { TextAreaField } from '@/components/ui/Field';
 import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
 import type {
   ExperimentContext,
@@ -255,12 +257,12 @@ export function ResultView({
         ) : null}
 
         <div className="ik-rend">
-          <button type="button" className="ag-btn-primary font-label-lg ik-btn-main" onClick={onReopen}>
+          <Button variant="primary" size="lg" block onClick={onReopen}>
             Volver a explorar
-          </button>
-          <Link href="/ikigai/empezar" className="ik-btn-quiet">
+          </Button>
+          <ButtonLink href="/ikigai/empezar" variant="secondary" block>
             Terminar por ahora
-          </Link>
+          </ButtonLink>
         </div>
       </>
     );
@@ -375,49 +377,31 @@ export function ResultView({
           <h2>Ponla a prueba</h2>
           <p className="ik-experiment__lead">{EXPERIMENT_LEAD}</p>
           <p className="ik-note">Durante</p>
-          <div className="ik-horizons" role="radiogroup" aria-label="Duración">
+          <ChoiceGroup value={String(horizon)} onValueChange={(next) => setHorizon(Number(next) as 30 | 60 | 90)} aria-label="Duración">
             {([30, 60, 90] as const).map((days) => (
-              <button
-                key={days}
-                type="button"
-                role="radio"
-                className={horizon === days ? 'is-on' : ''}
-                aria-checked={horizon === days}
-                onClick={() => setHorizon(days)}
-              >
-                {days} días
-              </button>
+              <ChoiceOption key={days} value={String(days)} title={`${days} días`} />
             ))}
-          </div>
+          </ChoiceGroup>
           <p className="ik-experiment__note">{EXPERIMENT_HORIZON_NOTE}</p>
-          <label className="ik-note" htmlFor="exp-action">
-            {EXPERIMENT_ACTION}
-          </label>
-          <textarea
+          <TextAreaField
             id="exp-action"
-            className="ik-area ik-area--write"
+            label={EXPERIMENT_ACTION}
             maxLength={280}
             placeholder={EXPERIMENT_ACTION_PLACEHOLDER}
             value={action}
             onChange={(e) => setAction(e.target.value)}
           />
-          <label className="ik-note" htmlFor="exp-focus">
-            {EXPERIMENT_FOCUS}
-          </label>
-          <textarea
+          <TextAreaField
             id="exp-focus"
-            className="ik-area ik-area--write"
+            label={EXPERIMENT_FOCUS}
             maxLength={200}
             placeholder={EXPERIMENT_FOCUS_PLACEHOLDER}
             value={focus}
             onChange={(e) => setFocus(e.target.value)}
           />
-          <label className="ik-note" htmlFor="exp-signal">
-            {EXPERIMENT_SIGNAL}
-          </label>
-          <textarea
+          <TextAreaField
             id="exp-signal"
-            className="ik-area ik-area--write"
+            label={EXPERIMENT_SIGNAL}
             maxLength={200}
             placeholder={EXPERIMENT_SIGNAL_PLACEHOLDER}
             value={signal}
@@ -429,10 +413,13 @@ export function ResultView({
             </p>
           ) : null}
           {!canSave ? <p className="ik-experiment__note">Completa los tres campos para guardar.</p> : null}
-          <button
-            type="button"
-            className="ag-btn-primary font-label-lg ik-btn-main"
+          <Button
+            variant="primary"
+            size="lg"
+            block
             disabled={!canSave || busy}
+            loading={busy}
+            loadingLabel="Guardando…"
             onClick={() => {
               void onSaveExperiment({
                 hypothesisId: primary.id,
@@ -447,29 +434,29 @@ export function ResultView({
             }}
           >
             {EXPERIMENT_SAVE}
-          </button>
+          </Button>
           {saved ? (
             <div className="ik-after">
               <p className="ik-hint">{EXPERIMENT_SAVED}</p>
               <p className="ik-note">¿Quieres seguir trabajando esta dirección con MK?</p>
-              <Link href="/acceso" className="ik-btn-quiet">
+              <ButtonLink href="/acceso" variant="secondary">
                 Quiero seguir trabajando esto
-              </Link>
+              </ButtonLink>
             </div>
           ) : null}
         </section>
       ) : (
         <div className="ik-rend">
-          <button type="button" className="ag-btn-primary font-label-lg ik-btn-main" onClick={() => setShowExperiment(true)}>
+          <Button variant="primary" size="lg" block onClick={() => setShowExperiment(true)}>
             {EXPERIMENT_INVITE}
-          </button>
+          </Button>
         </div>
       )}
 
       <div className={`ik-rend${showExperiment ? '' : ' ik-rend--tight'}`}>
-        <button type="button" className="ik-btn-quiet" onClick={onReopen}>
+        <Button variant="ghost" onClick={onReopen}>
           Volver a explorar
-        </button>
+        </Button>
       </div>
     </>
   );

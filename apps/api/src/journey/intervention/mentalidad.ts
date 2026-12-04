@@ -140,8 +140,8 @@ const ind = (ref: string, role: Indicator['role'], question: string, kind: Indic
 export const TEMPLATES: Template[] = [
   {
     id: 'MEN-A1', version: INTERVENTION_VERSION, group: 'A', goal: 'organizar',
-    title: 'Una semana con tus prioridades',
-    seeks: 'Que al final de la semana hayan avanzado las prioridades que elegiste.',
+    title: 'Dale dirección a tu semana',
+    seeks: 'Define tus prioridades y dedica tiempo a lo que realmente importa.',
     action: 'Una vez por semana, elige tres prioridades y ponle a cada una un momento.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 20 },
     minimum: {
@@ -154,8 +154,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-A2', version: INTERVENTION_VERSION, group: 'A', goal: 'organizar',
-    title: 'Proteger un bloque para lo importante',
-    seeks: 'Tener cada semana un tiempo que no ocupe lo urgente.',
+    title: 'Protege tiempo para lo importante',
+    seeks: 'Reserva espacio para tus prioridades sin que lo urgente desplace lo esencial.',
     action: 'Reserva un bloque para lo importante, sin las interrupciones que puedas evitar.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 2, minutesPerOccasion: 45 },
     minimum: { text: 'Un bloque de 25 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 25 },
@@ -165,8 +165,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-B1', version: INTERVENTION_VERSION, group: 'B', goal: 'avanzar',
-    title: 'Avanzar lo que estás postergando',
-    seeks: 'Que lo que nombraste pase a la etapa que definiste.',
+    title: 'Avanza en lo que estás postergando',
+    seeks: 'Da un paso concreto hacia eso que llevas tiempo dejando pendiente.',
     action: 'Avanza una versión imperfecta: un borrador, una llamada o un dato.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 2, minutesPerOccasion: 25 },
     minimum: { text: 'Escribir el siguiente paso, en 10 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 10 },
@@ -179,8 +179,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-B2', version: INTERVENTION_VERSION, group: 'B', goal: 'avanzar',
-    title: 'Preparar una decisión postergada',
-    seeks: 'Tener claro qué falta para decidir y acercarte a la decisión.',
+    title: 'Acércate a una decisión pendiente',
+    seeks: 'Ordena tus ideas, identifica qué te falta y avanza hacia una decisión consciente.',
     action: 'Anota qué información falta, cómo conseguirla y cuándo volver a mirarla.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 30 },
     minimum: { text: 'Anotar solo el dato que falta, en 15 minutos.', occasionsPerWeek: 1, minutesPerOccasion: 15 },
@@ -199,8 +199,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-C1', version: INTERVENTION_VERSION, group: 'C', goal: 'sostener',
-    title: 'Una promesa pequeña cumplida',
-    seeks: 'Volver a contar contigo para terminar lo que empiezas.',
+    title: 'Cumple un compromiso contigo',
+    seeks: 'Fortalece la confianza en ti mismo cumpliendo pequeños compromisos.',
     action: 'Elige un compromiso pequeño y cúmplelo.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 5, minutesPerOccasion: 10 },
     minimum: { text: 'Tres compromisos de 5 minutos en la semana.', occasionsPerWeek: 3, minutesPerOccasion: 5 },
@@ -213,8 +213,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-C2', version: INTERVENTION_VERSION, group: 'C', goal: 'sostener',
-    title: 'Retomar después de una interrupción',
-    seeks: 'Que una interrupción no se convierta en una semana perdida.',
+    title: 'Recupera el ritmo',
+    seeks: 'Retoma tus compromisos después de una interrupción, sin esperar a empezar de nuevo.',
     action: 'Cuando se corte tu rutina, al día siguiente haz la versión mínima.',
     schedule: { kind: 'TRIGGER', trigger: 'Cuando se interrumpe tu rutina', minutesPerOccasion: 10 },
     minimum: { text: 'Solo anotar cuándo vas a retomar.', occasionsPerWeek: null, minutesPerOccasion: 5 },
@@ -227,8 +227,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-D1', version: INTERVENTION_VERSION, group: 'D', goal: 'habito',
-    title: 'Cambiar el entorno de un hábito',
-    seeks: 'Usar menos el hábito que nombraste.',
+    title: 'Diseña un entorno que te favorezca',
+    seeks: 'Reduce las condiciones que facilitan el hábito que quieres cambiar.',
     action: 'Haz un cambio de entorno concreto y ten preparada una alternativa.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 3, minutesPerOccasion: 5 },
     minimum: { text: 'Un cambio de entorno, revisado una vez en la semana.', occasionsPerWeek: 1, minutesPerOccasion: 5 },
@@ -243,8 +243,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-E1', version: INTERVENTION_VERSION, group: 'E', goal: 'responder',
-    title: 'Una pausa antes de responder',
-    seeks: 'Elegir cómo respondes en las situaciones que te cuestan.',
+    title: 'Responde con intención',
+    seeks: 'Haz una pausa antes de reaccionar y elige cómo quieres responder.',
     action: 'Anota una situación difícil: qué sentiste y cómo elegiste responder. Puede ser después y en privado; no necesitas hablar con nadie.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 4, minutesPerOccasion: 5 },
     minimum: { text: 'Dos registros de 3 minutos en la semana.', occasionsPerWeek: 2, minutesPerOccasion: 3 },
@@ -258,8 +258,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-F1', version: INTERVENTION_VERSION, group: 'F', goal: 'rumbo',
-    title: 'Una decisión hacia tu visión',
-    seeks: 'Que tus decisiones de la semana se acerquen a la visión que elegiste.',
+    title: 'Decide en coherencia con tu visión',
+    seeks: 'Alinea tus decisiones cotidianas con la dirección que quieres darle a tu vida.',
     action: 'Elige una decisión para mañana que vaya hacia tu visión y al día siguiente anota qué cambió.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 5, minutesPerOccasion: 5 },
     minimum: { text: 'Dos decisiones en la semana.', occasionsPerWeek: 2, minutesPerOccasion: 5 },

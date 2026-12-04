@@ -10,6 +10,7 @@ import { LucideCalendar } from '@/components/icons/lucide/calendar';
 import { LucideCalendarCheck } from '@/components/icons/lucide/calendar-check';
 import { LucideCheck } from '@/components/icons/lucide/check';
 import { LucideChevronDown } from '@/components/icons/lucide/chevron-down';
+import { LucideChevronRight } from '@/components/icons/lucide/chevron-right';
 import { LucideCircle } from '@/components/icons/lucide/circle';
 import { LucideCircleCheck } from '@/components/icons/lucide/circle-check';
 import { LucideCircleDot } from '@/components/icons/lucide/circle-dot';
@@ -84,6 +85,8 @@ export const ICON_REGISTRY = {
   'calendar-check': LucideCalendarCheck,
   check: LucideCheck,
   'chevron-down': LucideChevronDown,
+  'chevron-right': LucideChevronRight,
+  'circle-alert': LucideShieldAlert,
   circle: LucideCircle,
   coins: LucideCoins,
   'circle-check': LucideCircleCheck,

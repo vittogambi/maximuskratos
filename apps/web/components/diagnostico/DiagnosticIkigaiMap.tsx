@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
 import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
 import type { IkigaiDefinition, IkigaiFieldKey } from '@/lib/ikigai-api';
+import styles from './DiagnosticIkigaiMap.module.css';
 
 const ZOOM = [1, 1.4, 1.8, 2.2];
 
@@ -35,13 +37,13 @@ export function DiagnosticIkigaiMap({
   const scale = ZOOM[step] ?? 1;
   return (
     <div className={step === 0 ? 'dk-ik-map' : 'dk-ik-map is-zoomed'}>
-      <div className="dk-ik-zoom">
-        <button type="button" aria-label="Alejar" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>
+      <div className={styles.zoom}>
+        <Button variant="secondary" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>
           Alejar
-        </button>
-        <button type="button" aria-label="Acercar" disabled={step === ZOOM.length - 1} onClick={() => setStep((current) => Math.min(ZOOM.length - 1, current + 1))}>
+        </Button>
+        <Button variant="secondary" disabled={step === ZOOM.length - 1} onClick={() => setStep((current) => Math.min(ZOOM.length - 1, current + 1))}>
           Acercar
-        </button>
+        </Button>
       </div>
       <div className="dk-ik-map__view">
         <div className="dk-ik-map__stage" style={{ width: `${scale * 100}%` }}>

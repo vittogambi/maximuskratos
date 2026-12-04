@@ -57,10 +57,12 @@ function ResetPasswordForm() {
             autoComplete="new-password"
             placeholder="Mínimo 8 caracteres"
             disabled={loading}
+            invalid={Boolean(error)}
+            describedBy={error ? 'reset-error' : undefined}
           />
         </label>
         {error ? (
-          <p className="auth-error" role="alert">
+          <p id="reset-error" className="auth-error" role="alert">
             {error}
           </p>
         ) : null}

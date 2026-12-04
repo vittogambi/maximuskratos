@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FacilitatorBrief } from '@/components/admin/lab/step-case';
@@ -9,6 +8,8 @@ import { labApi, type LabCaseDetail } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';
 import { getLabRunHumanStatus } from '@/lib/lab-ui/status';
+import { Button, ButtonLink } from '@/components/ui';
+import lab from '@/components/admin/lab/lab.module.css';
 
 export default function LabCasePage({ params }: { params: Promise<{ caseId: string }> }) {
   const { caseId } = use(params);
@@ -31,9 +32,9 @@ export default function LabCasePage({ params }: { params: Promise<{ caseId: stri
   return (
     <div className="lab">
       <header className="lab-casehead">
-        <Link className="lab-btn lab-btn--ghost" href="/admin/lab">
+        <ButtonLink href="/admin/lab">
           Volver a casos
-        </Link>
+        </ButtonLink>
         <div className="lab-casehead__top">
           <h1 className="lab-casehead__title">{item.label}</h1>
         </div>
@@ -46,10 +47,9 @@ export default function LabCasePage({ params }: { params: Promise<{ caseId: stri
         </div>
         {item.runs.some((run) => run.status === 'REVEALED') ? (
           <div className="lab-actions" style={{ marginTop: '0.75rem' }}>
-            <button
-              type="button"
-              className="lab-btn"
-              disabled={busy}
+            <Button
+              variant="primary"
+              loading={busy}
               onClick={() => {
                 setBusy(true);
                 labApi
@@ -60,7 +60,7 @@ export default function LabCasePage({ params }: { params: Promise<{ caseId: stri
               }}
             >
               Simular otras respuestas
-            </button>
+            </Button>
           </div>
         ) : null}
       </header>
@@ -78,11 +78,11 @@ export default function LabCasePage({ params }: { params: Promise<{ caseId: stri
           ) : (
             <div className="lab-caselist">
               {item.runs.map((run) => (
-                <div key={run.id} className="lab-picked__item">
+                <div key={run.id} className={lab.picked}>
                   <span>{getLabRunHumanStatus(run).label}</span>
-                  <Link className="lab-btn lab-btn--ghost" href={`/admin/lab/runs/${run.id}`}>
+                  <ButtonLink href={`/admin/lab/runs/${run.id}`}>
                     Abrir
-                  </Link>
+                  </ButtonLink>
                 </div>
               ))}
             </div>

@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { labApi, type LabCaseRow } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';
 import { getLabRunHumanStatus, matrixTrackLabel } from '@/lib/lab-ui/status';
+import { Button, ButtonLink } from '@/components/ui';
 
 export function CaseCard({
   item,
@@ -58,21 +58,19 @@ export function CaseCard({
         </span>
         <div className="lab-case__side">
           {run && runHref ? (
-            <Link className={familyDone ? 'lab-btn lab-btn--ghost' : 'lab-btn'} href={runHref}>
+            <ButtonLink variant={familyDone ? 'secondary' : 'primary'} href={runHref}>
               {cta}
-            </Link>
+            </ButtonLink>
           ) : (
-            <Link className="lab-btn lab-btn--ghost" href={`/admin/lab/cases/${item.id}`}>
+            <ButtonLink href={`/admin/lab/cases/${item.id}`}>
               Ver caso
-            </Link>
+            </ButtonLink>
           )}
           {canSimulate && !compactActions ? (
             <details className="lab-details" style={{ margin: 0, padding: '0.4rem 0.7rem' }}>
               <summary>Más acciones</summary>
-              <button
-                type="button"
-                className="lab-btn lab-btn--ghost"
-                disabled={simulating}
+              <Button
+                loading={simulating}
                 onClick={() => {
                   setSimulating(true);
                   setSimError(null);
@@ -84,7 +82,7 @@ export function CaseCard({
                 }}
               >
                 Crear simulación desde este caso
-              </button>
+              </Button>
             </details>
           ) : null}
         </div>

@@ -21,6 +21,8 @@ type ContactFormProps = {
   /** Motivo controlado desde fuera (p. ej. cards de intención en /contacto). */
   reason?: ContactReason;
   onReasonChange?: (reason: ContactReason) => void;
+  /** Id de la ayuda visible, fuera del formulario. */
+  helpId?: string;
 };
 
 export function ContactForm({
@@ -29,6 +31,7 @@ export function ContactForm({
   showReason = false,
   reason: reasonProp,
   onReasonChange,
+  helpId,
 }: ContactFormProps) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -39,6 +42,9 @@ export function ContactForm({
   const [loading, setLoading] = useState(false);
 
   const reason = reasonProp ?? internalReason;
+  const errorId = 'contacto-error';
+  const describedBy = [helpId, error ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const invalid = error ? true : undefined;
 
   function setReason(next: ContactReason) {
     if (onReasonChange) {
@@ -103,6 +109,8 @@ export function ContactForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Tu nombre"
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
         />
       </div>
       <div className="contact-form__field">
@@ -117,6 +125,8 @@ export function ContactForm({
           onChange={(e) => setEmail(e.target.value)}
           required
           placeholder="tu@email.com"
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
         />
       </div>
       {showReason ? (
@@ -126,6 +136,8 @@ export function ContactForm({
             id="contact-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value as ContactReason)}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
           >
             {CONTACT_REASONS.map((item) => (
               <option key={item.value} value={item.value}>
@@ -142,10 +154,12 @@ export function ContactForm({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="¿En qué podemos ayudarte?"
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
         />
       </div>
       {error ? (
-        <p className="form-error" role="alert">
+        <p id={errorId} className="form-error" role="alert">
           {error}
         </p>
       ) : null}

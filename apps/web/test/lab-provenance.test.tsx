@@ -1,5 +1,7 @@
+/** @vitest-environment jsdom */
+import { cleanup, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { LabProvenance, LabQuestionCard } from '@/components/admin/lab/question-card';
 import { ObserveButton } from '@/components/admin/lab/question-observe';
 import { questionsFixture } from './fixtures';
@@ -48,6 +50,8 @@ const created: LabSourceMapping = {
 function body(node: Parameters<typeof renderToStaticMarkup>[0]) {
   return renderToStaticMarkup(node).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 }
+
+afterEach(() => cleanup());
 
 describe('LAB-062 provenance disclosure', () => {
   it('renders a HIGH mapping with the original training question', () => {
@@ -115,7 +119,7 @@ describe('LAB-062 provenance disclosure', () => {
 describe('LAB-063 fidelity block', () => {
   it('shows fidelity under quality when a mapping exists', () => {
     const question = { ...questionsFixture()[0], id: 'AUD-MEN-01', source_mapping: high, is_risk: false };
-    const text = body(<ObserveButton runId="run-1" question={question} revealed defaultOpen />);
-    expect(text).toContain('¿Se conservó la intención original?');
+    render(<ObserveButton runId="run-1" question={question} revealed defaultOpen />);
+    expect(screen.getByText('¿Se conservó la intención original?')).toBeTruthy();
   });
 });

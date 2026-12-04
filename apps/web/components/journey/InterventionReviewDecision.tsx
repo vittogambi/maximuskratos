@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { JourneyApiError, transitionPlanStage } from '@/lib/journey-api';
@@ -15,8 +14,11 @@ import {
   type InterventionPlanView,
   type ReviewMeaning,
 } from '@/lib/intervention-api';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { TextAreaField, TextField } from '@/components/ui/Field';
 import { ActionReviewPanel } from './ActionReviewPanel';
 import { ContentClarification } from './ContentClarification';
+import styles from './WeekReview.module.css';
 
 const LABELS: Record<string, string> = {
   KEEP: 'Mantener la estrategia',
@@ -25,6 +27,37 @@ const LABELS: Record<string, string> = {
   SUBSTITUTE: 'Sustituir por otra acción',
   NO_RECORDS: 'Dejar constancia de registros faltantes',
 };
+
+function lacksWrittenCriterion(view: InterventionPlanView): boolean {
+  const meta = view.outcomeContractMeta;
+  if (!meta || meta.complete) return false;
+  const criterion = view.outcomeContract?.criterion?.trim() ?? '';
+  return meta.pendingFields.includes('CRITERION')
+    || meta.pendingFields.includes('CRITERION_CONFIRM')
+    || !criterion
+    || criterion.startsWith('Reconozco que ocurrió cuando:');
+}
+
+function ReviewLead({ view }: { view: InterventionPlanView }) {
+  const result = view.indicators?.find((row) => row.indicator.role === 'RESULT');
+  const noComparison = result?.progress === 'UNKNOWN';
+  const missingCriterion = lacksWrittenCriterion(view);
+  const withoutBasis = view.review.code === 'CHECK' && noComparison;
+  const text = withoutBasis
+    ? (missingCriterion
+      ? 'Hiciste lo previsto. Todavía no se puede decir si hubo avance: falta comparar la pregunta semanal y falta un criterio para evaluar el resultado.'
+      : 'Hiciste lo previsto. Todavía no se puede decir si hubo avance porque falta comparar la pregunta semanal.')
+    : view.review.text;
+  const aside = !withoutBasis && missingCriterion && (view.review.code === 'CHECK' || view.review.code === 'EXPLORE')
+    ? 'Esa lectura usa la pregunta semanal. El resultado del plan no se evalúa todavía: falta el criterio.'
+    : null;
+  return (
+    <>
+      <p className={styles.prose}>{text}</p>
+      {aside ? <p className={styles.meta}>{aside}</p> : null}
+    </>
+  );
+}
 
 type DecisionProps = {
   territory: string;
@@ -48,16 +81,13 @@ const MEANINGS = [
 
 function ClosePanel({ territory, busy, closeNote, onCloseNote, onClose }: { territory: string; busy: boolean; closeNote: string; onCloseNote: (value: string) => void; onClose: () => void }) {
   return (
-    <div className="mk-m-callout">
+    <div className={styles.callout}>
       <p>Tus prioridades pueden cambiar. Si decides cerrar este plan, puedes guardar lo que aprendiste y elegir otro cambio cuando quieras.</p>
-      <label className="mk-ds-field">
-        ¿Qué aprendiste de este ciclo? (opcional)
-        <textarea rows={2} value={closeNote} onChange={(e) => onCloseNote(e.target.value)} />
-      </label>
-      <div className="mk-ds-actions">
-        <button type="button" className="mk-mx__action" disabled={busy} onClick={onClose}>Guardar aprendizaje y cerrar el plan</button>
-        <Link href={`/disenar?territorio=${territory}`} className="mk-mx__action">Elegir otro cambio</Link>
-        <Link href="/proposito" className="mk-m-link">Revisar mi dirección</Link>
+      <TextAreaField label="¿Qué aprendiste de este ciclo? (opcional)" rows={2} value={closeNote} onChange={(e) => onCloseNote(e.target.value)} />
+      <div className={styles.actions}>
+        <Button loading={busy} onClick={onClose}>Guardar aprendizaje y cerrar el plan</Button>
+        <ButtonLink href={`/disenar?territorio=${territory}`}>Elegir otro cambio</ButtonLink>
+        <ButtonLink variant="ghost" href="/proposito">Revisar mi dirección</ButtonLink>
       </div>
     </div>
   );
@@ -154,33 +184,33 @@ function ActionReviewDecision({ territory, planId, view, weekStart, onSaved }: D
   }
 
   return (
-    <div className="mk-week-review-block">
-      <p className="mk-mx-next__body">{view.review.text}</p>
+    <div className={styles.block}>
+      <ReviewLead view={view} />
       {view.horizonReached ? (
         <>
-          <p className="mk-week-review-block__question">¿Este resultado sigue siendo importante para ti?</p>
-          {outcomeContext ? <p className="mk-m-muted">{outcomeContext}</p> : null}
-          <div className="mk-indicator__choices" role="group" aria-label="Sentido del resultado">
+          <p className={styles.question}>¿Este resultado sigue siendo importante para ti?</p>
+          {outcomeContext ? <p className={styles.muted}>{outcomeContext}</p> : null}
+          <div className={`${styles.choices} ${styles.choiceRows}`} role="group" aria-label="Sentido del resultado">
             {MEANINGS.map(([id, label]) => (
-              <button key={id} type="button" className="mk-mx__action" aria-pressed={meaning === id} onClick={() => setMeaning(id)}>{label}</button>
+              <Button key={id} aria-pressed={meaning === id} onClick={() => setMeaning(id)}>{label}</Button>
             ))}
           </div>
           {meaning === 'NO_LONGER' ? <ClosePanel territory={territory} busy={busy} closeNote={closeNote} onCloseNote={setCloseNote} onClose={() => void closeWithLearning()} /> : null}
         </>
       ) : (
         <>
-          <p className="mk-mx-next__body">
+          <p className={styles.prose}>
             La revisión de la estrategia está prevista para el {view.reviewAt ? civilDayLabel(view.reviewAt) ?? view.reviewAt : 'horizonte pactado'}. Mientras, puedes ajustar acciones sueltas.
           </p>
           {!expanded ? (
-            <button type="button" className="mk-mx__action" onClick={() => setExpanded(true)}>Ajustar acciones</button>
+            <Button className={styles.alignStart} onClick={() => setExpanded(true)}>Ajustar acciones</Button>
           ) : null}
         </>
       )}
       {showActions ? (
         <>
           {fromWeek !== nextWeek ? (
-            <p className="mk-m-muted">Esta revisión se confirma tarde. Los cambios empiezan la {weekLabel(fromWeek)}. Las semanas de en medio conservan las acciones y los registros que ya tenían.</p>
+            <p className={styles.muted}>Esta revisión se confirma tarde. Los cambios empiezan la {weekLabel(fromWeek)}. Las semanas de en medio conservan las acciones y los registros que ya tenían.</p>
           ) : null}
           <ActionReviewPanel
             actions={actions}
@@ -192,44 +222,43 @@ function ActionReviewDecision({ territory, planId, view, weekStart, onSaved }: D
             additions={additions}
             onAdditions={setAdditions}
           />
-          <section className="mk-ar-summary" aria-label="Lo que cambiará">
-            <h4 className="mk-ar__title">Lo que cambiará desde la {weekLabel(fromWeek)}</h4>
+          <section className={styles.summaryBox} aria-label="Lo que cambiará">
+            <h4 className={styles.summaryTitle}>{touched.length || additions.length ? 'Así quedarían tus acciones' : 'Tus acciones se mantienen'}</h4>
             {touched.length || additions.length ? (
-              <ul className="mk-dp-list">
+              <ul className={styles.bulletList}>
                 {actions.filter((row) => changes[row.id]).map((row) => <li key={row.id}>{changeLine(row, changes[row.id])}</li>)}
                 {additions.map((row, index) => <li key={`a-${index}`}>Se agrega «{row.title}».</li>)}
               </ul>
-            ) : (
-              <p className="mk-m-muted">No habrá cambios. Todas tus acciones se mantienen.</p>
-            )}
-            <p className="mk-m-muted">Esa semana quedaría con {load} minutos. Ajustar acciones no cambia el resultado que buscas.</p>
+            ) : null}
+            {touched.length || additions.length ? (
+              <p className={styles.muted}>Esa semana quedaría con {load} minutos. Ajustar acciones no cambia el resultado que buscas.</p>
+            ) : null}
           </section>
-          <label className="mk-ds-field">
-            Nota opcional
-            <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
-          </label>
+          <TextAreaField label="Nota opcional" rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
           {clarify ? <ContentClarification scope={clarify} onChoose={(value) => void save(clarify === 'HEALTH' ? { healthLimit: value as 'NO_CURRENT_LIMIT' | 'CURRENT_LIMIT' } : { conversation: value as 'VIABLE' | 'UNSAFE' })} /> : null}
           {indicatorAsk ? (
-            <div className="mk-ar-summary" role="group" aria-label="Pregunta semanal">
-              <p className="mk-ds-error" role="alert">{indicatorAsk}</p>
-              <p className="mk-m-muted">Si la mantienes, el plan sigue con esa pregunta. Si dices que la revisarás, queda anotado. La pregunta no se modifica.</p>
-              <div className="mk-ds-actions">
-                <button type="button" className="mk-mx__action" disabled={busy} onClick={() => void save({ indicatorChoice: 'KEEP' })}>La pregunta sigue sirviendo</button>
-                <button type="button" className="mk-mx__action" disabled={busy} onClick={() => void save({ indicatorChoice: 'REVIEW' })}>La revisaré después</button>
+            <div className={styles.summaryBox} role="group" aria-label="Pregunta semanal">
+              <p className={styles.error} role="alert">{indicatorAsk}</p>
+              <p className={styles.muted}>Si la mantienes, el plan sigue con esa pregunta. Si dices que la revisarás, queda anotado. La pregunta no se modifica.</p>
+              <div className={styles.actions}>
+                <Button disabled={busy} onClick={() => void save({ indicatorChoice: 'KEEP' })}>La pregunta sigue sirviendo</Button>
+                <Button disabled={busy} onClick={() => void save({ indicatorChoice: 'REVIEW' })}>La revisaré después</Button>
               </div>
             </div>
           ) : null}
-          {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
           {saved ? (
-            <p className="mk-m-muted" role="status">
-              Decisión guardada. Los cambios todavía no se aplicaron. Revísalos y confírmalos al cerrar la semana.
+            <p className={styles.muted} role="status">
+              {touched.length || additions.length
+                ? 'Decisión guardada. Los ajustes todavía no se aplican. Confírmalos al cerrar la semana.'
+                : 'Decisión guardada. Tus acciones se mantienen. Puedes cerrar la semana cuando termines.'}
               {followsProposal === false ? ' Elegiste una opción distinta de la sugerida. Puedes continuar con ella.' : ''}
             </p>
           ) : null}
-          <div className="mk-ds-actions">
-            <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy} onClick={() => void save()}>
-              {busy ? 'Guardando' : view.horizonReached ? 'Guardar decisión' : 'Guardar ajustes'}
-            </button>
+          <div className={styles.actions}>
+            <Button variant="secondary" loading={busy} loadingLabel="Guardando" onClick={() => void save()}>
+              {view.horizonReached ? 'Guardar decisión' : 'Guardar ajustes'}
+            </Button>
           </div>
         </>
       ) : null}
@@ -334,21 +363,21 @@ function PlanReviewDecision({
 
 
   return (
-    <div className="mk-week-review-block">
-      <p className="mk-mx-next__body">{view.review.text}</p>
+    <div className={styles.block}>
+      <ReviewLead view={view} />
       {view.horizonReached ? (
         <>
-          <p className="mk-week-review-block__question">¿Este resultado sigue siendo importante para ti?</p>
-          {outcomeContext ? <p className="mk-m-muted">{outcomeContext}</p> : null}
-          <div className="mk-indicator__choices" role="group" aria-label="Sentido del resultado">
+          <p className={styles.question}>¿Este resultado sigue siendo importante para ti?</p>
+          {outcomeContext ? <p className={styles.muted}>{outcomeContext}</p> : null}
+          <div className={`${styles.choices} ${styles.choiceRows}`} role="group" aria-label="Sentido del resultado">
             {([
               ['STILL', 'Sí, sigue importándome'],
               ['LESS', 'Importa, pero menos que antes'],
               ['NO_LONGER', 'Ya no es una prioridad'],
             ] as const).map(([id, label]) => (
-              <button key={id} type="button" className="mk-mx__action" aria-pressed={meaning === id} onClick={() => setMeaning(id)}>
+              <Button key={id} aria-pressed={meaning === id} onClick={() => setMeaning(id)}>
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
           {meaning === 'NO_LONGER' ? (
@@ -356,55 +385,48 @@ function PlanReviewDecision({
           ) : null}
           {meaning && meaning !== 'NO_LONGER' ? (
             <>
-              <p className="mk-mx-next__meta">Opciones para la próxima semana</p>
-              <div className="mk-indicator__choices" role="group" aria-label="Decisión de revisión">
+              <p className={styles.meta}>Opciones para la próxima semana</p>
+              <div className={styles.choices} role="group" aria-label="Decisión de revisión">
                 {view.review.choices.map((item) => (
-                  <button key={item} type="button" className="mk-mx__action" aria-pressed={choice === item} onClick={() => setChoice(item)}>
+                  <Button key={item} aria-pressed={choice === item} onClick={() => setChoice(item)}>
                     {LABELS[item] ?? item}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {choice === 'MODIFY' ? (
                 <>
-                  <p className="mk-m-muted">Antes: {view.template.action}. Criterio: {view.template.doneWhen}.</p>
-                  <label className="mk-ds-field">
-                    Acción desde la próxima semana
-                    <input value={title} onChange={(event) => setTitle(event.target.value)} />
-                  </label>
-                  <label className="mk-ds-field">
-                    Criterio de hecho
-                    <textarea rows={2} value={doneWhen} onChange={(event) => setDoneWhen(event.target.value)} />
-                  </label>
+                  <p className={styles.muted}>Antes: {view.template.action}. Criterio: {view.template.doneWhen}.</p>
+                  <TextField label="Acción desde la próxima semana" value={title} onChange={(event) => setTitle(event.target.value)} />
+                  <TextAreaField label="Criterio de hecho" rows={2} value={doneWhen} onChange={(event) => setDoneWhen(event.target.value)} />
                 </>
               ) : null}
               {choice === 'SUBSTITUTE' && view.review.alternateTemplate ? (
                 <>
-                  <p className="mk-m-muted">Antes: {view.template.action}</p>
+                  <p className={styles.muted}>Antes: {view.template.action}</p>
                   <p>Después: {view.review.alternateTemplate.action}</p>
                 </>
               ) : null}
-              {preview ? <p className="mk-m-muted">{preview}</p> : null}
-              <label className="mk-ds-field">
-                Nota opcional
-                <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
-              </label>
-              {error ? <p role="alert">{error}</p> : null}
+              {preview ? <p className={styles.muted}>{preview}</p> : null}
+              <TextAreaField label="Nota opcional" rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
+              {error ? <p className={styles.error} role="alert">{error}</p> : null}
               {saved ? (
-                <p className="mk-m-muted">
-                  Decisión guardada. Los cambios todavía no se aplicaron. Revísalos y confírmalos al cerrar la semana.
+                <p className={styles.muted}>
+                  {choice && choice !== 'KEEP'
+                    ? 'Decisión guardada. Los ajustes todavía no se aplican. Confírmalos al cerrar la semana.'
+                    : 'Decisión guardada. Tus acciones se mantienen. Puedes cerrar la semana cuando termines.'}
                   {pendingCount > 0 ? ` Hay ${pendingCount} ${pendingCount === 1 ? 'plan' : 'planes'} pendientes en el cierre de abajo.` : ''}
                 </p>
               ) : null}
-              <div className="mk-ds-actions">
-                <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy} onClick={() => void confirmPlan()}>
-                  {busy ? 'Guardando' : 'Guardar decisión'}
-                </button>
+              <div className={styles.actions}>
+                <Button variant="secondary" loading={busy} loadingLabel="Guardando" onClick={() => void confirmPlan()}>
+                  Guardar decisión
+                </Button>
               </div>
             </>
           ) : null}
         </>
       ) : (
-        <p className="mk-mx-next__body">
+        <p className={styles.prose}>
           La revisión de estrategia está prevista para el {view.reviewAt ?? 'horizonte pactado'}. Hasta entonces puedes registrar ejecución y resultado.
         </p>
       )}

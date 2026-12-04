@@ -2,7 +2,9 @@
 
 import type { AnswerOptionDto } from '@/lib/api';
 import { ArchetypePortrait } from '@/components/archetype/ArchetypePortrait';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { ARCHETYPE_SLUGS, ARCHETYPES, type ArchetypeMeta } from '@/lib/archetypes';
+import styles from './archetype.module.css';
 
 const BY_LABEL = new Map<string, ArchetypeMeta>(
   ARCHETYPE_SLUGS.map((slug) => [ARCHETYPES[slug].label, ARCHETYPES[slug]]),
@@ -22,32 +24,29 @@ export function ArchetypeChoices({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="dk-archetype-list" role="listbox" aria-label="Arquetipos">
+    <ChoiceGroup value={selected} onValueChange={onSelect} aria-label="Arquetipos">
       {options.map((option) => {
         const meta = BY_LABEL.get(option.textEs);
         if (!meta) return null;
-        const isSelected = selected === option.id;
         return (
-          <button
+          <ChoiceOption
             key={option.id}
-            type="button"
-            role="option"
-            aria-selected={isSelected}
-            className={`dk-choice-option dk-archetype-card${isSelected ? ' dk-choice-option--selected' : ''}`}
-            onClick={() => onSelect(option.id)}
-          >
-            <ArchetypePortrait slug={meta.slug} size="sm" />
-            <span className="dk-archetype-card__body">
-              <span className="dk-archetype-card__name">{meta.label}</span>
-              <span className="dk-archetype-card__tagline">{meta.tagline}</span>
-              <span className="dk-archetype-card__strength">{meta.balanced}</span>
-              <span className="dk-archetype-card__shadow">
-                Sombra: {meta.shadowPoles[0].label}, {meta.shadowPoles[1].label}. {meta.shadow.description}
+            value={option.id}
+            title={meta.label}
+            description={meta.tagline}
+            icon={(
+              <span className={styles.portrait}>
+                <ArchetypePortrait slug={meta.slug} size="sm" />
               </span>
+            )}
+          >
+            <span className={styles.extra}>{meta.balanced}</span>
+            <span className={styles.extra}>
+              Sombra: {meta.shadowPoles[0].label}, {meta.shadowPoles[1].label}. {meta.shadow.description}
             </span>
-          </button>
+          </ChoiceOption>
         );
       })}
-    </div>
+    </ChoiceGroup>
   );
 }

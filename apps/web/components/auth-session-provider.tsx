@@ -13,7 +13,13 @@ import {
 } from 'react';
 import { apiLogout, type MeResponse } from '@/lib/api';
 import { clearAccessToken, getAccessToken } from '@/lib/auth-storage';
+import { invalidatePlansListCache } from '@/lib/plans-cache';
 import { resetResolveSession, resolveSession } from '@/lib/resolve-session';
+import { clearDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import { clearDesignResume } from '@/lib/design-resume';
+import { clearAllWelcomePasses } from '@/lib/welcome';
+
+const SESSION_ACCOUNT_KEY = 'mk-session-account';
 
 const LOGOUT_API_TIMEOUT_MS = 4_000;
 
@@ -28,6 +34,8 @@ function postLogoutPath(): string | null {
     '/cuenta',
     '/diagnostico',
     '/admin',
+    '/bienvenida',
+    '/explorar',
   ];
   if (protectedPrefixes.some((p) => path.startsWith(p))) {
     return '/login';
@@ -39,6 +47,11 @@ function clearLocalSession(refreshIdRef: React.MutableRefObject<number>) {
   refreshIdRef.current++;
   clearAccessToken();
   resetResolveSession();
+  invalidatePlansListCache();
+  clearDirectionExploreHandoff();
+  clearDesignResume();
+  clearAllWelcomePasses();
+  window.sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
 }
 
 type AuthStatus = 'loading' | 'guest' | 'authenticated';
@@ -63,6 +76,13 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     const me = await resolveSession(options);
     if (refreshId !== refreshIdRef.current) return false;
     if (me) {
+      const previous = window.sessionStorage.getItem(SESSION_ACCOUNT_KEY);
+      if (previous && previous !== me.id) {
+        clearDesignResume();
+        clearDirectionExploreHandoff();
+        clearAllWelcomePasses();
+      }
+      window.sessionStorage.setItem(SESSION_ACCOUNT_KEY, me.id);
       setUser(me);
       setStatus('authenticated');
       return true;
@@ -98,6 +118,16 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const redirectTo = postLogoutPath();
+    const token = getAccessToken();
+    const pushEndpoint = window.localStorage.getItem('mk_push_endpoint');
+    if (token && pushEndpoint) {
+      void fetch('/api/v1/notifications/push-subscriptions', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ endpoint: pushEndpoint }),
+      }).catch(() => undefined);
+      window.localStorage.removeItem('mk_push_endpoint');
+    }
 
     // Clear local session immediately — never block UI on the logout API.
     clearLocalSession(refreshIdRef);

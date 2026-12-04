@@ -1,7 +1,9 @@
-import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Put, Request, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Put, Query, Request, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
+import { CommercialWriteGuard } from '../billing/commercial-write.guard';
 import { DiagnosticOpenGuard } from '../diagnostic/diagnostic-open.guard';
 import { IAD_IDS, scoreIad, type IadAnswer, type IadId } from '../instrumentos/iad';
 import { JourneyService } from './journey.service';
@@ -12,7 +14,8 @@ type PriorityDirection = 'EXPLORANDO' | 'PROVISIONAL' | 'CONFIRMADO_POR_USUARIO'
 
 @ApiTags('journey')
 @Controller('journey')
-@UseGuards(JwtAuthGuard, DiagnosticOpenGuard)
+@UseGuards(JwtAuthGuard, DiagnosticOpenGuard, CommercialWriteGuard)
+@UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })
 export class JourneyController {
@@ -28,6 +31,87 @@ export class JourneyController {
     return this.journey.memberDashboard(req.user.sub);
   }
 
+  @Post('continuity/dismiss')
+  dismissContinuity(
+    @Request() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      stableKey?: string;
+      expiresDigest?: string;
+      outcome?: 'DISMISSED' | 'POSTPONED';
+      postponedUntil?: string | null;
+    },
+  ) {
+    if (!body?.stableKey || !body?.expiresDigest) {
+      throw new BadRequestException('Indica stableKey y expiresDigest.');
+    }
+    const outcome = body.outcome === 'POSTPONED' ? 'POSTPONED' : 'DISMISSED';
+    if (outcome === 'POSTPONED' && (!body.postponedUntil || !/^\d{4}-\d{2}-\d{2}$/.test(body.postponedUntil))) {
+      throw new BadRequestException('Indica postponedUntil (YYYY-MM-DD) para posponer.');
+    }
+    return this.journey.dismissContinuity(req.user.sub, {
+      stableKey: body.stableKey,
+      expiresDigest: body.expiresDigest,
+      outcome,
+      postponedUntil: outcome === 'POSTPONED' ? body.postponedUntil ?? null : null,
+    });
+  }
+
+  @Get('templates')
+  templates() {
+    return this.journey.planTemplatesCatalog();
+  }
+
+  @Post('reevaluation/snapshot')
+  createReevaluationSnapshot(
+    @Request() req: AuthenticatedRequest,
+    @Body() body: { commandKey?: string; territory?: string | null },
+  ) {
+    if (!body?.commandKey || typeof body.commandKey !== 'string' || !body.commandKey.trim()) {
+      throw new BadRequestException('Indica commandKey para registrar el corte de reevaluación.');
+    }
+    return this.journey.recordReevaluationSnapshot(req.user.sub, {
+      commandKey: body.commandKey.trim(),
+      territory: body.territory ?? null,
+    });
+  }
+
+  @Get('reevaluation/:territory')
+  territoryReevaluation(@Request() req: AuthenticatedRequest, @Param('territory') territory: string) {
+    return this.journey.territoryReevaluation(req.user.sub, territory);
+  }
+
+  @Post('reevaluation/:territory/draft')
+  openTerritoryReevaluation(@Request() req: AuthenticatedRequest, @Param('territory') territory: string) {
+    return this.journey.openTerritoryReevaluation(req.user.sub, territory);
+  }
+
+  @Put('reevaluation/:territory/answers')
+  saveTerritoryReevaluation(
+    @Request() req: AuthenticatedRequest,
+    @Param('territory') territory: string,
+    @Body() body: { sourceRef?: string; value?: string | null; values?: string[] | null; exception?: string | null; expectedRevision?: number | null },
+  ) {
+    if (!body?.sourceRef) throw new BadRequestException('Falta la pregunta.');
+    return this.journey.saveTerritoryReevaluation(req.user.sub, territory, {
+      sourceRef: body.sourceRef,
+      value: body.value ?? null,
+      values: Array.isArray(body.values) ? body.values : null,
+      exception: body.exception ?? null,
+      expectedRevision: body.expectedRevision ?? null,
+    });
+  }
+
+  @Post('reevaluation/:territory/abandon')
+  abandonTerritoryReevaluation(@Request() req: AuthenticatedRequest, @Param('territory') territory: string) {
+    return this.journey.abandonTerritoryReevaluation(req.user.sub, territory);
+  }
+
+  @Post('reevaluation/:territory/confirm')
+  confirmTerritoryReevaluation(@Request() req: AuthenticatedRequest, @Param('territory') territory: string) {
+    return this.journey.confirmTerritoryReevaluation(req.user.sub, territory);
+  }
+
   @Get('territories/:territory')
   territory(@Request() req: AuthenticatedRequest, @Param('territory') territory: string) {
     return this.journey.territoryView(req.user.sub, territory);
@@ -36,6 +120,11 @@ export class JourneyController {
   @Get('memory')
   memory(@Request() req: AuthenticatedRequest) {
     return this.journey.memory(req.user.sub);
+  }
+
+  @Get('intelligence')
+  intelligence(@Request() req: AuthenticatedRequest) {
+    return this.journey.memberIntelligence(req.user.sub);
   }
 
   @Get('return')
@@ -460,6 +549,15 @@ export class JourneyController {
     return this.journey.patchPlan(req.user.sub, planId, body);
   }
 
+  @Get('calendar/occasion-summary')
+  occasionSummary(
+    @Request() req: AuthenticatedRequest,
+    @Query('weekStart') weekStart: string,
+    @Query('planId') planId?: string,
+  ) {
+    return this.journey.occasionSummary(req.user.sub, weekStart, planId);
+  }
+
   @Get('calendar')
   calendar(@Request() req: AuthenticatedRequest, @Request() _req: AuthenticatedRequest) {
     return this.journey.calendar(req.user.sub);
@@ -475,7 +573,7 @@ export class JourneyController {
       note?: string;
       resultNote?: string;
       resultStatus?: 'OBSERVED' | 'NOT_YET_OBSERVED' | 'NOT_OBSERVED' | 'NO_INFORMATION' | null;
-      expectedRevision?: number;
+      expectedRevision?: number | null;
     },
   ) {
     return this.journey.upsertRecord(req.user.sub, body);

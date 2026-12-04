@@ -1,0 +1,36 @@
+.lockedEyebrow {
+  color: color-mix(in srgb, var(--color-action, #c00100) 60%, transparent);
+}
+
+.shadowEyebrow {
+  color: color-mix(in srgb, var(--color-error, #ffb4ab) 70%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foot {
+  padding-top: 8px;
+}
+
+.quietLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-secondary, #c6bdad);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quietLink:hover {
+  color: var(--color-text, #f4f0e8);
+}
+
+.quietLink:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

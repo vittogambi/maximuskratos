@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IkigaiShell } from '@/components/ikigai/shell';
+import { Button } from '@/components/ui/Button';
 import { IkigaiApiError, ikigaiApi } from '@/lib/ikigai-api';
-import { LANDING_IMAGES } from '@/lib/assets';
+import { IKIGAI_HERO_SIZES, LANDING_IMAGES } from '@/lib/assets';
+import { StillPicture } from '@/components/still-picture';
 import {
   clearStoredSession,
   readStoredSession,
@@ -20,15 +22,23 @@ export function StartView() {
   useEffect(() => {
     const stored = readStoredSession();
     if (!stored) return;
+    let cancelled = false;
     void ikigaiApi
       .getSession(stored.sessionId, stored.token)
       .then((res) => {
+        if (cancelled) return;
         const incomplete = res.session.status === 'NEW' || res.session.status === 'IN_PROGRESS';
         setResume({ sessionId: stored.sessionId, incomplete });
       })
-      .catch(() => {
-        clearStoredSession();
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof IkigaiApiError && [401, 403, 404, 410].includes(err.status)) {
+          clearStoredSession();
+        }
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function startNew() {
@@ -65,43 +75,29 @@ export function StartView() {
       actions={
         resume ? (
           <>
-            <button
-              type="button"
-              className="ag-btn-primary font-label-lg"
-              disabled={busy}
-              onClick={continueSession}
-            >
+            <Button variant="primary" size="lg" block disabled={busy} onClick={continueSession}>
               {resume.incomplete ? 'Continuar donde quedé' : 'Ver mi mapa'}
-            </button>
-            <button
-              type="button"
-              className="ik-btn-quiet"
-              disabled={busy}
-              onClick={() => void startNew()}
-            >
+            </Button>
+            <Button variant="secondary" block disabled={busy} onClick={() => void startNew()}>
               Empezar de nuevo
-            </button>
+            </Button>
           </>
         ) : (
-          <button
-            type="button"
-            className="ag-btn-primary font-label-lg"
-            disabled={busy}
-            onClick={() => void startNew()}
-          >
+          <Button variant="primary" size="lg" block loading={busy} loadingLabel="Empezando…" onClick={() => void startNew()}>
             Empezar
-          </button>
+          </Button>
         )
       }
     >
       <div className="ik-start">
         <div className="ik-start__figure" aria-hidden>
-          <img
-            src={LANDING_IMAGES.ikigaiHero}
-            alt=""
+          <StillPicture
+            avif={LANDING_IMAGES.ikigaiHeroAvif}
+            webp={LANDING_IMAGES.ikigaiHeroWebp}
+            src={LANDING_IMAGES.ikigaiHeroFallback}
+            sizes={IKIGAI_HERO_SIZES}
             width={1536}
             height={1024}
-            fetchPriority="high"
           />
         </div>
         <div className="ik-start__copy">

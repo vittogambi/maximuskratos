@@ -1,0 +1,228 @@
+.answers {
+  margin-top: 28px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* A numeric field with its label above and the unit beside the control. */
+.measure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.measureField {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.measureLabel {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text, #f4f0e8);
+}
+
+.measure input,
+.date input {
+  min-height: 52px;
+  font-size: 18px;
+}
+
+.unit {
+  margin-bottom: 14px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.hours {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hoursValue {
+  margin: 0;
+  font-family: var(--font-display-metric), var(--font-body), sans-serif;
+  font-size: clamp(2.1rem, 7vw, 2.75rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--mk-gold, #ddb878);
+}
+
+.range {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--mk-gold, #d6b878);
+  cursor: pointer;
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pickList {
+  list-style: none;
+}
+
+.pickLabel {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text, #f4f0e8);
+}
+
+.alsoTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text, #f4f0e8);
+}
+
+.also {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exceptions {
+  margin-top: 18px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-outer, 14px);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.exceptions > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 14px;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.exceptions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.exceptions > summary::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 140ms ease;
+}
+
+.exceptions[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.exceptions > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--mk-focus-ring, 0 0 0 2px #0c0d10, 0 0 0 4px #e8cc98);
+  border-radius: var(--radius-outer, 14px);
+}
+
+.exceptionRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.chosenRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.chosenBadge {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mk-gold, #ddb878);
+  color: #0c0d10;
+}
+
+.chosenCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chosenTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+}
+
+.chosenFoot {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.chosenAction.chosenAction {
+  margin-inline-start: -12px;
+  color: var(--mk-gold, #ddb878);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .range {
+    cursor: auto;
+  }
+}
+
+.reasonBox {
+  margin-top: 20px;
+}

@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { AuthFooterLink, AuthShell } from '@/components/auth-shell';
+import { PreloadStill } from '@/components/still-picture';
+import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES } from '@/lib/assets';
 import { AuthSubmitButton } from '@/components/auth-submit-button';
 import { PasswordInput } from '@/components/password-input';
 import { LOGIN_INVALID_CREDENTIALS } from '@/lib/auth-errors';
@@ -13,20 +15,24 @@ import { apiLogin, apiMe } from '@/lib/api';
 import { useRequireGuest } from '@/lib/use-require-guest';
 import { setAccessToken } from '@/lib/auth-storage';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get('next');
   const { refresh, status: authStatus, user } = useAuthSession();
   const status = useRequireGuest();
 
   useEffect(() => {
     if (authStatus === 'authenticated' && user) {
-      router.replace(getPostAuthPath(user));
+      router.replace(getPostAuthPath(user, next));
     }
-  }, [authStatus, user, router]);
+  }, [authStatus, user, router, next]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : '/register';
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -36,7 +42,7 @@ export default function LoginPage() {
       const data = await apiLogin(email, password);
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
-      router.replace(getPostAuthPath(me));
+      router.replace(getPostAuthPath(me, next));
       return;
     } catch (err) {
       const message =
@@ -48,7 +54,7 @@ export default function LoginPage() {
 
   if (status === 'authenticated' && user) {
     return (
-      <AuthShell title="Redirigiendo" description="Un momento…">
+      <AuthShell atmosphere="login" title="Redirigiendo" description="Un momento…">
         <div className="auth-loading">
           <span className="auth-spinner" aria-hidden />
           <p>Preparando tu sesión</p>
@@ -67,7 +73,7 @@ export default function LoginPage() {
         <AuthFooterLink
           text="¿Primera vez aquí?"
           linkText="Crear cuenta"
-          href="/register"
+          href={registerHref}
         />
       }
     >
@@ -83,6 +89,8 @@ export default function LoginPage() {
               autoComplete="email"
               placeholder="tu@email.com"
               disabled={loading}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
             />
           </label>
           <label>
@@ -92,8 +100,10 @@ export default function LoginPage() {
               onChange={setPassword}
               minLength={8}
               autoComplete="current-password"
-              placeholder="Mínimo 8 caracteres"
+              placeholder="Tu contraseña"
               disabled={loading}
+              invalid={Boolean(error)}
+              describedBy={error ? 'login-error' : undefined}
             />
           </label>
           <p className="auth-footer-text" style={{ margin: 0, textAlign: 'right' }}>
@@ -103,7 +113,7 @@ export default function LoginPage() {
           </p>
           <div className="auth-form__error-slot">
             {error ? (
-              <p className="auth-error" role="alert" style={{ width: '100%' }}>
+              <p id="login-error" className="auth-error" role="alert" style={{ width: '100%' }}>
                 {error}
               </p>
             ) : null}
@@ -114,5 +124,25 @@ export default function LoginPage() {
         </div>
       </form>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  const still = AUTH_ATMOSPHERE.login;
+  return (
+    <>
+      <PreloadStill srcSet={still.avif} sizes={AUTH_STILL_SIZES} />
+      <Suspense
+        fallback={(
+          <AuthShell atmosphere="login" title="Iniciar sesión" description="Un momento…">
+            <div className="auth-loading">
+              <span className="auth-spinner" aria-hidden />
+            </div>
+          </AuthShell>
+        )}
+      >
+        <LoginForm />
+      </Suspense>
+    </>
   );
 }

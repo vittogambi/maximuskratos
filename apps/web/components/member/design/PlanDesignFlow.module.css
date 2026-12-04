@@ -1,0 +1,96 @@
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.backBtn {
+  margin-inline-start: -10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.exitBtn {
+  margin-inline-end: -10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.flowTitle {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.stepLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.trackBars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trackSeg {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.trackSeg[data-state='reached'],
+.trackSeg[data-state='current'] {
+  background: var(--mk-gold, #ddb878);
+}
+
+.metaRow.metaRow.metaRow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.territoryBtn.territoryBtn.territoryBtn {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--color-text, #f3f1ed);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.territoryIcon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-success, #62c48c);
+}

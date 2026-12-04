@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabCaseRow } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { matrixTrackLabel } from '@/lib/lab-ui/status';
+import { Button } from '@/components/ui';
 
 const RESIDUE = /^(prueba|probe|mm|qa manual)/i;
 
@@ -89,9 +90,9 @@ export default function LabSandboxPage() {
                   </ul>
                 ) : null}
               </div>
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setOpenKey(openKey === group.key ? null : group.key)}>
+              <Button onClick={() => setOpenKey(openKey === group.key ? null : group.key)}>
                 Ver historial
-              </button>
+              </Button>
             </article>
           ))}
         </div>

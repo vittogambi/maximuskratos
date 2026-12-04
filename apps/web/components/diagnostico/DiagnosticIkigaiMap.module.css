@@ -1,0 +1,12 @@
+.zoom {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .zoom {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+}

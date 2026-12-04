@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { MouseEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePublicInstantScroll } from '@/components/use-public-instant-scroll';
 import { AppIcon } from '@/components/app-icon';
 import { handleLandingHashClick } from '@/components/landing-hash-link';
 import { Logo } from './logo';
 import { PublicAuthActions } from '@/components/public-auth-actions';
+import styles from './public-nav.module.css';
 import {
   drawerConoceMkNav,
   drawerPlataformaNav,
@@ -224,6 +226,7 @@ function handleHomeClick(
 
 export function PublicNav() {
   const pathname = usePathname();
+  usePublicInstantScroll();
   const { activeHash, setActiveHashFromNav, clearHomeNav } = useActiveSection(pathname);
   const isHome = pathname === '/';
   const [scrolled, setScrolled] = useState(false);
@@ -268,6 +271,7 @@ export function PublicNav() {
   }, [open]);
 
   const navClass = [
+    styles.chrome,
     'public-nav',
     isHome && !scrolled ? 'public-nav--transparent' : '',
     scrolled ? 'is-scrolled' : '',
@@ -343,9 +347,10 @@ export function PublicNav() {
       <div
         ref={drawerRef}
         id="mobile-drawer"
-        className={`mobile-drawer${open ? ' is-open' : ''}`}
+        className={`${styles.chrome} mobile-drawer${open ? ' is-open' : ''}`}
         role="dialog"
-        aria-modal="true"
+        aria-modal={open ? true : undefined}
+        aria-hidden={open ? undefined : true}
         aria-label="Menú de navegación"
       >
         <div className="mobile-drawer__header">

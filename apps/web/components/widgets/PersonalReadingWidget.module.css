@@ -1,0 +1,160 @@
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 0;
+  background: transparent;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.recognition {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(98, 196, 140, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(98, 196, 140, 0.25);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-success, #62c48c);
+}
+
+/* Level 1: Editorial voice in Noto Serif — prominent, personal, calm */
+.interpretation {
+  margin: 0;
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: clamp(18px, 3.2vw, 20px);
+  font-weight: 400;
+  line-height: 1.48;
+  color: var(--mk-editorial-ink, #efe7da);
+  text-wrap: pretty;
+}
+
+/* Level 3: Progressive disclosure evidence drawer */
+.evidenceDetails {
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
+  padding-top: 10px;
+}
+
+.evidenceSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mk-gold, #ddb878);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.evidenceSummary::-webkit-details-marker {
+  display: none;
+}
+
+.evidenceSummaryLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chevron {
+  color: var(--color-text-muted);
+  transition: transform 160ms ease;
+}
+
+.evidenceDetails[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.evidenceSummary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.evidenceList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.evidenceItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.evidenceItem + .evidenceItem {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.question {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--color-text-secondary);
+}
+
+.factRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.factLabel {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.factValue {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+/* Honest 5-segment scale bar derived exclusively from "Marcaste N de 5." */
+.scaleTrack {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.scaleSegment {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.scaleSegmentActive {
+  background: var(--mk-gold, #ddb878);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

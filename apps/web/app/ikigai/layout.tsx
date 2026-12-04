@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { buildPageMetadata } from '@/lib/seo';
+import '@/styles/human-mastery.css';
 import './ikigai.css';
 
 export const metadata = buildPageMetadata({
@@ -10,5 +11,9 @@ export const metadata = buildPageMetadata({
 });
 
 export default function IkigaiLayout({ children }: { children: ReactNode }) {
-  return <div className="ik-app font-body">{children}</div>;
+  return (
+    <div className="ik-app font-body" data-mk-surface="ikigai">
+      {children}
+    </div>
+  );
 }

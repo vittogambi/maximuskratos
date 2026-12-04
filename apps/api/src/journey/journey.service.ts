@@ -37,6 +37,7 @@ import {
   buildDirectionSources,
   buildMemberDirectionView,
   mergeDirectionContent,
+  modeFromContent,
   readDirectionFields,
   snapshotSources,
   type DirectionMode,
@@ -69,13 +70,40 @@ import { accountTextsFromLedger } from '../instrumentos/ledger-account';
 import { discoverSynthesis } from './discover-synthesis';
 import { territoryExceptionRows } from '../instrumentos/territory-catalog';
 import { buildDashboard, nextPlanOccasion, selectContextualPlan, territoryDetail, type PlanFact } from './dashboard';
-import { templateById as interventionTemplate } from './intervention/registry';
+import { packByTerritory, templateById as interventionTemplate } from './intervention/registry';
 import { buildMemory } from './memory-reading';
 import { contractFromPlanRow, outcomeContractMeta } from './plan-outcome-contract';
+import { summarizeClosedWeekSnapshot } from './calendar-occasion-summary';
+import { scoreAlignment, type CoreAnswer, type ExceptionKind } from '../instrumentos/core-index';
+import { scoreDepth, type DepthFact } from '../instrumentos/depth';
+import { PILLARS, PILLAR_LABEL, TERRITORIES, TERRITORY_LABEL, type PurposeComponent } from '../instrumentos/glossary';
+import { documentedReferenceCount, matrixExplanation, matrixFromDocumentedRefs } from '../instrumentos/territory-map';
+import { buildTerritorySourcesFromCatalog } from '../instrumentos/territory-catalog';
+import {
+  CONTINUITY_VERSION,
+  extractPendingDomainEvents,
+  reevaluationCue,
+  selectContinuityReading,
+  type ContinuityOutcomeKind,
+  type ContinuityPlanFact,
+} from './continuity';
+import { newestDay, readProfile } from './profile-reading';
+import { readProfileLife } from './profile-life';
+import { readBillingConfiguration } from '../billing/billing-flags';
+import { resolveCommercialEntitlement } from '../billing/entitlements';
+import {
+  abandonTerritoryDraft,
+  confirmTerritoryCut,
+  loadTerritoryReevaluation,
+  openTerritoryDraft,
+  readTerritoryCut,
+  saveTerritoryAnswer,
+} from './territory-reevaluation';
 import { returnPanel } from './return-panel';
 import { readOwnPlan } from './own-plan';
 import { directionSeed } from './purpose-link';
 import { weekCounts } from './week-count';
+import { buildOccasionSummary } from './calendar-occasion-summary';
 import { flexOccasionCapReached, isOccasionRegistrationDay, resolveSchedule } from './action-schedule';
 import { appendScheduleVersion, loadActionSchedules } from './action-schedules.db';
 import { actionPatchesFromProposals, planPatchFromProposals } from './plan-proposal-apply';
@@ -84,9 +112,9 @@ import { reviewReading } from './review-reading';
 import { homeBoard, type HomePlan } from './home-board';
 import { nextStep } from './next-step';
 import { isIsoDate, isMonday, weekStartMonday } from './civil-date';
-import { actionCountsInWeek, type WindowedAction } from './action-window';
+import { actionCountsInWeek, actionVisibleForWeek, closedSnapshotKeepsAction, type WindowedAction } from './action-window';
 import { reviewAppliesFrom } from './civil-week';
-import { alignmentViews, depthView, closeMeasurement, openMeasurement, saveMeasurementAnswer, materializeInitialAlignment } from '../instrumentos/core-reading';
+import { alignmentViews, depthView, closeMeasurement, openMeasurement, saveMeasurementAnswer, materializeInitialAlignment, purposeComponentPresence } from '../instrumentos/core-reading';
 import { draftHelp, normalizeInterest, proposePriority, type PriorityInput } from './priority';
 import { createHash } from 'node:crypto';
 import { canonicalHash } from './accompaniment/canon';
@@ -136,15 +164,6 @@ export type WeekExtras = {
   }[];
   endReasons?: Record<string, string>;
 };
-
-function actionVisibleForWeek(
-  action: WindowedAction & { pausedAt: Date | null },
-  siblings: WindowedAction[],
-  weekStart: string,
-  weekEnd: string,
-): boolean {
-  return actionCountsInWeek(action, siblings, weekStart, weekEnd) && !action.pausedAt;
-}
 
 function directionOf(purpose: { content: unknown } | null): string | null {
   const content = purpose?.content;
@@ -970,7 +989,7 @@ export class JourneyService {
     await this.prisma.depthConfirmation.create({
       data: { userId, component: input.component, payload, purposeRevisionId: purpose?.id ?? null },
     });
-    return depthView(this.prisma, userId);
+    return { saved: true, depth: await depthView(this.prisma, userId) };
   }
 
   openCoreMeasurement(userId: string, kind: 'RECONFIRM' | 'REMEASURE', sessionId: string | null) {
@@ -1557,6 +1576,17 @@ export class JourneyService {
     return this.clock.today();
   }
 
+  async occasionSummary(userId: string, weekStart: string, planId?: string | null) {
+    try {
+      return await buildOccasionSummary(this.prisma, userId, weekStart, planId ?? null, this.civilToday());
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'INVALID_WEEK_START') throw new BadRequestException('La semana tiene que empezar en lunes.');
+      if (code === 'PLAN_NOT_FOUND') throw new NotFoundException('No encontramos ese plan.');
+      throw err;
+    }
+  }
+
   async calendar(userId: string) {
     const plans = await this.prisma.personalPlan.findMany({
       where: { userId },
@@ -1617,7 +1647,7 @@ export class JourneyService {
       note?: string;
       resultNote?: string;
       resultStatus?: 'OBSERVED' | 'NOT_YET_OBSERVED' | 'NOT_OBSERVED' | 'NO_INFORMATION' | null;
-      expectedRevision?: number;
+      expectedRevision?: number | null;
     },
   ) {
     const action = await this.prisma.planAction.findUnique({
@@ -1653,8 +1683,19 @@ export class JourneyService {
         : 'Esta acción ya no está vigente para ese día.';
       throw new ConflictException({ message, code: 'ACTION_ENDED' });
     }
-    if (prior && input.expectedRevision != null && prior.revision !== input.expectedRevision) {
-      throw new ConflictException({ message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.', code: 'STALE_RECORD', revision: prior.revision });
+    if (input.expectedRevision === null && prior) {
+      throw new ConflictException({
+        message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.',
+        code: 'STALE_RECORD',
+        revision: prior.revision,
+      });
+    }
+    if (typeof input.expectedRevision === 'number' && (!prior || prior.revision !== input.expectedRevision)) {
+      throw new ConflictException({
+        message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.',
+        code: 'STALE_RECORD',
+        revision: prior?.revision ?? null,
+      });
     }
     if (input.status !== 'PENDING') {
       const schedules = await loadActionSchedules(this.prisma, [input.actionId]);
@@ -1685,6 +1726,64 @@ export class JourneyService {
         });
       }
     }
+    if (input.expectedRevision === null) {
+      try {
+        return await this.prisma.actionRecord.create({
+          data: {
+            actionId: input.actionId,
+            day: input.day,
+            status: input.status,
+            note: input.note ?? null,
+            resultNote: input.resultNote ?? null,
+            resultStatus: input.resultStatus ?? null,
+            revision: 0,
+          },
+        });
+      } catch (err) {
+        if ((err as { code?: string })?.code === 'P2002') {
+          const current = await this.prisma.actionRecord.findUnique({
+            where: { actionId_day: { actionId: input.actionId, day: input.day } },
+          });
+          throw new ConflictException({
+            message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.',
+            code: 'STALE_RECORD',
+            revision: current?.revision ?? 0,
+          });
+        }
+        throw err;
+      }
+    }
+
+    if (typeof input.expectedRevision === 'number') {
+      const updated = await this.prisma.actionRecord.updateMany({
+        where: {
+          actionId: input.actionId,
+          day: input.day,
+          revision: input.expectedRevision,
+        },
+        data: {
+          status: input.status,
+          revision: { increment: 1 },
+          ...(input.note !== undefined ? { note: input.note } : {}),
+          ...(input.resultNote !== undefined ? { resultNote: input.resultNote } : {}),
+          ...(input.resultStatus !== undefined ? { resultStatus: input.resultStatus } : {}),
+        },
+      });
+      if (updated.count === 0) {
+        const current = await this.prisma.actionRecord.findUnique({
+          where: { actionId_day: { actionId: input.actionId, day: input.day } },
+        });
+        throw new ConflictException({
+          message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.',
+          code: 'STALE_RECORD',
+          revision: current?.revision ?? null,
+        });
+      }
+      return this.prisma.actionRecord.findUniqueOrThrow({
+        where: { actionId_day: { actionId: input.actionId, day: input.day } },
+      });
+    }
+
     return this.prisma.actionRecord.upsert({
       where: { actionId_day: { actionId: input.actionId, day: input.day } },
       update: {
@@ -2100,7 +2199,11 @@ export class JourneyService {
         id: plan.id,
         title: plan.title,
         outcome: plan.outcome,
-        actions: plan.actions.filter((action) => actionVisibleForWeek(action, plan.actions, weekStart, this.addDays(weekStart, 6))).map((action) => ({
+        actions: plan.actions.filter((action) => {
+          const weekEnd = this.addDays(weekStart, 6);
+          const recorded = calendar.records.some((record) => record.actionId === action.id && this.weekStart(record.day) === weekStart);
+          return closedSnapshotKeepsAction(recorded, actionVisibleForWeek(action, plan.actions, weekStart, weekEnd));
+        }).map((action) => ({
           id: action.id,
           title: action.title,
           doneWhen: action.doneWhen,
@@ -2353,8 +2456,154 @@ export class JourneyService {
     return guidanceFromOccasions({ ...tally, results, directionChanged });
   }
 
-  weeks(userId: string) {
-    return this.prisma.weekReview.findMany({ where: { userId }, orderBy: { weekStart: 'desc' } });
+  async weeks(userId: string) {
+    const rows = await this.prisma.weekReview.findMany({ where: { userId }, orderBy: { weekStart: 'desc' } });
+    return rows.map((row) => ({
+      ...row,
+      summary: summarizeClosedWeekSnapshot(row.weekStart, row.snapshot),
+    }));
+  }
+
+  async dismissContinuity(
+    userId: string,
+    input: {
+      stableKey: string;
+      expiresDigest: string;
+      outcome: 'DISMISSED' | 'POSTPONED';
+      postponedUntil?: string | null;
+    },
+  ) {
+    const detail =
+      input.outcome === 'POSTPONED' && input.postponedUntil
+        ? JSON.stringify({ expiresDigest: input.expiresDigest, postponedUntil: input.postponedUntil })
+        : input.expiresDigest;
+    const row = await this.prisma.memberClarification.create({
+      data: {
+        userId,
+        scope: 'CONTINUITY_DISMISS',
+        outcome: input.outcome,
+        subjectRef: input.stableKey.slice(0, 180),
+        detail: detail.slice(0, 400),
+        source: 'MEMBER_UI',
+        rulesVersion: CONTINUITY_VERSION,
+      },
+    });
+    return {
+      ok: true,
+      id: row.id,
+      stableKey: input.stableKey,
+      outcome: input.outcome,
+      postponedUntil: input.postponedUntil ?? null,
+    };
+  }
+
+  planTemplatesCatalog() {
+    const items = TERRITORIES.flatMap((territory) => {
+      const pack = packByTerritory(territory);
+      if (!pack) return [];
+      return pack.templates.map((tpl) => ({
+        id: tpl.id,
+        version: tpl.version,
+        territory,
+        territoryLabel: TERRITORY_LABEL[territory],
+        group: tpl.group,
+        goal: tpl.goal,
+        title: tpl.title,
+        seeks: tpl.seeks,
+        action: tpl.action,
+        schedule: tpl.schedule,
+        minimum: {
+          text: tpl.minimum.text,
+          occasionsPerWeek: tpl.minimum.occasionsPerWeek,
+          minutesPerOccasion: tpl.minimum.minutesPerOccasion,
+        },
+        doneWhen: tpl.doneWhen,
+        horizonWeeks: tpl.horizonWeeks,
+        notes: tpl.notes,
+        contentTags: tpl.contentTags ?? [],
+      }));
+    });
+    return { total: items.length, templates: items };
+  }
+
+  async recordReevaluationSnapshot(
+    userId: string,
+    input: { commandKey: string; territory?: string | null },
+  ) {
+    if (input.territory && input.territory !== 'ALL') {
+      throw new UnprocessableEntityException('Un corte global no mide un solo ámbito. Revisa ese ámbito para guardar su corte.');
+    }
+    const session = await this.prisma.diagnosticSession.findFirst({
+      where: { userId },
+      orderBy: { startedAt: 'desc' },
+    });
+    if (!session) {
+      throw new UnprocessableEntityException(
+        'Responde al menos una parte del cuestionario antes de guardar un corte de reevaluación.',
+      );
+    }
+
+    const idempotencyTag = `VOLUNTARY_REEVALUATION:${input.commandKey.slice(0, 80)}`;
+    const existing = await this.prisma.scoreSnapshot.findFirst({
+      where: { sessionId: session.id, triggeredBy: idempotencyTag },
+    });
+    if (existing) {
+      return { id: existing.id, createdAt: existing.createdAt.toISOString(), repeated: true };
+    }
+
+    const intel = await this.memberIntelligence(userId);
+    const totalReq = intel.territories.reduce((sum, t) => sum + t.coverage.required, 0);
+    const totalSettled = intel.territories.reduce((sum, t) => sum + t.coverage.settled, 0);
+    const completionPct = totalReq > 0 ? Math.round((totalSettled / totalReq) * 1000) / 10 : 0;
+    const capturedDay = this.civilToday();
+    const stateFingerprint = `${capturedDay}:${totalSettled}:${intel.alignment.coverage.eligible}:${intel.alignment.general ?? 'null'}:${JSON.stringify(intel.alignment.pillars)}`;
+
+    // Avoid redundant duplicate cuts on the same civil day with identical answers/scores
+    const recentSameDay = await this.prisma.scoreSnapshot.findFirst({
+      where: { sessionId: session.id, triggeredBy: { startsWith: 'VOLUNTARY_REEVALUATION:' } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (recentSameDay) {
+      const conf = (recentSameDay.confidence && typeof recentSameDay.confidence === 'object' ? recentSameDay.confidence : {}) as {
+        stateFingerprint?: string;
+      };
+      if (conf.stateFingerprint === stateFingerprint) {
+        return { id: recentSameDay.id, createdAt: recentSameDay.createdAt.toISOString(), repeated: true };
+      }
+    }
+
+    const created = await this.prisma.scoreSnapshot.create({
+      data: {
+        sessionId: session.id,
+        triggeredBy: idempotencyTag,
+        scores: asJson({
+          territoryScope: input.territory ?? 'ALL',
+          pillars: intel.alignment.pillars,
+          general: intel.alignment.general,
+        }),
+        subscores: asJson({
+          territories: intel.territories,
+          groups: intel.alignment.groups,
+        }),
+        indices: asJson({
+          alignmentVersion: intel.alignment.methodVersion,
+          definitionSha: intel.alignment.definitionSha,
+          catalogVersion: intel.reevaluation.catalogVersion,
+          depthVersion: intel.depth.methodVersion,
+          depthGeneral: intel.depth.general,
+          depthPartial: intel.depth.partial,
+          eligible: intel.alignment.coverage.eligible,
+          required: intel.alignment.coverage.required,
+        }),
+        confidence: asJson({
+          capturedDay,
+          stateFingerprint,
+          voluntary: true,
+        }),
+        completionPct,
+      },
+    });
+    return { id: created.id, createdAt: created.createdAt.toISOString(), repeated: false };
   }
 
   requestGuidance(userId: string, source: string, note?: string) {
@@ -2438,7 +2687,305 @@ export class JourneyService {
       };
     });
     const focusWeekCounts = focusPlan ? planFacts.find((fact) => fact.id === focusPlan.id)?.week ?? null : null;
-    const directionView = await this.memberDirection(userId);
+    const [directionView, latestPurpose, weekPlans, clarifications, evidenceRows, ikigaiExperiments] = await Promise.all([
+      this.memberDirection(userId),
+      this.prisma.purposeRevision.findFirst({ where: { userId }, orderBy: { revision: 'desc' } }),
+      this.prisma.weekPlan.findMany({ where: { userId }, orderBy: { weekStart: 'desc' }, take: 4 }),
+      this.prisma.memberClarification.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 40 }),
+      planIds.length
+        ? this.prisma.planEvidence.findMany({ where: { planId: { in: planIds } }, select: { planId: true, kind: true } })
+        : Promise.resolve([]),
+      this.prisma.ikigaiExperiment.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 3 }),
+    ]);
+
+    const currentWeekPlan = weekPlans.find((wp) => wp.weekStart === weekStart) ?? null;
+    const dueOrgWeek = weekPlans.find((wp) => {
+      if (!wp.confirmedAt || wp.reviewCompletedAt) return false;
+      const p = wp.payload as { reviewAt?: string; reviewOn?: string; reviewTime?: string } | null;
+      const reviewDate = p?.reviewAt ?? p?.reviewOn ?? null;
+      return Boolean(reviewDate && reviewDate <= today);
+    }) ?? null;
+    const openDraftWeek = weekPlans.find((wp) => !wp.confirmedAt && wp.weekStart === weekStart) ?? null;
+
+    const orgReview = currentWeekPlan?.organizationReview as { prepareNext?: string; updatedAt?: string } | null;
+    const orgPayload = currentWeekPlan?.payload as {
+      commitments?: Array<{ days?: number[]; time?: { kind?: string; start?: string; end?: string } }>;
+      rest?: { mode?: string; days?: number[] };
+      references?: Array<{ actionId?: string }>;
+    } | null;
+
+    const restDays = orgPayload?.rest?.mode === 'DAYS' && Array.isArray(orgPayload.rest.days)
+      ? orgPayload.rest.days.filter((d): d is number => typeof d === 'number')
+      : [];
+    const linkedActionIds = new Set(
+      (orgPayload?.references ?? [])
+        .map((ref) => ref.actionId)
+        .filter((id): id is string => typeof id === 'string'),
+    );
+
+    const ledgerMap = new Map(ledger.map((row) => [row.sourceRef, row.value ?? null]));
+    const baseHealth = healthFactFromAnswers((ref) => ledgerMap.get(ref) ?? null);
+    const healthClar = clarifications.find((c) => c.scope === 'HEALTH');
+    const convClar = clarifications.find((c) => c.scope === 'CONVERSATION');
+    const prefClar = clarifications.find((c) => c.scope === 'HELP_PREFERENCE');
+    const health = applyOperationalClarification(baseHealth, {
+      healthLimit: healthClar ? parseHealthLimit(healthClar.outcome) : null,
+      conversation: convClar ? parseConversation(convClar.outcome) : null,
+    });
+
+    const dismissals = clarifications
+      .filter((c) => c.scope === 'CONTINUITY_DISMISS' && c.subjectRef && c.detail)
+      .map((c) => {
+        let expiresDigest = c.detail as string;
+        let postponedUntil: string | null = null;
+        if (expiresDigest.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(expiresDigest) as { expiresDigest?: string; postponedUntil?: string | null };
+            if (typeof parsed.expiresDigest === 'string') expiresDigest = parsed.expiresDigest;
+            if (typeof parsed.postponedUntil === 'string') postponedUntil = parsed.postponedUntil;
+          } catch {
+            /* keep plain string */
+          }
+        }
+        return {
+          stableKey: c.subjectRef as string,
+          expiresDigest,
+          outcome: (c.outcome === 'POSTPONED' ? 'POSTPONED' : 'DISMISSED') as 'DISMISSED' | 'POSTPONED',
+          postponedUntil,
+        };
+      });
+
+    const latestRecordDay = records.reduce<string | null>(
+      (max, rec) => (!max || rec.day > max ? rec.day : max),
+      null,
+    );
+    const daysSinceLastRecord = latestRecordDay
+      ? Math.max(0, Math.floor((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestRecordDay}T12:00:00Z`)) / 86_400_000))
+      : null;
+
+    const todayWeekday = (() => {
+      const [y, m, d] = today.split('-').map(Number);
+      const js = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      return js === 0 ? 7 : js;
+    })();
+    const currentWeekPayload = currentWeekPlan?.payload as {
+      commitments?: {
+        label?: string;
+        days?: number[];
+        time?: { kind?: string; start?: string; end?: string };
+        exceptions?: { day?: number; kind?: string; label?: string; time?: { kind?: string; start?: string; end?: string } }[];
+      }[];
+      references?: { actionId?: string; placements?: { day?: number; time?: { kind?: string; start?: string } }[] }[];
+      newActions?: { title?: string; placements?: { day?: number; time?: { kind?: string; start?: string } }[] }[];
+      obstacles?: { obstacle?: string; alternative?: string | null }[];
+    } | null;
+
+    const scheduledTimeByActionId = new Map<string, string>();
+    for (const ref of currentWeekPayload?.references ?? []) {
+      if (!ref?.actionId || !Array.isArray(ref.placements)) continue;
+      for (const pl of ref.placements) {
+        if (pl?.day === todayWeekday && pl.time?.kind === 'AT' && typeof pl.time.start === 'string') {
+          if (!scheduledTimeByActionId.has(ref.actionId)) {
+            scheduledTimeByActionId.set(ref.actionId, pl.time.start);
+          }
+        }
+      }
+    }
+    const scheduledTimeByTitle = new Map<string, string>();
+    for (const na of currentWeekPayload?.newActions ?? []) {
+      if (!na?.title || !Array.isArray(na.placements)) continue;
+      for (const pl of na.placements) {
+        if (pl?.day === todayWeekday && pl.time?.kind === 'AT' && typeof pl.time.start === 'string') {
+          const key = na.title.trim().toLowerCase();
+          if (!scheduledTimeByTitle.has(key)) {
+            scheduledTimeByTitle.set(key, pl.time.start);
+          }
+        }
+      }
+    }
+    const declaredAlternatives = (currentWeekPayload?.obstacles ?? [])
+      .map((ob) => (typeof ob?.alternative === 'string' ? ob.alternative.trim() : ''))
+      .filter((alt) => alt.length > 0);
+
+    const weekOverlapSummaries: string[] = [];
+    if (currentWeekPlan?.confirmedAt && Array.isArray(currentWeekPayload?.commitments)) {
+      const toMin = (hhmm: string) => {
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+      };
+      const seenPairs = new Set<string>();
+      for (let wd = 1; wd <= 7; wd += 1) {
+        const slots: { label: string; s: number; e: number }[] = [];
+        for (const c of currentWeekPayload.commitments) {
+          const ex = c.exceptions?.find((item) => item.day === wd);
+          if (ex?.kind === 'SKIP') continue;
+          const applies = ex?.kind === 'OVERRIDE' || (Array.isArray(c.days) && c.days.includes(wd));
+          if (!applies) continue;
+          const t = ex?.kind === 'OVERRIDE' && ex.time ? ex.time : c.time;
+          const lbl = (ex?.kind === 'OVERRIDE' && ex.label ? ex.label : c.label) ?? 'Compromiso';
+          if (t?.kind === 'AT' && typeof t.start === 'string' && typeof t.end === 'string') {
+            const s = toMin(t.start);
+            const e = toMin(t.end);
+            if (e > s) slots.push({ label: lbl, s, e });
+          }
+        }
+        for (let i = 0; i < slots.length; i += 1) {
+          for (let j = i + 1; j < slots.length; j += 1) {
+            if (slots[i]!.s < slots[j]!.e && slots[j]!.s < slots[i]!.e) {
+              const pair = `${slots[i]!.label} y ${slots[j]!.label}`;
+              if (!seenPairs.has(pair)) {
+                seenPairs.add(pair);
+                weekOverlapSummaries.push(pair);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const continuityPlans: ContinuityPlanFact[] = plans.map((plan) => {
+      const stage: PlanStage = (plan.stage as PlanStage | null) ?? fromLegacy(plan.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED');
+      const owned = actions.filter((a) => a.planId === plan.id && a.active);
+      const actionTags = owned.flatMap((a) => parseContentTags(a.contentTags) ?? []);
+      const fixedWeekdays = owned.map((a) => a.weekday).filter((w): w is number => typeof w === 'number');
+      const todayActions = owned.filter((a) => {
+        const hasRefOrNew = scheduledTimeByActionId.has(a.id) || scheduledTimeByTitle.has(a.title.trim().toLowerCase());
+        return a.weekday === todayWeekday || hasRefOrNew;
+      });
+      const pendingTodayActions = todayActions.filter((a) => {
+        const rec = records.find((r) => r.actionId === a.id && r.day === today);
+        return !rec || rec.status === 'PENDING';
+      });
+      const hasPendingScheduledToday = todayActions.length > 0 ? pendingTodayActions.length > 0 : undefined;
+      const scheduledTodayTime = pendingTodayActions
+        .map((a) => scheduledTimeByActionId.get(a.id) ?? scheduledTimeByTitle.get(a.title.trim().toLowerCase()) ?? null)
+        .filter((t): t is string => t !== null)
+        .sort()[0] ?? null;
+      const hasFlexibleActions = owned.some((a) => a.weekday == null);
+      const mins = owned.map((a) => (typeof a.minutesPerOccasion === 'number' ? a.minutesPerOccasion * (a.occasionsPerWeek ?? 1) : null));
+      const knownMins = mins.filter((m): m is number => m != null);
+      const weeklyMinutes = knownMins.length > 0 ? knownMins.reduce((a, b) => a + b, 0) : null;
+      const contractStore = contractFromPlanRow(plan);
+      const currentContract = contractStore?.current ?? null;
+      const meta = outcomeContractMeta(plan);
+      const outcomeKind: ContinuityOutcomeKind =
+        currentContract?.mode === 'EXPLORATION'
+          ? 'EXPLORATION'
+          : currentContract?.evidenceHint && /medida|número|kg|min|peso|monto|%/i.test(currentContract.evidenceHint)
+            ? 'QUANTITATIVE'
+            : 'QUALITATIVE';
+      const planEv = evidenceRows.filter((e) => e.planId === plan.id);
+      const fact = planFacts.find((f) => f.id === plan.id);
+      return {
+        id: plan.id,
+        title: plan.title,
+        territory: plan.territory ?? null,
+        stage,
+        isFocus: Boolean(plan.isFocus),
+        purposeRevisionId: plan.purposeRevisionId ?? null,
+        linkKind: plan.linkKind ?? null,
+        createdAt: plan.createdAt.toISOString(),
+        reviewAt: plan.reviewAt?.toISOString().slice(0, 10) ?? null,
+        checkAt: currentContract?.checkAt ?? null,
+        outcomeKind,
+        criterionConfirmed: meta.complete || !meta.pendingFields.includes('CRITERION_CONFIRM'),
+        hasEvidence: planEv.length > 0,
+        hasNumericMeasure: planEv.some((e) => e.kind === 'MEASURE'),
+        weeklyMinutes,
+        actionTags,
+        linkedInWeekPlanActionIds: owned.filter((a) => linkedActionIds.has(a.id)).map((a) => a.id),
+        fixedWeekdays,
+        hasPendingScheduledToday,
+        scheduledTodayTime,
+        hasFlexibleActions,
+        weekCounts: fact?.week ?? null,
+        pausedThisWeek: stage === 'PAUSED',
+        contextReadingIds: [],
+      };
+    });
+
+    const alignmentNow = scoreAlignment(ledger.map((entry) => {
+      const parsed = entry.value != null && entry.value !== '' ? Number(entry.value) : null;
+      const exception: ExceptionKind | null =
+        entry.exceptionKind === 'UNKNOWN' || entry.exceptionKind === 'NOT_APPLICABLE' || entry.exceptionKind === 'DECLINED' || entry.exceptionKind === 'PENDING'
+          ? entry.exceptionKind
+          : null;
+      return {
+        sourceRef: entry.sourceRef,
+        value: exception || parsed == null || !Number.isFinite(parsed) ? null : parsed,
+        exception,
+        catalogVersion: entry.catalogVersion ?? '',
+        answeredAt: entry.answeredAt.toISOString(),
+      };
+    }));
+    const [lastGlobalCut, lastTerritoryCut] = await Promise.all([
+      this.prisma.scoreSnapshot.findFirst({
+        where: { session: { userId }, triggeredBy: { startsWith: 'VOLUNTARY_REEVALUATION:' } },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      }),
+      this.prisma.coreReading.findFirst({
+        where: { userId, kind: 'TERRITORY' },
+        orderBy: { computedAt: 'desc' },
+        select: { computedAt: true },
+      }),
+    ]);
+    const lastCutOn = newestDay([lastGlobalCut?.createdAt.toISOString(), lastTerritoryCut?.computedAt.toISOString()]);
+    const reevaluation = reevaluationCue({
+      today,
+      lastCutOn,
+      alignmentComplete: alignmentNow.general != null && alignmentNow.coverage.eligible === alignmentNow.coverage.required,
+    });
+
+    const continuityFacts = {
+      today,
+      weekStart,
+      helpPreference: (prefClar?.outcome === 'PROPIO' ? 'PROPIO' : prefClar?.outcome === 'ACOMPANADO' ? 'ACOMPANADO' : null) as 'PROPIO' | 'ACOMPANADO' | null,
+      health,
+      plans: continuityPlans,
+      week: {
+        weekStart,
+        hasConfirmedOrganization: Boolean(currentWeekPlan?.confirmedAt),
+        hasOpenDraft: Boolean(openDraftWeek),
+        reviewDueWeekStart: dueOrgWeek?.weekStart ?? null,
+        reviewDueTime: typeof (dueOrgWeek?.payload as { reviewTime?: string } | null)?.reviewTime === 'string'
+          ? (dueOrgWeek?.payload as { reviewTime?: string }).reviewTime ?? null
+          : null,
+        organizationPrepareNext: orgReview?.prepareNext ?? null,
+        organizationReviewUpdatedAt: orgReview?.updatedAt ?? null,
+        declaredCapacityMinutes: focusPlan?.capacityMinutes ?? null,
+        commitmentMinutes: null,
+        restDays,
+        organizationDigest: currentWeekPlan ? `${currentWeekPlan.id}:${currentWeekPlan.revision}` : null,
+        overlapSummaries: weekOverlapSummaries,
+        declaredAlternatives,
+      },
+      currentPurpose: latestPurpose
+        ? {
+            id: latestPurpose.id,
+            revision: latestPurpose.revision,
+            mode: directionView.mode,
+            statement: directionView.statement,
+          }
+        : null,
+      ikigai: ikigaiExperiments.length > 0
+        ? {
+            hasCompletedResult: true,
+            requestedExperiment: false,
+            combinationId: null,
+            combinationLabel: null,
+            hasActiveExperiment: ikigaiExperiments.some((e) => e.status === 'ACTIVE'),
+          }
+        : null,
+      daysSinceLastRecord,
+      hadPlannedOccasions: actions.length > 0,
+      recognizedReadings: [],
+      dismissals,
+      reevaluation,
+    };
+    const continuity = selectContinuityReading(continuityFacts);
+    const pendingEvents = extractPendingDomainEvents(continuityFacts, continuity);
+
     const dashboard = buildDashboard({
       ledger,
       catalogQuestions: questions.filter((q) => q.sourceRef).map((q) => ({ sourceRef: q.sourceRef as string })),
@@ -2457,6 +3004,8 @@ export class JourneyService {
         focusOutcome: focusPlan?.outcome ?? null,
         reviewAt: focusPlan?.reviewAt?.toISOString().slice(0, 10) ?? null,
       },
+      continuity,
+      pendingEvents,
     };
   }
 
@@ -2544,6 +3093,14 @@ export class JourneyService {
         })),
       obstacles: design?.obstacles ?? [],
       resources: design?.resources ?? null,
+      load: (payload.load as {
+        weeklyMinutes: number;
+        occasionsPerWeek: number | null;
+        minutesPerOccasion: number;
+        confirmed: boolean;
+      } | undefined) ?? null,
+      protectNote: plan.protectNote ?? null,
+      hasInterventionProposal: Boolean(proposal),
     };
   }
 
@@ -2746,6 +3303,426 @@ export class JourneyService {
     });
   }
 
+  async memberIntelligence(userId: string) {
+    const version = await this.prisma.diagnosticVersion.findFirst({
+      where: { definitionRef: FORMULARIO_COMPLETO_REF },
+      orderBy: { createdAt: 'desc' },
+    });
+    // answerLedger already loads sessions with nested responses; batch the rest in small
+    // parallel groups so one intelligence read does not grab ~10 pool slots at once.
+    const ledger = await answerLedger(this.prisma, userId);
+    const [catalogQuestions, plans, weekPlans, depthRows] = await Promise.all([
+      version
+        ? this.prisma.question.findMany({
+            where: { module: { versionId: version.id } },
+            select: { sourceRef: true, textEs: true },
+          })
+        : Promise.resolve([]),
+      this.prisma.personalPlan.findMany({
+        where: { userId },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      this.prisma.weekPlan.findMany({
+        where: { userId, reviewCompletedAt: { not: null } },
+        orderBy: { weekStart: 'desc' },
+        take: 12,
+      }),
+      this.prisma.depthConfirmation.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    const [rawSnapshots, evidenceRows, territoryCutRows, purposePresence] = await Promise.all([
+      this.prisma.scoreSnapshot.findMany({
+        where: { session: { userId } },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+      this.prisma.planEvidence.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      }),
+      this.prisma.coreReading.findMany({
+        where: { userId, kind: 'TERRITORY' },
+        orderBy: { computedAt: 'desc' },
+        take: 8,
+      }),
+      purposeComponentPresence(this.prisma, userId),
+    ]);
+    const organizedWeeks = await this.prisma.weekPlan.count({ where: { userId, status: 'CONFIRMED' } });
+    const currentWeek = await this.prisma.weekPlan.findFirst({
+      where: { userId, status: 'CONFIRMED' },
+      orderBy: { weekStart: 'desc' },
+      select: { weekStart: true, status: true, payload: true, reviewCompletedAt: true },
+    });
+
+    const coreAnswers: CoreAnswer[] = ledger.map((entry) => {
+      const parsed = entry.value != null && entry.value !== '' ? Number(entry.value) : null;
+      const exc = entry.exceptionKind;
+      const exception: ExceptionKind | null =
+        exc === 'UNKNOWN' || exc === 'NOT_APPLICABLE' || exc === 'DECLINED' || exc === 'PENDING'
+          ? exc
+          : null;
+      return {
+        sourceRef: entry.sourceRef,
+        value: parsed != null && Number.isFinite(parsed) ? parsed : null,
+        exception,
+        catalogVersion: entry.catalogVersion ?? version?.version ?? '',
+        answeredAt: entry.answeredAt.toISOString(),
+      };
+    });
+
+    const alignment = scoreAlignment(coreAnswers);
+
+    const currentPurpose = await this.prisma.purposeRevision.findFirst({
+      where: { userId },
+      orderBy: { revision: 'desc' },
+      select: { id: true, revision: true, content: true },
+    });
+    const depthFacts: DepthFact[] = depthRows.map((row) => {
+      const p = (row.payload && typeof row.payload === 'object' ? row.payload : {}) as {
+        meaning?: string;
+        matters?: string;
+        change?: string;
+        link?: string;
+        evidence?: string;
+        decision?: 'KEEP' | 'CHANGE' | 'NOT_APPLY';
+        recognized?: { meaning?: string; matters?: string } | null;
+        integrated?: { change?: string; link?: string } | null;
+        contrasted?: { evidence?: string; decision?: 'KEEP' | 'CHANGE' | 'NOT_APPLY' } | null;
+      };
+      const meaning = p.recognized?.meaning ?? p.meaning;
+      const matters = p.recognized?.matters ?? p.matters;
+      const change = p.integrated?.change ?? p.change;
+      const link = p.integrated?.link ?? p.link;
+      const evidence = p.contrasted?.evidence ?? p.evidence;
+      const decision = p.contrasted?.decision ?? p.decision;
+      return {
+        component: row.component as DepthFact['component'],
+        record: 'VALID',
+        recognized: meaning && matters ? { meaning, matters } : null,
+        integrated: change && link ? { change, link } : null,
+        linkCurrent: !row.purposeRevisionId || row.purposeRevisionId === currentPurpose?.id,
+        contrasted: evidence && decision ? { evidence, decision } : null,
+      };
+    });
+    const seenDepth = new Set<string>();
+    const latestDepthFacts = depthFacts.filter((fact) => {
+      if (seenDepth.has(fact.component)) return false;
+      seenDepth.add(fact.component);
+      return true;
+    });
+    const depth = scoreDepth(latestDepthFacts);
+
+    const territorySources = buildTerritorySourcesFromCatalog(
+      catalogQuestions
+        .filter((q) => typeof q.sourceRef === 'string' && q.sourceRef.length > 0)
+        .map((q) => ({ sourceRef: q.sourceRef as string })),
+    );
+    const ledgerByRef = new Map(ledger.map((row) => [row.sourceRef, row]));
+    const territories = TERRITORIES.map((territory) => {
+      const refs = territorySources[territory] ?? [];
+      let settled = 0;
+      let exceptions = 0;
+      for (const ref of refs) {
+        const entry = ledgerByRef.get(ref);
+        if (!entry) continue;
+        if (entry.value != null && entry.value !== '') settled += 1;
+        else if (
+          entry.exceptionKind === 'UNKNOWN' ||
+          entry.exceptionKind === 'DECLINED' ||
+          entry.exceptionKind === 'NOT_APPLICABLE'
+        ) {
+          settled += 1;
+          exceptions += 1;
+        }
+      }
+      const ownedPlans = plans.filter((p) => p.territory === territory);
+      return {
+        territory,
+        label: TERRITORY_LABEL[territory],
+        coverage: { settled, required: refs.length, exceptions },
+        activePlans: ownedPlans.filter((p) => (p.stage ?? p.status) === 'ACTIVE' || p.stage === 'MAINTENANCE').length,
+        closedPlans: ownedPlans.filter((p) => p.stage === 'CLOSED' || p.status === 'ARCHIVED').length,
+      };
+    });
+
+    const pillars = PILLARS.map((pillar) => ({
+      pillar,
+      label: PILLAR_LABEL[pillar],
+      value: alignment.pillars[pillar],
+    }));
+
+    const organizationHistory = weekPlans.map((wp) => {
+      const rev = (wp.organizationReview && typeof wp.organizationReview === 'object'
+        ? wp.organizationReview
+        : {}) as {
+        lived?: string | null;
+        improved?: string | null;
+        adjust?: string | null;
+        resultObservation?: string | null;
+        prepareNext?: string | null;
+      };
+      return {
+        id: wp.id,
+        weekStart: wp.weekStart,
+        reviewedAt: wp.reviewCompletedAt?.toISOString() ?? null,
+        resultObservation: rev.resultObservation ?? null,
+        prepareNext: rev.prepareNext ?? null,
+        lived: rev.lived?.trim() || null,
+        improved: rev.improved?.trim() || null,
+        adjust: rev.adjust?.trim() || null,
+      };
+    });
+
+    const planById = new Map(plans.map((p) => [p.id, p]));
+    const outcomeHistory = evidenceRows.map((ev) => {
+      const plan = planById.get(ev.planId);
+      const contract = plan ? contractFromPlanRow(plan)?.current ?? null : null;
+      const outcomeKind: 'QUANTITATIVE' | 'QUALITATIVE' | 'EXPLORATION' =
+        contract?.mode === 'EXPLORATION'
+          ? 'EXPLORATION'
+          : ev.kind === 'MEASURE'
+            ? 'QUANTITATIVE'
+            : 'QUALITATIVE';
+      return {
+        id: ev.id,
+        planId: ev.planId,
+        planTitle: plan?.title ?? 'Plan',
+        territory: plan?.territory ?? null,
+        kind: ev.kind,
+        status: ev.status,
+        outcomeKind,
+        text: ev.text,
+        createdAt: ev.createdAt.toISOString(),
+      };
+    });
+
+    const snapshots = rawSnapshots.map((s) => {
+      const idx = (s.indices && typeof s.indices === 'object' ? s.indices : {}) as {
+        alignmentVersion?: string;
+        definitionSha?: string;
+        catalogVersion?: string | null;
+        eligible?: number;
+        required?: number;
+      };
+      const sc = (s.scores && typeof s.scores === 'object' ? s.scores : {}) as {
+        general?: number | null;
+        pillars?: Record<string, number | null>;
+        territoryScope?: string;
+      };
+      return {
+        id: s.id,
+        createdAt: s.createdAt.toISOString(),
+        territoryScope: sc.territoryScope ?? 'ALL',
+        alignmentVersion: idx.alignmentVersion ?? null,
+        definitionSha: idx.definitionSha ?? null,
+        catalogVersion: idx.catalogVersion ?? null,
+        eligible: typeof idx.eligible === 'number' ? idx.eligible : null,
+        required: typeof idx.required === 'number' ? idx.required : null,
+        general: typeof sc.general === 'number' ? sc.general : null,
+        pillars: sc.pillars ?? {},
+        completionPct: s.completionPct,
+      };
+    });
+
+    // Real compatibility check: two snapshots are comparable ONLY when they share the exact same
+    // alignmentVersion AND definitionSha AND both have at least one calculable value (not merely count >= 2).
+    const comparableSnapshot = (s: (typeof snapshots)[number]) =>
+      s.alignmentVersion === alignment.methodVersion &&
+      s.definitionSha === alignment.definitionSha &&
+      s.catalogVersion != null &&
+      s.catalogVersion === (version?.version ?? null) &&
+      s.eligible != null &&
+      s.required != null &&
+      s.eligible === s.required &&
+      s.general != null &&
+      (s.territoryScope ?? 'ALL') === 'ALL';
+    const compatibleWithCurrent = snapshots.filter(comparableSnapshot);
+    const comparablePair = compatibleWithCurrent.length >= 2;
+    const territoryCuts = territoryCutRows.map(readTerritoryCut).filter((cut): cut is NonNullable<ReturnType<typeof readTerritoryCut>> => cut != null);
+    const questionText = new Map(
+      catalogQuestions.flatMap((question) => (
+        typeof question.sourceRef === 'string' && question.sourceRef.length > 0
+          ? [[question.sourceRef, question.textEs] as const]
+          : []
+      )),
+    );
+    const exceptionLabel: Record<string, string> = {
+      UNKNOWN: 'No lo sé',
+      NOT_APPLICABLE: 'No aplica',
+      DECLINED: 'Prefiero no responder',
+      PENDING: 'Lo dejo pendiente',
+    };
+    const matrix = matrixFromDocumentedRefs(
+      ledger
+        .filter((row) => row.value != null && row.value !== '')
+        .map((row) => {
+          const question = questionText.get(row.sourceRef);
+          const answer = row.exceptionKind
+            ? exceptionLabel[row.exceptionKind] ?? row.exceptionKind
+            : row.values?.length
+              ? row.values.join(', ')
+              : row.value;
+          const note = [question, answer ? `Respuesta registrada: ${answer}` : null].filter(Boolean).join('. ');
+          return { sourceRef: row.sourceRef, note: note || 'Respuesta registrada en el instrumento.' };
+        }),
+    ).map((cell) => ({
+      pillar: cell.pillar,
+      territory: cell.territory,
+      label: cell.label,
+      state: cell.state,
+      referenceCount: documentedReferenceCount(cell.pillar, cell.territory),
+      figure: null,
+      evidence: cell.evidence.map((item) => ({ sourceRef: item.sourceRef, note: item.note })),
+      explanation: matrixExplanation(cell.state),
+    }));
+    const reviewed = organizationHistory[0] ?? null;
+    const reviewedNote = reviewed?.improved || reviewed?.lived || reviewed?.resultObservation || reviewed?.adjust || null;
+    const life = readProfileLife({
+      today: this.civilToday(),
+      purpose: currentPurpose ? { revision: currentPurpose.revision, content: currentPurpose.content } : null,
+      currentWeek,
+      organizedWeekCount: organizedWeeks,
+      plans: plans.map((plan) => ({
+        id: plan.id,
+        title: plan.title,
+        territory: plan.territory,
+        stage: plan.stage,
+        status: plan.status,
+        isFocus: plan.isFocus,
+      })),
+      outcomes: outcomeHistory.map((row) => ({
+        id: row.id,
+        planId: row.planId,
+        planTitle: row.planTitle,
+        status: row.status,
+        text: row.text,
+        createdAt: row.createdAt,
+      })),
+      reviewedWeekStart: reviewed?.weekStart ?? null,
+      reviewedNote,
+      latestActivityOn: newestDay([
+        reviewed?.reviewedAt,
+        outcomeHistory[0]?.createdAt,
+        snapshots[0]?.createdAt,
+        territoryCuts[0]?.createdAt,
+        currentWeek?.weekStart,
+      ]),
+    });
+    const billing = readBillingConfiguration();
+    const subscription = await this.prisma.subscription.findUnique({ where: { userId } });
+    const entitlement = resolveCommercialEntitlement({
+      billingEnabled: billing.billingEnabled,
+      earlyAccess: billing.earlyAccess,
+      commercialDecisionApproved: billing.commercialDecisionApproved,
+      nowIso: new Date().toISOString(),
+      subscription: subscription
+        ? {
+            status: subscription.status,
+            trialEnd: subscription.trialEnd?.toISOString() ?? null,
+            currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
+            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+            lastPaymentStatus: subscription.lastPaymentStatus,
+          }
+        : null,
+    });
+    const profile = readProfile({
+      today: this.civilToday(),
+      alignmentEligible: alignment.coverage.eligible,
+      alignmentRequired: alignment.coverage.required,
+      alignmentGeneral: alignment.general,
+      hasTerritoryAnswers: territories.some((row) => row.coverage.settled > 0),
+      hasPurposeWork: depth.components.some((component) => component.stage !== 'Sin trabajo documentado')
+        || Boolean(life.direction?.statement || life.direction?.desiredChange),
+      hasPlans: plans.length > 0,
+      hasClosedWeeks: organizationHistory.length > 0,
+      hasOrganization: organizedWeeks > 0,
+      cutCount: snapshots.length + territoryCuts.length,
+      latestChangeOn: newestDay([
+        snapshots[0]?.createdAt,
+        territoryCuts[0]?.createdAt,
+        organizationHistory[0]?.reviewedAt,
+        outcomeHistory[0]?.createdAt,
+      ]),
+    });
+    const factByComponent = new Map(latestDepthFacts.map((fact) => [fact.component, fact]));
+    const purposeSheet = depth.components.map((component) => {
+      const fact = factByComponent.get(component.component as PurposeComponent);
+      const answers = purposePresence[component.component as PurposeComponent] ?? 0;
+      const origin = answers > 0 ? 'cuestionario' : fact?.recognized ? 'escrito' : 'sin_respuestas';
+      return {
+        component: component.component,
+        label: component.label,
+        stage: component.stage,
+        reason: component.reason,
+        origin,
+        answerCount: answers,
+        meaning: fact?.recognized?.meaning ?? '',
+        matters: fact?.recognized?.matters ?? '',
+        change: fact?.integrated?.change ?? '',
+        link: fact?.integrated?.link ?? '',
+        evidence: fact?.contrasted?.evidence ?? '',
+        decision: fact?.contrasted?.decision ?? null,
+      };
+    });
+
+    return {
+      alignment,
+      depth,
+      pillars,
+      territories,
+      organizationHistory,
+      outcomeHistory,
+      reevaluation: {
+        catalogVersion: version?.version ?? null,
+        alignmentVersion: alignment.methodVersion,
+        definitionSha: alignment.definitionSha,
+        depthVersion: depth.methodVersion,
+        snapshotCount: snapshots.length,
+        comparableCount: compatibleWithCurrent.length,
+        readyForComparison: comparablePair,
+        recommendedIntervalWeeks: { min: 8, max: 12 },
+        snapshots,
+      },
+      profile,
+      life,
+      access: {
+        canWritePlansAndRecords: entitlement.canWritePlansAndRecords,
+        canReadOwnHistory: entitlement.canReadOwnHistory,
+        reason: entitlement.reason,
+      },
+      matrix,
+      purposeSheet,
+      territoryCuts,
+    };
+  }
+
+  territoryReevaluation(userId: string, territory: string) {
+    return loadTerritoryReevaluation(this.prisma, userId, territory);
+  }
+
+  openTerritoryReevaluation(userId: string, territory: string) {
+    return openTerritoryDraft(this.prisma, userId, territory);
+  }
+
+  saveTerritoryReevaluation(
+    userId: string,
+    territory: string,
+    input: { sourceRef: string; value?: string | null; values?: string[] | null; exception?: string | null; expectedRevision?: number | null },
+  ) {
+    return saveTerritoryAnswer(this.prisma, userId, territory, input);
+  }
+
+  abandonTerritoryReevaluation(userId: string, territory: string) {
+    return abandonTerritoryDraft(this.prisma, userId, territory);
+  }
+
+  confirmTerritoryReevaluation(userId: string, territory: string) {
+    return confirmTerritoryCut(this.prisma, userId, territory);
+  }
+
   async memory(userId: string) {
     const [purpose, plans, learningNotes] = await Promise.all([
       this.prisma.purposeRevision.findMany({ where: { userId }, orderBy: { revision: 'desc' }, take: 5 }),
@@ -2779,6 +3756,9 @@ export class JourneyService {
       draft: draft && draft.id !== signed?.id ? readPurpose(draft) : null,
       directionHistory: purpose.map((row) => {
         const fields = readDirectionFields(row.content);
+        const content = row.content && typeof row.content === 'object' && !Array.isArray(row.content)
+          ? row.content as Record<string, unknown>
+          : {};
         return {
           id: row.id,
           revision: row.revision,
@@ -2786,6 +3766,7 @@ export class JourneyService {
           desiredChange: fields.desiredChange,
           crossPossibility: fields.statement ? null : crossPossibilityText(row.content),
           createdAt: row.createdAt.toISOString(),
+          mode: fields.mode ?? modeFromContent(content),
         };
       }),
       plans: plans.map((plan) => {

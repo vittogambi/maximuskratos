@@ -1,0 +1,33 @@
+.changeContext.changeContext.changeContext {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+
+.changeKicker.changeKicker.changeKicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary, #c6bdad);
+}
+
+.changeText.changeText.changeText {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text, #f4f0e8);
+  overflow-wrap: anywhere;
+}
+
+.footReserve {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  scroll-margin-bottom: 24px;
+}

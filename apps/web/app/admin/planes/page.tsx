@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { FadeIn } from '@/components/motion';
-import { Badge } from '@/components/ui/badge';
+import { Badge, Button, CheckboxField, TextAreaField, TextField } from '@/components/ui';
+import styles from '@/components/admin/admin.module.css';
 import {
   apiAdminPlans,
   apiAdminUpdateBillingSettings,
@@ -134,7 +134,7 @@ export default function AdminPlanesPage() {
   }
 
   return (
-    <FadeIn>
+    <div>
       <AdminPageHeader
         title="Planes"
         description="Precios, descuentos y beneficios de cada plan de suscripción."
@@ -152,26 +152,20 @@ export default function AdminPlanesPage() {
             </p>
           </div>
         </div>
-        <form
-          className="admin-plan-form"
-          onSubmit={handleSaveTrialDays}
-          style={{ display: 'flex', alignItems: 'flex-end', gap: '0.75rem' }}
-        >
-          <div className="admin-field" style={{ maxWidth: '10rem' }}>
-            <label className="admin-field__label" htmlFor="trial-days">
-              Días de prueba
-            </label>
-            <input
-              id="trial-days"
-              type="number"
-              min={0}
-              value={trialDaysInput}
-              onChange={(e) => setTrialDaysInput(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="admin-btn" disabled={savingTrial}>
-            {savingTrial ? 'Guardando…' : 'Guardar'}
-          </button>
+        <form className={`admin-plan-form ${styles.inlineForm}`} onSubmit={handleSaveTrialDays}>
+          <TextField
+            className={styles.narrowField}
+            id="trial-days"
+            label="Días de prueba"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={trialDaysInput}
+            onChange={(e) => setTrialDaysInput(e.target.value)}
+          />
+          <Button type="submit" variant="primary" loading={savingTrial} loadingLabel="Guardando…">
+            Guardar
+          </Button>
         </form>
       </section>
 
@@ -184,7 +178,7 @@ export default function AdminPlanesPage() {
         </div>
 
         <div className="admin-table-wrap">
-          <table className="admin-table admin-table--wide admin-table--plans">
+          <table className={`admin-table admin-table--wide admin-table--plans ${styles.mobileTable}`}>
             <thead>
               <tr>
                 <th>Plan</th>
@@ -219,7 +213,7 @@ export default function AdminPlanesPage() {
           </table>
         </div>
       </section>
-    </FadeIn>
+    </div>
   );
 }
 
@@ -243,22 +237,24 @@ function PlanRow({
   return (
     <>
       <tr>
-        <td className="admin-table__primary">
+        <td className="admin-table__primary" data-label="Plan">
           <span className="admin-table__name">{plan.name}</span>
-          <span className="admin-table__meta">{formatPeriod(plan.periodMonths)}</span>
+          {formatPeriod(plan.periodMonths) !== plan.name ? (
+            <span className="admin-table__meta">{formatPeriod(plan.periodMonths)}</span>
+          ) : null}
         </td>
-        <td>{formatCurrency(plan.priceAmount, plan.currency)}</td>
-        <td className="admin-table__muted">{plan.discountPct != null ? `${plan.discountPct}%` : '—'}</td>
-        <td>
-          <button type="button" className="admin-badge-toggle" onClick={onToggleActive}>
+        <td data-label="Precio">{formatCurrency(plan.priceAmount, plan.currency)}</td>
+        <td className="admin-table__muted" data-label="Descuento">{plan.discountPct != null ? `${plan.discountPct}%` : '—'}</td>
+        <td data-label="Estado">
+          <Button variant="ghost" onClick={onToggleActive}>
             <Badge variant={plan.active ? 'success' : 'muted'}>{plan.active ? 'Activo' : 'Inactivo'}</Badge>
-          </button>
+          </Button>
         </td>
-        <td className="admin-table__muted">{plan.sortOrder}</td>
-        <td>
-          <button type="button" className="admin-btn" onClick={editing ? onCancelEdit : onEdit}>
+        <td className="admin-table__muted" data-label="Orden">{plan.sortOrder}</td>
+        <td data-label="Acciones">
+          <Button aria-expanded={editing} onClick={editing ? onCancelEdit : onEdit}>
             {editing ? 'Cerrar' : 'Editar'}
-          </button>
+          </Button>
         </td>
       </tr>
       {editing ? (
@@ -297,95 +293,83 @@ function PlanForm({
         onSave(values);
       }}
     >
-      <div className="admin-field-grid">
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="plan-price">
-            Precio
-          </label>
-          <input
-            id="plan-price"
-            type="number"
-            min={0}
-            value={values.priceAmount}
-            onChange={(e) => set('priceAmount', e.target.value)}
-            required
-          />
-        </div>
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="plan-currency">
-            Moneda
-          </label>
-          <input
-            id="plan-currency"
-            value={values.currency}
-            onChange={(e) => set('currency', e.target.value.toUpperCase())}
-            maxLength={8}
-          />
-        </div>
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="plan-discount">
-            Descuento (%)
-          </label>
-          <input
-            id="plan-discount"
-            type="number"
-            min={0}
-            max={100}
-            value={values.discountPct}
-            onChange={(e) => set('discountPct', e.target.value)}
-          />
-        </div>
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="plan-highlight">
-            Etiqueta destacada
-          </label>
-          <input
-            id="plan-highlight"
-            value={values.highlightLabel}
-            onChange={(e) => set('highlightLabel', e.target.value)}
-            maxLength={40}
-            placeholder="Más elegido"
-          />
-        </div>
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="plan-promo">
-            Texto promocional
-          </label>
-          <input
-            id="plan-promo"
-            value={values.promoText}
-            onChange={(e) => set('promoText', e.target.value)}
-            maxLength={80}
-            placeholder="Ahorra 22% vs. mensual"
-          />
-        </div>
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="plan-sort">
-            Orden
-          </label>
-          <input id="plan-sort" type="number" value={values.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} />
-        </div>
+      <div className={styles.fieldGrid}>
+        <TextField
+          id="plan-price"
+          label="Precio"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={values.priceAmount}
+          onChange={(e) => set('priceAmount', e.target.value)}
+          required
+        />
+        <TextField
+          id="plan-currency"
+          label="Moneda"
+          value={values.currency}
+          onChange={(e) => set('currency', e.target.value.toUpperCase())}
+          maxLength={8}
+        />
+        <TextField
+          id="plan-discount"
+          label="Descuento (%)"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={100}
+          value={values.discountPct}
+          onChange={(e) => set('discountPct', e.target.value)}
+        />
+        <TextField
+          id="plan-highlight"
+          label="Etiqueta destacada"
+          value={values.highlightLabel}
+          onChange={(e) => set('highlightLabel', e.target.value)}
+          maxLength={40}
+          placeholder="Más elegido"
+        />
+        <TextField
+          id="plan-promo"
+          label="Texto promocional"
+          value={values.promoText}
+          onChange={(e) => set('promoText', e.target.value)}
+          maxLength={80}
+          placeholder="Ahorra 22% vs. mensual"
+        />
+        <TextField
+          id="plan-sort"
+          label="Orden"
+          type="number"
+          inputMode="numeric"
+          value={values.sortOrder}
+          onChange={(e) => set('sortOrder', e.target.value)}
+        />
       </div>
 
-      <div className="admin-field" style={{ marginTop: '1rem' }}>
-        <label className="admin-field__label" htmlFor="plan-benefits">
-          Beneficios (uno por línea)
-        </label>
-        <textarea id="plan-benefits" value={values.benefits} onChange={(e) => set('benefits', e.target.value)} />
+      <TextAreaField
+        className={styles.stack}
+        id="plan-benefits"
+        label="Beneficios (uno por línea)"
+        value={values.benefits}
+        onChange={(e) => set('benefits', e.target.value)}
+      />
+
+      <div className={styles.stack}>
+        <CheckboxField
+          checked={values.active}
+          onCheckedChange={(checked) => set('active', checked)}
+          label="Plan activo (visible en /precios)"
+        />
       </div>
 
-      <label className="admin-checkbox-row" style={{ marginTop: '1rem' }}>
-        <input type="checkbox" checked={values.active} onChange={(e) => set('active', e.target.checked)} />
-        Plan activo (visible en /precios)
-      </label>
-
-      <div className="admin-plan-form__actions">
-        <button type="submit" className="admin-btn" disabled={saving}>
-          {saving ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button type="button" className="admin-btn" onClick={onCancel} disabled={saving}>
+      <div className={styles.formActions}>
+        <Button type="submit" variant="primary" loading={saving} loadingLabel="Guardando…">
+          Guardar
+        </Button>
+        <Button onClick={onCancel} disabled={saving}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   );

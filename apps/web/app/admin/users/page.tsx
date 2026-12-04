@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminFilterChip, AdminToolbar } from '@/components/admin/admin-toolbar';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { FadeIn } from '@/components/motion';
+import styles from '@/components/admin/admin.module.css';
 import { Badge } from '@/components/ui/badge';
 import { apiAdminUsers, type AdminUser } from '@/lib/api';
 import { formatAdminDate, formatOnboarding } from '@/lib/admin-format';
@@ -51,7 +51,7 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <FadeIn>
+    <div>
       <AdminPageHeader
         title="Usuarios"
         description="Cuentas registradas con rol, onboarding y estado de suscripción."
@@ -72,11 +72,11 @@ export default function AdminUsersPage() {
           onSearchChange={setSearch}
           placeholder="Buscar por correo, plan u onboarding…"
         >
-          <div className="admin-filter-row" role="group" aria-label="Filtrar por rol">
+          <div className={styles.chips} role="group" aria-label="Filtrar por rol">
             {(['ALL', 'ADMIN', 'USER'] as const).map((role) => (
               <AdminFilterChip
                 key={role}
-                label={role === 'ALL' ? 'Todos' : role}
+                label={role === 'ALL' ? 'Todos' : role === 'ADMIN' ? 'Admin' : 'Miembro'}
                 active={roleFilter === role}
                 onClick={() => setRoleFilter(role)}
               />
@@ -85,7 +85,7 @@ export default function AdminUsersPage() {
         </AdminToolbar>
 
         <div className="admin-table-wrap">
-          <table className="admin-table admin-table--wide">
+          <table className={`admin-table admin-table--wide ${styles.mobileTable}`}>
             <thead>
               <tr>
                 <th>Correo</th>
@@ -100,17 +100,17 @@ export default function AdminUsersPage() {
             <tbody>
               {filtered.map((u) => (
                 <tr key={u.id}>
-                  <td className="admin-table__email">{u.email}</td>
-                  <td>
-                    <Badge variant={u.role === 'ADMIN' ? 'admin' : 'user'}>{u.role}</Badge>
+                  <td className="admin-table__email" data-label="Correo">{u.email.replace(/([.@])/g, '$1\u200b')}</td>
+                  <td data-label="Rol">
+                    <Badge variant={u.role === 'ADMIN' ? 'admin' : 'user'}>{u.role === 'ADMIN' ? 'Admin' : 'Miembro'}</Badge>
                   </td>
-                  <td>
+                  <td data-label="Onboarding">
                     <Badge variant="muted">{formatOnboarding(u.onboardingStep)}</Badge>
                   </td>
-                  <td className="admin-table__muted">{u.subscriptionStatus ?? '—'}</td>
-                  <td className="admin-table__muted">{formatAdminDate(u.trialEnd)}</td>
-                  <td className="admin-table__muted">{formatAdminDate(u.createdAt)}</td>
-                  <td><Link href={`/admin/users/${u.id}/recorrido`}>Ver recorrido</Link></td>
+                  <td className="admin-table__muted" data-label="Suscripción">{u.subscriptionStatus ?? '—'}</td>
+                  <td className="admin-table__muted" data-label="Trial hasta">{formatAdminDate(u.trialEnd)}</td>
+                  <td className="admin-table__muted" data-label="Registro">{formatAdminDate(u.createdAt)}</td>
+                  <td data-label="Recorrido"><Link className={styles.tableLink} href={`/admin/users/${u.id}/recorrido`}>Ver recorrido</Link></td>
                 </tr>
               ))}
               {filtered.length === 0 ? (
@@ -126,6 +126,6 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </section>
-    </FadeIn>
+    </div>
   );
 }

@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { journeySynthesis, saveSynthesis, type SynthesisActivity, type SynthesisPayload } from '@/lib/journey-api';
 import { CROSS_VALUATION, crossValuationLabel } from '@/lib/direction-ui';
+import { Button } from '@/components/ui/Button';
+import { SelectField, TextAreaField } from '@/components/ui/Field';
+import { MemberLoading, MemberNote } from './MemberState';
+import styles from './Direction.module.css';
 
 type Valuation = SynthesisPayload['combinations'][number]['valuation'];
 type Link = SynthesisPayload['links'][number];
@@ -105,8 +109,14 @@ export function PurposeIkigaiCross() {
     }, 'Quitamos la conexión.');
   }
 
-  if (error && !data) return <p className="mk-m-error" role="alert">{error}</p>;
-  if (!data) return <div className="mk-mx-skeleton" aria-busy="true"><span /><span /></div>;
+  if (error && !data) {
+    return (
+      <MemberNote tone="error" actions={<Button variant="primary" onClick={() => { setError(null); load(); }}>Reintentar</Button>}>
+        <p>{error}</p>
+      </MemberNote>
+    );
+  }
+  if (!data) return <MemberLoading label="Cargando tu IKIGAI" lines={2} />;
 
   const template = data.purpose.edited?.trim() || data.purpose.generated.trim();
 
@@ -114,7 +124,7 @@ export function PurposeIkigaiCross() {
     <section className="mk-dir-ik" aria-labelledby="dir-ik-title" id="ikigai">
       <h2 id="dir-ik-title" className="mk-dir-mode__section-title">Conexiones entre tus actividades</h2>
       <p className="mk-m-field-help">
-        Si ves que dos actividades de campos distintos tienen que ver, puedes conectarlas y decir si esa conexión tiene sentido para ti. MK no crea conexiones ni calcula un propósito con ellas.
+        Si dos actividades de campos distintos tienen que ver, conéctalas y di si esa conexión tiene sentido para ti. Las conexiones las haces tú. MK no calcula un propósito con ellas.
       </p>
 
       {data.activities.length === 0 ? (
@@ -129,9 +139,16 @@ export function PurposeIkigaiCross() {
                 const a = byRef.get(link.fromRef);
                 const b = byRef.get(link.toRef);
                 return (
-                  <p key={link.id} className="mk-plans-body">
-                    «{a?.answer}» <span className="mk-m-muted">({a ? fieldName(a.field) : ''})</span> con «{b?.answer}» <span className="mk-m-muted">({b ? fieldName(b.field) : ''})</span>
-                  </p>
+                  <div key={link.id} className="mk-dir-ik__pair">
+                    <p className="mk-dir-ik__activity">
+                      <span className="mk-dir-mode__source-label">{a ? fieldName(a.field) : ''}</span>
+                      <span className="mk-plans-body">{a?.answer}</span>
+                    </p>
+                    <p className="mk-dir-ik__activity">
+                      <span className="mk-dir-mode__source-label">{b ? fieldName(b.field) : ''}</span>
+                      <span className="mk-plans-body">{b?.answer}</span>
+                    </p>
+                  </div>
                 );
               })}
               {combination.reason ? <p className="mk-m-muted">Por qué: {combination.reason}</p> : null}
@@ -141,21 +158,19 @@ export function PurposeIkigaiCross() {
               <p className="mk-dir-ik__state">Tu respuesta: {crossValuationLabel(combination.valuation)}</p>
               <div className="mk-dir-ik__options" role="group" aria-label="¿Esta conexión tiene sentido para ti?">
                 {CROSS_VALUATION.map((row) => (
-                  <button
+                  <Button
                     key={row.value}
-                    type="button"
-                    className="mk-mx__action"
                     aria-pressed={combination.valuation === row.value}
                     disabled={busy}
                     onClick={() => void revalue(combination.id, row.value)}
                   >
                     {row.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <button type="button" className="mk-mx__textlink" disabled={busy} onClick={() => void retire(combination.id)}>
+              <Button variant="ghost" className={styles.textAction} disabled={busy} onClick={() => void retire(combination.id)}>
                 Quitar esta conexión
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -164,8 +179,7 @@ export function PurposeIkigaiCross() {
       {fieldsWithActivities >= 2 ? (
         <div className="mk-dir-ik__new">
           <h3 className="mk-dir-ik__subtitle">Conectar dos actividades</h3>
-          <label className="mk-m-label" htmlFor="dir-ik-from">Una actividad</label>
-          <select id="dir-ik-from" className="mk-m-input" value={fromRef} onChange={(e) => { setFromRef(e.target.value); setToRef(''); }}>
+          <SelectField id="dir-ik-from" className={styles.stretch} label="Una actividad" value={fromRef} onChange={(e) => { setFromRef(e.target.value); setToRef(''); }}>
             <option value="">Elige una</option>
             {FIELDS.map((field) => {
               const rows = data.activities.filter((row) => row.field === field);
@@ -175,38 +189,43 @@ export function PurposeIkigaiCross() {
                 </optgroup>
               ) : null;
             })}
-          </select>
-          <label className="mk-m-label" htmlFor="dir-ik-to">Con otra de un campo distinto</label>
-          <select id="dir-ik-to" className="mk-m-input" value={toRef} disabled={!from} onChange={(e) => setToRef(e.target.value)}>
+          </SelectField>
+          <SelectField id="dir-ik-to" className={styles.stretch} label="Con otra de un campo distinto" value={toRef} disabled={!from} onChange={(e) => setToRef(e.target.value)}>
             <option value="">{from ? 'Elige una' : 'Primero elige la primera actividad'}</option>
             {targets.map((row) => <option key={row.sourceRef} value={row.sourceRef}>{fieldName(row.field)}: {row.answer}</option>)}
-          </select>
-          <label className="mk-m-label" htmlFor="dir-ik-reason">¿Por qué crees que tienen que ver? (opcional)</label>
-          <textarea id="dir-ik-reason" className="mk-m-textarea" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </SelectField>
+          <TextAreaField
+            id="dir-ik-reason"
+            className={styles.stretch}
+            label={<>¿Por qué crees que tienen que ver? <span className={styles.optional}>Opcional</span></>}
+            rows={2}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
           <fieldset className="mk-dir-ik__fieldset">
             <legend className="mk-m-label">¿Esta conexión tiene sentido para ti?</legend>
             <div className="mk-dir-ik__options">
               {CROSS_VALUATION.map((row) => (
-                <button
+                <Button
                   key={row.value}
-                  type="button"
-                  className="mk-mx__action"
                   aria-pressed={valuation === row.value}
                   onClick={() => setValuation(row.value)}
                 >
                   {row.label}
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>
-          <button
-            type="button"
-            className="mk-mx__action mk-mx__action--primary"
-            disabled={busy || !from || !toRef || !valuation}
+          <Button
+            variant="primary"
+            className={styles.cta}
+            loading={busy}
+            loadingLabel="Guardando…"
+            disabled={!from || !toRef || !valuation}
             onClick={() => void addCross()}
           >
-            {busy ? 'Guardando…' : 'Guardar esta conexión'}
-          </button>
+            Guardar esta conexión
+          </Button>
           {!from || !toRef || !valuation ? (
             <p className="mk-m-field-help">Para guardar, elige dos actividades y di si la conexión tiene sentido para ti.</p>
           ) : null}

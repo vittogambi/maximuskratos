@@ -6,17 +6,30 @@ import { useEffect, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
   fetchMaintenancePreview,
-  journeyPlans,
+  fetchPlanSummary,
   JourneyApiError,
   transitionPlanStage,
   type MaintenancePreview,
 } from '@/lib/journey-api';
 import { MemberPage } from '@/components/member/MemberPage';
+import { MemberLoading } from '@/components/member/MemberState';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import styles from '../plan-step.module.css';
+
+const ISO_WEEKDAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+function weekdayText(weekday: number | null): string {
+  if (weekday == null) return 'Sin día fijo';
+  const name = ISO_WEEKDAYS[weekday - 1];
+  return name ? `Los ${name}` : 'Sin día fijo';
+}
 
 export default function PlanMantenerPage() {
   const params = useParams<{ planId: string }>();
   const router = useRouter();
   const [preview, setPreview] = useState<MaintenancePreview | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [withoutOccasions, setWithoutOccasions] = useState(false);
@@ -25,16 +38,22 @@ export default function PlanMantenerPage() {
   useEffect(() => {
     const token = getAccessToken();
     if (!token) return;
-    void journeyPlans(token).then((rows) => {
-      const plan = rows.find((row) => row.id === params.planId);
-      const stage = plan?.stage ?? (plan?.status === 'ACTIVE' ? 'ACTIVE' : 'PREPARING');
-      if (stage === 'CLOSED' || plan?.status === 'ARCHIVED') {
-        setBlocked('Este plan ya está cerrado. El mantenimiento se elige antes del logro.');
-      }
-    });
-    fetchMaintenancePreview(token, params.planId)
+    void fetchPlanSummary(token, params.planId)
+      .then((row) => {
+        const stage = row.stage ?? 'PREPARING';
+        if (stage === 'CLOSED') {
+          setBlocked('Este plan ya está cerrado. El mantenimiento se elige antes del logro.');
+        } else if (stage === 'MAINTENANCE') {
+          setBlocked('Este plan ya está en mantenimiento.');
+        } else if (stage === 'PAUSED' || stage === 'PREPARING') {
+          setBlocked('Solo un plan activo puede pasar a mantenimiento.');
+        }
+      })
+      .catch(() => setBlocked('No pudimos cargar este plan.'));
+    void fetchMaintenancePreview(token, params.planId)
       .then(setPreview)
-      .catch(() => setPreview(null));
+      .catch(() => setPreview(null))
+      .finally(() => setLoaded(true));
   }, [params.planId]);
 
   async function saveMaintenance() {
@@ -55,42 +74,66 @@ export default function PlanMantenerPage() {
     }
   }
 
+  const back = <Link href={`/planes/${params.planId}`} className="mk-mx__textlink mk-plans-back">← Volver al plan</Link>;
+
   if (blocked) {
     return (
-      <MemberPage title="Qué mantener" intro={blocked}>
-        <Link href="/panel" className="mk-m-link">
-          Volver al inicio
-        </Link>
+      <MemberPage back={back} title="Pasar a mantenimiento" intro={blocked}>
+        <ButtonLink variant="primary" href={`/planes/${params.planId}`} className={styles.cta}>
+          Ir al plan
+        </ButtonLink>
       </MemberPage>
     );
   }
 
+  const minimum = preview?.minimumAction && !withoutOccasions ? preview.minimumAction : null;
+
   return (
-    <MemberPage title="Qué mantener" intro="Elige qué quieres conservar de este cambio y cómo reconocerás si necesitas retomarlo.">
-      {preview?.minimumAction && !withoutOccasions ? (
-        <>
-          <p className="mk-m-muted">
-            Qué haces: {preview.minimumAction.title}. {preview.minimumAction.doneWhen}
-          </p>
-          <p className="mk-m-muted">
-            Cuándo:{' '}
-            {preview.minimumAction.weekday != null
-              ? `Día ${preview.minimumAction.weekday} de la semana`
-              : 'Sin día fijo'}
-          </p>
-        </>
+    <MemberPage
+      back={back}
+      title="Pasar a mantenimiento"
+      intro="Conserva lo que ya funciona con lo mínimo, y define cómo sabrás si necesitas retomarlo."
+    >
+      {!loaded ? (
+        <MemberLoading label="Cargando lo que mantienes" lines={2} />
       ) : (
-        <p className="mk-m-muted">No se programarán nuevas acciones. Se conservarán tu logro y lo que aprendiste.</p>
+        <section className="mk-mx-surface mk-plans-block mk-mant-preview" aria-label="Lo que mantienes">
+          {minimum ? (
+            <>
+              <p className="mk-plans-meta-label">Qué sigues haciendo</p>
+              <p className="mk-plans-lead">{minimum.title}</p>
+              {minimum.doneWhen ? <p className="mk-plans-body">{minimum.doneWhen}</p> : null}
+              <p className="mk-plans-meta-label">Cuándo</p>
+              <p className="mk-plans-body">{weekdayText(minimum.weekday)}</p>
+            </>
+          ) : (
+            <p className="mk-plans-body">No se programan nuevas acciones. Tu logro y lo que aprendiste se conservan.</p>
+          )}
+          {preview?.reviewSignal ? (
+            <>
+              <p className="mk-plans-meta-label">Señal para retomarlo</p>
+              <p className="mk-plans-body">{preview.reviewSignal}</p>
+            </>
+          ) : null}
+        </section>
       )}
-      {preview?.reviewSignal ? <p className="mk-m-muted">{preview.reviewSignal}</p> : null}
-      <label className="mk-m-check">
-        <input type="checkbox" checked={withoutOccasions} onChange={(e) => setWithoutOccasions(e.target.checked)} />
-        Mantener sin acciones programadas
-      </label>
-      <button type="button" className="mk-m-btn" disabled={busy} onClick={() => void saveMaintenance()}>
-        {busy ? 'Guardando…' : 'Guardar el mantenimiento'}
-      </button>
-      {message ? <p className="mk-m-muted">{message}</p> : null}
+      <CheckboxField
+        checked={withoutOccasions}
+        onCheckedChange={setWithoutOccasions}
+        label="Mantener sin acciones programadas"
+      />
+      {message ? <p className="mk-m-error" role="alert">{message}</p> : null}
+      <Button
+        variant="primary"
+        size="lg"
+        className={styles.cta}
+        loading={busy}
+        loadingLabel="Guardando…"
+        disabled={!loaded}
+        onClick={() => void saveMaintenance()}
+      >
+        Pasar a mantenimiento
+      </Button>
     </MemberPage>
   );
 }

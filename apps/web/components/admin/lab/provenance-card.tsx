@@ -10,6 +10,7 @@ import {
 } from '@/lib/lab-ui/labels';
 import { OriginChip } from './origin-chip';
 import { LabCard, RadioCards } from './primitives';
+import { Button, TextAreaField } from '@/components/ui';
 
 function sourceLine(item: LabProvenanceItem) {
   return item.source_refs
@@ -137,11 +138,11 @@ export function ProvenanceCard({
             <div className="lab-stack">
               {item.decision_question ? <p className="lab-lead">{item.decision_question}</p> : null}
               <RadioCards name={`prov-${item.id}`} value={verdict} options={options} onChange={setVerdict} />
-              <textarea className="lab-textarea" value={note} onChange={(event) => setNote(event.target.value)} />
-              <button
-                type="button"
-                className="lab-btn"
-                disabled={busy || !verdict}
+              <TextAreaField label="Nota" hideLabel value={note} onChange={(event) => setNote(event.target.value)} />
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!verdict}
                 onClick={() => {
                   setBusy(true);
                   onSave!({ rafa_verdict: verdict, rafa_note: note.trim() || null })
@@ -150,12 +151,12 @@ export function ProvenanceCard({
                 }}
               >
                 Guardar
-              </button>
+              </Button>
             </div>
           ) : (
-            <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setOpen(true)}>
+            <Button onClick={() => setOpen(true)}>
               {item.rafa_verdict ? 'Cambiar decisión' : 'Registrar criterio'}
-            </button>
+            </Button>
           )
         ) : null}
       </div>

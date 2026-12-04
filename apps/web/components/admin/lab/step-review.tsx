@@ -29,6 +29,8 @@ import {
   STATE_EXPECTATION_OPTIONS,
   showsWeightFollowup,
 } from '@/lib/lab-ui/review-followup';
+import { Button, SelectField, TextAreaField } from '@/components/ui';
+import lab from './lab.module.css';
 
 const DOMAINS = ['MENTALIDAD', 'RELACIONES', 'FINANZAS', 'CUERPO'] as const;
 
@@ -143,7 +145,7 @@ export function StepReview({
 
   return (
     <div className="lab-stack">
-      <div className="lab-ctabar lab-ctabar--dock">
+      <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
         <div>
           {saved ? <SavedNote>Evaluación guardada.</SavedNote> : null}
           {showSaved && !saved ? <SavedNote>Evaluación guardada.</SavedNote> : null}
@@ -161,17 +163,17 @@ export function StepReview({
                       : 'Registra el hallazgo. El cambio se prueba después, si aplica.'}
           </p>
         </div>
-        <button
-          type="button"
-          className="lab-btn"
-          disabled={pending || !draft.overallSense || firstRequired || notesRequired || doubtRequired}
+        <Button
+          variant="primary"
+          loading={pending}
+          disabled={!draft.overallSense || firstRequired || notesRequired || doubtRequired}
           onClick={() => {
             setShowSaved(true);
             onSubmit();
           }}
         >
           {cta}
-        </button>
+        </Button>
       </div>
 
       <LabCard title="¿El resultado coincide con lo que esperabas?">
@@ -186,14 +188,11 @@ export function StepReview({
         {draft.overallSense === 'YES' ? (
           <>
             <p className="lab-lead">Perfecto. Puedes cerrar este caso como correcto.</p>
-            <label className="lab-field">
-              <span className="lab-label">Nota opcional</span>
-              <textarea
-                className="lab-textarea lab-textarea--short"
-                value={draft.notes}
-                onChange={(event) => set('notes', event.target.value)}
-              />
-            </label>
+            <TextAreaField
+              label="Nota opcional"
+              value={draft.notes}
+              onChange={(event) => set('notes', event.target.value)}
+            />
           </>
         ) : null}
       </LabCard>
@@ -207,14 +206,11 @@ export function StepReview({
             compact
             onChange={(value) => set('doubtedRules', [value])}
           />
-          <label className="lab-field">
-            <span className="lab-label">Nota opcional</span>
-            <textarea
-              className="lab-textarea lab-textarea--short"
-              value={draft.notes}
-              onChange={(event) => set('notes', event.target.value)}
-            />
-          </label>
+          <TextAreaField
+            label="Nota opcional"
+            value={draft.notes}
+            onChange={(event) => set('notes', event.target.value)}
+          />
         </LabCard>
       ) : null}
 
@@ -277,15 +273,12 @@ export function StepReview({
               {draft.rootCauses[0] ? `. ${followupCauseLabel(draft.firstDivergence, draft.rootCauses)}` : ''}
             </p>
           </label>
-          <label className="lab-field">
-            <span className="lab-label">Qué esperabas</span>
-            <textarea
-              className="lab-textarea"
-              value={draft.notes}
-              aria-label="Qué esperabas"
-              onChange={(event) => set('notes', event.target.value)}
-            />
-          </label>
+          <TextAreaField
+            label="Qué esperabas"
+            value={draft.notes}
+            aria-label="Qué esperabas"
+            onChange={(event) => set('notes', event.target.value)}
+          />
           <div className="lab-field">
             <span className="lab-label">Confianza</span>
             <RadioCards
@@ -444,23 +437,20 @@ function DivergenceBranch({
           <p className="lab-muted">Ámbito prioritario: {focusDomain ? labUiLabels.domain(focusDomain) : 'ninguno'}.</p>
           <p className="lab-muted">Ruta Matriz: {plan?.name ?? 'No se propone'}.</p>
           {draft.rootCauses[0] === 'PLAN' ? (
-            <label className="lab-field">
-              <span className="lab-label">Ruta que esperarías, o ninguna todavía</span>
-              <select
-                className="lab-select"
-                value={draft.recommendedPlanId}
-                onChange={(event) => set('recommendedPlanId', event.target.value)}
-              >
-                <option value="">Todavía no propondría ruta</option>
-                {result.catalog.plans
-                  .filter((item) => !focusDomain || item.domain === focusDomain)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <SelectField
+              label="Ruta que esperarías, o ninguna todavía"
+              value={draft.recommendedPlanId}
+              onChange={(event) => set('recommendedPlanId', event.target.value)}
+            >
+              <option value="">Todavía no propondría ruta</option>
+              {result.catalog.plans
+                .filter((item) => !focusDomain || item.domain === focusDomain)
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </SelectField>
           ) : null}
         </LabCard>
       ) : null}

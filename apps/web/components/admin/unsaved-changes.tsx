@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Modal } from '@/components/admin/lab/primitives';
+import { BottomSheet, Button } from '@/components/ui';
 
 export type UnsavedLeaveHandler = {
   isDirty: () => boolean;
@@ -60,51 +60,49 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   return (
     <UnsavedChangesContext.Provider value={value}>
       {children}
-      {target ? (
-        <Modal
-          title="Tienes cambios sin guardar"
-          onClose={() => setTarget(null)}
-          actions={
-            <>
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setTarget(null)}>
-                Seguir editando
-              </button>
-              <button
-                type="button"
-                className="lab-btn lab-btn--danger"
-                onClick={() => {
-                  handlerRef.current?.discard();
-                  const next = target;
-                  setTarget(null);
-                  proceed(next);
-                }}
-              >
-                Salir sin guardar
-              </button>
-              <button
-                type="button"
-                className="lab-btn"
-                disabled={pending}
-                onClick={() => {
-                  const next = target;
-                  setPending(true);
-                  Promise.resolve(handlerRef.current?.save())
-                    .then(() => {
-                      setTarget(null);
-                      proceed(next);
-                    })
-                    .catch(() => undefined)
-                    .finally(() => setPending(false));
-                }}
-              >
-                Guardar
-              </button>
-            </>
-          }
-        >
-          <p className="lab-muted">Si sales ahora, lo que no hayas guardado se perderá.</p>
-        </Modal>
-      ) : null}
+      <BottomSheet
+        open={target !== null}
+        onOpenChange={(open) => {
+          if (!open) setTarget(null);
+        }}
+        title="Tienes cambios sin guardar"
+        description="Si sales ahora, lo que no hayas guardado se perderá."
+        actions={
+          <>
+            <Button onClick={() => setTarget(null)}>Seguir editando</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (!target) return;
+                handlerRef.current?.discard();
+                const next = target;
+                setTarget(null);
+                proceed(next);
+              }}
+            >
+              Salir sin guardar
+            </Button>
+            <Button
+              variant="primary"
+              loading={pending}
+              onClick={() => {
+                if (!target) return;
+                const next = target;
+                setPending(true);
+                Promise.resolve(handlerRef.current?.save())
+                  .then(() => {
+                    setTarget(null);
+                    proceed(next);
+                  })
+                  .catch(() => undefined)
+                  .finally(() => setPending(false));
+              }}
+            >
+              Guardar
+            </Button>
+          </>
+        }
+      />
     </UnsavedChangesContext.Provider>
   );
 }

@@ -428,7 +428,7 @@ describe('UX-09 locked steps look intentional', () => {
       <Stepper steps={buildLabSteps({ status: 'COLLECTING' })} active="responses" onSelect={noop} />,
     );
     expect(markup).not.toMatch(/✓|●|○|🔒|⚠/);
-    expect(markup).toContain('lab-step__marker');
+    expect(markup).toMatch(/aria-hidden="true"><svg/);
   });
 });
 
@@ -935,7 +935,8 @@ describe('UX-11 / UX-13 change wizard', () => {
 
   it('UX-14: keeps the primary action disabled until the experiment is complete', () => {
     expect(markup).toContain('Revisar el cambio');
-    expect(markup).toMatch(/<button type="button" class="lab-btn" disabled/);
+    const action = markup.match(/<button type="button"[^>]*>[\s\S]*?Revisar el cambio[\s\S]*?<\/button>/);
+    expect(action?.[0]).toContain('disabled');
     expect(text(markup)).toContain('Di qué está mal. Si se puede simular, completa el experimento y el motivo.');
   });
 

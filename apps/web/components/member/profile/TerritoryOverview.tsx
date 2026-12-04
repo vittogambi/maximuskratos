@@ -1,0 +1,72 @@
+'use client';
+
+import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
+import type { MemberIntelligenceView } from '@/lib/journey-api';
+import { MkIcon, territoryIconConcept } from '@/components/ui/MkIcon';
+import styles from './TerritoryOverview.module.css';
+
+export type TerritoryOverviewProps = {
+  territories: MemberIntelligenceView['territories'];
+  heading?: string;
+  hrefFor?: (territory: string) => string;
+};
+
+export function TerritoryOverview({ territories, heading = 'Tus ámbitos', hrefFor }: TerritoryOverviewProps) {
+  if (territories.length === 0) return null;
+
+  return (
+    <section className={styles.section} aria-labelledby="mk-territories-heading">
+      <h3 id="mk-territories-heading" className={styles.heading}>
+        {heading}
+      </h3>
+      <ul className={styles.list}>
+        {territories.map((t) => {
+          const pct =
+            t.coverage.required > 0
+              ? Math.round((t.coverage.settled / t.coverage.required) * 100)
+              : null;
+          const hasProgress = t.coverage.settled > 0 && pct !== null;
+          const statusLabel =
+            t.coverage.required === 0
+              ? 'Sin preguntas'
+              : t.coverage.settled === 0
+                ? 'Sin empezar'
+                : `${t.coverage.settled} de ${t.coverage.required}`;
+          const planSuffix =
+            t.activePlans > 0
+              ? `${t.activePlans} plan${t.activePlans === 1 ? '' : 'es'}`
+              : null;
+
+          return (
+            <li key={t.territory} className={styles.item}>
+              <Link href={hrefFor ? hrefFor(t.territory) : `/ambito/${t.territory}`} className={styles.row}>
+                <span className={styles.iconBadge} aria-hidden="true">
+                  <MkIcon concept={territoryIconConcept(t.territory)} size={18} />
+                </span>
+                <div className={styles.content}>
+                  <div className={styles.top}>
+                    <span className={styles.name}>{t.label}</span>
+                    <span className={styles.meta}>
+                      {statusLabel}
+                      {planSuffix ? `, ${planSuffix}` : ''}
+                    </span>
+                  </div>
+                  {hasProgress ? (
+                    <span className={styles.track} aria-hidden="true">
+                      <span
+                        className={`${styles.fill} ${pct === 100 ? styles.fillDone : ''}`}
+                        style={{ width: `${Math.max(4, Math.min(100, pct))}%` }}
+                      />
+                    </span>
+                  ) : null}
+                </div>
+                <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

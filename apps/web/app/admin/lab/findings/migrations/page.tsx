@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { LabNav } from '@/components/admin/lab/lab-nav';
 import { ExcelDecisionList, FidelityStep, excelRecapPhrase } from '@/components/admin/lab/fidelity-step';
 import { LabCard, RadioCards, Skeleton } from '@/components/admin/lab/primitives';
 import { labApi, type LabProvenanceItem, type LabReviewAgenda } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { REFINEMENT_VERDICT_OPTIONS } from '@/lib/lab-ui/labels';
+import { Button, ButtonLink } from '@/components/ui';
 
 const LINAJE_HINTS = [/rey/i, /guerrero/i, /mago/i, /amante/i, /sombra/i, /antepasad/i, /cualidad/i];
 const LAB_HOME = '/admin/lab';
@@ -106,9 +106,8 @@ export default function LabMigrationsPage() {
                   onChange={setDirectionVerdict}
                 />
                 <div className="lab-actions">
-                  <button
-                    type="button"
-                    className="lab-btn"
+                  <Button
+                    variant="primary"
                     disabled={directionBusy || !directionVerdict}
                     onClick={() => {
                       if (!direction) return;
@@ -119,7 +118,7 @@ export default function LabMigrationsPage() {
                     }}
                   >
                     Guardar y continuar
-                  </button>
+                  </Button>
                 </div>
               </div>
             </LabCard>
@@ -139,9 +138,9 @@ export default function LabMigrationsPage() {
 
           {reviewClosed ? (
             <div className="lab-actions">
-              <Link className="lab-btn" href={LAB_HOME}>
+              <ButtonLink variant="primary" href={LAB_HOME}>
                 Volver al Lab
-              </Link>
+              </ButtonLink>
             </div>
           ) : null}
         </div>

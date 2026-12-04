@@ -5,6 +5,8 @@ import { KeyValues, LabCard, Tech } from './primitives';
 import type { LabQuestion, LabRunSummary } from '@/lib/lab-api';
 import { parseFacilitatorBrief } from '@/lib/lab-ui/facilitator';
 import { labUiLabels } from '@/lib/lab-ui/labels';
+import { Button } from '@/components/ui';
+import lab from './lab.module.css';
 
 export function StepCase({
   run,
@@ -21,15 +23,15 @@ export function StepCase({
   const focus = families.find((item) => item.id === focusFamilyId) ?? null;
   return (
     <div className="lab-stack">
-      <div className="lab-ctabar lab-ctabar--dock">
+      <div className={`lab-ctabar lab-ctabar--dock ${lab.dock}`}>
         <p className="lab-ctabar__note">
           {run.status === 'REVEALED'
             ? 'Las respuestas y el resultado de la Matriz ya están disponibles.'
             : 'Las respuestas están disponibles. El resultado se revela después de registrar tu criterio.'}
         </p>
-        <button type="button" className="lab-btn" onClick={onContinue}>
+        <Button variant="primary" onClick={onContinue}>
           Continuar
-        </button>
+        </Button>
       </div>
 
       {focus?.question ? (

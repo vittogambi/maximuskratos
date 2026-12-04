@@ -2504,8 +2504,9 @@ export class InterventionService {
     if (input.checkAt !== undefined) patch.checkAt = input.checkAt?.trim()?.slice(0, 10) || null;
     if (input.linkedIndicatorRef !== undefined) patch.linkedIndicatorRef = input.linkedIndicatorRef?.trim() || null;
     const changingActive = stage === 'ACTIVE' || stage === 'MAINTENANCE';
-    const criterionChanged = patch.criterion && patch.criterion !== store.current.criterion;
-    const outcomeChanged = patch.soughtOutcome && patch.soughtOutcome !== store.current.soughtOutcome;
+    const criterionChanged = patch.criterion !== undefined && patch.criterion !== store.current.criterion;
+    const outcomeChanged = patch.soughtOutcome !== undefined && patch.soughtOutcome !== store.current.soughtOutcome;
+    const checkAtChanged = patch.checkAt !== undefined && patch.checkAt !== store.current.checkAt;
     if (changingActive && (criterionChanged || outcomeChanged) && !input.confirmed) {
       throw new UnprocessableEntityException({
         message: 'Cambiar el resultado o criterio de un plan activo requiere confirmación.',
@@ -2519,7 +2520,8 @@ export class InterventionService {
       if (prior) return { plan, repeated: true };
     }
     const today = this.clock.today();
-    const nextStore = changingActive && (criterionChanged || outcomeChanged)
+    const needsRevision = changingActive && (criterionChanged || outcomeChanged || (checkAtChanged && !criterionChanged && !outcomeChanged));
+    const nextStore = needsRevision
       ? reviseContract(store, patch, today)
       : {
         current: buildOutcomeContract({ ...store.current, ...patch, revision: store.current.revision }),
@@ -2567,7 +2569,8 @@ export class InterventionService {
       if (prior) return { evidence: prior, repeated: true };
     }
     const pack = this.pack(territory);
-    const { plan } = await this.proposalFor(userId, pack, planId);
+    const plan = await this.prisma.personalPlan.findFirst({ where: { id: planId, userId, territory: pack.territory } });
+    if (!plan) throw new NotFoundException('Plan no encontrado.');
     const stage = plan.stage ?? 'PREPARING';
     if (stage !== 'ACTIVE' && stage !== 'MAINTENANCE') {
       throw new ConflictException('El resultado propio se revisa con el plan activo.');

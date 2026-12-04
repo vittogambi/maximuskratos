@@ -18,6 +18,7 @@ export type DirectionHistoryRow = {
   /** Propuesta guardada en el cruce. No es una frase escrita como dirección. */
   crossPossibility: string | null;
   createdAt: string;
+  mode: 'CLEAR' | 'EXPLORE' | 'UNKNOWN' | null;
 };
 
 export type MemoryPurposeRevision = {

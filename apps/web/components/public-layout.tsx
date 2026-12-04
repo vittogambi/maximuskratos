@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { PublicFooter } from '@/components/public-footer';
 import { PublicNav } from '@/components/public-nav';
 import { clearPendingLandingHash } from '@/lib/landing-nav';
+import touch from '@/components/public-touch.module.css';
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -22,7 +23,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="public-shell">
+    <div className={`${touch.mark} public-shell`}>
       <PublicNav />
       <main className="public-main">{children}</main>
       <PublicFooter />

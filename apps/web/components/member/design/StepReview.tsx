@@ -1,26 +1,31 @@
 'use client';
 
-import Link from 'next/link';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import { CircleX, Flag, HeartPulse, ShieldAlert, Target, UserCheck } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { cardClassName } from '@/components/ui/Card';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { cn } from '@/lib/cn';
 import { getAccessToken } from '@/lib/auth-storage';
 import { JourneyApiError } from '@/lib/journey-api';
 import { activateInterventionPlan, newCommandKey, type DesignView } from '@/lib/intervention-api';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
-import { LINK_OPTIONS, NOTHING_TO_PROTECT, MARK_LABELS, loadLine, scheduleLabel, weeksLabel } from '@/lib/plan-design';
+import {
+  DESIGN_STEPS,
+  MARK_LABELS,
+  TRIGGER_LOAD_NOTE,
+  displayProtectNote,
+  isNothingToProtect,
+  loadLine,
+  planHasTriggerActions,
+  scheduleLabel,
+  substantiveActionCount,
+  weeksLabel,
+} from '@/lib/plan-design';
+import styles from './StepReview.module.css';
 
 type Props = { design: DesignView; onGo: (step: number) => void; onReload: () => void };
-
-function Section({ title, step, onGo, children }: { title: string; step: number; onGo: (step: number) => void; children: ReactNode }) {
-  return (
-    <section className="mk-dp-review" aria-label={title}>
-      <header className="mk-dp-review__head">
-        <h3>{title}</h3>
-        <button type="button" className="mk-mx__textlink" onClick={() => onGo(step)} aria-label={`Editar ${title.toLowerCase()}`}>Editar</button>
-      </header>
-      {children}
-    </section>
-  );
-}
 
 export function StepReview({ design, onGo, onReload }: Props) {
   const { context, result, strategy, template } = design;
@@ -35,14 +40,12 @@ export function StepReview({ design, onGo, onReload }: Props) {
   const [active, setActive] = useState(false);
   const keyRef = useRef<string | null>(null);
 
-  const readings = context.readings.filter((row) => design.change.contextReadingIds.includes(row.id));
   const resultIndicators = template?.indicators.filter((row) => row.role === 'RESULT') ?? [];
-  const perception = template?.indicators.filter((row) => row.role === 'PERCEPTION') ?? [];
   const strategyTitle = strategy?.kind === 'CATALOG' ? template?.title ?? 'Estrategia del catálogo' : strategy?.title ?? '';
   const pattern = strategy?.kind === 'OWN' ? context.patterns.find((row) => row.id === strategy.pattern) : null;
   const currentDirection = context.direction;
   const directionChoice = Boolean(design.directionAtDraft && currentDirection?.purposeRevisionId && design.directionAtDraft.purposeRevisionId !== currentDirection.purposeRevisionId);
-  const needsMinimumConfirm = design.minimum && Boolean(design.protectNote?.trim()) && design.protectNote !== NOTHING_TO_PROTECT;
+  const needsMinimumConfirm = design.minimum && Boolean(design.protectNote?.trim()) && !isNothingToProtect(design.protectNote);
   const missing = design.readiness.missing;
   const first = design.actions[0];
 
@@ -85,19 +88,14 @@ export function StepReview({ design, onGo, onReload }: Props) {
   if (active) {
     return (
       <section className="mk-ds-proposal" aria-live="polite">
-        <h2 className="mk-ds-question">Tu plan está activo</h2>
-        {first ? <p>Empiezas con: {first.title}{first.cue ? `, ${first.cue.charAt(0).toLowerCase()}${first.cue.slice(1)}` : ''}.</p> : null}
-        <p>
-          {design.load.occasionsFirstWeek
-            ? `Esta semana tienes ${design.load.occasionsFirstWeek} ${design.load.occasionsFirstWeek === 1 ? 'actividad prevista' : 'actividades previstas'}. Puedes elegir cuándo realizarlas.`
-            : 'Esta semana no tienes actividades previstas.'}
-        </p>
+        <h2 className="mk-ds-question">Tu plan está en marcha</h2>
+        {first ? <p>Empiezas con: {first.title}.</p> : null}
         <p className="mk-m-muted">
-          En tu semana marcas si hiciste cada acción. Aparte, al revisar, anotas {exploring ? 'lo que aprendiste' : 'si el resultado ocurrió'}. Hacer las acciones no cuenta solo como resultado.
+          Marcas si hiciste cada acción. Aparte anotas {exploring ? 'lo que aprendiste' : 'si el resultado ocurrió'}.
         </p>
-        <div className="mk-ds-actions">
-          <Link className="mk-mx__action mk-mx__action--primary" href={`/semana?planId=${design.planId}`}>Ver mi semana</Link>
-          <Link className="mk-mx__action" href={`/planes/${design.planId}`}>Ver el plan</Link>
+        <div className={styles.actions}>
+          <ButtonLink variant="primary" size="lg" block href={`/semana?planId=${design.planId}`}>Ver mi semana</ButtonLink>
+          <ButtonLink block href={`/planes/${design.planId}`}>Ver el plan</ButtonLink>
         </div>
       </section>
     );
@@ -105,158 +103,154 @@ export function StepReview({ design, onGo, onReload }: Props) {
 
   return (
     <div className="mk-ds-proposal">
-      <h2 className="mk-ds-question">Revisa tu plan antes de empezar</h2>
+      <article className="mk-plan-sheet">
+        <header className="mk-plan-sheet__head">
+          <div className="mk-plan-sheet__row">
+            <p className="mk-plan-sheet__eyebrow">Tu plan listo para revisar</p>
+            <Button variant="ghost" aria-label={"Editar tu cambio"} onClick={() => onGo(1)}>Editar</Button>
+          </div>
+          <h2 className={styles.changeTitle}>{design.change.text}</h2>
+          {design.change.why ? <p className="mk-ds-help">{design.change.why}</p> : null}
+          {design.directionAtDraft?.statement ? <p className={styles.directionQuote}>{design.directionAtDraft.statement}</p> : null}
+        </header>
 
-      {missing.length ? (
-        <section className="mk-m-callout" aria-labelledby="mk-dp-missing">
-          <p id="mk-dp-missing"><strong>Todavía falta completar información antes de activar tu plan</strong></p>
-          <ul className="mk-dp-missing">
-            {missing.map((row) => (
-              <li key={`${row.code}-${row.actionKey ?? ''}`}>
-                {row.message}{' '}
-                <button type="button" className="mk-mx__textlink" onClick={() => onGo(row.step)}>Ir al paso {row.step}</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <Section title="Tu cambio" step={1} onGo={onGo}>
-        <p>{design.change.text}</p>
-        {design.change.why ? <p className="mk-m-muted">Por qué te importa: {design.change.why}</p> : null}
-        {design.directionAtDraft?.statement ? (
-          <p className="mk-m-muted">
-            Vinculado a tu dirección: {design.directionAtDraft.statement}
-            {design.change.linkKind ? `. ${LINK_OPTIONS.find((row) => row.value === design.change.linkKind)?.label ?? ''}` : ''}
-          </p>
-        ) : <p className="mk-m-muted">Sin dirección vinculada.</p>}
-        {readings.length ? readings.map((row) => (
-          <p key={row.id} className="mk-m-muted">Tienes en cuenta: {row.interpretation} ({row.recognition === 'PARTIAL' ? 'te representa en parte' : 'te representa'})</p>
-        )) : null}
-      </Section>
-
-      <Section title={exploring ? 'Lo que quieres explorar' : 'El resultado que buscas'} step={2} onGo={onGo}>
-        <p>{result.soughtOutcome}</p>
-        <p className="mk-m-muted">{exploring ? 'Quieres saber: ' : 'Lo reconocerás porque: '}{result.criterion}</p>
-        {!exploring && result.evidenceHint ? <p className="mk-m-muted">Evidencia: {result.evidenceHint}</p> : null}
-        <p className="mk-m-muted">Revisión: a las {weeksLabel(result.horizonWeeks)} de activar.</p>
-      </Section>
-
-      <Section title="La estrategia" step={3} onGo={onGo}>
-        <p>{strategyTitle}</p>
-        {strategy?.kind === 'CATALOG' && template ? <p className="mk-m-muted">{template.seeks}</p> : null}
-        {pattern ? <p className="mk-m-muted">Estrategia propia: {pattern.label.toLowerCase()}.</p> : null}
-        {strategy?.kind === 'OWN' && strategy.approach ? <p className="mk-m-muted">{strategy.approach}</p> : null}
-        {strategy?.kind === 'CATALOG' ? (
-          <p className="mk-m-muted">
-            {readings.some((row) => row.plans.includes(strategy.templateId))
-              ? 'Orientada por una lectura de tus respuestas que reconociste.'
-              : 'Estrategia general del catálogo. No parte de una lectura de tus respuestas.'}
-          </p>
+        {missing.length ? (
+          <section className={cn(cardClassName({ tone: 'raised', padded: true }), styles.missing)} aria-labelledby="mk-dp-missing">
+            <p id="mk-dp-missing" className={styles.missingTitle}>Falta algo antes de activar</p>
+            <ul className={styles.missingList}>
+              {missing.map((row) => (
+                <li key={`${row.code}-${row.actionKey ?? ''}`} className={styles.missingItem}>
+                  <span>{row.message}</span>
+                  <Button variant="ghost" aria-label={`Completar en ${DESIGN_STEPS[row.step - 1]}`} onClick={() => onGo(row.step)}>Completar</Button>
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
-        {strategy?.kind === 'CATALOG' && strategy.focusText ? <p className="mk-m-muted">Foco: {strategy.focusText}</p> : null}
-        {strategy?.kind === 'CATALOG' && strategy.stageDefinition ? <p className="mk-m-muted">Lo que definiste: {strategy.stageDefinition}</p> : null}
-        {template?.notes.map((note) => <p key={note} className="mk-ds-need">{note}</p>)}
-      </Section>
 
-      <Section title="Las acciones" step={4} onGo={onGo}>
-        <ol className="mk-dp-list">
-          {design.actions.map((row) => (
-            <li key={row.key}>
-              <strong>{row.title || 'Acción sin describir'}</strong>
-              <p className="mk-m-muted">{scheduleLabel(row.schedule)}{row.cue ? `. ${row.cue}` : ''}</p>
-              <p className="mk-m-muted">Hecha cuando: {row.doneWhen || 'sin definir'}</p>
-              {row.minimum ? <p className="mk-m-muted">Versión mínima: {row.minimum}</p> : null}
-              {row.contentTags.length ? <p className="mk-m-muted">Incluye: {row.contentTags.map((tag) => MARK_LABELS[tag].toLowerCase()).join(', ')}</p> : null}
-            </li>
-          ))}
-        </ol>
-        <p className="mk-m-muted">Tiempo estimado: {loadLine(design.load.byWeek)}</p>
-        {design.obstacles.length ? (
-          <>
-            <p><strong>Si algo se interpone</strong></p>
-            {design.obstacles.map((row) => <p key={row.obstacle} className="mk-m-muted">Si {row.obstacle}, entonces {row.response}</p>)}
-          </>
-        ) : null}
-        {design.resources ? <p className="mk-m-muted">Tener a mano: {design.resources}</p> : null}
-        <p className="mk-m-muted">Cuidar: {design.protectNote || 'sin responder'}</p>
-      </Section>
-
-      <section className="mk-dp-review" aria-label="Cómo se revisa">
-        <header className="mk-dp-review__head"><h3>Cómo se revisa</h3></header>
-        <p className="mk-m-muted">Cada semana marcas si hiciste cada acción. Una acción a medias no cuenta como hecha.</p>
-        <p className="mk-m-muted">
-          {exploring
-            ? 'Al revisar anotas lo que aprendiste. No se cuenta como un resultado conseguido.'
-            : 'Al revisar compruebas aparte si el resultado ocurrió, con tu criterio y tu evidencia.'}
+        <p className="mk-plan-sheet__meta">
+          {exploring ? 'Aprender' : 'Conseguir'} en {weeksLabel(result.horizonWeeks)}
+          {design.actions.length
+            ? `, ${loadLine(design.load.byWeek, { substantiveActionCount: substantiveActionCount(design.actions) })}`
+            : ''}
+          {design.loadConfirmed ? '. Confirmaste que puedes dedicar ese tiempo' : ''}
         </p>
-        {resultIndicators.map((row) => <p key={row.ref} className="mk-m-muted">La estrategia también pregunta cada semana: {row.question}</p>)}
-        {perception.map((row) => <p key={row.ref} className="mk-m-muted">Opcional: {row.question}</p>)}
-        <p className="mk-m-muted">En la revisión decides si sigues, ajustas, pausas o cierras. Nada cambia solo.</p>
-      </section>
+
+        {result.soughtOutcome ? (
+          <section className="mk-plan-sheet__block">
+            <div className="mk-plan-sheet__row">
+              <h3>{exploring ? 'Aprendizaje' : 'Resultado'}</h3>
+              <Button variant="ghost" aria-label={"Editar el resultado"} onClick={() => onGo(2)}>Editar</Button>
+            </div>
+            <p className="mk-plan-sheet__result">{result.soughtOutcome}</p>
+            {result.criterion ? <p className="mk-plan-sheet__note">{result.criterion}</p> : null}
+          </section>
+        ) : null}
+
+        <section className="mk-plan-sheet__block">
+          <div className="mk-plan-sheet__row">
+            <h3>{strategyTitle || 'Qué harás'}</h3>
+            <Button variant="ghost" aria-label={"Editar la estrategia"} onClick={() => onGo(3)}>Editar</Button>
+          </div>
+          {strategy?.kind === 'OWN' && strategy.approach ? <p className="mk-plan-sheet__note">{strategy.approach}</p> : null}
+          {pattern ? <p className="mk-plan-sheet__note">{pattern.label}</p> : null}
+          {template?.notes.map((note) => <p key={note} className="mk-ds-help">{note}</p>)}
+          {design.actions.length ? (
+            <>
+              <div className="mk-plan-sheet__row">
+                <span className="mk-m-muted">Acciones</span>
+                <Button variant="ghost" aria-label={"Editar las acciones"} onClick={() => onGo(4)}>Editar</Button>
+              </div>
+              <ul className="mk-plan-sheet__actions">
+                {design.actions.map((row) => (
+                  <li key={row.key}>
+                    <strong>{row.title || 'Acción sin describir'}</strong>
+                    {row.doneWhen ? <span>{row.doneWhen}</span> : null}
+                    <span>{row.cue ? `${scheduleLabel(row.schedule)}. ${row.cue}` : scheduleLabel(row.schedule)}</span>
+                    {row.contentTags.length ? <span>{row.contentTags.map((tag) => MARK_LABELS[tag]).join(', ')}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <Button variant="ghost" aria-label={"Editar las acciones"} onClick={() => onGo(4)}>Editar</Button>
+          )}
+        </section>
+
+        <p className="mk-plan-sheet__note">
+          Cuida lo que importa: {displayProtectNote(design.protectNote)}
+        </p>
+        {planHasTriggerActions(design.actions) ? (
+          <p className="mk-ds-help">{TRIGGER_LOAD_NOTE}</p>
+        ) : null}
+        {design.resources ? <p className="mk-plan-sheet__note">A mano: {design.resources}</p> : null}
+        {design.obstacles.map((row) => <p key={row.obstacle} className="mk-plan-sheet__note">Si {row.obstacle}, {row.response}</p>)}
+        {resultIndicators[0] ? <p className="mk-plan-sheet__note">{resultIndicators[0].question}</p> : null}
+      </article>
 
       {design.safety.health ? (
-        <fieldset className="mk-ds-choices">
-          <legend className="mk-dp-legend">¿Hay un límite de salud que este plan pueda contradecir?</legend>
-          <label className={health === 'NO_CURRENT_LIMIT' ? 'is-selected' : undefined}>
-            <input type="radio" name="health" checked={health === 'NO_CURRENT_LIMIT'} onChange={() => setHealth('NO_CURRENT_LIMIT')} />
-            <span><strong>No limita lo que voy a hacer</strong></span>
-          </label>
-          <label className={health === 'CURRENT_LIMIT' ? 'is-selected' : undefined}>
-            <input type="radio" name="health" checked={health === 'CURRENT_LIMIT'} onChange={() => setHealth('CURRENT_LIMIT')} />
-            <span><strong>Hay un límite vigente</strong><small>Sigue la indicación que tengas. Puedes cambiar la acción por una compatible.</small></span>
-          </label>
-        </fieldset>
+        <div className={styles.question}>
+          <p id="mk-dp-health" className={styles.legend}>¿Choca con un límite de salud?</p>
+          <ChoiceGroup name="health" aria-labelledby="mk-dp-health" value={health || null} onValueChange={(value) => setHealth(value as 'NO_CURRENT_LIMIT' | 'CURRENT_LIMIT')}>
+            <ChoiceOption value="NO_CURRENT_LIMIT" icon={<HeartPulse size={18} />} title="No limita lo que voy a hacer" />
+            <ChoiceOption value="CURRENT_LIMIT" icon={<ShieldAlert size={18} />} title="Hay un límite vigente" description="Sigue la indicación. Puedes cambiar la acción." />
+          </ChoiceGroup>
+        </div>
       ) : null}
       {design.safety.conversation ? (
-        <fieldset className="mk-ds-choices">
-          <legend className="mk-dp-legend">La conversación que planeaste, ¿es segura para ti?</legend>
-          <label className={conversation === 'VIABLE' ? 'is-selected' : undefined}>
-            <input type="radio" name="conversation" checked={conversation === 'VIABLE'} onChange={() => setConversation('VIABLE')} />
-            <span><strong>Puedo tener esta conversación de forma segura</strong></span>
-          </label>
-          <label className={conversation === 'UNSAFE' ? 'is-selected' : undefined}>
-            <input type="radio" name="conversation" checked={conversation === 'UNSAFE'} onChange={() => setConversation('UNSAFE')} />
-            <span><strong>No es seguro tener esta conversación</strong><small>Puedes preparar el paso sin confrontación o elegir otro.</small></span>
-          </label>
-        </fieldset>
+        <div className={styles.question}>
+          <p id="mk-dp-conversation" className={styles.legend}>¿Esa conversación es segura?</p>
+          <ChoiceGroup name="conversation" aria-labelledby="mk-dp-conversation" value={conversation || null} onValueChange={(value) => setConversation(value as 'VIABLE' | 'UNSAFE')}>
+            <ChoiceOption value="VIABLE" icon={<UserCheck size={18} />} title="Puedo tener esta conversación de forma segura" />
+            <ChoiceOption value="UNSAFE" icon={<ShieldAlert size={18} />} title="No es segura" description="Puedes preparar el paso sin confrontar, o elegir otro." />
+          </ChoiceGroup>
+        </div>
       ) : null}
       {directionChoice ? (
-        <fieldset className="mk-ds-choices">
-          <legend className="mk-dp-legend">Tu dirección cambió desde que empezaste este borrador</legend>
-          <label className={direction === 'draft' ? 'is-selected' : undefined}>
-            <input type="radio" name="direction" checked={direction === 'draft'} onChange={() => setDirection('draft')} />
-            <span><strong>Conservar la del borrador</strong><small>{design.directionAtDraft?.statement}</small></span>
-          </label>
-          <label className={direction === 'current' ? 'is-selected' : undefined}>
-            <input type="radio" name="direction" checked={direction === 'current'} onChange={() => setDirection('current')} />
-            <span><strong>Usar la actual</strong><small>{currentDirection?.statement}</small></span>
-          </label>
-          <label className={direction === 'none' ? 'is-selected' : undefined}>
-            <input type="radio" name="direction" checked={direction === 'none'} onChange={() => setDirection('none')} />
-            <span><strong>No vincular dirección</strong></span>
-          </label>
-        </fieldset>
+        <div className={styles.question}>
+          <p id="mk-dp-direction" className={styles.legend}>Tu dirección cambió desde que empezaste este borrador</p>
+          <ChoiceGroup name="direction" aria-labelledby="mk-dp-direction" value={direction || null} onValueChange={(value) => setDirection(value as 'draft' | 'current' | 'none')}>
+            <ChoiceOption value="draft" icon={<Flag size={18} />} title="Conservar la del borrador" description={design.directionAtDraft?.statement ?? undefined} />
+            <ChoiceOption value="current" icon={<Target size={18} />} title="Usar la actual" description={currentDirection?.statement ?? undefined} />
+            <ChoiceOption value="none" icon={<CircleX size={18} />} title="No vincular dirección" />
+          </ChoiceGroup>
+        </div>
       ) : null}
       {needsMinimumConfirm ? (
-        <label className="mk-ds-check">
-          <input type="checkbox" checked={minimumOk} onChange={(event) => setMinimumOk(event.target.checked)} />
-          Confirmo que la carga mínima no contradice lo que necesito cuidar.
-        </label>
+        <CheckboxField
+          checked={minimumOk}
+          onCheckedChange={setMinimumOk}
+          label="Confirmo que la carga mínima no contradice lo que necesito cuidar."
+        />
       ) : null}
 
-      <label className="mk-ds-check">
-        <input type="checkbox" checked={confirmed} disabled={!design.readiness.ready} onChange={(event) => setConfirmed(event.target.checked)} />
-        Confirmo que quiero activar este plan.
-      </label>
-      {!design.readiness.ready ? <p className="mk-ds-need">Para activar, completa lo que falta en la lista de arriba.</p> : null}
-      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
-      <div className="mk-ds-foot">
-        <button type="button" className="mk-mx__action" onClick={() => onGo(4)}>Anterior</button>
-        <span>El borrador queda guardado aunque no lo actives hoy.</span>
-        <button type="button" className="mk-mx__action mk-mx__action--primary" disabled={busy || !confirmed || !design.readiness.ready} onClick={() => void activate()}>
-          {busy ? 'Activando' : 'Activar mi plan'}
-        </button>
+      <CheckboxField
+        checked={confirmed}
+        disabled={!design.readiness.ready}
+        onCheckedChange={setConfirmed}
+        label="Quiero activar este plan."
+      />
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      <div className="mk-ds-foot mk-ds-foot--after-content">
+        {!design.readiness.ready ? (
+          <p className="mk-ds-foot__hint">Completa lo que falta arriba para activar.</p>
+        ) : !confirmed ? (
+          <p className="mk-ds-foot__hint">Marca «Quiero activar este plan.» para activar.</p>
+        ) : null}
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          loading={busy}
+          loadingLabel="Activando…"
+          disabled={!confirmed || !design.readiness.ready}
+          onClick={() => void activate()}
+        >
+          Activar mi plan
+        </Button>
+        <ButtonLink variant="ghost" block href="/planes">
+          Dejar como borrador y volver a Mis planes
+        </ButtonLink>
       </div>
     </div>
   );

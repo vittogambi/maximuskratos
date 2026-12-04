@@ -1,6 +1,8 @@
 'use client';
 
 import type { IkigaiDefinition, IkigaiDraft } from '@/lib/ikigai-api';
+import { Button } from '@/components/ui/Button';
+import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { CONTRAST_SUBJECT } from '@/lib/ikigai-ui/copy';
 import { contrastScreens, speakOfDirection } from '@/lib/ikigai-ui/format';
 
@@ -46,27 +48,18 @@ export function IkigaiContrastStep({
       </article>
       <p className="ik-contrast__kicker">{criterion.label}</p>
       <h1 className="ik-question font-body">{prompt}</h1>
-      <div className="ik-contrast__options" role="radiogroup" aria-label={prompt}>
-        {definition.likertAnchors.map((anchor) => {
-          const on = value === anchor.value;
-          return (
-            <button
-              key={anchor.value}
-              type="button"
-              role="radio"
-              className={on ? 'is-on' : ''}
-              aria-checked={on}
-              onClick={() => setValue(anchor.value)}
-            >
-              <span className="ik-contrast__check" aria-hidden />
-              <span>{anchor.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" className={`ik-contrast__skip${skipped ? ' is-on' : ''}`} onClick={() => setValue(null)}>
+      <ChoiceGroup
+        value={answered && value != null ? String(value) : null}
+        onValueChange={(next) => setValue(Number(next) as 1 | 2 | 3 | 4 | 5)}
+        aria-label={prompt}
+      >
+        {definition.likertAnchors.map((anchor) => (
+          <ChoiceOption key={anchor.value} value={String(anchor.value)} title={anchor.label} />
+        ))}
+      </ChoiceGroup>
+      <Button variant="secondary" aria-pressed={skipped} onClick={() => setValue(null)}>
         {definition.skipCriterionLabel}
-      </button>
+      </Button>
       {answered ? <span className="sr-only">Respondido</span> : null}
     </div>
   );

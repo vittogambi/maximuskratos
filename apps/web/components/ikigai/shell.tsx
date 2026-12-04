@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { Logo } from '@/components/logo';
+import { Button } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EXIT_BODY, EXIT_LEAVE, EXIT_STAY, EXIT_TITLE, REVIEW_LABEL, BACK_LABEL } from '@/lib/ikigai-ui/copy';
 
 export type IkigaiStopState = 'done' | 'current' | 'todo';
@@ -22,6 +25,7 @@ export function IkigaiTrack({ stops, label }: { stops: IkigaiStopState[]; label?
     <div
       className="ik-track"
       role="progressbar"
+      aria-label={label ? `Progreso de ${label}` : 'Progreso de IKIGAI'}
       aria-valuemin={1}
       aria-valuemax={stops.length}
       aria-valuenow={at}
@@ -82,36 +86,25 @@ export function IkigaiShell({
     return () => vv.removeEventListener('resize', sync);
   }, []);
 
-  useEffect(() => {
-    if (!exitOpen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setExitOpen(false);
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [exitOpen]);
-
   return (
-    <div className="ik-shell">
+    <div className="ik-shell" data-mk-surface="ikigai">
       {banner ? (
         <div className="ik-banner" role="alert">
           <span>{banner}</span>
           {onRetry ? (
-            <button type="button" className="ik-text" onClick={onRetry}>
+            <Button variant="ghost" onClick={onRetry}>
               {retryLabel}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
       <header className="ik-top">
         <div className="ik-top__lead">
           {onBack ? (
-            <button type="button" className="ik-back" onClick={onBack} aria-label={backText ? `Volver a ${backText.toLowerCase()}` : BACK_LABEL}>
-              <svg className="ik-back__chev" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+            <Button variant="ghost" onClick={onBack} aria-label={backText ? `Volver a ${backText.toLowerCase()}` : BACK_LABEL}>
+              <ChevronLeft size={18} aria-hidden="true" />
               {backText ? <span className="ik-back__text">{backText}</span> : null}
-            </button>
+            </Button>
           ) : null}
           <p className="ik-top__id">
             <Logo size="sm" markOnly className="ik-brand" />
@@ -123,51 +116,43 @@ export function IkigaiShell({
             ) : null}
           </p>
         </div>
-        <button
-          type="button"
-          className="ik-exit"
-          onClick={() => (confirmExit ? setExitOpen(true) : onExit())}
-        >
+        <Button variant="ghost" onClick={() => (confirmExit ? setExitOpen(true) : onExit())}>
           {exitLabel}
-        </button>
+        </Button>
       </header>
       <div className="ik-status">
         {stops ? <IkigaiTrack stops={stops} label={moment} /> : null}
         <p className="ik-review">{REVIEW_LABEL}</p>
       </div>
-      <div className="ik-main">{children}</div>
+      <main className="ik-main">{children}</main>
       {actions ? (
         <div className="ik-cta">
           {ctaHint ? <p className="ik-cta__hint">{ctaHint}</p> : null}
           <div className={`ik-cta-bar${stackActions ? ' ik-cta-bar--stack' : ''}`}>{actions}</div>
         </div>
       ) : null}
-      {exitOpen ? (
-        <div className="ik-modal" role="dialog" aria-modal aria-labelledby="ik-exit-title">
-          <button type="button" className="ik-modal__scrim" aria-label="Cerrar" onClick={() => setExitOpen(false)} />
-          <div className="ik-modal__panel">
-            <h2 id="ik-exit-title" className="ik-question font-body">
-              {EXIT_TITLE}
-            </h2>
-            <p className="font-body-md ik-support">{EXIT_BODY}</p>
-            <div className="ik-inline-actions">
-              <button type="button" className="ag-btn-primary font-label-lg" onClick={() => setExitOpen(false)}>
-                {EXIT_STAY}
-              </button>
-              <button
-                type="button"
-                className="ik-btn-quiet"
-                onClick={() => {
-                  setExitOpen(false);
-                  onExit();
-                }}
-              >
-                {EXIT_LEAVE}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <BottomSheet
+        open={exitOpen}
+        onOpenChange={setExitOpen}
+        title={EXIT_TITLE}
+        description={EXIT_BODY}
+        actions={
+          <>
+            <Button variant="primary" size="lg" onClick={() => setExitOpen(false)}>
+              {EXIT_STAY}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setExitOpen(false);
+                onExit();
+              }}
+            >
+              {EXIT_LEAVE}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

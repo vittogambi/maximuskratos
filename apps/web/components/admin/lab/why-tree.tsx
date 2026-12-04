@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { LabCard, Tech } from './primitives';
 import type { LabItemTrace, LabResult } from '@/lib/lab-api';
 import { describePriorityChoice, labUiLabels } from '@/lib/lab-ui/labels';
+import { Button } from '@/components/ui';
 
 function scoreText(value: number | null | undefined) {
   return value == null ? 'sin puntaje' : String(value);
@@ -114,9 +115,9 @@ export function WhyTree({
           <p>
             item_weighted {counter}
             {onTryAlternative ? (
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => onTryAlternative(domainKey)}>
+              <Button onClick={() => onTryAlternative(domainKey)}>
                 Probar esta alternativa
-              </button>
+              </Button>
             ) : null}
           </p>
         </Tech>

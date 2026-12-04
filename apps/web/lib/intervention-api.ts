@@ -448,7 +448,13 @@ export const fetchPendingInterventionWeek = (token: string, weekStart: string) =
       territory: string;
       choice: string;
       previewSummary: string | null;
-      actions?: { actionId: string; op: ActionOp; summary: string }[];
+      actions?: {
+        actionId: string;
+        op: ActionOp;
+        summary: string;
+        actionDigest?: string;
+        revision?: { occasionsPerWeek?: number; minutesPerOccasion?: number };
+      }[];
       additions?: { summary: string }[];
     }[];
     weekClosed: boolean;

@@ -70,6 +70,8 @@ import {
   purposeTrackLabel,
   type LabStepId,
 } from '@/lib/lab-ui/status';
+import { ChevronLeft } from 'lucide-react';
+import { Button } from '@/components/ui';
 
 function isBenignConflict(error: unknown): boolean {
   if (!(error instanceof LabApiError) || error.status !== 409) return false;
@@ -410,16 +412,16 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
       <header className="lab-casehead">
         <div className="lab-casehead__bar">
           <div className="lab-casehead__left">
-            <button
-              type="button"
-              className="lab-back"
+            <Button
+              variant="ghost"
               onClick={() => {
                 const href = familyId ? `/admin/lab/families/${familyId}` : '/admin/lab';
                 if (tryNavigate(href)) router.push(href);
               }}
             >
+              <ChevronLeft size={18} aria-hidden="true" />
               {familyId ? 'Volver a la prueba' : 'Volver a Revisión'}
-            </button>
+            </Button>
             <h1 className="lab-casehead__title">{run.case_label}</h1>
             {run.case_kind === 'SIMULATION' && run.derived_from_label ? (
               <span className="lab-badge">Simulación de {run.derived_from_label}</span>
@@ -435,23 +437,22 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
           <div className="lab-casehead__right">
             <span className="lab-badge">{matrixTrackLabel(run)}</span>
             {!directionCompare && pair?.available && pair.other_revealed ? (
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setCompareOpen('pair')}>
+              <Button onClick={() => setCompareOpen('pair')}>
                 Comparar versiones
-              </button>
+              </Button>
             ) : null}
             {parentCompare?.available && parentCompare.parent ? (
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setCompareOpen('parent')}>
+              <Button onClick={() => setCompareOpen('parent')}>
                 Comparar con {parentCompare.parent.label}
-              </button>
+              </Button>
             ) : null}
             {run.has_purpose || run.has_product_review || otherReviews ? (
-            <button
-              type="button"
-              className="lab-btn lab-btn--quiet"
+            <Button
+              variant="ghost"
               onClick={() => setOtherReviews((value) => !value)}
             >
               {otherReviews ? 'Ocultar revisiones' : 'Ver revisiones'}
-            </button>
+            </Button>
             ) : null}
           </div>
         </div>
@@ -468,22 +469,18 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
               productLabel={productTrackLabel(run)}
             />
             <div className="lab-actions">
-              <button
-                type="button"
-                className="lab-btn lab-btn--ghost"
+              <Button
                 disabled={steps.find((item) => item.id === 'purpose')?.state === 'LOCKED' && !purposeEmpty}
                 onClick={() => navigate('purpose')}
               >
                 Propósito y dirección
-              </button>
-              <button
-                type="button"
-                className="lab-btn lab-btn--ghost"
+              </Button>
+              <Button
                 disabled={steps.find((item) => item.id === 'experience')?.state === 'LOCKED'}
                 onClick={() => navigate('experience')}
               >
                 Probar cómo se vería en MK
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -501,9 +498,9 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
       {!directionCompare && compareOpen === 'pair' && pair?.available ? (
         <div className="lab-stack">
           <div className="lab-actions">
-            <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setCompareOpen(null)}>
+            <Button onClick={() => setCompareOpen(null)}>
               Cerrar comparación
-            </button>
+            </Button>
           </div>
           <PairCompare pair={pair} />
         </div>
@@ -512,9 +509,9 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
       {compareOpen === 'parent' && parentCompare?.available ? (
         <div className="lab-stack">
           <div className="lab-actions">
-            <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setCompareOpen(null)}>
+            <Button onClick={() => setCompareOpen(null)}>
               Cerrar comparación
-            </button>
+            </Button>
           </div>
           <PairCompare
             pair={parentCompare}
@@ -887,12 +884,11 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
           onClose={() => setLeaveTo(null)}
           actions={
             <>
-              <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setLeaveTo(null)}>
+              <Button onClick={() => setLeaveTo(null)}>
                 Seguir editando
-              </button>
-              <button
-                type="button"
-                className="lab-btn lab-btn--danger"
+              </Button>
+              <Button
+                variant="danger"
                 onClick={() => {
                   restorePersisted(step);
                   setStep(leaveTo);
@@ -900,12 +896,11 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
                 }}
               >
                 Salir sin guardar
-              </button>
+              </Button>
               {canSaveBeforeLeave ? (
-                <button
-                  type="button"
-                  className="lab-btn"
-                  disabled={pending}
+                <Button
+                  variant="primary"
+                  loading={pending}
                   onClick={() => {
                     const dest = leaveTo;
                     void guard(async () => {
@@ -916,7 +911,7 @@ export function LabSession({ runId, focusFamilyId }: { runId: string; focusFamil
                   }}
                 >
                   Guardar
-                </button>
+                </Button>
               ) : null}
             </>
           }
