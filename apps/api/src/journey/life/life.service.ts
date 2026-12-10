@@ -1,0 +1,648 @@
+import { randomUUID } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { addIsoDays, isMonday, weekStartMonday } from '../civil-date';
+import { JourneyClock } from '../journey-clock';
+import { payloadHash } from './command';
+import { distributeActivity } from './distribution';
+import { LifeError } from './errors';
+import { lifeSliceEnabled } from './life-slice-gate';
+import type { ActivityRow, OccurrenceRow } from './model';
+import { hadExecutionToday, policyOnDay, policyStartsOn, type PolicyRow } from './policy';
+import { assertPlaceable, endClock, isLive, reconcileActivityWeek, virtualWeekItems } from './reconcile';
+import {
+  COMMITMENTS,
+  INCORPORATIONS,
+  TRACKINGS,
+  TERRITORIES,
+  TYPE_KEYS,
+  parseSchedule,
+  scheduleEqual,
+  type ScheduleDoc,
+} from './schedule';
+import { classifyWallClock, parseClock } from './time';
+
+function isoDate(value: Date | string): string {
+  if (typeof value === 'string') return value.slice(0, 10);
+  return value.toISOString().slice(0, 10);
+}
+
+function dateIso(iso: string): Date {
+  return new Date(`${iso}T00:00:00.000Z`);
+}
+
+function asJson(value: unknown): Prisma.InputJsonValue {
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+}
+
+@Injectable()
+export class LifeService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: JourneyClock,
+  ) {}
+
+  private guard(): void {
+    if (!lifeSliceEnabled()) throw new LifeError('NOT_IN_PHASE', 'Este corte no está disponible.');
+  }
+
+  private async lock(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`life:${userId}`}))`;
+  }
+
+  private async run<T>(userId: string, commandKey: string, payload: unknown, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    this.guard();
+    if (!commandKey?.trim()) throw new LifeError('VALIDATION', 'Indica commandKey.');
+    const hash = payloadHash(payload);
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.lock(tx, userId);
+        const existing = await tx.lifeCommand.findUnique({ where: { userId_commandKey: { userId, commandKey } } });
+        if (existing) {
+          if (existing.payloadHash !== hash) {
+            throw new LifeError('COMMAND_MISMATCH', 'Esa clave ya se usó para otra operación.');
+          }
+          return existing.result as T;
+        }
+        const result = await work(tx);
+        await tx.lifeCommand.create({
+          data: { userId, commandKey, payloadHash: hash, result: asJson(result) },
+        });
+        return result;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 20_000, maxWait: 10_000 },
+    );
+  }
+
+  private mapPolicy(row: {
+    id: string;
+    activityId: string;
+    revision: number;
+    effectiveFrom: Date;
+    effectiveTo: Date | null;
+    title: string;
+    typeKey: string;
+    territory: string | null;
+    commitment: string;
+    tracking: string;
+    incorporation: string;
+    exclusive: boolean;
+    schedule: Prisma.JsonValue;
+  }): PolicyRow {
+    return {
+      id: row.id,
+      activityId: row.activityId,
+      revision: row.revision,
+      effectiveFrom: isoDate(row.effectiveFrom),
+      effectiveTo: row.effectiveTo ? isoDate(row.effectiveTo) : null,
+      title: row.title,
+      typeKey: row.typeKey,
+      territory: row.territory,
+      commitment: row.commitment,
+      tracking: row.tracking,
+      incorporation: row.incorporation,
+      exclusive: row.exclusive,
+      schedule: parseSchedule(row.schedule),
+    };
+  }
+
+  private mapOcc(row: {
+    id: string;
+    activityId: string;
+    policyId: string;
+    weekStart: string;
+    slot: number;
+    habitualKey: string;
+    lineOrdinal: number;
+    origin: string;
+    shield: string | null;
+    nominalMinutes: number | null;
+    plannedDay: string | null;
+    plannedStart: string | null;
+    plannedEnd: string | null;
+    spansNextDay: boolean;
+    status: string;
+    revision: number;
+  }): OccurrenceRow {
+    return {
+      id: row.id,
+      activityId: row.activityId,
+      policyId: row.policyId,
+      weekStart: row.weekStart,
+      slot: row.slot,
+      habitualKey: row.habitualKey,
+      lineOrdinal: row.lineOrdinal,
+      origin: row.origin as OccurrenceRow['origin'],
+      shield: row.shield === 'EXECUTED' ? 'EXECUTED' : null,
+      nominalMinutes: row.nominalMinutes,
+      plannedDay: row.plannedDay,
+      plannedStart: row.plannedStart,
+      plannedEnd: row.plannedEnd,
+      spansNextDay: row.spansNextDay,
+      status: row.status as OccurrenceRow['status'],
+      revision: row.revision,
+    };
+  }
+
+  private async persistOccurrences(tx: Prisma.TransactionClient, rows: OccurrenceRow[]): Promise<void> {
+    for (const row of rows) {
+      await tx.lifeOccurrence.upsert({
+        where: { id: row.id },
+        create: {
+          id: row.id,
+          activityId: row.activityId,
+          policyId: row.policyId,
+          weekStart: row.weekStart,
+          slot: row.slot,
+          habitualKey: row.habitualKey,
+          lineOrdinal: row.lineOrdinal,
+          origin: row.origin,
+          shield: row.shield,
+          nominalMinutes: row.nominalMinutes,
+          plannedDay: row.plannedDay,
+          plannedStart: row.plannedStart,
+          plannedEnd: row.plannedEnd,
+          spansNextDay: row.spansNextDay,
+          status: row.status,
+          revision: row.revision,
+        },
+        update: {
+          policyId: row.policyId,
+          origin: row.origin,
+          shield: row.shield,
+          nominalMinutes: row.nominalMinutes,
+          plannedDay: row.plannedDay,
+          plannedStart: row.plannedStart,
+          plannedEnd: row.plannedEnd,
+          spansNextDay: row.spansNextDay,
+          status: row.status,
+          revision: row.revision,
+        },
+      });
+    }
+  }
+
+  private async loadPolicies(tx: Prisma.TransactionClient, activityId: string): Promise<PolicyRow[]> {
+    const rows = await tx.lifePolicyVersion.findMany({ where: { activityId }, orderBy: { effectiveFrom: 'asc' } });
+    return rows.map((row) => this.mapPolicy(row));
+  }
+
+  private async reconcileCurrentWeek(tx: Prisma.TransactionClient, userId: string, activityId: string, changeFrom: string): Promise<void> {
+    const today = this.clock.today();
+    const weekStart = weekStartMonday(today);
+    const realization = await tx.lifeWeekRealization.findUnique({ where: { userId_weekStart: { userId, weekStart } } });
+    if (!realization) return;
+    const activity = await tx.lifeActivity.findUnique({ where: { id: activityId } });
+    const archivedAt = activity?.archivedAt ? isoDate(activity.archivedAt) : null;
+    const policies = await this.loadPolicies(tx, activityId);
+    const occRows = await tx.lifeOccurrence.findMany({ where: { activityId, weekStart } });
+    const result = reconcileActivityWeek({
+      today,
+      weekStart,
+      changeFrom,
+      policies,
+      occurrences: occRows.map((row) => this.mapOcc(row)),
+      activityId,
+      allocate: { id: () => randomUUID() },
+      archivedAt,
+    });
+    await this.persistOccurrences(tx, result.occurrences);
+  }
+
+  private async snapshot(tx: Prisma.TransactionClient, userId: string) {
+    const today = this.clock.today();
+    const weekStart = weekStartMonday(today);
+    const activities = await tx.lifeActivity.findMany({
+      where: { userId },
+        include: { policies: true, occurrences: { where: { weekStart }, orderBy: { slot: 'asc' } } },
+        orderBy: { createdAt: 'asc' },
+    });
+    const realization = await tx.lifeWeekRealization.findUnique({ where: { userId_weekStart: { userId, weekStart } } });
+    return {
+      today,
+      weekStart,
+      mode: realization ? 'REALIZED' : 'ABSENT',
+      activities: activities.map((activity) => {
+        const policies = activity.policies.map((row) => this.mapPolicy(row));
+        const current = policyOnDay(policies, today);
+        const occurrences = activity.occurrences.map((row) => this.mapOcc(row));
+        const figures = distributeActivity({
+          weekStart,
+          occurrences,
+          policies,
+          territories: [current?.territory ?? null],
+        });
+        return {
+          id: activity.id,
+          kind: activity.kind,
+          catalogKey: activity.catalogKey,
+          archivedAt: activity.archivedAt ? isoDate(activity.archivedAt) : null,
+          policyRevision: activity.policyRevision,
+          policy: current,
+          occurrences: occurrences.filter(isLive),
+          allOccurrences: occurrences,
+          figures,
+        };
+      }),
+    };
+  }
+
+  async readSnapshot(userId: string) {
+    this.guard();
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, userId);
+      return this.snapshot(tx, userId);
+    });
+  }
+
+  async readWeek(userId: string, weekStart: string) {
+    this.guard();
+    if (!isMonday(weekStart)) throw new LifeError('WEEK_NOT_MONDAY', 'La semana empieza un lunes.');
+    const today = this.clock.today();
+    const current = weekStartMonday(today);
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, userId);
+      const realization = await tx.lifeWeekRealization.findUnique({ where: { userId_weekStart: { userId, weekStart } } });
+      const activities = await tx.lifeActivity.findMany({
+        where: { userId },
+        include: { policies: true, occurrences: { where: { weekStart } } },
+      });
+      if (realization) {
+        return {
+          mode: 'REALIZED' as const,
+          weekStart,
+          activities: activities.map((activity) => ({
+            id: activity.id,
+            archivedAt: activity.archivedAt ? isoDate(activity.archivedAt) : null,
+            occurrences: activity.occurrences.map((row) => this.mapOcc(row)),
+            policies: activity.policies.map((row) => this.mapPolicy(row)),
+          })),
+        };
+      }
+      const mode = weekStart < current ? 'VIRTUAL' : 'FORECAST';
+      const weekEnd = addDaysCompareIso(weekStart, 6);
+      return {
+        mode,
+        weekStart,
+        activities: activities
+          .map((activity) => {
+            const policies = activity.policies.map((row) => this.mapPolicy(row));
+            const coversWeek = policies.some((policy) => policy.effectiveFrom <= weekEnd && (policy.effectiveTo === null || policy.effectiveTo > weekStart));
+            if (!coversWeek) return null;
+            return {
+              id: activity.id,
+              items: virtualWeekItems({ weekStart, activityId: activity.id, policies }),
+            };
+          })
+          .filter((row): row is NonNullable<typeof row> => row !== null),
+      };
+    });
+  }
+
+  createActivity(
+    userId: string,
+    body: {
+      commandKey: string;
+      catalogKey?: string | null;
+      title: string;
+      typeKey: string;
+      commitment: string;
+      tracking: string;
+      incorporation: string;
+      schedule: unknown;
+      exclusive?: boolean;
+      territory?: string | null;
+    },
+  ) {
+    return this.run(userId, body.commandKey, { op: 'createActivity', ...body }, async (tx) => {
+      const title = body.title?.trim();
+      if (!title) throw new LifeError('VALIDATION', 'El nombre no puede estar vacío.');
+      if (!TYPE_KEYS.includes(body.typeKey as (typeof TYPE_KEYS)[number])) {
+        throw new LifeError('VALIDATION', 'Ese tipo no existe.');
+      }
+      if (!COMMITMENTS.includes(body.commitment as (typeof COMMITMENTS)[number])) {
+        throw new LifeError('VALIDATION', 'Ese compromiso no existe.');
+      }
+      if (!TRACKINGS.includes(body.tracking as (typeof TRACKINGS)[number])) {
+        throw new LifeError('VALIDATION', 'Ese seguimiento no existe.');
+      }
+      if (!INCORPORATIONS.includes(body.incorporation as (typeof INCORPORATIONS)[number])) {
+        throw new LifeError('VALIDATION', 'Esa incorporación no existe.');
+      }
+      if (body.territory != null && !TERRITORIES.includes(body.territory as (typeof TERRITORIES)[number])) {
+        throw new LifeError('VALIDATION', 'Ese ámbito no existe.');
+      }
+      const schedule = parseSchedule(body.schedule);
+      const today = this.clock.today();
+      const activity = await tx.lifeActivity.create({
+        data: {
+          userId,
+          kind: 'BLOCK',
+          catalogKey: body.catalogKey ?? null,
+          policyRevision: 1,
+        },
+      });
+      await tx.lifePolicyVersion.create({
+        data: {
+          activityId: activity.id,
+          revision: 1,
+          effectiveFrom: dateIso(today),
+          title,
+          typeKey: body.typeKey,
+          territory: body.territory ?? null,
+          commitment: body.commitment,
+          tracking: body.tracking,
+          incorporation: body.incorporation,
+          exclusive: body.exclusive ?? true,
+          schedule: asJson(schedule),
+        },
+      });
+      await this.reconcileCurrentWeek(tx, userId, activity.id, today);
+      return this.snapshot(tx, userId);
+    });
+  }
+
+  revisePolicy(
+    userId: string,
+    activityId: string,
+    body: {
+      commandKey: string;
+      expectedPolicyRevision: number;
+      title?: string;
+      commitment?: string;
+      tracking?: string;
+      incorporation?: string;
+      schedule?: unknown;
+      exclusive?: boolean;
+      territory?: string | null;
+    },
+  ) {
+    return this.run(userId, body.commandKey, { op: 'revisePolicy', activityId, ...body }, async (tx) => {
+      const activity = await tx.lifeActivity.findFirst({ where: { id: activityId, userId } });
+      if (!activity) throw new LifeError('NOT_FOUND', 'No está esa actividad.');
+      if (activity.policyRevision !== body.expectedPolicyRevision) {
+        throw new LifeError('CONFLICT_REVISION', 'La actividad cambió. Vuelve a cargar.');
+      }
+      const policies = await this.loadPolicies(tx, activityId);
+      const today = this.clock.today();
+      const occs = await tx.lifeOccurrence.findMany({ where: { activityId } });
+      const start = policyStartsOn(today, hadExecutionToday(occs.map((row) => this.mapOcc(row)), today));
+      const open = policies.find((policy) => policy.effectiveTo === null);
+      if (!open) throw new LifeError('ARCHIVED', 'La actividad está archivada.');
+      const schedule = body.schedule !== undefined ? parseSchedule(body.schedule) : open.schedule;
+      const next = {
+        title: body.title?.trim() || open.title,
+        commitment: body.commitment ?? open.commitment,
+        tracking: body.tracking ?? open.tracking,
+        incorporation: body.incorporation ?? open.incorporation,
+        exclusive: body.exclusive ?? open.exclusive,
+        territory: body.territory === undefined ? open.territory : body.territory,
+        schedule,
+      };
+      const programmingChanged = !scheduleEqual(open.schedule, schedule);
+      const sameDay = open.effectiveFrom === start;
+      const future = policies.find((policy) => policy.effectiveFrom === start && policy.id !== open.id);
+      if (sameDay) {
+        await tx.lifePolicyVersion.update({
+          where: { id: open.id },
+          data: {
+            title: next.title,
+            commitment: next.commitment,
+            tracking: next.tracking,
+            incorporation: next.incorporation,
+            exclusive: next.exclusive,
+            territory: next.territory,
+            schedule: asJson(next.schedule),
+          },
+        });
+      } else if (future) {
+        await tx.lifePolicyVersion.update({
+          where: { id: future.id },
+          data: {
+            title: next.title,
+            commitment: next.commitment,
+            tracking: next.tracking,
+            incorporation: next.incorporation,
+            exclusive: next.exclusive,
+            territory: next.territory,
+            schedule: asJson(next.schedule),
+          },
+        });
+      } else {
+        await tx.lifePolicyVersion.update({
+          where: { id: open.id },
+          data: { effectiveTo: dateIso(start) },
+        });
+        await tx.lifePolicyVersion.create({
+          data: {
+            activityId,
+            revision: open.revision + 1,
+            effectiveFrom: dateIso(start),
+            title: next.title,
+            typeKey: open.typeKey,
+            territory: next.territory,
+            commitment: next.commitment,
+            tracking: next.tracking,
+            incorporation: next.incorporation,
+            exclusive: next.exclusive,
+            schedule: asJson(next.schedule),
+          },
+        });
+      }
+      await tx.lifeActivity.update({ where: { id: activityId }, data: { policyRevision: activity.policyRevision + 1 } });
+      await this.reconcileCurrentWeek(
+        tx,
+        userId,
+        activityId,
+        programmingChanged || next.incorporation !== open.incorporation ? start : '9999-12-31',
+      );
+      return this.snapshot(tx, userId);
+    });
+  }
+
+  archiveActivity(userId: string, activityId: string, body: { commandKey: string; expectedPolicyRevision: number }) {
+    return this.run(userId, body.commandKey, { op: 'archive', activityId, ...body }, async (tx) => {
+      const activity = await tx.lifeActivity.findFirst({ where: { id: activityId, userId } });
+      if (!activity) throw new LifeError('NOT_FOUND', 'No está esa actividad.');
+      if (activity.policyRevision !== body.expectedPolicyRevision) {
+        throw new LifeError('CONFLICT_REVISION', 'La actividad cambió. Vuelve a cargar.');
+      }
+      const occs = await tx.lifeOccurrence.findMany({ where: { activityId } });
+      const today = this.clock.today();
+      const start = policyStartsOn(today, hadExecutionToday(occs.map((row) => this.mapOcc(row)), today));
+      const open = await tx.lifePolicyVersion.findFirst({ where: { activityId, effectiveTo: null } });
+      if (open) {
+        const from = isoDate(open.effectiveFrom);
+        if (from < start) {
+          await tx.lifePolicyVersion.update({ where: { id: open.id }, data: { effectiveTo: dateIso(start) } });
+        } else if (from === start) {
+          const previous = await tx.lifePolicyVersion.findFirst({
+            where: { activityId, effectiveTo: dateIso(from), id: { not: open.id } },
+          });
+          if (previous) {
+            await tx.lifePolicyVersion.delete({ where: { id: open.id } });
+          } else {
+            await tx.lifePolicyVersion.update({
+              where: { id: open.id },
+              data: { effectiveTo: dateIso(addIsoDays(from, 1)) },
+            });
+          }
+        } else {
+          throw new LifeError('VALIDATION', 'La vigencia abierta no puede empezar después del archivo.');
+        }
+      }
+      await tx.lifeActivity.update({
+        where: { id: activityId },
+        data: { archivedAt: dateIso(start), policyRevision: activity.policyRevision + 1 },
+      });
+      await this.reconcileCurrentWeek(tx, userId, activityId, start);
+      return this.snapshot(tx, userId);
+    });
+  }
+
+  openWeek(userId: string, body: { commandKey: string; weekStart: string }) {
+    return this.run(userId, body.commandKey, { op: 'openWeek', ...body }, async (tx) => {
+      if (!isMonday(body.weekStart)) throw new LifeError('WEEK_NOT_MONDAY', 'La semana empieza un lunes.');
+      const today = this.clock.today();
+      const current = weekStartMonday(today);
+      if (body.weekStart > current) throw new LifeError('FUTURE_WEEK', 'Esta fase no materializa semanas futuras.');
+      if (body.weekStart < current) throw new LifeError('PAST_WEEK', 'Esta fase no materializa semanas pasadas.');
+      await tx.lifeWeekRealization.upsert({
+        where: { userId_weekStart: { userId, weekStart: body.weekStart } },
+        create: { userId, weekStart: body.weekStart },
+        update: {},
+      });
+      const activities = await tx.lifeActivity.findMany({ where: { userId } });
+      for (const activity of activities.sort((a, b) => a.id.localeCompare(b.id))) {
+        await this.reconcileCurrentWeek(tx, userId, activity.id, activity.archivedAt ? isoDate(activity.archivedAt) : today);
+      }
+      return this.snapshot(tx, userId);
+    });
+  }
+
+  placeOccurrence(
+    userId: string,
+    occurrenceId: string,
+    body: { commandKey: string; expectedRevision: number; day: string; start: string; exception?: boolean },
+  ) {
+    return this.run(userId, body.commandKey, { op: 'place', occurrenceId, ...body }, async (tx) => {
+      const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
+      if (!occ || occ.activity.userId !== userId) throw new LifeError('NOT_FOUND', 'No está esa sesión.');
+      return this.applyPlacement(tx, userId, occ, {
+        expectedRevision: body.expectedRevision,
+        day: body.day,
+        start: body.start,
+        exception: Boolean(body.exception),
+        moved: Boolean(occ.plannedDay),
+      });
+    });
+  }
+
+  private async applyPlacement(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    occ: {
+      id: string;
+      activityId: string;
+      weekStart: string;
+      habitualKey: string;
+      revision: number;
+      plannedDay: string | null;
+      nominalMinutes: number | null;
+      activity: { userId: string };
+    },
+    body: { expectedRevision: number; day: string; start: string; exception: boolean; moved: boolean },
+  ) {
+    if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
+    const today = this.clock.today();
+    const current = weekStartMonday(today);
+    if (occ.weekStart !== current) {
+      if (occ.weekStart > current) throw new LifeError('FUTURE_WEEK', 'Esta fase no materializa semanas futuras.');
+      throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');
+    }
+    const policies = await this.loadPolicies(tx, occ.activityId);
+    const covering = policyOnDay(policies, body.day) ?? policyOnDay(policies, today);
+    if (!covering) throw new LifeError('ARCHIVED', 'La actividad no está vigente.');
+    const line = covering.schedule.lines.find((item) => item.key === occ.habitualKey);
+    assertPlaceable({
+      today,
+      day: body.day,
+      weekStart: occ.weekStart,
+      effectiveFrom: covering.effectiveFrom,
+      line,
+      exception: body.exception,
+    });
+    const startMin = parseClock(body.start);
+    if (startMin === null) throw new LifeError('CLOCK_INVALID', 'Hora inválida.');
+    const wall = classifyWallClock(body.day, startMin);
+    if (wall === 'nonexistent') throw new LifeError('NONEXISTENT_TIME', 'Esa hora no existe ese día.');
+    if (wall === 'ambiguous') throw new LifeError('AMBIGUOUS_TIME', 'Esa hora ocurre dos veces.');
+    const minutes = occ.nominalMinutes ?? (line && line.kind === 'COUNT' ? line.minutesEach : 60);
+    const clock = endClock(body.start, minutes);
+    await tx.lifeOccurrence.update({
+      where: { id: occ.id },
+      data: {
+        plannedDay: body.day,
+        plannedStart: body.start,
+        plannedEnd: clock.end,
+        spansNextDay: clock.spansNextDay,
+        origin: 'WEEK',
+        status: body.moved || occ.plannedDay ? 'MOVED' : 'EXPECTED',
+        revision: occ.revision + 1,
+      },
+    });
+    return this.snapshot(tx, userId);
+  }
+
+  moveOccurrence(
+    userId: string,
+    occurrenceId: string,
+    body: { commandKey: string; expectedRevision: number; day: string; start?: string; exception?: boolean },
+  ) {
+    return this.run(userId, body.commandKey, { op: 'move', occurrenceId, ...body }, async (tx) => {
+      const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
+      if (!occ || occ.activity.userId !== userId) throw new LifeError('NOT_FOUND', 'No está esa sesión.');
+      const start = body.start ?? occ.plannedStart;
+      if (!start) throw new LifeError('CLOCK_INVALID', 'Indica una hora.');
+      return this.applyPlacement(tx, userId, occ, {
+        expectedRevision: body.expectedRevision,
+        day: body.day,
+        start,
+        exception: Boolean(body.exception),
+        moved: true,
+      });
+    });
+  }
+
+  unanchorOccurrence(userId: string, occurrenceId: string, body: { commandKey: string; expectedRevision: number }) {
+    return this.run(userId, body.commandKey, { op: 'unanchor', occurrenceId, ...body }, async (tx) => {
+      const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
+      if (!occ || occ.activity.userId !== userId) throw new LifeError('NOT_FOUND', 'No está esa sesión.');
+      if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
+      const today = this.clock.today();
+      const current = weekStartMonday(today);
+      if (occ.weekStart !== current) throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');
+      await tx.lifeOccurrence.update({
+        where: { id: occ.id },
+        data: {
+          plannedDay: null,
+          plannedStart: null,
+          plannedEnd: null,
+          spansNextDay: false,
+          origin: 'WEEK',
+          status: 'EXPECTED',
+          revision: occ.revision + 1,
+        },
+      });
+      return this.snapshot(tx, userId);
+    });
+  }
+}
+
+function addDaysCompareIso(weekStart: string, offset: number): string {
+  const [y, m, d] = weekStart.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+}
+
+export type { ActivityRow };

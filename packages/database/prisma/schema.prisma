@@ -55,6 +55,9 @@ model User {
   notificationPref    NotificationPreference?
   notifications       NotificationItem[]
   pushSubscriptions   PushSubscriptionRecord[]
+  lifeActivities      LifeActivity[]
+  lifeWeeks           LifeWeekRealization[]
+  lifeCommands        LifeCommand[]
 
   @@map("users")
 }
@@ -1720,4 +1723,95 @@ model NotificationDelivery {
   @@unique([notificationId, channel])
   @@index([status, nextAttemptAt])
   @@map("notification_deliveries")
+}
+
+model LifeActivity {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind           String
+  catalogKey     String?   @map("catalog_key")
+  archivedAt     DateTime? @map("archived_at") @db.Date
+  policyRevision Int       @default(0) @map("policy_revision")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  policies       LifePolicyVersion[]
+  occurrences    LifeOccurrence[]
+
+  @@index([userId])
+  @@map("life_activities")
+}
+
+model LifePolicyVersion {
+  id            String    @id @default(uuid())
+  activityId    String    @map("activity_id")
+  activity      LifeActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  revision      Int
+  effectiveFrom DateTime  @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  title         String
+  typeKey       String    @map("type_key")
+  territory     String?
+  commitment    String
+  tracking      String
+  incorporation String
+  exclusive     Boolean   @default(true)
+  schedule      Json
+  createdAt     DateTime  @default(now()) @map("created_at")
+  occurrences   LifeOccurrence[]
+
+  @@unique([id, activityId])
+  @@index([activityId, effectiveFrom])
+  @@map("life_policy_versions")
+}
+
+model LifeOccurrence {
+  id             String   @id @default(uuid())
+  activityId     String   @map("activity_id")
+  activity       LifeActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  policyId       String   @map("policy_id")
+  policy         LifePolicyVersion @relation(fields: [policyId, activityId], references: [id, activityId])
+  weekStart      String   @map("week_start")
+  slot           Int
+  habitualKey    String   @map("habitual_key")
+  lineOrdinal    Int      @map("line_ordinal")
+  origin         String
+  shield         String?
+  nominalMinutes Int?     @map("nominal_minutes")
+  plannedDay     String?  @map("planned_day")
+  plannedStart   String?  @map("planned_start")
+  plannedEnd     String?  @map("planned_end")
+  spansNextDay   Boolean  @default(false) @map("spans_next_day")
+  status         String
+  revision       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([activityId, weekStart, slot])
+  @@unique([activityId, weekStart, habitualKey, lineOrdinal])
+  @@index([activityId, weekStart])
+  @@map("life_occurrences")
+}
+
+model LifeWeekRealization {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart String   @map("week_start")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, weekStart])
+  @@map("life_week_realizations")
+}
+
+model LifeCommand {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commandKey  String   @map("command_key")
+  payloadHash String   @map("payload_hash")
+  result      Json
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, commandKey])
+  @@map("life_commands")
 }

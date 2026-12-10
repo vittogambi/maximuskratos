@@ -1,0 +1,153 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
+import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
+import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { LifeError } from './errors';
+import { LifeSliceGuard } from './life-slice.guard';
+import { lifeSliceEnabled } from './life-slice-gate';
+import { LifeService } from './life.service';
+
+const STATUS: Record<string, number> = {
+  NOT_IN_PHASE: HttpStatus.NOT_FOUND,
+  NOT_FOUND: HttpStatus.NOT_FOUND,
+  NOT_PERSISTED: HttpStatus.NOT_FOUND,
+  CONFLICT_REVISION: HttpStatus.CONFLICT,
+  COMMAND_MISMATCH: HttpStatus.CONFLICT,
+  ARCHIVED: HttpStatus.CONFLICT,
+};
+
+function wrap<T>(work: () => Promise<T>): Promise<T> {
+  if (!lifeSliceEnabled()) throw new NotFoundException();
+  return work().catch((error: unknown) => {
+    if (error instanceof LifeError) {
+      if (error.code === 'NOT_IN_PHASE' || error.code === 'NOT_FOUND') throw new NotFoundException();
+      throw new HttpException({ code: error.code, message: error.message }, STATUS[error.code] ?? HttpStatus.BAD_REQUEST);
+    }
+    throw error;
+  });
+}
+
+@ApiTags('life')
+@Controller('life')
+@UseGuards(LifeSliceGuard, JwtAuthGuard)
+@UseInterceptors(NoStoreInterceptor)
+@ApiBearerAuth()
+@SkipThrottle({ auth: true })
+export class LifeController {
+  constructor(private readonly life: LifeService) {}
+
+  @Get('snapshot')
+  snapshot(@Request() req: AuthenticatedRequest) {
+    return wrap(() => this.life.readSnapshot(req.user.sub));
+  }
+
+  @Get('week')
+  week(@Request() req: AuthenticatedRequest, @Query('weekStart') weekStart: string) {
+    return wrap(() => this.life.readWeek(req.user.sub, weekStart));
+  }
+
+  @Post('activities')
+  create(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.createActivity(req.user.sub, {
+        commandKey: String(body.commandKey ?? ''),
+        catalogKey: (body.catalogKey as string | null | undefined) ?? null,
+        title: String(body.title ?? ''),
+        typeKey: String(body.typeKey ?? ''),
+        commitment: String(body.commitment ?? ''),
+        tracking: String(body.tracking ?? ''),
+        incorporation: String(body.incorporation ?? ''),
+        schedule: body.schedule,
+        exclusive: body.exclusive as boolean | undefined,
+        territory: (body.territory as string | null | undefined) ?? null,
+      }),
+    );
+  }
+
+  @Post('activities/:id/policy')
+  policy(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.revisePolicy(req.user.sub, id, {
+        commandKey: String(body.commandKey ?? ''),
+        expectedPolicyRevision: Number(body.expectedPolicyRevision),
+        title: body.title as string | undefined,
+        commitment: body.commitment as string | undefined,
+        tracking: body.tracking as string | undefined,
+        incorporation: body.incorporation as string | undefined,
+        schedule: body.schedule,
+        exclusive: body.exclusive as boolean | undefined,
+        territory: body.territory as string | null | undefined,
+      }),
+    );
+  }
+
+  @Post('activities/:id/archive')
+  archive(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.archiveActivity(req.user.sub, id, {
+        commandKey: String(body.commandKey ?? ''),
+        expectedPolicyRevision: Number(body.expectedPolicyRevision),
+      }),
+    );
+  }
+
+  @Post('weeks/open')
+  open(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.openWeek(req.user.sub, {
+        commandKey: String(body.commandKey ?? ''),
+        weekStart: String(body.weekStart ?? ''),
+      }),
+    );
+  }
+
+  @Post('occurrences/:id/place')
+  place(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.placeOccurrence(req.user.sub, id, {
+        commandKey: String(body.commandKey ?? ''),
+        expectedRevision: Number(body.expectedRevision),
+        day: String(body.day ?? ''),
+        start: String(body.start ?? ''),
+        exception: Boolean(body.exception),
+      }),
+    );
+  }
+
+  @Post('occurrences/:id/move')
+  move(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.moveOccurrence(req.user.sub, id, {
+        commandKey: String(body.commandKey ?? ''),
+        expectedRevision: Number(body.expectedRevision),
+        day: String(body.day ?? ''),
+        start: body.start as string | undefined,
+        exception: Boolean(body.exception),
+      }),
+    );
+  }
+
+  @Post('occurrences/:id/unanchor')
+  unanchor(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.unanchorOccurrence(req.user.sub, id, {
+        commandKey: String(body.commandKey ?? ''),
+        expectedRevision: Number(body.expectedRevision),
+      }),
+    );
+  }
+}

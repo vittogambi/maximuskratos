@@ -6,6 +6,7 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     exclude: [
       'test/**/*.http.test.ts',
+      'test/**/*.db.test.ts',
       'test/http-bind.test.ts',
       'test/journey-http.test.ts',
       'test/journey-rate.test.ts',
