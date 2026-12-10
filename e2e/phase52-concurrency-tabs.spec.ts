@@ -58,10 +58,9 @@ test('stale undo from Inicio keeps the note written in Semana', async ({ page, c
 
   const week = await context.newPage();
   await week.goto('/semana', { waitUntil: 'domcontentloaded' });
-  await week.getByRole('button', { name: 'Ver criterio' }).first().click();
   await week.getByRole('button', { name: 'Añadir nota' }).click();
   const note = 'Nota escrita en la otra pestaña.';
-  await week.getByLabel('Nota de esta ocasión').fill(note);
+  await week.getByLabel('Nota').fill(note);
   await week.getByRole('button', { name: 'Guardar nota' }).click();
   await expect(week.getByText(note)).toBeVisible();
 
@@ -75,7 +74,6 @@ test('stale undo from Inicio keeps the note written in Semana', async ({ page, c
   report.alertShown = true;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await week.reload({ waitUntil: 'domcontentloaded' });
-  await week.getByRole('button', { name: 'Ver criterio' }).first().click();
   await expect(week.getByText(note)).toBeVisible();
   report.noteKept = true;
   writeFileSync('tmp/mk-phase5.2/concurrency-tabs.json', JSON.stringify(report, null, 2));

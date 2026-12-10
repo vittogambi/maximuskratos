@@ -39,12 +39,12 @@ test('confirmar semana con acción nueva', async ({ page }) => {
   IDS.userA = acc.userId;
   await page.goto('/semana/organizar?paso=1');
   await page.getByRole('button', { name: 'Añadir compromiso' }).click();
-  await page.getByRole('button', { name: 'Listo' }).click();
+  await page.getByRole('button', { name: 'Guardar compromiso' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText('Tareas y responsabilidades', { exact: true }).click();
-  await page.getByLabel('¿Qué resultado pequeño te haría decir que esta semana avanzaste?').fill('Escritorio usable');
+  await page.getByLabel('Qué quieres conseguir').fill('Escritorio usable');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('button', { name: 'Agregar una acción nueva' }).click();
+  await page.getByRole('button', { name: 'Añadir acción' }).click();
   await page.getByLabel('¿Qué vas a hacer?').fill('Revisar correos');
   await page.getByLabel('¿Cuándo cuenta como hecha?').fill('Bandeja en cero');
   await page.getByText('Cada semana, varias veces').click();
@@ -93,12 +93,12 @@ test('confirmar con acción existente y una nueva', async ({ page }) => {
 
   await page.goto('/semana/organizar?paso=2');
   await page.getByText('Tareas y responsabilidades', { exact: true }).click();
-  await page.getByLabel('¿Qué resultado pequeño te haría decir que esta semana avanzaste?').fill('Menos desorden');
+  await page.getByLabel('Qué quieres conseguir').fill('Menos desorden');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Ubicar' }).first().click();
   await page.getByRole('button', { name: 'Agregar ubicación' }).click();
   await page.getByRole('button', { name: 'Lun' }).first().click();
-  await page.getByRole('button', { name: 'Agregar una acción nueva' }).click();
+  await page.getByRole('button', { name: 'Añadir acción' }).click();
   await page.getByLabel('¿Qué vas a hacer?').fill('Ordenar archivos');
   await page.getByLabel('¿Cuándo cuenta como hecha?').fill('Carpeta limpia');
   await page.getByText('Cada semana, varias veces').click();

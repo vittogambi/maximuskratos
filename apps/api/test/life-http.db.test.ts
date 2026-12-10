@@ -9,8 +9,8 @@ import { LifeSliceGuard } from '../src/journey/life/life-slice.guard';
 import { LifeService } from '../src/journey/life/life.service';
 
 process.env.MK_LIFE_SLICE = '1';
-process.env.MK_LIFE_DATABASE = 'mk_life_phase1';
-process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase1';
+process.env.MK_LIFE_DATABASE = 'mk_life_phase2c';
+process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase2c';
 process.env.MK_CLOCK_DAY = '2026-12-07';
 
 assertAuthorizedLifeDatabase(process.env.DATABASE_URL);

@@ -20,7 +20,7 @@ export function WeekReviewAccess({ planReview, organizationReview }: Props) {
           <CalendarCheck className={styles.icon} size={20} aria-hidden />
           <span className={styles.text}>
             <span className={styles.title}>Revisar organización</span>
-            <span className={styles.status}>{organizationReview.status}</span>
+            {organizationReview.status ? <span className={styles.status}>{organizationReview.status}</span> : null}
           </span>
           <ChevronRight className={styles.icon} size={18} aria-hidden />
         </Link>
@@ -30,7 +30,7 @@ export function WeekReviewAccess({ planReview, organizationReview }: Props) {
           <Calendar className={styles.icon} size={20} aria-hidden />
           <span className={styles.text}>
             <span className={styles.title}>Revisar mi semana</span>
-            <span className={styles.status}>{planReview.status}</span>
+            {planReview.status ? <span className={styles.status}>{planReview.status}</span> : null}
           </span>
           <ChevronRight className={styles.icon} size={18} aria-hidden />
         </Link>

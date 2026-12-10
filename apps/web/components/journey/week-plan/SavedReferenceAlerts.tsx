@@ -42,7 +42,7 @@ export function SavedReferenceAlerts({
         {orphans.map((ref) => {
           const meta = referenceRow(draftReferences, ref.actionId);
           const status = meta?.status ?? 'NOT_FOUND';
-          const title = meta?.title ?? 'Acción de tu plan';
+          const title = meta?.title ?? 'Una acción';
           const banner = statusMessage(status);
           return (
             <li key={ref.actionId}>

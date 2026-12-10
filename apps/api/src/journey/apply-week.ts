@@ -200,7 +200,7 @@ export function previewWeek(
       if (intervalChanges) parts.push(`La frecuencia pasa de cada ${currentInterval} días a cada ${interval} días.`);
       if (weekdayChanges) parts.push('El día futuro cambia.');
       if (occasionsChanges) parts.push(`Las ocasiones semanales pasan a ${occasionsNext}.`);
-      if (minutesChanges) parts.push(`Los minutos por ocasión pasan a ${minutesNext}.`);
+      if (minutesChanges) parts.push(`Los minutos de cada vez pasan a ${minutesNext}.`);
       return {
         actionId: action.id,
         decision,

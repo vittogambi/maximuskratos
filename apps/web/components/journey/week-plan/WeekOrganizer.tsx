@@ -379,14 +379,14 @@ export function WeekOrganizer() {
             />
           ) : paso < 4 ? (
             <div className={styles.weekline}>
-              <p>{`${weekStart === view.currentWeekStart ? 'Esta semana' : 'Próxima semana'}, ${formatShortWeek(weekStart)} – ${formatShortWeek(addIsoDays(weekStart, 6))}.`}</p>
+              <p>{`${weekStart === view.currentWeekStart ? 'Esta semana' : 'Próxima semana'}, del ${formatShortWeek(weekStart)} al ${formatShortWeek(addIsoDays(weekStart, 6))}.`}</p>
               <Button variant="ghost" onClick={() => goPaso(1)}>Cambiar semana</Button>
             </div>
           ) : null}
 
           {staleBanner && view.draft && weekStart !== view.currentWeekStart ? (
             <p className={planStyles.hint} role="status">
-              {`Los avisos de acciones existentes miran la semana del ${formatShortWeek(view.currentWeekStart)}, y este borrador sigue en la del ${formatShortWeek(weekStart)}.`}
+              {`Los avisos son de la semana del ${formatShortWeek(view.currentWeekStart)}. Estás armando la del ${formatShortWeek(weekStart)}.`}
             </p>
           ) : null}
 
@@ -406,12 +406,6 @@ export function WeekOrganizer() {
                 </Button>
               </div>
             </div>
-          ) : null}
-
-          {paso === 3 ? (
-            <Button variant="ghost" className={planStyles.alignStart} disabled={busy} onClick={() => void save({ andReturn: true })}>
-              Guardar y volver a Semana
-            </Button>
           ) : null}
 
           {paso === 1 ? (
@@ -564,15 +558,13 @@ export function WeekOrganizer() {
           </div>
         </div>
 
-        {paso === 1 ? null : (
-          <WeekAgenda
-            payload={payload}
-            weekStart={weekStart}
-            today={view.today}
-            catalog={catalog}
-            mobileCollapsed={agendaCollapsed}
-          />
-        )}
+        <WeekAgenda
+          payload={payload}
+          weekStart={weekStart}
+          today={view.today}
+          catalog={catalog}
+          mobileCollapsed={agendaCollapsed}
+        />
       </div>
     </MemberPage>
   );

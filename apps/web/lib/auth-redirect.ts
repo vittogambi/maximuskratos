@@ -13,6 +13,8 @@ const MEMBER_ROUTE_PREFIXES = [
   '/ambito',
   '/explorar',
   '/bienvenida',
+  '/fundacion',
+  '/vida',
 ] as const;
 
 /** Validates an internal post-auth path (member surface only). */

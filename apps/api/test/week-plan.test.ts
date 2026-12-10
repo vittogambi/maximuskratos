@@ -71,6 +71,7 @@ describe('week-plan domain', () => {
       days: [1],
       sleep: '23:00',
       wake: '07:00',
+      spansNextDay: true,
     }));
     expect(() => parseRest({ status: 'ANSWERED', windows })).toThrow(WeekPlanInputError);
   });
@@ -79,7 +80,7 @@ describe('week-plan domain', () => {
     const rest = parseRest({
       status: 'ANSWERED',
       windows: [
-        { id: '1', days: [6], sleep: '23:00', wake: '07:00' },
+        { id: '1', days: [6], sleep: '23:00', wake: '07:00', spansNextDay: true },
         { id: '2', days: [6], sleep: '14:00', wake: '15:00' },
       ],
     });
@@ -180,5 +181,43 @@ describe('week-plan domain', () => {
       continuePlanId: null,
     });
     expect(a).toBe(b);
+  });
+
+  it('rejects an earlier end unless the overnight continuation is explicit', () => {
+    expect(() =>
+      parseCommitments([
+        {
+          id: 'a',
+          kind: 'WORK',
+          label: 'Trabajo',
+          days: [1, 2, 3, 4, 5],
+          time: { kind: 'AT', start: '10:02', end: '09:00' },
+        },
+      ]),
+    ).toThrow(/termina al día siguiente/);
+    const parsed = parseCommitments([
+      {
+        id: 'a',
+        kind: 'WORK',
+        label: 'Turno',
+        days: [5],
+        time: { kind: 'AT', start: '22:00', end: '06:00', spansNextDay: true },
+      },
+    ]);
+    expect(parsed?.[0]?.time).toEqual({ kind: 'AT', start: '22:00', end: '06:00', spansNextDay: true });
+  });
+
+  it('reads a stored overnight block without rewriting the contract on its own', () => {
+    const payload = readPayload(
+      {
+        commitments: [
+          { id: 'a', kind: 'WORK', label: 'Turno', days: [7], time: { kind: 'AT', start: '22:00', end: '06:00' } },
+        ],
+        rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [7], sleep: '23:00', wake: '07:00' }] },
+      },
+      'semana-organizada@2',
+    );
+    expect(payload.commitments?.[0]?.time).toMatchObject({ spansNextDay: true, end: '06:00' });
+    expect(payload.rest?.status === 'ANSWERED' ? payload.rest.windows[0]?.spansNextDay : false).toBe(true);
   });
 });

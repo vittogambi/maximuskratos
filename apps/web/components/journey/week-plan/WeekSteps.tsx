@@ -7,10 +7,10 @@ type Props = {
 };
 
 const TITLES: Record<1 | 2 | 3 | 4, string> = {
-  1: 'Tu semana',
-  2: 'Lo que quieres cuidar o mejorar',
-  3: 'Qué vas a hacer',
-  4: 'Revisar y confirmar',
+  1: 'Tu tiempo',
+  2: 'Tu prioridad',
+  3: 'Tus acciones',
+  4: 'Tu semana',
 };
 
 export function weekStepTitle(paso: 1 | 2 | 3 | 4) {

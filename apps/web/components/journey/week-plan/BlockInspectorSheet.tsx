@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { formatSpan, resolveClockRange } from '@/lib/temporal-range';
 import { civilDayLabel } from '@/lib/dashboard-next';
 import { formatDurationLabel } from '@/lib/calendar-clock';
 import { categoryLabel, type TimelineBlock } from '@/lib/day-timeline';
+import { statusLabel } from '@/components/journey/TaskRow';
 import { friendlyNetworkError } from '@/lib/network-error';
 import { daysSummary } from '@/lib/week-agenda';
 import {
@@ -75,6 +78,7 @@ export function BlockInspectorSheet({
   const [label, setLabel] = useState('');
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('10:00');
+  const [spansNextDay, setSpansNextDay] = useState(false);
   const [days, setDays] = useState<number[]>([]);
   const [targetDay, setTargetDay] = useState<number>(1);
 
@@ -173,6 +177,7 @@ export function BlockInspectorSheet({
       if (effTime.kind === 'AT') {
         setStart(effTime.start);
         setEnd(effTime.end);
+        setSpansNextDay(effTime.spansNextDay === true);
       }
       initialSnapshotRef.current = JSON.stringify({ label: effLabel, start: initS, end: initE, days: [...matchedCommitment.days], targetDay: currentWeekday });
     } else if (matchedRest) {
@@ -181,6 +186,7 @@ export function BlockInspectorSheet({
       setDays([...matchedRest.days]);
       setStart(matchedRest.sleep);
       setEnd(matchedRest.wake);
+      setSpansNextDay(matchedRest.spansNextDay === true);
       initialSnapshotRef.current = JSON.stringify({ label: 'Descanso', start: matchedRest.sleep, end: matchedRest.wake, days: [...matchedRest.days], targetDay: currentWeekday });
     } else if (matchedSpaceSlot && payload?.spaces) {
       const slot = payload.spaces[matchedSpaceSlot];
@@ -193,6 +199,7 @@ export function BlockInspectorSheet({
         if (slot.time.kind === 'AT') {
           setStart(slot.time.start);
           setEnd(slot.time.end);
+          setSpansNextDay(slot.time.spansNextDay === true);
         }
         initialSnapshotRef.current = JSON.stringify({ label: slot.label, start: initS, end: initE, days: [...slot.days], targetDay: currentWeekday });
       }
@@ -243,10 +250,14 @@ export function BlockInspectorSheet({
       setError('Indica una hora de inicio y término válida (HH:MM).');
       return;
     }
-    if (!matchedRest && start === end) {
-      setError('La hora de término debe ser distinta de la de inicio.');
+    const range = resolveClockRange(start, end, spansNextDay);
+    if (!range) {
+      if (start === end) setError('El inicio y el término no pueden ser iguales.');
+      else if (spansNextDay) setError('Si termina al día siguiente, el término tiene que ser anterior al inicio.');
+      else setError('El término es anterior al inicio. Confirma que termina al día siguiente, o corrige la hora.');
       return;
     }
+    const timed = { kind: 'AT' as const, start, end, ...(spansNextDay ? { spansNextDay: true as const } : {}) };
 
     setSaving(true);
     setError('');
@@ -267,14 +278,14 @@ export function BlockInspectorSheet({
               day: targetDay,
               kind: 'OVERRIDE',
               label: label.trim(),
-              time: { kind: 'AT', start, end },
+              time: timed,
             });
           } else {
             nextExceptions.push({
               day: currentWeekday,
               kind: 'OVERRIDE',
               label: label.trim(),
-              time: { kind: 'AT', start, end },
+              time: timed,
             });
           }
           nextExceptions = nextExceptions.sort((a, b) => a.day - b.day);
@@ -294,7 +305,7 @@ export function BlockInspectorSheet({
                   ...c,
                   label: label.trim(),
                   days,
-                  time: matchedCommitment.time.kind === 'AT' ? { kind: 'AT' as const, start, end } : matchedCommitment.time,
+                  time: matchedCommitment.time.kind === 'AT' ? timed : matchedCommitment.time,
                   ...(preservedExceptions.length > 0 ? { exceptions: preservedExceptions } : { exceptions: undefined }),
                 }
               : c,
@@ -306,7 +317,7 @@ export function BlockInspectorSheet({
         });
       } else if (matchedRest && payload.rest?.status === 'ANSWERED') {
         const nextWindows = payload.rest.windows.map((w) =>
-          w.id === matchedRest.id ? { ...w, days, sleep: start, wake: end } : w,
+          w.id === matchedRest.id ? { ...w, days, sleep: start, wake: end, ...(spansNextDay ? { spansNextDay: true as const } : { spansNextDay: undefined }) } : w,
         );
         nextView = await saveWeekOrganization(token, weekPlanView.weekStart, {
           expectedRevision: org.revision,
@@ -319,7 +330,7 @@ export function BlockInspectorSheet({
           ...currentSlot,
           label: label.trim(),
           days,
-          time: currentSlot.time.kind === 'AT' ? { kind: 'AT' as const, start, end } : currentSlot.time,
+          time: currentSlot.time.kind === 'AT' ? timed : currentSlot.time,
         };
         nextView = await saveWeekOrganization(token, weekPlanView.weekStart, {
           expectedRevision: org.revision,
@@ -501,7 +512,7 @@ export function BlockInspectorSheet({
         setError('Esta semana cambió en otra pestaña. Actualizamos tu vista para no pisar cambios.');
         onReloadWeek();
       } else {
-        setError(friendlyNetworkError(err, 'No se pudo reprogramar la colocación de esta acción.'));
+        setError(friendlyNetworkError(err, 'No se pudo cambiar el horario. Inténtalo nuevamente.'));
       }
     } finally {
       setSaving(false);
@@ -556,13 +567,13 @@ export function BlockInspectorSheet({
         mode === 'edit'
           ? `Editar ${categoryLabel(block.category).toLowerCase()}`
           : mode === 'move_action'
-            ? 'Reprogramar colocación'
+            ? 'Cambiar horario'
             : block.label
       }
       description={
         mode !== 'inspect'
           ? undefined
-          : `${civilDayLabel(dayIso) ?? dayIso}${block.start && block.end ? `, ${block.start} a ${block.end}` : ', horario flexible'}${block.durationMin ? ` (${formatDurationLabel(block.durationMin)})` : ''}`
+          : `${civilDayLabel(dayIso) ?? dayIso}${block.start && block.end ? `, ${block.start} a ${block.end}` : ''}${block.durationMin ? ` · ${formatDurationLabel(block.durationMin)}` : ''}`
       }
       actions={
         mode === 'edit' ? (
@@ -615,17 +626,17 @@ export function BlockInspectorSheet({
             ) : null}
             {canMoveActionPlacement ? (
               <Button variant="secondary" size="lg" onClick={() => setMode('move_action')}>
-                Reprogramar horario
+                Cambiar horario
               </Button>
             ) : null}
             {!isDirectlyEditable && weekPlanView?.organization && !weekClosed && block.category !== 'action' && block.category !== 'review' ? (
               <ButtonLink variant="secondary" href={`/semana/ajustar?semana=${weekPlanView.weekStart}`}>
-                Abrir editor semanal
+                Ajustar la semana
               </ButtonLink>
             ) : null}
             {block.category === 'review' && weekPlanView ? (
               <ButtonLink variant="primary" size="lg" href={`/semana/organizacion?semana=${weekPlanView.weekStart}`}>
-                Abrir revisión semanal
+                Abrir la revisión
               </ButtonLink>
             ) : null}
             <Button variant="ghost" onClick={onClose}>
@@ -647,7 +658,7 @@ export function BlockInspectorSheet({
           <div className={styles.form}>
             {isMultiDayCommitment ? (
               <div className={styles.field}>
-                <span className={styles.label}>Alcance del cambio</span>
+                <span className={styles.label}>Qué días cambia</span>
                 <div className={styles.scopeToggle} role="group" aria-label="Alcance del cambio">
                   <button
                     type="button"
@@ -663,7 +674,7 @@ export function BlockInspectorSheet({
                     aria-pressed={editScope === 'pattern'}
                     onClick={() => setEditScope('pattern')}
                   >
-                    Patrón semanal
+                    Toda la semana
                   </button>
                 </div>
               </div>
@@ -704,13 +715,22 @@ export function BlockInspectorSheet({
                     disabled={saving}
                   />
                 </label>
+                <CheckboxField
+                  label="Termina al día siguiente"
+                  checked={spansNextDay}
+                  disabled={saving}
+                  onCheckedChange={setSpansNextDay}
+                />
+                {resolveClockRange(start, end, spansNextDay) ? (
+                  <p className={styles.scopeNotice}>{`Duración: ${formatSpan(resolveClockRange(start, end, spansNextDay)!.durationMin)}.`}</p>
+                ) : null}
               </div>
             ) : null}
 
             {matchedCommitment && editScope === 'single_day' ? (
               <div className={styles.field}>
-                <span className={styles.label}>Día para esta ocurrencia</span>
-                <div className={styles.dayPills} role="group" aria-label="Día destino de esta ocurrencia">
+                <span className={styles.label}>Día</span>
+                <div className={styles.dayPills} role="group" aria-label="Día">
                   {DAY_PILLS.map((pill) => {
                     const active = targetDay === pill.num;
                     return (
@@ -783,7 +803,7 @@ export function BlockInspectorSheet({
                       disabled={saving}
                       onClick={() => setConfirmDelete('pattern')}
                     >
-                      {isMultiDayCommitment ? 'Quitar patrón de la semana' : 'Quitar de esta semana'}
+                      {isMultiDayCommitment ? 'Quitar de toda la semana' : 'Quitar de esta semana'}
                     </Button>
                   </div>
                 ) : (
@@ -818,11 +838,11 @@ export function BlockInspectorSheet({
         ) : mode === 'move_action' && block.planAction ? (
           <div className={styles.form}>
             <p className={styles.scopeNotice}>
-              Esto mueve solo la colocación de «{block.label}» en tu agenda de esta semana. No cambia la frecuencia, el criterio ni tus registros previos del plan.
+              Mueves «{block.label}» solo en la agenda de esta semana. El plan no cambia.
             </p>
             {block.planAction.status === 'DONE' || block.planAction.status === 'SKIPPED' ? (
               <p className={styles.inlineHint}>
-                Esta ocasión ya tiene estado registrado ({block.planAction.status === 'DONE' ? 'Hecha' : 'Omitida'}). Cambiar su horario visual no borra ni duplica el registro.
+                Ya la anotaste como {block.planAction.status === 'DONE' ? 'hecha' : 'omitida'}. Cambiar la hora no borra esa anotación.
               </p>
             ) : null}
 
@@ -849,7 +869,7 @@ export function BlockInspectorSheet({
               </div>
             ) : (
               <p className={styles.inlineHint}>
-                Esta acción tiene día fijo en su plan. Puedes cambiar su hora o momento aquí, o ajustar los días desde Planes.
+                Esta acción tiene un día fijo en su plan. Aquí puedes cambiar la hora. Los días se ajustan en el plan.
               </p>
             )}
 
@@ -870,7 +890,7 @@ export function BlockInspectorSheet({
                   aria-pressed={actionTimeMode !== 'AT'}
                   onClick={() => setActionTimeMode('MOMENT')}
                 >
-                  Flexible
+                  Sin hora fija
                 </button>
               </div>
             </div>
@@ -912,56 +932,68 @@ export function BlockInspectorSheet({
               {block.fromPreviousDay ? <span className={styles.timeText}>Continúa desde la noche anterior</span> : null}
               {block.continuesNextDay ? <span className={styles.timeText}>Sigue al día siguiente</span> : null}
               {matchedCommitment ? (
-                <span className={styles.timeText}>Patrón: {daysSummary(matchedCommitment.days)}</span>
+                <span className={styles.timeText}>{daysSummary(matchedCommitment.days)}</span>
               ) : null}
             </div>
 
             {block.overlapWith?.length ? (
               <p className={styles.scopeNotice}>
-                Se cruza con {block.overlapWith.join(', ')}. Puedes ajustar solo este día o el patrón completo aquí.
+                Se cruza con {block.overlapWith.join(', ')}. Puedes cambiar solo este día o toda la semana.
               </p>
             ) : null}
 
             {weekClosed ? (
               <p className={styles.scopeNotice}>
-                Esta semana histórica ya está cerrada y no se puede editar.
+                Esta semana ya está cerrada y no se puede editar.
               </p>
             ) : null}
 
             {block.planAction ? (
               <>
-                {block.planAction.planTitle ? (
-                  <div className={styles.infoBlock}>
-                    <p className={styles.infoLabel}>Plan vinculado</p>
-                    <p className={styles.infoCopy}>{block.planAction.planTitle}</p>
-                  </div>
+                <p className={styles.timeText}>
+                  {block.planAction.busy ? 'Guardando…' : statusLabel(block.planAction.status)}
+                </p>
+                {block.planAction.planTitle && block.planAction.planTitle.trim().toLowerCase() !== block.label.trim().toLowerCase() ? (
+                  <p className={styles.infoCopy}>{block.planAction.planTitle}</p>
+                ) : null}
+                {!block.planAction.readOnly && onActionStatus && block.planAction.status !== 'DONE' ? (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={block.planAction.busy}
+                    loadingLabel="Guardando…"
+                    onClick={() => void onActionStatus(block.planAction!.id, 'DONE')}
+                  >
+                    Marcar como hecha
+                  </Button>
+                ) : null}
+                {block.planAction.disabledReason ? (
+                  <p className={styles.timeText}>{block.planAction.disabledReason}</p>
                 ) : null}
                 {block.planAction.doneWhen ? (
-                  <div className={styles.infoBlock}>
-                    <p className={styles.infoLabel}>Cómo sabrás que la has completado</p>
+                  <details className={styles.fold}>
+                    <summary>Cómo darla por hecha</summary>
                     <p className={styles.editorialCopy}>{block.planAction.doneWhen}</p>
-                  </div>
+                  </details>
                 ) : null}
                 {block.planAction.minimumVersion ? (
-                  <div className={styles.infoBlock}>
-                    <p className={styles.infoLabel}>Alternativa mínima si el día se complica</p>
+                  <details className={styles.fold}>
+                    <summary>Versión más sencilla</summary>
                     <p className={styles.infoCopy}>{block.planAction.minimumVersion}</p>
-                  </div>
+                  </details>
                 ) : null}
-
                 {!block.planAction.readOnly && onActionStatus ? (
-                  <div className={styles.actionFooter}>
-                    <span className={styles.label}>Estado de hoy</span>
-                    <div className={styles.statusGroup} role="group" aria-label="Estado de la acción">
+                  <details className={styles.fold}>
+                    <summary>Si no fue así</summary>
+                    <div className={styles.statusGroup} role="group" aria-label="Si no fue así">
                       {([
-                        ['DONE', 'Hecha'],
-                        ['PENDING', 'Sin registrar'],
+                        ['PENDING', 'Volver a pendiente'],
                         ['SKIPPED', 'Omitida'],
                         ['NOT_APPLICABLE', 'No aplica'],
                       ] as const).map(([code, text]) => (
                         <Button
                           key={code}
-                          variant={block.planAction?.status === code || (code === 'PENDING' && !block.planAction?.status) ? 'secondary' : 'ghost'}
+                          variant="ghost"
                           aria-pressed={block.planAction?.status === code || (code === 'PENDING' && !block.planAction?.status)}
                           disabled={block.planAction?.busy}
                           onClick={() => void onActionStatus(block.planAction!.id, code)}
@@ -970,37 +1002,35 @@ export function BlockInspectorSheet({
                         </Button>
                       ))}
                     </div>
-                  </div>
-                ) : block.planAction.disabledReason ? (
-                  <p className={styles.timeText}>{block.planAction.disabledReason}</p>
+                  </details>
                 ) : null}
-
                 {!block.planAction.readOnly && onSaveActionNote ? (
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="mk-inspector-action-note">
-                      Nota de esta ocasión
-                    </label>
-                    <textarea
-                      id="mk-inspector-action-note"
-                      className={styles.textarea}
-                      value={noteDraft}
-                      onChange={(e) => setNoteDraft(e.target.value)}
-                      disabled={noteSaving}
-                      placeholder="Anota algo útil sobre cómo resultó…"
-                    />
-                    <Button
-                      variant="secondary"
-                      loading={noteSaving}
-                      loadingLabel="Guardando…"
-                      onClick={() => void handleSaveNote()}
-                    >
-                      {noteSaved ? 'Nota guardada' : 'Guardar nota'}
-                    </Button>
-                  </div>
+                  <details className={styles.fold}>
+                    <summary>{noteDraft.trim() ? 'Nota' : 'Añadir nota'}</summary>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="mk-inspector-action-note">
+                        Nota
+                      </label>
+                      <textarea
+                        id="mk-inspector-action-note"
+                        className={styles.textarea}
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        disabled={noteSaving}
+                      />
+                      <Button
+                        variant="secondary"
+                        loading={noteSaving}
+                        loadingLabel="Guardando…"
+                        onClick={() => void handleSaveNote()}
+                      >
+                        {noteSaved ? 'Nota guardada' : 'Guardar nota'}
+                      </Button>
+                    </div>
+                  </details>
                 ) : null}
-
                 <ButtonLink variant="ghost" href={planHref}>
-                  Ver plan, criterio o frecuencia
+                  Ver el plan
                 </ButtonLink>
               </>
             ) : null}

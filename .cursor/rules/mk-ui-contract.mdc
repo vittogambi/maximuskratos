@@ -11,8 +11,8 @@ La instrucción del encargo y los contratos funcionales prevalecen. `DESIGN.md` 
 
 Shells: marketing `PublicLayout`, miembros `AppShell` (`.mk-app-shell`), cuestionario `.dk-shell`, IKIGAI `IkigaiShell` (`.ik-app`), admin `AdminShell`. No uses `IkigaiShell` en el cuestionario. No pongas nav, footer ni motion de marketing en áreas operativas.
 
-Casi todos los estilos están en `apps/web/app/globals.css`. Clasifica por clase: `.ag-landing` marketing, `.mk-app-shell` y `.mk-mx` miembros, `.dk-shell` y `.dk-stage` cuestionario, `.ik-app` IKIGAI. No mezcles esas clases para heredar el chrome de otra superficie.
+El CSS heredado y los tokens están en `apps/web/app/globals.css`. Clasifica por clase: `.ag-landing` marketing, `.mk-app-shell` y `.mk-mx` miembros, `.dk-shell` y `.dk-stage` cuestionario, `.ik-app` IKIGAI. No mezcles esas clases para heredar el chrome de otra superficie.
 
-Tokens en ese mismo archivo. Si un componente compartido falla, corrígelo y revisa sus consumidores. No copies un sistema visual por página.
+Lo nuevo no va en ese archivo. Primitivas, módulos CSS y verificación móvil: `.cursor/rules/mk-ui-architecture.mdc`. Si un componente compartido falla, corrígelo y revisa sus consumidores. No copies un sistema visual por página.
 
 La verificación visual está en `AGENTS.md`. Los tamaños de referencia están en `DESIGN.md`.

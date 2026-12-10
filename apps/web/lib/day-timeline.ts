@@ -1,6 +1,7 @@
 import type { AgendaDay, TimedFragment, UntimedFragment } from '@/lib/week-agenda';
 import type { WeekPlanPayload } from '@/lib/week-plan-api';
 import { parseClockToMinutes, type TemporalPhase } from '@/lib/calendar-clock';
+import { civilDayLengthMinutes, partitionMinutes } from '@/lib/temporal-range';
 
 export type TimelineCategory =
   | 'commitment'
@@ -86,7 +87,7 @@ export function categoryLabel(category: TimelineCategory): string {
     case 'space_relational':
       return 'Relaciones';
     case 'action':
-      return 'Acción de tu plan';
+      return 'Acción';
     case 'review':
       return 'Revisión';
     default:
@@ -263,10 +264,6 @@ export function buildDayTimeline(opts: {
       } else if (s <= nowMin && nowMin < e) {
         b.phase = 'current';
         if (!currentBlockId) currentBlockId = b.id;
-        if (!foundInsert) {
-          nowInsertIndex = i;
-          foundInsert = true;
-        }
       } else {
         if (!foundInsert) {
           nowInsertIndex = i;
@@ -298,31 +295,19 @@ export type TimeDistributionSegment = {
 export type DayTimeDistribution = {
   /** Unioned occupied minutes (overlaps are NEVER double-counted). */
   occupiedMinutes: number;
-  /** 1440 - occupiedMinutes when complete, or null if incomplete. */
+  /** Minutes that belong to more than one category. Not added again inside segments. */
+  overlapMinutes: number;
+  /** Sum of individual durations before removing overlaps. */
+  grossMinutes: number;
+  /** Civil length of the day in the account timezone. 1440 except on a clock change. */
+  dayLengthMinutes: number;
+  /** dayLength - occupiedMinutes when complete, or null if incomplete. */
   unassignedMinutes: number | null;
   hasOverlaps: boolean;
   incomplete: boolean;
   incompleteReason: string | null;
   segments: TimeDistributionSegment[];
 };
-
-function unionMinutes(ranges: { start: number; end: number }[]): number {
-  if (!ranges.length) return 0;
-  const sorted = [...ranges].sort((a, b) => a.start - b.start);
-  let total = 0;
-  let cur = { ...sorted[0] };
-  for (let i = 1; i < sorted.length; i += 1) {
-    const next = sorted[i];
-    if (next.start <= cur.end) {
-      cur.end = Math.max(cur.end, next.end);
-    } else {
-      total += cur.end - cur.start;
-      cur = { ...next };
-    }
-  }
-  total += cur.end - cur.start;
-  return total;
-}
 
 /**
  * Computes honest time distribution for a day from real blocks only.
@@ -333,40 +318,44 @@ function unionMinutes(ranges: { start: number; end: number }[]): number {
  */
 export function computeTimeDistribution(agendaDay: AgendaDay | null): DayTimeDistribution | null {
   if (!agendaDay) return null;
-  const allRanges: { start: number; end: number }[] = [];
-  const byCat = new Map<TimelineCategory, { start: number; end: number }[]>();
+  const tagged: { start: number; end: number; key: string }[] = [];
+  let grossMinutes = 0;
 
   for (const frag of agendaDay.timed) {
     const s = parseClockToMinutes(frag.start);
     const e = parseClockToMinutes(frag.end);
     if (s === null || e === null || e <= s) continue;
-    allRanges.push({ start: s, end: e });
+    grossMinutes += e - s;
     const cat = categoryForKind(frag.kind, frag.label, frag.marks);
-    const list = byCat.get(cat) ?? [];
-    list.push({ start: s, end: e });
-    byCat.set(cat, list);
+    tagged.push({ start: s, end: e, key: cat });
   }
 
-  const occupiedMinutes = unionMinutes(allRanges);
+  const parts = partitionMinutes(tagged);
   const order: TimelineCategory[] = ['rest', 'commitment', 'space_personal', 'space_relational', 'action', 'review'];
   const segments: TimeDistributionSegment[] = [];
   for (const cat of order) {
-    const list = byCat.get(cat);
-    if (!list?.length) continue;
-    const mins = unionMinutes(list);
-    if (mins > 0) {
-      segments.push({ category: cat, label: categoryLabel(cat), minutes: mins });
-    }
+    const mins = parts.exclusive.get(cat) ?? 0;
+    if (mins > 0) segments.push({ category: cat, label: categoryLabel(cat), minutes: mins });
   }
 
-  const incomplete = agendaDay.unassigned.kind !== 'MINUTES';
-  const incompleteReason = incomplete ? agendaDay.unassigned.text : null;
-  const unassignedMinutes = agendaDay.unassigned.kind === 'MINUTES' ? agendaDay.unassigned.minutes : null;
+  const dayLengthMinutes = civilDayLengthMinutes(agendaDay.day);
+  const incomplete = agendaDay.unassigned.kind !== 'MINUTES' || dayLengthMinutes !== 1440;
+  const incompleteReason = agendaDay.unassigned.kind !== 'MINUTES'
+    ? agendaDay.unassigned.text
+    : dayLengthMinutes !== 1440
+      ? 'Este día civil no dura 24 horas. No mostramos el tiempo sin bloques como si lo hiciera.'
+      : null;
+  const unassignedMinutes = !incomplete && agendaDay.unassigned.kind === 'MINUTES'
+    ? dayLengthMinutes - parts.occupied
+    : null;
 
   return {
-    occupiedMinutes,
+    occupiedMinutes: parts.occupied,
+    overlapMinutes: parts.overlap,
+    grossMinutes,
+    dayLengthMinutes,
     unassignedMinutes,
-    hasOverlaps: agendaDay.overlaps.length > 0,
+    hasOverlaps: agendaDay.overlaps.length > 0 || parts.overlap > 0,
     incomplete,
     incompleteReason,
     segments,

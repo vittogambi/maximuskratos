@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { AuthShell } from '@/components/auth-shell';
-import { getPostAuthPath } from '@/lib/auth-redirect';
+import { resolvePostAuthPath } from '@/lib/foundation-access';
 import { apiMe, apiRefresh } from '@/lib/api';
 import {
   clearAccessToken,
@@ -27,7 +27,7 @@ export default function AppRedirectPage() {
           setAccessToken(token);
         }
         const me = await apiMe(token);
-        if (!cancelled) router.replace(getPostAuthPath(me));
+        if (!cancelled) router.replace(await resolvePostAuthPath(me, null, token));
       } catch {
         if (!cancelled) {
           clearAccessToken();

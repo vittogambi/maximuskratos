@@ -185,7 +185,7 @@ export function ActionsStep({
       ) : !adjustMode ? (
         <div className={styles.actions}>
           <Button onClick={openNewEditor}>
-            Agregar una acción nueva
+            Añadir acción
           </Button>
         </div>
       ) : null}

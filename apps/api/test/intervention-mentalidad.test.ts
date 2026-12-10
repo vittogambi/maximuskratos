@@ -221,7 +221,7 @@ describe('intervención Mentalidad: indicadores y revisión', () => {
 
   it('aplica la tabla de revisión acordada', () => {
     expect(reviewProposal({ execution: 'SUFFICIENT', progress: 'ADVANCE' }).code).toBe('KEEP');
-    expect(reviewProposal({ execution: 'SUFFICIENT', progress: 'ADVANCE' }).text).toMatch(/no hace falta subir la carga/);
+    expect(reviewProposal({ execution: 'SUFFICIENT', progress: 'ADVANCE' }).text).toMatch(/Puedes mantenerlo así/);
     expect(reviewProposal({ execution: 'SUFFICIENT', progress: 'NO_ADVANCE' }).code).toBe('CHECK');
     expect(reviewProposal({ execution: 'PARTIAL', progress: 'ADVANCE' }).code).toBe('LIGHTER_OK');
     const low = reviewProposal({ execution: 'LOW', progress: 'NO_ADVANCE' });

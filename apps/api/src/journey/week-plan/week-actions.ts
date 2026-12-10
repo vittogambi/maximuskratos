@@ -245,11 +245,11 @@ export function validatePlacements(
     const byDay = new Map<number, number>();
     for (const row of placements) {
       if (!available.schedule.days.includes(row.day)) {
-        throw new WeekPlanReferenceError('PLACEMENT_NOT_ALLOWED', `${field}.placements`, 'Ese día no corresponde a esta acción.', available.actionId);
+        throw new WeekPlanReferenceError('PLACEMENT_NOT_ALLOWED', `${field}.placements`, 'Ese día no está en el plan de esta acción.', available.actionId);
       }
       byDay.set(row.day, (byDay.get(row.day) ?? 0) + 1);
       if ((byDay.get(row.day) ?? 0) > 1) {
-        throw new WeekPlanReferenceError('PLACEMENT_NOT_ALLOWED', `${field}.placements`, 'Solo una ubicación por día fijo.', available.actionId);
+        throw new WeekPlanReferenceError('PLACEMENT_NOT_ALLOWED', `${field}.placements`, 'Solo puedes ponerla una vez en ese día.', available.actionId);
       }
     }
     return;
@@ -259,7 +259,7 @@ export function validatePlacements(
     throw new WeekPlanReferenceError(
       'PLACEMENT_NOT_ALLOWED',
       `${field}.placements`,
-      `Esta acción tiene ${cap} ocasión${cap === 1 ? '' : 'es'} esta semana.`,
+      `Esta acción cabe ${cap} ${cap === 1 ? 'vez' : 'veces'} esta semana.`,
       available.actionId,
     );
   }

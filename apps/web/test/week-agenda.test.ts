@@ -27,7 +27,7 @@ describe('week-agenda', () => {
       commitments: [
         { id: 'w', kind: 'WORK', label: 'Trabajo', days: [1, 2, 3, 4, 5], time: { kind: 'AT', start: '09:00', end: '18:00' } },
       ],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1, 2, 3, 4, 5, 6, 7], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1, 2, 3, 4, 5, 6, 7], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
     };
     const monday = buildWeekAgenda(payload, baseWeek, '2026-11-11').find((d) => d.day === baseWeek);
@@ -36,7 +36,7 @@ describe('week-agenda', () => {
 
   it('splits sunday night shift across week boundary', () => {
     const payload: WeekPlanPayload = {
-      commitments: [{ id: 't', kind: 'OTHER', label: 'Turno', days: [7], time: { kind: 'AT', start: '22:00', end: '06:00' } }],
+      commitments: [{ id: 't', kind: 'OTHER', label: 'Turno', days: [7], time: { kind: 'AT', start: '22:00', end: '06:00', spansNextDay: true } }],
       rest: { status: 'SKIPPED' },
       ...emptyPs2(),
     };
@@ -50,7 +50,7 @@ describe('week-agenda', () => {
 
   it('handles month and year boundaries', () => {
     const payload: WeekPlanPayload = {
-      commitments: [{ id: 'd', kind: 'OTHER', label: 'Dom', days: [7], time: { kind: 'AT', start: '22:00', end: '06:00' } }],
+      commitments: [{ id: 'd', kind: 'OTHER', label: 'Dom', days: [7], time: { kind: 'AT', start: '22:00', end: '06:00', spansNextDay: true } }],
       rest: { status: 'SKIPPED' },
       ...emptyPs2(),
     };
@@ -70,7 +70,7 @@ describe('week-agenda', () => {
         { id: 'a', kind: 'WORK', label: 'A', days: [1], time: { kind: 'AT', start: '09:00', end: '12:00' } },
         { id: 'b', kind: 'WORK', label: 'B', days: [1], time: { kind: 'AT', start: '11:00', end: '13:00' } },
       ],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [2], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [2], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
     };
     const monday = buildWeekAgenda(payload, baseWeek, baseWeek)[0];
@@ -84,7 +84,7 @@ describe('week-agenda', () => {
   it('moment blocks disable unassigned figure', () => {
     const payload: WeekPlanPayload = {
       commitments: [{ id: 'm', kind: 'WORK', label: 'X', days: [1], time: { kind: 'MOMENT', moment: 'MORNING' } }],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
     };
     const day = buildWeekAgenda(payload, baseWeek, baseWeek)[0];
@@ -107,7 +107,7 @@ describe('week-agenda', () => {
   it('shows new action block with duration', () => {
     const payload: WeekPlanPayload = {
       commitments: [],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
       newActions: [
         {
@@ -145,7 +145,7 @@ describe('week-agenda', () => {
     };
     const payload: WeekPlanPayload = {
       commitments: [],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
       references: [{ actionId: 'ex1', placements: [{ id: 'p1', day: 1, time: { kind: 'AT', start: '08:00' } }], contractDigest: 'd' }],
     };
@@ -156,7 +156,7 @@ describe('week-agenda', () => {
   it('reserved space adds timed block', () => {
     const payload: WeekPlanPayload = {
       commitments: [],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [1], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
       spaces: {
         relationship: null,
@@ -171,7 +171,7 @@ describe('week-agenda', () => {
     };
     const monday = buildWeekAgenda(payload, baseWeek, baseWeek)[0];
     expect(monday.timed.some((t) => t.label === 'Caminar')).toBe(true);
-    expect(monday.timed.find((t) => t.label === 'Caminar')?.marks).toContain('Espacio reservado, sin registro');
+    expect(monday.timed.find((t) => t.label === 'Caminar')?.marks).toContain('Espacio reservado');
   });
 
   it('unavailable reference is not timed but adds review note', () => {
@@ -199,7 +199,7 @@ describe('week-agenda', () => {
     const weekStart = addIsoDays(dst, -isoWeekday(dst) + 1);
     const payload: WeekPlanPayload = {
       commitments: [{ id: 'w', kind: 'WORK', label: 'Trabajo', days: [isoWeekday(dst)], time: { kind: 'AT', start: '09:00', end: '10:00' } }],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [isoWeekday(dst)], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r', days: [isoWeekday(dst)], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
       ...emptyPs2(),
     };
     const day = buildWeekAgenda(payload, weekStart, dst).find((d) => d.day === dst);

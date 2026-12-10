@@ -21,7 +21,7 @@ export type CommitmentKind = 'WORK' | 'STUDY' | 'COMMUTE' | 'CARE' | 'OTHER';
 export type DayMoment = 'MORNING' | 'AFTERNOON' | 'EVENING';
 
 export type CommitmentTime =
-  | { kind: 'AT'; start: string; end: string }
+  | { kind: 'AT'; start: string; end: string; spansNextDay?: boolean }
   | { kind: 'MOMENT'; moment: DayMoment }
   | { kind: 'VARIES' };
 
@@ -43,6 +43,8 @@ export type RestWindow = {
   days: number[];
   sleep: string;
   wake: string;
+  /** Explicit overnight continuation. Absent on a same-day window. */
+  spansNextDay?: boolean;
 };
 
 export type RestPayload =
@@ -77,7 +79,7 @@ export type NewAction = {
 export type ActionReference = { actionId: string; placements: Placement[]; contractDigest: string };
 
 export type SpaceReservedTime =
-  | { kind: 'AT'; start: string; end: string }
+  | { kind: 'AT'; start: string; end: string; spansNextDay?: boolean }
   | { kind: 'MOMENT'; moment: DayMoment };
 
 export type SpaceAnswer =
@@ -143,6 +145,49 @@ export function parseClock(value: unknown, field: string): string {
   return value;
 }
 
+export type ParseMode = { legacy?: boolean };
+
+function clockToMinutes(value: string): number {
+  const [hour, minute] = value.split(':').map(Number);
+  return hour * 60 + minute;
+}
+
+/**
+ * Same-day when end is later. Overnight only with spansNextDay, or on legacy
+ * reads where the stored end is earlier and the flag was not yet written.
+ * Equal clocks are never a full day. An earlier end without confirmation is rejected.
+ */
+export function resolveStoredRange(
+  start: string,
+  end: string,
+  spansNextDay: boolean | undefined,
+  legacy: boolean,
+  field: string,
+): { start: string; end: string; spansNextDay?: true } {
+  if (start === end) {
+    throw new WeekPlanInputError(field, 'La hora de término no puede ser igual al inicio.');
+  }
+  const startMin = clockToMinutes(start);
+  const endMin = clockToMinutes(end);
+  if (spansNextDay === true) {
+    if (endMin > startMin) {
+      throw new WeekPlanInputError(field, 'Si termina al día siguiente, la hora de término tiene que ser anterior al inicio.');
+    }
+    return { start, end, spansNextDay: true };
+  }
+  if (endMin > startMin) return { start, end };
+  if (legacy && spansNextDay !== false) return { start, end, spansNextDay: true };
+  throw new WeekPlanInputError(field, 'El término es anterior al inicio. Confirma que termina al día siguiente.');
+}
+
+function readSpansNextDay(row: Record<string, unknown>, field: string): boolean | undefined {
+  if (row.spansNextDay === undefined) return undefined;
+  if (typeof row.spansNextDay !== 'boolean') {
+    throw new WeekPlanInputError(field, 'La confirmación de término al día siguiente no es válida.');
+  }
+  return row.spansNextDay;
+}
+
 function parseIsoDays(value: unknown, field: string): number[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new WeekPlanInputError(field, 'Elige al menos un día.');
@@ -161,7 +206,7 @@ function parseIsoDays(value: unknown, field: string): number[] {
   return days;
 }
 
-function parseCommitmentTime(value: unknown, base: string): CommitmentTime {
+function parseCommitmentTime(value: unknown, base: string, legacy = false): CommitmentTime {
   if (!value || typeof value !== 'object') {
     throw new WeekPlanInputError(`${base}.time`, 'El horario no es válido.');
   }
@@ -170,10 +215,9 @@ function parseCommitmentTime(value: unknown, base: string): CommitmentTime {
   if (kind === 'AT') {
     const start = parseClock(row.start, `${base}.time.start`);
     const end = parseClock(row.end, `${base}.time.end`);
-    if (start === end) {
-      throw new WeekPlanInputError(`${base}.time.end`, 'La hora de término no puede ser igual al inicio.');
-    }
-    return { kind: 'AT', start, end };
+    const spansNextDay = readSpansNextDay(row, `${base}.time.spansNextDay`);
+    const range = resolveStoredRange(start, end, spansNextDay, legacy, `${base}.time.end`);
+    return { kind: 'AT', ...range };
   }
   if (kind === 'MOMENT') {
     const moment = row.moment;
@@ -186,7 +230,7 @@ function parseCommitmentTime(value: unknown, base: string): CommitmentTime {
   throw new WeekPlanInputError(`${base}.time`, 'El horario no es válido.');
 }
 
-export function parseCommitments(value: unknown): Commitment[] | null {
+export function parseCommitments(value: unknown, mode: ParseMode = {}): Commitment[] | null {
   if (value === null) return null;
   if (!Array.isArray(value)) {
     throw new WeekPlanInputError('commitments', 'Los compromisos no son válidos.');
@@ -219,8 +263,8 @@ export function parseCommitments(value: unknown): Commitment[] | null {
       throw new WeekPlanInputError(`${base}.label`, 'El nombre debe tener entre 1 y 80 caracteres.');
     }
     const days = parseIsoDays(row.days, `${base}.days`);
-    const time = parseCommitmentTime(row.time, base);
-    const exceptions = parseCommitmentExceptions(row.exceptions, `${base}.exceptions`);
+    const time = parseCommitmentTime(row.time, base, mode.legacy === true);
+    const exceptions = parseCommitmentExceptions(row.exceptions, `${base}.exceptions`, mode.legacy === true);
     out.push({
       id,
       kind: kind as CommitmentKind,
@@ -233,7 +277,7 @@ export function parseCommitments(value: unknown): Commitment[] | null {
   return out;
 }
 
-function parseCommitmentExceptions(value: unknown, base: string): CommitmentException[] | undefined {
+function parseCommitmentExceptions(value: unknown, base: string, legacy = false): CommitmentException[] | undefined {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value)) {
     throw new WeekPlanInputError(base, 'Las excepciones del compromiso no son válidas.');
@@ -269,7 +313,7 @@ function parseCommitmentExceptions(value: unknown, base: string): CommitmentExce
         }
         label = ex.label.trim();
       }
-      const time = ex.time !== undefined ? parseCommitmentTime(ex.time, field) : undefined;
+      const time = ex.time !== undefined ? parseCommitmentTime(ex.time, field, legacy) : undefined;
       out.push({
         day,
         kind: 'OVERRIDE',
@@ -284,7 +328,7 @@ function parseCommitmentExceptions(value: unknown, base: string): CommitmentExce
   return out;
 }
 
-export function parseRest(value: unknown): RestPayload | null {
+export function parseRest(value: unknown, mode: ParseMode = {}): RestPayload | null {
   if (value === null) return null;
   if (!value || typeof value !== 'object') {
     throw new WeekPlanInputError('rest', 'El descanso no es válido.');
@@ -316,10 +360,9 @@ export function parseRest(value: unknown): RestPayload | null {
     const days = parseIsoDays(w.days, `${base}.days`);
     const sleep = parseClock(w.sleep, `${base}.sleep`);
     const wake = parseClock(w.wake, `${base}.wake`);
-    if (sleep === wake) {
-      throw new WeekPlanInputError(`${base}.wake`, 'La hora de levantarse no puede ser igual a acostarse.');
-    }
-    out.push({ id, days, sleep, wake });
+    const spansNextDay = readSpansNextDay(w, `${base}.spansNextDay`);
+    const range = resolveStoredRange(sleep, wake, spansNextDay, mode.legacy === true, `${base}.wake`);
+    out.push({ id, days, sleep: range.start, wake: range.end, ...(range.spansNextDay ? { spansNextDay: true as const } : {}) });
   });
   return { status: 'ANSWERED', windows: out };
 }
@@ -738,14 +781,15 @@ function parseActionRef(value: unknown, field: string): ActionRef {
   throw new WeekPlanInputError(field, 'La referencia no es válida.');
 }
 
-function parseSpaceReservedTime(value: unknown, base: string): SpaceReservedTime {
+function parseSpaceReservedTime(value: unknown, base: string, legacy = false): SpaceReservedTime {
   if (!value || typeof value !== 'object') throw new WeekPlanInputError(base, 'El horario no es válido.');
   const row = value as Record<string, unknown>;
   if (row.kind === 'AT') {
     const start = parseClock(row.start, `${base}.start`);
     const end = parseClock(row.end, `${base}.end`);
-    if (start === end) throw new WeekPlanInputError(`${base}.end`, 'La hora de término no puede ser igual al inicio.');
-    return { kind: 'AT', start, end };
+    const spansNextDay = readSpansNextDay(row, `${base}.spansNextDay`);
+    const range = resolveStoredRange(start, end, spansNextDay, legacy, `${base}.end`);
+    return { kind: 'AT', ...range };
   }
   if (row.kind === 'MOMENT') {
     const moment = row.moment;
@@ -757,7 +801,7 @@ function parseSpaceReservedTime(value: unknown, base: string): SpaceReservedTime
   throw new WeekPlanInputError(base, 'El horario no es válido.');
 }
 
-function parseSpaceAnswer(value: unknown, field: string): SpaceAnswer {
+function parseSpaceAnswer(value: unknown, field: string, legacy = false): SpaceAnswer {
   if (!value || typeof value !== 'object') throw new WeekPlanInputError(field, 'La respuesta no es válida.');
   const row = value as Record<string, unknown>;
   const kind = row.kind;
@@ -775,22 +819,24 @@ function parseSpaceAnswer(value: unknown, field: string): SpaceAnswer {
       throw new WeekPlanInputError(`${field}.label`, 'El nombre debe tener entre 1 y 80 caracteres.');
     }
     const days = parseIsoDaysLoose(row.days, `${field}.days`);
-    const time = parseSpaceReservedTime(row.time, `${field}.time`);
+    const time = parseSpaceReservedTime(row.time, `${field}.time`, legacy);
     return { kind: 'RESERVED', id, label, days, time };
   }
   throw new WeekPlanInputError(field, 'La respuesta no es válida.');
 }
 
-export function parseSpaces(value: unknown): WeekPlanPayload['spaces'] {
+export function parseSpaces(value: unknown, mode: ParseMode = {}): WeekPlanPayload['spaces'] {
   if (value === null) return null;
   if (!value || typeof value !== 'object') throw new WeekPlanInputError('spaces', 'Los espacios no son válidos.');
   const row = value as Record<string, unknown>;
   const relationship =
     row.relationship === null || row.relationship === undefined
       ? null
-      : parseSpaceAnswer(row.relationship, 'spaces.relationship');
+      : parseSpaceAnswer(row.relationship, 'spaces.relationship', mode.legacy === true);
   const personal =
-    row.personal === null || row.personal === undefined ? null : parseSpaceAnswer(row.personal, 'spaces.personal');
+    row.personal === null || row.personal === undefined
+      ? null
+      : parseSpaceAnswer(row.personal, 'spaces.personal', mode.legacy === true);
   return { relationship, personal };
 }
 
@@ -870,8 +916,8 @@ export function readPayload(raw: unknown, storedVersion: string): WeekPlanPayloa
   const commitments =
     row.commitments === undefined
       ? null
-      : safeParse(() => (row.commitments === null ? null : parseCommitments(row.commitments)), null);
-  const rest = row.rest === undefined ? null : safeParse(() => (row.rest === null ? null : parseRest(row.rest)), null);
+      : safeParse(() => (row.commitments === null ? null : parseCommitments(row.commitments, { legacy: true })), null);
+  const rest = row.rest === undefined ? null : safeParse(() => (row.rest === null ? null : parseRest(row.rest, { legacy: true })), null);
 
   if (storedVersion === WEEK_PLAN_VERSION_V1) {
     return { ...emptyPayload(), commitments, rest };
@@ -891,7 +937,7 @@ export function readPayload(raw: unknown, storedVersion: string): WeekPlanPayloa
       return { ...shaped, contractDigest: digest };
     });
   }, []);
-  const spaces = row.spaces === undefined ? null : safeParse(() => parseSpaces(row.spaces), null);
+  const spaces = row.spaces === undefined ? null : safeParse(() => parseSpaces(row.spaces, { legacy: true }), null);
   const obstacles = safeParse(() => parseWeekObstacles(row.obstacles ?? []), []);
   const reviewAtRaw = row.reviewAt;
   const reviewAt =

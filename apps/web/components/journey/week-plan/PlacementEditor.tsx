@@ -59,7 +59,7 @@ export function PlacementEditor({ placements, onChange, fixedDays, maxPlacements
 
   return (
     <div className={styles.stack}>
-      <p className="mk-wp-hint">Días y hora. Son ubicaciones, no ocasiones.</p>
+      <p className="mk-wp-hint">Elige el día y la hora.</p>
       {placements.length ? (
         <ul className={styles.list}>
           {placements.map((row) => (

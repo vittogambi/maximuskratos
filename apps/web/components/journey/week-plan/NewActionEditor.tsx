@@ -45,7 +45,7 @@ export function NewActionEditor({ action, available, daysLeftInWeek, onChange, o
           })
         }
       >
-        Agregar una acción nueva
+        Añadir acción
       </Button>
     );
   }

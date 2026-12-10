@@ -65,7 +65,7 @@ describe('homeWeekStrip', () => {
       }),
       '2026-10-26',
     );
-    expect(strip?.items.map((item) => item.label)).toEqual(['hecha', 'sin registro']);
+    expect(strip?.items.map((item) => item.label)).toEqual(['hecha', 'sin anotar']);
   });
 
   it('uses plural labels', () => {

@@ -14,7 +14,11 @@ export default defineConfig({
     baseURL: auditWeb ?? 'http://localhost:3000',
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Safari engine for the member mobile standard. It is not an iPhone: no keyboard, toolbar or home indicator.
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /mobile-ui-standard|m12-welcome|m121-welcome-experience|m122-welcome-experience|m123-welcome-experience|m124-welcome-experience|m125-welcome-experience|m126-welcome-experience/ },
+  ],
   webServer: auditWeb
     ? [
       {

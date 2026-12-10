@@ -30,7 +30,7 @@ async function confirmBaseWeek(token: string, weekStart: string, extra: Record<s
     commitments: [
       { id: 'c-work', kind: 'WORK', label: 'Trabajo', days: [1, 2, 3, 4, 5], time: { kind: 'AT', start: '09:00', end: '17:00' } },
     ],
-    rest: { status: 'ANSWERED', windows: [{ id: 'r-1', days: [1, 2, 3, 4, 5, 6, 7], sleep: '23:00', wake: '07:00' }] },
+    rest: { status: 'ANSWERED', windows: [{ id: 'r-1', days: [1, 2, 3, 4, 5, 6, 7], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
     ...extra,
   });
   expect(put.status).toBe(200);

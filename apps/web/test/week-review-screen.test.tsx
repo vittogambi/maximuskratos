@@ -289,6 +289,6 @@ describe('IndicatorCheckin load error', () => {
     render(<IndicatorCheckin territory="mentalidad" planId="p1" weekStart="2026-10-12" planTitle="Plan" />);
     await screen.findByText(/No pudimos cargar/);
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
-    await screen.findByText(/Todavía no hay registros suficientes/);
+    await screen.findByText(/Todavía no anotaste lo suficiente/);
   });
 });

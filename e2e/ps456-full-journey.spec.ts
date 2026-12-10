@@ -47,12 +47,12 @@ test('A: cuenta nueva recorrido completo', async ({ page }) => {
 
   await page.goto('/semana/organizar?paso=1');
   await page.getByRole('button', { name: 'Añadir compromiso' }).click();
-  await page.getByRole('button', { name: 'Listo' }).click();
+  await page.getByRole('button', { name: 'Guardar compromiso' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText('Tareas y responsabilidades', { exact: true }).click();
-  await page.getByLabel('¿Qué resultado pequeño te haría decir que esta semana avanzaste?').fill('Semana ordenada');
+  await page.getByLabel('Qué quieres conseguir').fill('Semana ordenada');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('button', { name: 'Agregar una acción nueva' }).click();
+  await page.getByRole('button', { name: 'Añadir acción' }).click();
   await page.getByLabel('¿Qué vas a hacer?').fill('Preparar reunión');
   await page.getByLabel('¿Cuándo cuenta como hecha?').fill('Lista lista');
   await page.getByText('Una vez esta semana', { exact: true }).click();
@@ -66,7 +66,7 @@ test('A: cuenta nueva recorrido completo', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Ajustar organización' }).click();
   await page.getByRole('button', { name: 'Añadir compromiso' }).click();
-  await page.getByRole('button', { name: 'Listo' }).click();
+  await page.getByRole('button', { name: 'Guardar compromiso' }).click();
   await page.getByRole('button', { name: 'Guardar ajustes' }).click();
   await page.waitForURL(/\/semana/, { timeout: 30_000 });
 
@@ -126,7 +126,7 @@ test('B: cuenta con plan activo desde Semana', async ({ page }) => {
   await page.getByRole('link', { name: 'Organizar semana' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText('Tareas y responsabilidades', { exact: true }).click();
-  await page.getByLabel('¿Qué resultado pequeño te haría decir que esta semana avanzaste?').fill('Más movimiento');
+  await page.getByLabel('Qué quieres conseguir').fill('Más movimiento');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Ubicar' }).first().click();
   await page.getByRole('button', { name: 'Agregar ubicación' }).click();

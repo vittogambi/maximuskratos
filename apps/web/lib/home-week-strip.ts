@@ -44,7 +44,7 @@ export function homeWeekStrip(plan: MatrixPlan | null | undefined, weekStart?: s
     items.push({
       key: 'noInformation',
       count: week.noInformation,
-      label: plural('sin registro', 'sin registro', week.noInformation),
+      label: plural('sin anotar', 'sin anotar', week.noInformation),
       tone: 'neutral',
     });
   }

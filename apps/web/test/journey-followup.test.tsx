@@ -721,7 +721,7 @@ describe('cross, plan and review without a browser', () => {
     await user.click(screen.getByRole('button', { name: 'Aplicar' }));
     cleanup();
     render(<CalendarScreen />);
-    expect(await screen.findByText('Esta semana conserva el criterio con el que se cerró.')).toBeTruthy();
+    expect(await screen.findByText('Esta semana ya está cerrada. Lo anotado se mantiene.')).toBeTruthy();
     expect(screen.getByText('Resultado de esa semana: Hay un párrafo.')).toBeTruthy();
     expect(screen.getByText(/Resultado: El ánimo no cambió/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Caminar diez minutos' })).toBeTruthy();
@@ -786,11 +786,36 @@ describe('alignment card without a browser', () => {
     expect(screen.queryByText('Sin ficha guardada.')).toBeNull();
   });
 
+  it('keeps a flexible action visible today while the week still has times left', async () => {
+    calendarMock.mockResolvedValue({
+      ...openCalendar(false),
+      today: '2026-10-14',
+      plans: [{
+        ...openCalendar(false).plans[0],
+        actions: [{
+          ...openCalendar(false).plans[0].actions[0],
+          weekday: null,
+          occasionsPerWeek: 5,
+        }],
+      }],
+      records: [{ id: 'rec-1', actionId: 'act-1', day: '2026-10-12', status: 'DONE', note: null, resultNote: null }],
+    });
+    render(<CalendarScreen />);
+    expect(await screen.findByRole('button', { name: 'Marcar como hecha' })).toBeTruthy();
+    expect(screen.getByText('Pendiente')).toBeTruthy();
+  });
+
   it('does not change the saved card when a task is marked done', async () => {
     const user = userEvent.setup();
     calendarMock.mockResolvedValue(openCalendar(false));
     render(<CalendarScreen />);
     expect(await screen.findByRole('button', { name: 'Marcar como hecha' })).toBeTruthy();
+    expect(screen.getByText('Pendiente')).toBeTruthy();
+    expect(screen.queryByText('Salí y volví.')).toBeNull();
+    expect(screen.queryByText(/ocasión/i)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ver el plan' }).getAttribute('href')).toBe('/planes/plan-1');
+    await user.click(screen.getByRole('button', { name: 'Cómo darla por hecha' }));
+    expect(screen.getByText('Salí y volví.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Marcar como hecha' }));
     await waitFor(() => expect(recordMock).toHaveBeenCalled());
     expect(recordMock.mock.calls[0][1]).toEqual(expect.objectContaining({ actionId: 'act-1', status: 'DONE' }));
@@ -965,7 +990,7 @@ describe('CalendarScreen mark without full reload', () => {
     await screen.findByRole('button', { name: 'Marcar como hecha' });
     await user.click(screen.getByRole('button', { name: /Martes/ }));
     expect(screen.queryByRole('button', { name: 'Marcar como hecha' })).toBeNull();
-    expect(screen.getByText('Podrás registrarla ese día.')).toBeTruthy();
+    expect(screen.getByText('Podrás anotarla ese día.')).toBeTruthy();
   });
 
   it('saves a note with the current status', async () => {
@@ -980,9 +1005,8 @@ describe('CalendarScreen mark without full reload', () => {
       resultNote: null,
     });
     render(<CalendarScreen />);
-    await user.click(await screen.findByRole('button', { name: /Ver criterio/i }));
     await user.click(await screen.findByRole('button', { name: 'Editar nota' }));
-    const area = screen.getByLabelText('Nota de esta ocasión');
+    const area = screen.getByLabelText('Nota');
     await user.clear(area);
     await user.type(area, 'Contexto del día');
     await user.click(screen.getByRole('button', { name: 'Guardar nota' }));
@@ -1003,9 +1027,8 @@ describe('CalendarScreen mark without full reload', () => {
     calendarMock.mockResolvedValue({ ...openCalendar(false), today: '2026-10-12' });
     recordMock.mockRejectedValueOnce(new Error('offline nota'));
     render(<CalendarScreen />);
-    await user.click(await screen.findByRole('button', { name: /Ver criterio/i }));
     await user.click(await screen.findByRole('button', { name: 'Añadir nota' }));
-    const area = screen.getByLabelText('Nota de esta ocasión');
+    const area = screen.getByLabelText('Nota');
     await user.type(area, 'Borrador local');
     await user.click(screen.getByRole('button', { name: 'Guardar nota' }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());

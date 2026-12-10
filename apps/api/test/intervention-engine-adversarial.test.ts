@@ -62,6 +62,6 @@ describe('Intervention engine adversarial regressions (M11.1)', () => {
 
     const na = reviewProposal({ execution: 'NOT_APPLICABLE', progress: 'UNKNOWN' });
     expect(na.code).toBe('CHECK');
-    expect(na.text).toContain('No hubo ocasiones aplicables');
+    expect(na.text).toContain('No hubo veces en las que esto aplicara');
   });
 });

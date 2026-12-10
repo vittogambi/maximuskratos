@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { civilDayLabel } from '@/lib/dashboard-next';
 import { formatDurationLabel, formatMinutesAsClock } from '@/lib/calendar-clock';
+import { continuesCopy, fromPreviousCopy } from '@/lib/temporal-range';
 import {
   categoryLabel,
   computeTimeDistribution,
@@ -29,6 +30,7 @@ import {
   type TimelineBlock,
   type TimelineCategory,
 } from '@/lib/day-timeline';
+import { statusLabel } from '@/components/journey/TaskRow';
 import type { AgendaDay } from '@/lib/week-agenda';
 import type { OccasionSummaryPayload } from '@/lib/journey-api';
 import { formatFocusArea, type WeekPlanWeekView } from '@/lib/week-plan-api';
@@ -254,7 +256,7 @@ export function DayTimeline({
                           <span className={styles.blockTitle}>{block.label}</span>
                           <span className={styles.blockMeta}>
                             <span className={isDone ? styles.statusTagDone : styles.cat_action}>
-                              {action.busy ? 'Guardando…' : isDone ? 'Hecha' : 'Acción de tu plan'}
+                              {action.busy ? 'Guardando…' : statusLabel(action.status)}
                             </span>
                             {block.durationMin ? <span>{formatDurationLabel(block.durationMin)}</span> : null}
                           </span>
@@ -295,13 +297,15 @@ export function DayTimeline({
                         <span className={styles.blockTitle}>{block.label}</span>
                         <span className={styles.blockMeta}>
                           <span className={styles[`cat_${block.category}`]}>{categoryLabel(block.category)}</span>
-                          {isCurrent ? <span>En curso</span> : null}
+                          {isCurrent ? <span className={styles.subNote}>En curso</span> : null}
                           {block.marks?.includes('Ajuste puntual de este día') ? (
                             <span className={styles.subNote}>Ajuste puntual</span>
                           ) : null}
-                          {block.fromPreviousDay ? <span className={styles.subNote}>Desde la noche anterior</span> : null}
-                          {block.continuesNextDay ? <span className={styles.subNote}>Sigue al día siguiente</span> : null}
-                          {block.overlapWith?.length ? <span className={styles.subNote}>Se cruza</span> : null}
+                          {block.fromPreviousDay ? <span className={styles.subNote}>{fromPreviousCopy(dayIso)}</span> : null}
+                          {block.continuesNextDay ? <span className={styles.subNote}>{continuesCopy(dayIso)}</span> : null}
+                          {block.overlapWith?.map((name) => (
+                            <span key={name} className={styles.subNote}>{name}</span>
+                          ))}
                         </span>
                       </span>
                       <ChevronRight size={17} className={styles.chevron} aria-hidden />
@@ -388,7 +392,9 @@ export function DayTimeline({
           <div className={styles.distHead}>
             <h3 className={styles.distTitle}>Tiempo anotado</h3>
             <span className={styles.distTotal}>
-              {formatDurationLabel(distribution.occupiedMinutes)} de 24 h
+              {distribution.dayLengthMinutes === 1440
+                ? `${formatDurationLabel(distribution.occupiedMinutes)} de 24 h`
+                : formatDurationLabel(distribution.occupiedMinutes)}
             </span>
           </div>
           <div className={styles.distBar} aria-hidden="true">
@@ -412,9 +418,13 @@ export function DayTimeline({
               </li>
             ))}
           </ul>
-          {distribution.hasOverlaps ? (
+          {distribution.overlapMinutes > 0 ? (
             <p className={styles.distNote}>
-              Incluye bloques superpuestos. El total ocupado no cuenta dos veces el tiempo cruzado.
+              {`${formatDurationLabel(distribution.overlapMinutes)} se cruzan entre categorías y no se suman a ninguna.`}
+            </p>
+          ) : distribution.hasOverlaps ? (
+            <p className={styles.distNote}>
+              Hay bloques que se cruzan. El tiempo programado no cuenta dos veces esos minutos.
             </p>
           ) : null}
           {distribution.incomplete && distribution.incompleteReason ? (

@@ -37,19 +37,19 @@ function display(indicator: Indicator, point: MeasurePoint | null): string {
 export function executionSummary(view: InterventionPlanView, weekStart?: string): string {
   const { execution } = view;
   if (execution.resolved === 0 && execution.noInformation > 0) {
-    return 'Todavía no hay registros suficientes.';
+    return 'Todavía no anotaste lo suficiente como para mirar cómo te fue.';
   }
   const parts: string[] = [];
   if (execution.done > 0) parts.push(execution.done === 1 ? '1 hecha' : `${execution.done} hechas`);
   if (execution.notDone > 0) parts.push(execution.notDone === 1 ? '1 no hecha' : `${execution.notDone} no hechas`);
   if (execution.noInformation > 0) {
-    parts.push(execution.noInformation === 1 ? '1 sin registro' : `${execution.noInformation} sin registro`);
+    parts.push(execution.noInformation === 1 ? '1 sin anotar' : `${execution.noInformation} sin anotar`);
   }
   if (execution.resolved > 0 && parts.length) {
     const period = weekPeriodLabel(weekStart);
     return period ? `Semana del ${period}: ${parts.join(', ')}` : parts.join(', ');
   }
-  return 'Todavía no hay acciones registradas como hechas o no hechas.';
+  return 'Todavía no hay acciones anotadas como hechas o no hechas.';
 }
 
 /** Occasions of the reviewed week, taken from each action's week counts. Not the plan's accumulated total. */
@@ -79,8 +79,8 @@ function balanceColumns(balance: ReturnType<typeof weekBalance>): { count: numbe
   const columns: { count: number; label: string }[] = [];
   if (balance.done) columns.push({ count: balance.done, label: balance.done === 1 ? 'Hecha' : 'Hechas' });
   if (balance.notDone) columns.push({ count: balance.notDone, label: balance.notDone === 1 ? 'No hecha' : 'No hechas' });
-  if (balance.open) columns.push({ count: balance.open, label: 'Por registrar' });
-  if (balance.missing) columns.push({ count: balance.missing, label: 'Sin registro' });
+  if (balance.open) columns.push({ count: balance.open, label: 'Por anotar' });
+  if (balance.missing) columns.push({ count: balance.missing, label: 'Sin anotar' });
   return columns;
 }
 
@@ -404,7 +404,7 @@ export function IndicatorCheckin({
           <p className={styles.prose}>{executionSummary(view, weekStart)}</p>
         )}
         {actions.length && balance.missing ? (
-          <p className={styles.meta}>Sin registro quiere decir que no hay dato, no que no se haya hecho.</p>
+          <p className={styles.meta}>Si no está anotado, no cuenta como hecha ni como no hecha.</p>
         ) : null}
         {actions.length ? (
           <details className={styles.fold}>

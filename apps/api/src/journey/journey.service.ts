@@ -1657,7 +1657,7 @@ export class JourneyService {
     if (!action || action.plan.userId !== userId) throw new ForbiddenException('Esa acción no es de esta cuenta.');
     const prior = await this.prisma.actionRecord.findUnique({ where: { actionId_day: { actionId: input.actionId, day: input.day } } });
     if (prior?.status === 'DONE' && input.status === 'NOT_APPLICABLE') {
-      throw new ConflictException({ message: 'Esa ocasión ya quedó hecha. No pasa a no aplica.', code: 'OCCASION_DONE' });
+      throw new ConflictException({ message: 'Ya la marcaste como hecha. No pasa a no aplica.', code: 'OCCASION_DONE' });
     }
     const week = this.weekStart(input.day);
     const closed = await this.prisma.weekReview.findUnique({
@@ -1666,12 +1666,12 @@ export class JourneyService {
     if (closed) throw new ForbiddenException('Esa semana ya está cerrada.');
     const today = this.civilToday();
     if (input.day > today && input.status !== 'PENDING') {
-      throw new ConflictException({ message: 'Esta acción está prevista para más adelante. Todavía no puedes registrarla.', code: 'OCCASION_FUTURE' });
+      throw new ConflictException({ message: 'Esta acción es para más adelante. Todavía no puedes anotarla.', code: 'OCCASION_FUTURE' });
     }
     const starts = action.effectiveFrom?.slice(0, 10);
     const ends = action.effectiveTo?.slice(0, 10);
     if (starts && action.replacesActionId && input.day < starts) {
-      throw new ConflictException({ message: 'Esa acción todavía no empieza. El registro de esta semana queda en la acción anterior.', code: 'ACTION_NOT_STARTED' });
+      throw new ConflictException({ message: 'Esa acción todavía no empieza. Lo de esta semana queda en la acción anterior.', code: 'ACTION_NOT_STARTED' });
     }
     if (ends && input.day > ends) {
       const successor = await this.prisma.planAction.findFirst({

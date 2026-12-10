@@ -1,3 +1,4 @@
+import { resolveClockRange } from '@/lib/temporal-range';
 import type {
   AvailableAction,
   DraftReferenceView,
@@ -116,7 +117,7 @@ function collectUnavailableNotes(payload: WeekPlanPayload, catalog: WeekAgendaCa
     const title = catalog.references.find((r) => r.actionId === ref.actionId)?.title ?? 'Una acción';
     if (status === 'PAUSED') notes.push(`Revisa: ${title} ya no está disponible porque su plan está en pausa.`);
     else if (status === 'ENDED') notes.push(`Revisa: ${title} ya no está disponible porque terminó.`);
-    else if (status === 'NOT_IN_WEEK') notes.push(`Revisa: ${title} no tiene ocasiones esta semana.`);
+    else if (status === 'NOT_IN_WEEK') notes.push(`Revisa: ${title} no está prevista esta semana.`);
     else notes.push(`Revisa: ${title} ya no está disponible.`);
   }
   return notes;
@@ -142,16 +143,16 @@ export function expandIntervals(
       const effectiveTime = ex?.kind === 'OVERRIDE' && ex.time ? ex.time : row.time;
       const effectiveLabel = ex?.kind === 'OVERRIDE' && ex.label ? ex.label : row.label;
       if (effectiveTime.kind !== 'AT') continue;
-      const startMin = clockMinutes(effectiveTime.start);
-      const endMin = clockMinutes(effectiveTime.end);
+      const range = resolveClockRange(effectiveTime.start, effectiveTime.end, effectiveTime.spansNextDay);
+      if (!range) continue;
       const marks = ex?.kind === 'OVERRIDE' ? ['Ajuste puntual de este día'] : undefined;
-      if (endMin > startMin) {
+      if (!range.overnight) {
         if (inRange(day)) {
           out.push({
             startDay: day,
-            startMin,
+            startMin: range.startMin,
             endDay: day,
-            endMin,
+            endMin: range.endMin,
             label: effectiveLabel,
             kind: row.kind,
             sourceId: row.id,
@@ -160,12 +161,11 @@ export function expandIntervals(
           });
         }
       } else {
-        const endDay = addIsoDays(day, 1);
         out.push({
           startDay: day,
-          startMin,
-          endDay,
-          endMin,
+          startMin: range.startMin,
+          endDay: addIsoDays(day, 1),
+          endMin: range.endMin,
           label: effectiveLabel,
           kind: row.kind,
           sourceId: row.id,
@@ -180,15 +180,15 @@ export function expandIntervals(
     for (const window of payload.rest.windows) {
       for (let day = from; day <= to; day = addIsoDays(day, 1)) {
         if (!window.days.includes(isoWeekday(day))) continue;
-        const sleepMin = clockMinutes(window.sleep);
-        const wakeMin = clockMinutes(window.wake);
-        if (wakeMin > sleepMin) {
+        const range = resolveClockRange(window.sleep, window.wake, window.spansNextDay);
+        if (!range) continue;
+        if (!range.overnight) {
           if (inRange(day)) {
             out.push({
               startDay: day,
-              startMin: sleepMin,
+              startMin: range.startMin,
               endDay: day,
-              endMin: wakeMin,
+              endMin: range.endMin,
               label: 'Descanso',
               kind: 'REST',
               sourceId: window.id,
@@ -198,9 +198,9 @@ export function expandIntervals(
         } else {
           out.push({
             startDay: day,
-            startMin: sleepMin,
+            startMin: range.startMin,
             endDay: addIsoDays(day, 1),
-            endMin: wakeMin,
+            endMin: range.endMin,
             label: 'Descanso',
             kind: 'REST',
             sourceId: window.id,
@@ -251,30 +251,28 @@ export function expandIntervals(
 function pushSpaceReserved(
   out: RawInterval[],
   weekStart: string,
-  row: { id: string; label: string; days: number[]; time: { kind: 'AT'; start: string; end: string } | { kind: 'MOMENT'; moment: 'MORNING' | 'AFTERNOON' | 'EVENING' } },
+  row: { id: string; label: string; days: number[]; time: { kind: 'AT'; start: string; end: string; spansNextDay?: boolean } | { kind: 'MOMENT'; moment: 'MORNING' | 'AFTERNOON' | 'EVENING' } },
   fallbackLabel: string,
 ): void {
   if (row.time.kind !== 'AT') return;
-  const duration = clockMinutes(row.time.end) - clockMinutes(row.time.start);
-  if (duration <= 0) return;
+  const range = resolveClockRange(row.time.start, row.time.end, row.time.spansNextDay);
+  if (!range) return;
   const label = row.label.trim() || fallbackLabel;
   const spaceKind = fallbackLabel.toLowerCase().includes('vínculo') || fallbackLabel.toLowerCase().includes('relaci')
     ? 'SPACE_RELATIONAL'
     : 'SPACE_PERSONAL';
   for (const d of row.days) {
     const isoDay = dayInWeek(weekStart, d);
-    const duration = clockMinutes(row.time.end) - clockMinutes(row.time.start);
-    if (duration <= 0) continue;
     out.push({
       startDay: isoDay,
-      startMin: clockMinutes(row.time.start),
-      endDay: isoDay,
-      endMin: clockMinutes(row.time.end),
+      startMin: range.startMin,
+      endDay: range.overnight ? addIsoDays(isoDay, 1) : isoDay,
+      endMin: range.endMin,
       label,
       kind: spaceKind,
       sourceId: row.id,
       source: 'space',
-      marks: ['Espacio reservado, sin registro'],
+      marks: ['Espacio reservado'],
     });
   }
 }
@@ -310,7 +308,7 @@ export type AgendaDay = {
   isToday: boolean;
   timed: TimedFragment[];
   untimed: UntimedFragment[];
-  overlaps: { a: string; b: string }[];
+  overlaps: { a: string; b: string; kind: 'exact' | 'contained' | 'partial' }[];
   unassigned: Unassigned;
   offsetChange: boolean;
   summary: string;
@@ -376,8 +374,14 @@ function endMinutes(end: string): number {
   return end === '24:00' ? 1440 : clockMinutes(end);
 }
 
-function findOverlaps(fragments: TimedFragment[]): { a: string; b: string }[] {
-  const pairs: { a: string; b: string }[] = [];
+function overlapKind(a0: number, a1: number, b0: number, b1: number): 'exact' | 'contained' | 'partial' {
+  if (a0 === b0 && a1 === b1) return 'exact';
+  if ((a0 <= b0 && a1 >= b1) || (b0 <= a0 && b1 >= a1)) return 'contained';
+  return 'partial';
+}
+
+function findOverlaps(fragments: TimedFragment[]): { a: string; b: string; kind: 'exact' | 'contained' | 'partial' }[] {
+  const pairs: { a: string; b: string; kind: 'exact' | 'contained' | 'partial' }[] = [];
   for (let i = 0; i < fragments.length; i += 1) {
     for (let j = i + 1; j < fragments.length; j += 1) {
       const a = fragments[i];
@@ -387,9 +391,12 @@ function findOverlaps(fragments: TimedFragment[]): { a: string; b: string }[] {
       const bStart = clockMinutes(b.start);
       const bEnd = endMinutes(b.end);
       if (aStart < bEnd && bStart < aEnd) {
-        pairs.push({ a: a.label, b: b.label });
-        a.overlapWith = [...(a.overlapWith ?? []), b.label];
-        b.overlapWith = [...(b.overlapWith ?? []), a.label];
+        const kind = overlapKind(aStart, aEnd, bStart, bEnd);
+        pairs.push({ a: a.label, b: b.label, kind });
+        const mark = kind === 'exact' ? `Igual que ${b.label}` : `Se cruza con ${b.label}`;
+        const back = kind === 'exact' ? `Igual que ${a.label}` : `Se cruza con ${a.label}`;
+        a.overlapWith = [...(a.overlapWith ?? []), mark];
+        b.overlapWith = [...(b.overlapWith ?? []), back];
       }
     }
   }
@@ -578,7 +585,7 @@ export function buildWeekAgenda(
             label: slot.label,
             kind: slotKind,
             moment: slot.time.moment,
-            marks: ['Espacio reservado, sin registro'],
+            marks: ['Espacio reservado'],
           });
         }
       }

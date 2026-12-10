@@ -107,7 +107,7 @@ test('diagnostic, occasion, undo, ikigai and activation keep their text when the
   await page.goto('/panel', { waitUntil: 'domcontentloaded' });
   await failPost(page, '**/api/v1/journey/records', 'No se pudo registrar.');
   await page.getByRole('button', { name: 'Marcar como hecha' }).click();
-  await expect(page.locator('.mk-m-error')).toContainText('No se pudo registrar. La ocasión sigue pendiente.');
+  await expect(page.locator('.mk-m-error')).toContainText('No se pudo anotar. Sigue pendiente.');
   await page.unroute('**/api/v1/journey/records');
   await page.getByRole('button', { name: 'Marcar como hecha' }).click();
   await expect(page.getByRole('button', { name: 'Deshacer' })).toBeVisible();

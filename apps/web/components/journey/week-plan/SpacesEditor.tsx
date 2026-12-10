@@ -109,14 +109,14 @@ export function SpacesEditor({ spaces, newActions, referenceTitles, onChange }: 
   return (
     <div className="mk-wp-spaces">
       <SpaceBlock
-        title="Un momento con alguien importante"
+        title="Tiempo para tus relaciones"
         intro="Relaciones que quieres sostener esta semana."
         value={base.relationship}
         options={options}
         onPick={(relationship) => onChange({ ...base, relationship })}
       />
       <SpaceBlock
-        title="Un momento para ti"
+        title="Tiempo para ti"
         intro="Tiempo propio, aunque sea breve."
         value={base.personal}
         options={options}

@@ -968,7 +968,7 @@ export class InterventionService {
     if (plan.stage && plan.stage !== 'PREPARING') throw new ConflictException('El plan ya no está en preparación.');
     const horizonWeeks = input.horizonWeeks === undefined ? payload.horizonWeeks : wholeNumber(input.horizonWeeks, 'El horizonte en semanas', 1, 12);
     const weeklyMinutes = wholeNumber(input.weeklyMinutes, 'Los minutos semanales', 0, 1680);
-    const minutesPerOccasion = wholeNumber(input.minutesPerOccasion, 'Los minutos por ocasión', 1, 600, 'Ingresa una duración de 1 a 600 minutos por vez, sin decimales.');
+    const minutesPerOccasion = wholeNumber(input.minutesPerOccasion, 'Los minutos de cada vez', 1, 600, 'Ingresa una duración de 1 a 600 minutos por vez, sin decimales.');
     const occasionsPerWeek = template.schedule.kind === 'TRIGGER' ? null : wholeNumber(input.occasionsPerWeek, 'La frecuencia', 1, 21, 'Ingresa un número entero entre 1 y 21 veces por semana.');
     if (occasionsPerWeek != null && occasionsPerWeek * minutesPerOccasion > weeklyMinutes) {
       throw new BadRequestException('Las ocasiones por su duración superan los minutos semanales. Ajusta uno de los tres.');

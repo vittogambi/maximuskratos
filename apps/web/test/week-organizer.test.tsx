@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import type { ReactNode } from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WeekOrganizer } from '@/components/journey/week-plan/WeekOrganizer';
@@ -78,7 +78,7 @@ describe('WeekOrganizer', () => {
     render(<WeekOrganizer />);
     await screen.findByText('Dale estructura a tu semana');
     await userEvent.click(screen.getByRole('button', { name: 'Añadir compromiso' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar compromiso' }));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(saveMock).toHaveBeenCalled());
     expect(saveMock.mock.calls[0][1]).toMatchObject({
@@ -117,9 +117,9 @@ describe('WeekOrganizer', () => {
     for (const day of ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']) {
       await userEvent.click(screen.getByRole('button', { name: day }));
     }
-    await userEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar compromiso' }));
     expect(screen.getByText('Elige al menos un día.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Listo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Guardar compromiso' })).toBeTruthy();
   });
 
   it('saves a rest window that crosses midnight and can remove it', async () => {
@@ -127,15 +127,12 @@ describe('WeekOrganizer', () => {
     await screen.findByText('Dale estructura a tu semana');
     await userEvent.click(screen.getByRole('button', { name: 'Añadir descanso' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sábado' }));
-    await userEvent.click(screen.getByRole('button', { name: /Hora de acostarme/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Hora 22' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Minuto 00' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Usar esta hora' }));
-    await userEvent.click(screen.getByRole('button', { name: /Hora de levantarme/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Hora 06' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Minuto 00' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Usar esta hora' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    fireEvent.change(screen.getByLabelText('Hora de acostarme'), { target: { value: '22:00' } });
+    fireEvent.change(screen.getByLabelText('Hora de levantarme'), { target: { value: '06:00' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar descanso' }));
+    expect(screen.getByText(/Confirma que termina al día siguiente/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Termina al día siguiente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar descanso' }));
     expect(screen.getByText('22:00 a 06:00, hasta el día siguiente')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Editar descanso de sábado' }));
     await userEvent.click(screen.getByRole('button', { name: 'Quitar esta ventana' }));
@@ -147,7 +144,7 @@ describe('WeekOrganizer', () => {
     render(<WeekOrganizer />);
     await screen.findByText('Dale estructura a tu semana');
     await userEvent.click(screen.getByRole('button', { name: 'Añadir compromiso' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar compromiso' }));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByText(/No se guardó/);
     expect(screen.getByText('Trabajo, Lunes a viernes')).toBeTruthy();

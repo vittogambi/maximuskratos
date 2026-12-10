@@ -77,6 +77,8 @@ describe('Human Mastery primitives & widgets', () => {
         onDone={onDone}
       />,
     );
+    expect(screen.queryByText('Antes de las 10:00 sin mensajes.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cómo darla por hecha' }));
     expect(screen.getByText('Antes de las 10:00 sin mensajes.')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('No se pudo registrar.');
     fireEvent.click(screen.getByRole('button', { name: 'Marcar como hecha' }));

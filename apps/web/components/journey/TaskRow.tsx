@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { AppIcon } from '@/components/app-icon';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import styles from './TaskRow.module.css';
 import { territoryDisplayLabel, territoryIcon } from '@/lib/territory-ui-copy';
 
@@ -11,7 +11,7 @@ const LABELS = {
   DONE: 'Hecha',
   SKIPPED: 'Omitida',
   NOT_APPLICABLE: 'No aplica',
-  PENDING: 'Sin registrar',
+  PENDING: 'Pendiente',
 } as const;
 
 type Status = keyof typeof LABELS;
@@ -20,16 +20,18 @@ export function statusLabel(status: string | null | undefined): string {
   if (status === 'DONE') return 'Hecha';
   if (status === 'SKIPPED') return 'Omitida';
   if (status === 'NOT_APPLICABLE') return 'No aplica';
-  if (status === 'PENDING') return 'Sin registrar';
-  return 'Sin registrar';
+  if (status === 'PENDING') return 'Pendiente';
+  return 'Pendiente';
 }
 
 export function TaskRow({
   title,
   detail,
+  when,
   cue,
   minimum,
   context,
+  planHref,
   pillar,
   territory,
   status,
@@ -44,9 +46,11 @@ export function TaskRow({
 }: {
   title: string;
   detail?: string;
+  when?: string;
   cue?: string;
   minimum?: string;
   context?: string;
+  planHref?: string;
   pillar?: string | null;
   territory?: string | null;
   status: string | null;
@@ -61,7 +65,9 @@ export function TaskRow({
 }) {
   const territoryKey = territory ?? null;
   const territoryLabel = territoryKey ? territoryDisplayLabel(territoryKey) : (context ?? pillar ?? null);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [criterionOpen, setCriterionOpen] = useState(false);
+  const [easierOpen, setEasierOpen] = useState(false);
+  const [statesOpen, setStatesOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
@@ -73,6 +79,7 @@ export function TaskRow({
   const primaryShell = emphasis === 'primary';
   const settled = !primaryShell && done;
   const showTerritory = primaryShell && Boolean(territoryLabel);
+  const planLine = context && context.trim().toLowerCase() !== title.trim().toLowerCase() ? context.trim() : null;
 
   function openNoteEditor() {
     setNoteDraft(note ?? '');
@@ -113,6 +120,8 @@ export function TaskRow({
           </p>
         ) : null}
         <h2 className={`mk-week-task__title ${styles.title}`}>{title}</h2>
+        {planLine ? <p className={styles.plan}>{planLine}</p> : null}
+        {when ? <p className={styles.when}>{when}</p> : null}
         <p className={`mk-mx__state mk-week-task__status ${styles.status}`} data-tone={tone}>{stateCopy}</p>
         {error ? (
           <p className="mk-week-task__error" role="alert">
@@ -143,61 +152,92 @@ export function TaskRow({
             Marcar como hecha
           </Button>
         ) : null}
-        {primaryShell && showRegister ? (
-          <p className={styles.hint}>Marcar como hecha anota que realizaste esta ocasión. No confirma el resultado del plan.</p>
-        ) : null}
       </div>
 
-      {!disabled && (detail || minimum || onSaveNote) ? (
+      {!disabled && (detail || cue) ? (
         <Button
           tone="inherit"
+          variant="ghost"
           block
           className={styles.disclosure}
-          aria-expanded={detailOpen}
+          aria-expanded={criterionOpen}
           aria-controls={detailId}
           disabled={busy || noteSaving}
-          onClick={() => setDetailOpen((open) => !open)}
+          onClick={() => setCriterionOpen((open) => !open)}
         >
-          <span className={styles.disclosureLabel}>{detailOpen ? 'Cerrar detalle' : 'Ver criterio'}</span>
-          <ChevronDown size={18} aria-hidden="true" className={detailOpen ? `${styles.chevron} ${styles.chevronOpen}` : styles.chevron} />
+          <span className={styles.disclosureLabel}>Cómo darla por hecha</span>
+          <ChevronDown size={18} aria-hidden="true" className={criterionOpen ? `${styles.chevron} ${styles.chevronOpen}` : styles.chevron} />
+        </Button>
+      ) : null}
+      {criterionOpen && !disabled && (detail || cue) ? (
+        <div id={detailId} className={styles.detail}>
+          {detail ? <p className={styles.copy}>{detail}</p> : null}
+          {cue ? <p className={styles.copy}>{cue}</p> : null}
+        </div>
+      ) : null}
+
+      {!disabled && minimum ? (
+        <Button
+          tone="inherit"
+          variant="ghost"
+          block
+          className={styles.disclosure}
+          aria-expanded={easierOpen}
+          disabled={busy || noteSaving}
+          onClick={() => setEasierOpen((open) => !open)}
+        >
+          <span className={styles.disclosureLabel}>Versión más sencilla</span>
+          <ChevronDown size={18} aria-hidden="true" className={easierOpen ? `${styles.chevron} ${styles.chevronOpen}` : styles.chevron} />
+        </Button>
+      ) : null}
+      {easierOpen && !disabled && minimum ? (
+        <div className={`${styles.detail} ${styles.minimum}`}>
+          <p className={styles.copy}>{minimum}</p>
+        </div>
+      ) : null}
+
+      {!disabled ? (
+        <Button
+          tone="inherit"
+          variant="ghost"
+          block
+          className={styles.disclosure}
+          aria-expanded={statesOpen}
+          disabled={busy || noteSaving}
+          onClick={() => setStatesOpen((open) => !open)}
+        >
+          <span className={styles.disclosureLabel}>Si no fue así</span>
+          <ChevronDown size={18} aria-hidden="true" className={statesOpen ? `${styles.chevron} ${styles.chevronOpen}` : styles.chevron} />
+        </Button>
+      ) : null}
+      {statesOpen && !disabled ? (
+        <div className={styles.states} role="group" aria-label="Si no fue así">
+          {(['PENDING', 'SKIPPED', 'NOT_APPLICABLE'] as const).map((item) => (
+            <Button
+              key={item}
+              tone="inherit"
+              variant="ghost"
+              block
+              aria-pressed={status === item || (item === 'PENDING' && status == null)}
+              disabled={busy}
+              onClick={() => onStatus(item)}
+            >
+              {item === 'PENDING' ? 'Volver a pendiente' : LABELS[item]}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {onSaveNote && !disabled && !noteOpen ? (
+        <Button tone="inherit" variant="ghost" block disabled={busy || noteSaving} onClick={openNoteEditor}>
+          {note?.trim() ? 'Editar nota' : 'Añadir nota'}
         </Button>
       ) : null}
 
-      {detailOpen && !disabled ? (
-        <div id={detailId} className={styles.detail}>
-          {detail ? (
-            <div className={styles.block}>
-              <p className={styles.label}>Cómo sabrás que la has completado</p>
-              <p className={styles.copy}>{detail}</p>
-            </div>
-          ) : null}
-          {cue ? <p className={`${styles.block} ${styles.copy}`}>{cue}</p> : null}
-          {minimum ? (
-            <div className={`${styles.block} ${styles.minimum}`}>
-              <p className={styles.label}>Si el día se complica</p>
-              <p className={styles.copy}>{minimum}</p>
-            </div>
-          ) : null}
-          <div className={styles.states} role="group" aria-label="Otros estados">
-            {(['PENDING', 'SKIPPED', 'NOT_APPLICABLE'] as const).map((item) => (
-              <Button
-                key={item}
-                tone="inherit"
-                block
-                aria-pressed={status === item || (item === 'PENDING' && status == null)}
-                disabled={busy}
-                onClick={() => onStatus(item)}
-              >
-                {LABELS[item]}
-              </Button>
-            ))}
-          </div>
-          {onSaveNote && !noteOpen ? (
-            <Button tone="inherit" block disabled={busy || noteSaving} onClick={openNoteEditor}>
-              {note?.trim() ? 'Editar nota' : 'Añadir nota'}
-            </Button>
-          ) : null}
-        </div>
+      {planHref ? (
+        <ButtonLink tone="inherit" variant="ghost" href={planHref} className={styles.disclosure}>
+          Ver el plan
+        </ButtonLink>
       ) : null}
 
       {onSaveNote && !disabled && noteOpen ? (
@@ -209,7 +249,7 @@ export function TaskRow({
           }}
         >
           <label className="mk-week-task__note-label" htmlFor={`note-${detailId}`}>
-            Nota de esta ocasión
+            Nota
           </label>
           <textarea
             id={`note-${detailId}`}

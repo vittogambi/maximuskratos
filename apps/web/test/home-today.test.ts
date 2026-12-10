@@ -63,6 +63,19 @@ describe('selectHomeOccasions', () => {
     expect(selected.today.map((row) => row.actionId)).toEqual(['a-flex']);
   });
 
+  it('keeps a repeated flexible action on today after an earlier day was done', () => {
+    const repeated = {
+      ...plan,
+      actions: plan.actions.map((action) => action.id === 'a-flex' ? { ...action, occasionsPerWeek: 5 } : action),
+    };
+    const selected = selectHomeOccasions(calendar({
+      today: '2026-11-11',
+      plans: [repeated],
+      records: [{ id: 'r1', actionId: 'a-flex', day: '2026-11-09', status: 'DONE', note: null }],
+    }));
+    expect(selected.today.map((row) => row.actionId)).toEqual(['a-flex']);
+  });
+
   it('keeps pause and draft heroes ahead of a today occasion', () => {
     expect(homeHeroUsesOccasion('paused', 2)).toBe(false);
     expect(homeHeroUsesOccasion('active', 1)).toBe(true);

@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { daysSummary } from '@/lib/week-agenda';
+import { formatSpan, resolveClockRange } from '@/lib/temporal-range';
 import type { RestPayload, RestWindow } from '@/lib/week-plan-api';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/ui/Button';
+import { CheckboxField } from '@/components/ui/Checkbox';
 import { cardClassName } from '@/components/ui/Card';
 import { DayPicker } from './DayPicker';
 import { EditorSheet } from './EditorSheet';
@@ -27,7 +29,9 @@ function newId() {
 
 function restHours(row: RestWindow): string {
   if (!row.sleep || !row.wake) return 'Horario por completar';
-  return row.wake <= row.sleep ? `${row.sleep} a ${row.wake}, hasta el día siguiente` : `${row.sleep} a ${row.wake}`;
+  const range = resolveClockRange(row.sleep, row.wake, row.spansNextDay);
+  if (!range) return 'Horario por completar';
+  return range.overnight ? `${row.sleep} a ${row.wake}, hasta el día siguiente` : `${row.sleep} a ${row.wake}`;
 }
 
 export function RestEditor({ value, onChange, locked = false, onEditingChange }: Props) {
@@ -35,6 +39,7 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
   const [draft, setDraft] = useState<RestWindow | null>(null);
   const [dayError, setDayError] = useState<string | null>(null);
   const [timeError, setTimeError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const { headingRef, rememberTrigger, restoreFocus } = useEditorFocus(Boolean(draft));
   const addRef = useRef<HTMLButtonElement>(null);
   const isNew = Boolean(draft) && !windows.some((row) => row.id === draft?.id);
@@ -47,6 +52,7 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
     rememberTrigger();
     setDayError(null);
     setTimeError(null);
+    setSubmitted(false);
     setDraft(row);
   };
 
@@ -59,11 +65,17 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
 
   const commit = () => {
     if (!draft) return;
+    setSubmitted(true);
     const dayMissing = draft.days.length === 0;
     const timeMissing = !draft.sleep || !draft.wake;
+    const range = !timeMissing ? resolveClockRange(draft.sleep, draft.wake, draft.spansNextDay) : null;
     setDayError(dayMissing ? 'Elige al menos un día.' : null);
-    setTimeError(timeMissing ? 'Indica a qué hora te acuestas y a qué hora te levantas.' : null);
-    if (dayMissing || timeMissing) return;
+    if (timeMissing) setTimeError('Indica a qué hora te acuestas y a qué hora te levantas.');
+    else if (draft.sleep === draft.wake) setTimeError('Acostarte y levantarte no pueden ser a la misma hora.');
+    else if (!range && draft.spansNextDay) setTimeError('Si termina al día siguiente, la hora de levantarte tiene que ser anterior.');
+    else if (!range) setTimeError('La hora de levantarte es anterior. Confirma que termina al día siguiente, o corrige la hora.');
+    else setTimeError(null);
+    if (dayMissing || timeMissing || !range) return;
     const exists = windows.some((row) => row.id === draft.id);
     const next = exists ? windows.map((row) => (row.id === draft.id ? draft : row)) : [...windows, draft];
     onChange({ status: 'ANSWERED', windows: next });
@@ -76,7 +88,9 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
     if (draft?.id === id) close();
   };
 
-  const overnight = Boolean(draft?.sleep && draft.wake && draft.wake <= draft.sleep);
+  const restRange = draft?.sleep && draft.wake ? resolveClockRange(draft.sleep, draft.wake, draft.spansNextDay) : null;
+  const bothClocks = Boolean(draft?.sleep && draft?.wake);
+  const showInvalid = Boolean(timeError) && (submitted || bothClocks);
   const blocked = locked && !draft;
 
   return (
@@ -117,7 +131,7 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
           titleId="mk-wp-rest-editor-title"
           headingRef={headingRef}
           onClose={close}
-          primaryLabel="Listo"
+          primaryLabel="Guardar descanso"
           onPrimary={commit}
           removeLabel={isNew ? undefined : 'Quitar esta ventana'}
           onRemove={isNew ? undefined : () => remove(draft.id)}
@@ -134,18 +148,25 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
             <TimeField
               label="Hora de acostarme"
               value={draft.sleep}
-              invalid={Boolean(timeError && !draft.sleep)}
+              invalid={showInvalid && !draft.sleep}
               describedBy={timeError ? 'mk-wp-rest-time-error' : undefined}
-              onChange={(sleep) => { setDraft({ ...draft, sleep }); if (sleep && draft.wake) setTimeError(null); }}
+              onChange={(sleep) => { setDraft({ ...draft, sleep }); setTimeError(null); }}
             />
             <TimeField
               label="Hora de levantarme"
               value={draft.wake}
-              invalid={Boolean(timeError && !draft.wake)}
+              invalid={showInvalid && Boolean(draft.wake) && !restRange}
               describedBy={timeError ? 'mk-wp-rest-time-error' : undefined}
-              onChange={(wake) => { setDraft({ ...draft, wake }); if (wake && draft.sleep) setTimeError(null); }}
+              onChange={(wake) => { setDraft({ ...draft, wake }); setTimeError(null); }}
             />
-            {overnight ? <p className={cn('mk-wp-hint', styles.timeRowNote)}>Te levantas al día siguiente.</p> : null}
+            <div className={styles.timeRowNote}>
+              <CheckboxField
+                label="Termina al día siguiente"
+                checked={draft.spansNextDay === true}
+                onCheckedChange={(checked) => { setDraft({ ...draft, spansNextDay: checked || undefined }); setTimeError(null); }}
+              />
+            </div>
+            {restRange ? <p className={cn('mk-wp-hint', styles.timeRowNote)}>{`Duración: ${formatSpan(restRange.durationMin)}.`}</p> : null}
             {timeError ? <p id="mk-wp-rest-time-error" className={cn('mk-wp-error', styles.timeRowNote)} role="alert">{timeError}</p> : null}
           </div>
         </EditorSheet>

@@ -136,8 +136,8 @@ export function InterventionWeekApplyPanel({ weekStart, onApplied, refreshToken 
             <>
               <p className={styles.meta}>
                 {openOccasions === 1
-                  ? 'Todavía puedes registrar 1 ocasión. Si cierras ahora, queda sin registro y ya no podrás anotarla en esta semana.'
-                  : `Todavía puedes registrar ${openOccasions} ${openOccasions === 1 ? 'acción' : 'acciones'}. Si cierras ahora, quedan sin registro y ya no podrás anotarlas en esta semana.`}
+                  ? 'Todavía puedes anotar 1 vez. Si cierras ahora, queda sin anotar y ya no podrás hacerlo en esta semana.'
+                  : `Todavía puedes anotar ${openOccasions} veces. Si cierras ahora, quedan sin anotar y ya no podrás hacerlo en esta semana.`}
               </p>
               <ButtonLink variant="ghost" className={styles.alignStart} href={`/semana?semana=${weekStart}`}>
                 Registrar antes de cerrar

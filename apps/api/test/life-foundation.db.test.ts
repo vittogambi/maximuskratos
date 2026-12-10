@@ -12,8 +12,8 @@ import { gymSchedule } from '../src/journey/life/schedule';
 import { evaluateDraft, parseDraftPayload, type DraftPayload } from '../src/journey/life/foundation-draft';
 
 process.env.MK_LIFE_SLICE = '1';
-process.env.MK_LIFE_DATABASE = 'mk_life_phase1';
-process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase1';
+process.env.MK_LIFE_DATABASE = 'mk_life_phase2c';
+process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase2c';
 process.env.MK_CLOCK_DAY = '2026-12-07';
 
 assertAuthorizedLifeDatabase(process.env.DATABASE_URL);
@@ -291,6 +291,42 @@ describe('foundation persist', () => {
     expect(a.foundationId).toBe(b.foundationId);
     expect(await prisma.lifeFoundation.count({ where: { userId: account.id } })).toBe(1);
     expect(await prisma.lifeActivity.count({ where: { userId: account.id } })).toBe(7);
+  });
+
+  it('keeps a single foundation when concurrent confirms use different command keys', async () => {
+    const account = await user('keys');
+    await foundation.read(account.id);
+    const saved = await foundation.save(account.id, { expectedRevision: 0, payload: acceptancePayload() });
+    const [a, b] = await Promise.all([
+      foundation.confirm(account.id, { commandKey: 'one', expectedRevision: saved.revision }),
+      foundation.confirm(account.id, { commandKey: 'two', expectedRevision: saved.revision }),
+    ]);
+    expect(a.foundationId).toBe(b.foundationId);
+    expect(await prisma.lifeFoundation.count({ where: { userId: account.id } })).toBe(1);
+    expect(await prisma.lifeActivity.count({ where: { userId: account.id } })).toBe(7);
+    expect(await prisma.lifeMetricConfig.count({ where: { userId: account.id } })).toBe(1);
+  });
+
+  it('does not leave a partial confirm when a save races the confirmation', async () => {
+    const account = await user('save-race');
+    await foundation.read(account.id);
+    const saved = await foundation.save(account.id, { expectedRevision: 0, payload: acceptancePayload() });
+    const settled = await Promise.allSettled([
+      foundation.save(account.id, { expectedRevision: saved.revision, payload: acceptancePayload() }),
+      foundation.confirm(account.id, { commandKey: 'race-save', expectedRevision: saved.revision }),
+    ]);
+    const confirmed = await prisma.lifeFoundation.count({ where: { userId: account.id } });
+    const activities = await prisma.lifeActivity.count({ where: { userId: account.id } });
+    const metrics = await prisma.lifeMetricConfig.count({ where: { userId: account.id } });
+    if (confirmed === 1) {
+      expect(activities).toBe(7);
+      expect(metrics).toBe(1);
+    } else {
+      expect(confirmed).toBe(0);
+      expect(activities).toBe(0);
+      expect(metrics).toBe(0);
+    }
+    expect(settled).toHaveLength(2);
   });
 
   it('imports existing activities without duplicating them on confirm', async () => {

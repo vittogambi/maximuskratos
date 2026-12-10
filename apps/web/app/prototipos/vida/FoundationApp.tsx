@@ -28,9 +28,11 @@ async function api(path: string, token: string, init?: RequestInit) {
 export function FoundationApp({
   token,
   onConfirmed,
+  onContinue,
 }: {
   token: string;
   onConfirmed: () => void;
+  onContinue?: () => void;
 }) {
   const [state, dispatch] = useReducer(prototypeReducer, emptyState());
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -47,6 +49,8 @@ export function FoundationApp({
   const revisionRef = useRef(0);
   const hashRef = useRef<string | null>(null);
   const skipSave = useRef(true);
+  const onConfirmedRef = useRef(onConfirmed);
+  onConfirmedRef.current = onConfirmed;
 
   const report = useMemo(() => analyzeWeek(state.activities), [state.activities]);
   const blockers = confirmationBlockers(state.activities, report);
@@ -123,7 +127,7 @@ export function FoundationApp({
         return;
       }
       if (result.body.confirmed) {
-        onConfirmed();
+        onConfirmedRef.current();
         return;
       }
       skipSave.current = true;
@@ -135,7 +139,7 @@ export function FoundationApp({
       setReady(true);
       setSaveState('saved');
     });
-  }, [token, onConfirmed]);
+  }, [token]);
 
   useEffect(() => {
     if (!ready || done) return;
@@ -272,6 +276,7 @@ export function FoundationApp({
             activities={state.activities}
             report={report}
             onSeeWeek={onConfirmed}
+            onContinue={onContinue}
           />
         ) : null}
         {error ? (
@@ -302,6 +307,11 @@ export function FoundationApp({
           <Button variant="secondary" className={styles.cta} onClick={onConfirmed}>
             Ver mi semana
           </Button>
+          {onContinue ? (
+            <Button variant="ghost" onClick={onContinue}>
+              Ir a Inicio
+            </Button>
+          ) : null}
         </div>
       )}
       <ActivitySheet

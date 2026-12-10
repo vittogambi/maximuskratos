@@ -13,7 +13,7 @@ import type { WeekPlanPayload } from '@/lib/week-plan-api';
 function basePayload(overrides: Partial<WeekPlanPayload> = {}): WeekPlanPayload {
   return {
     commitments: [],
-    rest: { status: 'ANSWERED', windows: [{ id: 'r1', days: [1, 2, 3, 4, 5, 6, 7], sleep: '23:00', wake: '07:00' }] },
+    rest: { status: 'ANSWERED', windows: [{ id: 'r1', days: [1, 2, 3, 4, 5, 6, 7], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
     focus: { area: 'TASKS', note: 'Tener las tardes despejadas.' },
     result: { outcome: 'Tener las tardes despejadas.', recognition: null, recognitionUnsure: false },
     newActions: [],
@@ -148,7 +148,7 @@ describe('day-timeline & time distribution', () => {
         { id: 'c1', kind: 'WORK', label: 'Bloque A', days: [1], time: { kind: 'AT', start: '09:00', end: '12:00' } },
         { id: 'c2', kind: 'STUDY', label: 'Bloque B', days: [1], time: { kind: 'AT', start: '11:00', end: '13:00' } },
       ],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r1', days: [2], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r1', days: [2], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
     });
     const monday = buildWeekAgenda(payload, '2026-11-23', '2026-11-23')[0];
     const dist = computeTimeDistribution(monday);
@@ -165,7 +165,7 @@ describe('day-timeline & time distribution', () => {
         { id: 'c1', kind: 'WORK', label: 'Jornada', days: [1], time: { kind: 'AT', start: '09:00', end: '13:00' } },
         { id: 'c2', kind: 'OTHER', label: 'Llamada interna', days: [1], time: { kind: 'AT', start: '10:00', end: '11:00' } },
       ],
-      rest: { status: 'ANSWERED', windows: [{ id: 'r1', days: [2], sleep: '23:00', wake: '07:00' }] },
+      rest: { status: 'ANSWERED', windows: [{ id: 'r1', days: [2], sleep: '23:00', wake: '07:00', spansNextDay: true }] },
     });
     const containedDay = buildWeekAgenda(containedPayload, '2026-11-23', '2026-11-23')[0];
     const containedDist = computeTimeDistribution(containedDay);

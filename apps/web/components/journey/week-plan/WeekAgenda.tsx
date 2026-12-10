@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { buildWeekAgenda, formatClockRange, type WeekAgendaCatalog } from '@/lib/week-agenda';
+import { continuesCopy, fromPreviousCopy } from '@/lib/temporal-range';
 import type { WeekPlanPayload } from '@/lib/week-plan-api';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -51,7 +52,7 @@ export function WeekAgenda({ payload, weekStart, today, catalog, mobileCollapsed
       </div>
 
       <div className={styles.desktop}>
-        <p className={styles.title}>Agenda provisional</p>
+        <p className={styles.title}>Vista previa de tu semana</p>
         <div className={styles.days} role="tablist" aria-label="Días de la semana">
           {days.map((row) => (
             <button
@@ -78,19 +79,20 @@ export function WeekAgenda({ payload, weekStart, today, catalog, mobileCollapsed
                 ))}
               </ul>
             ) : null}
+            {active.overlaps.length ? (
+              <p className={styles.unassigned} role="status">
+                {active.overlaps.some((row) => row.kind === 'exact')
+                  ? 'Hay un horario repetido este día.'
+                  : 'Hay bloques que se cruzan este día.'}
+              </p>
+            ) : null}
             <ul className={styles.timed}>
               {active.timed.map((row, index) => (
                 <li key={`${row.sourceId}-${index}`}>
                   <span className={styles.time}>{formatClockRange(row.start, row.end)}</span>
                   <span>{row.label}</span>
-                  {row.continuesMonday ? <span className={styles.mark}>Sigue el lunes</span> : null}
-                  {row.fromSunday ? <span className={styles.mark}>Desde el domingo</span> : null}
-                  {row.marks?.map((mark) => (
-                    <span key={mark} className={styles.mark}>{mark}</span>
-                  ))}
-                  {row.overlapWith?.map((name) => (
-                    <span key={name} className={styles.mark}>{`Se cruza con ${name}`}</span>
-                  ))}
+                  {row.continuesMonday ? <span className={styles.mark}>{continuesCopy(active.day)}</span> : null}
+                  {row.fromSunday ? <span className={styles.mark}>{fromPreviousCopy(active.day)}</span> : null}
                 </li>
               ))}
             </ul>
@@ -111,18 +113,9 @@ export function WeekAgenda({ payload, weekStart, today, catalog, mobileCollapsed
               </div>
             ) : null}
 
-            <p className={styles.unassigned}>{active.unassigned.text}</p>
-            <p className={styles.help}>Es el tiempo que no tiene un bloque anotado. No significa que esté libre.</p>
+            <p className={styles.unassigned}>{active.unassigned.text} No es tiempo libre.</p>
           </div>
         ) : null}
-
-        <ul className={styles.summaries}>
-          {days.map((row) => (
-            <li key={row.day}>
-              <strong>{dayLabel(row.day)}:</strong> {row.summary}
-            </li>
-          ))}
-        </ul>
       </div>
     </aside>
   );

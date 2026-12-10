@@ -40,7 +40,7 @@ export function buildExecutionView(data: OccasionSummaryPayload): ExecutionView 
     legend.push({
       key: 'noInformation',
       count: data.noInformation,
-      label: plural('sin registro', 'sin registro', data.noInformation),
+      label: plural('sin anotar', 'sin anotar', data.noInformation),
     });
   }
   if (data.dueUnmarked > 0) {

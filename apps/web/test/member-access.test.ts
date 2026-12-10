@@ -54,6 +54,8 @@ describe('member access on the web', () => {
     expect(safeNextPath('/login')).toBeNull();
     expect(safeNextPath('/admin')).toBeNull();
     expect(getPostAuthPath(reviewer, '/planes')).toBe('/planes');
+    expect(safeNextPath('/fundacion')).toBe('/fundacion');
+    expect(safeNextPath('/vida')).toBe('/vida');
     expect(getPostAuthPath(reviewer, '//evil')).toBe('/panel');
   });
 });

@@ -190,12 +190,12 @@ export function mergeReviewWithOutcome(
   const execution = input.executionLevel === 'NOT_APPLICABLE' ? 'SUFFICIENT' : input.executionLevel;
   if (input.assessment === 'NOT_YET') {
     const outcomeText = execution === 'SUFFICIENT'
-      ? 'Cumpliste lo acordado en acciones, pero el resultado que buscabas todavía no ocurrió. Completar tareas no demuestra que se haya logrado el cambio.'
-      : 'El resultado que buscabas todavía no ocurrió. Revisa si la estrategia acerca al cambio o si falta evidencia.';
+      ? 'Hiciste lo acordado, y el resultado que buscabas todavía no ocurrió. Hacer la acción no es lo mismo que lograr el cambio.'
+      : 'El resultado que buscabas todavía no ocurrió. Mira si el plan te acerca o si todavía falta una prueba.';
     return {
       code: execution === 'SUFFICIENT' ? 'CHECK' : 'EXPLORE',
       outcomeText,
-      text: 'Conviene revisar la estrategia, el plazo o qué evidencia usas antes de subir la carga o declarar logro.',
+      text: 'Antes de proponerte más o darlo por logrado, mira el plan, el plazo y qué vas a usar como prueba.',
       choices: ['MODIFY', 'SUBSTITUTE', 'REDUCE', 'KEEP'],
     };
   }

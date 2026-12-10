@@ -111,10 +111,12 @@ export function DoneScreen({
   activities,
   report,
   onSeeWeek,
+  onContinue,
 }: {
   activities: Activity[];
   report: TimeReport;
   onSeeWeek: () => void;
+  onContinue?: () => void;
 }) {
   const habitual = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric').length;
   const metrics = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric').length;
@@ -146,6 +148,11 @@ export function DoneScreen({
       <Button variant="secondary" size="lg" className={styles.cta} onClick={onSeeWeek}>
         Ver mi semana
       </Button>
+      {onContinue ? (
+        <Button variant="ghost" size="lg" className={styles.cta} onClick={onContinue}>
+          Ir a Inicio
+        </Button>
+      ) : null}
       <p className={styles.muted}>Podrás modificarla cuando tu vida cambie.</p>
     </section>
   );

@@ -114,7 +114,9 @@ export function MenA1PlanPanel({
         <h3 className={styles.sectionTitle}>Qué ocurrió</h3>
         {(prep.status === 'CONFIRMED' || prep.status === 'FROZEN') && priorities.length > 0 ? (
           <ul className={styles.prepList}>
-            {priorities.map((row) => (
+            {priorities.map((row) => {
+              const outcome = prep.reviewOutcomes?.priorities.find((item) => item.id === row.id)?.outcome;
+              return (
               <li key={row.id} className={styles.prepItem}>
                 <p className={styles.body}>
                   {row.advance}
@@ -122,11 +124,13 @@ export function MenA1PlanPanel({
                 </p>
                 {prep.status === 'FROZEN' ? (
                   <p className={styles.meta}>
-                    {prep.reviewOutcomes?.priorities.find((item) => item.id === row.id)?.outcome === 'ACHIEVED'
-                      ? 'Avanzó según el criterio.'
-                      : prep.reviewOutcomes?.priorities.find((item) => item.id === row.id)?.outcome === 'NOT_ACHIEVED'
-                        ? 'No avanzó según el criterio.'
-                        : 'Todavía no lo sé o sin registrar.'}
+                    {outcome === 'ACHIEVED'
+                      ? 'Avanzó.'
+                      : outcome === 'NOT_ACHIEVED'
+                        ? 'No avanzó.'
+                        : outcome === 'UNKNOWN'
+                          ? 'Todavía no lo sé.'
+                          : 'Sin anotar.'}
                   </p>
                 ) : (
                   <div className={styles.choices} role="group" aria-label={`Avance de ${row.advance}`}>
@@ -143,7 +147,8 @@ export function MenA1PlanPanel({
                   </div>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         ) : (
           <p className={styles.prose}>Confirma tus prioridades para revisar el avance.</p>

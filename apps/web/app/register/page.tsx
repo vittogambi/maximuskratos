@@ -9,7 +9,7 @@ import { PreloadStill } from '@/components/still-picture';
 import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES } from '@/lib/assets';
 import { AuthSubmitButton } from '@/components/auth-submit-button';
 import { PasswordInput } from '@/components/password-input';
-import { getPostAuthPath } from '@/lib/auth-redirect';
+import { resolvePostAuthPath } from '@/lib/foundation-access';
 import { apiMe, apiRegister } from '@/lib/api';
 import { useRequireGuest } from '@/lib/use-require-guest';
 import { setAccessToken } from '@/lib/auth-storage';
@@ -33,7 +33,7 @@ function RegisterForm() {
 
   useEffect(() => {
     if (authStatus === 'authenticated' && user) {
-      router.replace(getPostAuthPath(user, next));
+      void resolvePostAuthPath(user, next).then((path) => router.replace(path));
     }
   }, [authStatus, user, router, next]);
   const [email, setEmail] = useState('');
@@ -49,7 +49,7 @@ function RegisterForm() {
       const data = await apiRegister(email, password);
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
-      router.replace(getPostAuthPath(me, next));
+      router.replace(await resolvePostAuthPath(me, next, data.accessToken));
       return;
     } catch (err) {
       const message = err instanceof Error ? err.message : '';

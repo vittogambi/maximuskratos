@@ -204,8 +204,8 @@ export function PlansScreen({ embedded = false, territory }: { embedded?: boolea
             <label>Acción<input value={actionTitle} onChange={(e) => setActionTitle(e.target.value)} required /></label>
             <label>Criterio<input value={doneWhen} onChange={(e) => setDoneWhen(e.target.value)} required /></label>
             <label>
-              Día de la ocasión
-              <select aria-label="Día de la ocasión" value={weekday} onChange={(event) => setWeekday(event.target.value)}>
+              Día
+              <select aria-label="Día" value={weekday} onChange={(event) => setWeekday(event.target.value)}>
                 <option value="1">Lunes</option>
                 <option value="2">Martes</option>
                 <option value="3">Miércoles</option>

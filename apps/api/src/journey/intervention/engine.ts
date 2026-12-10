@@ -365,19 +365,22 @@ export function reviewProposal(input: {
   }
   const execution = input.execution === 'NOT_APPLICABLE' ? 'SUFFICIENT' : input.execution;
   if (execution === 'NONE' || input.coverage === 'NONE') {
-    return { code: 'NO_RECORDS', text: 'Todavía no hay registros suficientes. Eso no significa que el plan haya fallado. ¿Qué pasó estas semanas?' };
+    return { code: 'NO_RECORDS', text: 'Todavía no anotaste lo suficiente. Eso no significa que el plan haya fallado. ¿Qué pasó estas semanas?' };
   }
   if (input.coverage === 'INCOMPLETE') {
     const pct = input.ratioOfResolved ?? 0;
     const missing = input.unresolved ?? 0;
+    const gap = input.unresolved != null
+      ? (missing === 1 ? 'Falta anotar 1 vez' : `Faltan ${missing} veces por anotar`)
+      : 'Faltan veces por anotar';
     return {
       code: 'NO_RECORDS',
-      text: `De lo registrado, cumpliste ${pct} % (${input.unresolved != null ? `${missing} ${missing === 1 ? 'ocasión quedó' : 'ocasiones quedaron'} sin registro` : 'faltan registros'}). Antes de mantener o subir la carga, conviene completar el registro o dejar constancia de qué pasó.`,
+      text: `De lo que anotaste, hiciste ${pct} %. ${gap}. Antes de mantener o aumentar lo previsto, conviene anotar qué pasó.`,
     };
   }
   const progressed = input.progress === 'ADVANCE' || input.progress === 'MAINTAINED';
   if (execution === 'SUFFICIENT' && input.progress === 'ADVANCE') {
-    return { code: 'KEEP', text: 'Hiciste el plan y hubo avance. Puedes mantenerlo así; no hace falta subir la carga.' };
+    return { code: 'KEEP', text: 'Hiciste el plan y hubo avance. Puedes mantenerlo así.' };
   }
   if (execution === 'SUFFICIENT' && input.progress === 'MAINTAINED') {
     return { code: 'KEEP', text: 'Hiciste el plan y el resultado se mantuvo estable. Puedes sostenerlo así.' };
@@ -386,15 +389,15 @@ export function reviewProposal(input: {
     return {
       code: 'CHECK',
       text: input.execution === 'NOT_APPLICABLE'
-        ? 'No hubo ocasiones aplicables y todavía no hay información suficiente para valorar el resultado.'
-        : 'Registraste ejecución del plan, pero todavía no hay información suficiente para valorar el resultado.',
+        ? 'No hubo veces en las que esto aplicara, y todavía no hay información suficiente para mirar el resultado.'
+        : 'Anotaste lo que hiciste, pero todavía no hay información suficiente para mirar el resultado.',
     };
   }
   if (execution === 'SUFFICIENT') {
-    return { code: 'CHECK', text: 'Hiciste el plan y todavía no se ve avance. Antes de cambiar la estrategia, revisemos si el plazo alcanza, si falta información y si el indicador mide lo que te importa.' };
+    return { code: 'CHECK', text: 'Hiciste el plan y todavía no se ve avance. Antes de cambiar el plan, miremos si el plazo alcanza y si la pregunta mide lo que te importa.' };
   }
   if (progressed) {
-    return { code: 'LIGHTER_OK', text: 'Hubo avance aunque no hiciste todas las ocasiones. Puede que una carga menor te alcance.' };
+    return { code: 'LIGHTER_OK', text: 'Hubo avance aunque no hiciste todas las veces. Puede que con menos te alcance.' };
   }
   if (input.progress === 'UNKNOWN') {
     return { code: 'EXPLORE', text: 'Todavía no hay información suficiente para valorar el resultado. Revisemos tu capacidad, las oportunidades que tuviste y lo que se interpuso.' };

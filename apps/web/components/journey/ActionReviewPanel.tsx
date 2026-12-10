@@ -192,7 +192,7 @@ function ActionCard({
           {change?.op === 'RESCHEDULE' && change.schedule?.kind === 'ONCE' ? (
             <SelectField
               label="¿A qué semana pasa?"
-              hint="La semana original queda como estaba, con o sin registro."
+              hint="La semana original queda como estaba, esté anotada o no."
               value={change.schedule.weekStart}
               onChange={(event) => onChange({ ...change, schedule: { kind: 'ONCE', weekStart: event.target.value } })}
             >
@@ -289,14 +289,14 @@ export function ActionReviewPanel({ actions, nextWeek, marks, alternate, changes
   return (
     <section className={styles.panel} aria-label="Tus acciones">
       <h4 className={styles.title}>Tus acciones desde la {weekLabel(nextWeek)}</h4>
-      <p className={styles.muted}>Lo que no ajustes se mantiene. Ningún cambio toca lo que ya registraste.</p>
+      <p className={styles.muted}>Lo que no ajustes se mantiene. Ningún cambio toca lo que ya anotaste.</p>
       {pending.length ? (
         <p className={styles.need} role="status">
           {pending.length === 1
             ? pending[0]!.once?.status === 'NOT_DONE'
               ? 'Una tarea quedó marcada como no realizada.'
               : pending[0]!.once?.status === 'NO_INFORMATION'
-                ? 'Una tarea quedó sin registro en su semana.'
+                ? 'Una tarea quedó sin anotar en su semana.'
                 : 'Una tarea necesita tu decisión.'
             : `Tienes ${pending.length} tareas pendientes de revisar.`}
         </p>

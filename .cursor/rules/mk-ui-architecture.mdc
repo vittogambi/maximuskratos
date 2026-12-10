@@ -1,0 +1,42 @@
+---
+description: Arquitectura de UI web de MK. Primitivas de components/ui, dónde va el CSS nuevo y cómo se verifica en móvil.
+globs: apps/web/**/*.tsx,apps/web/**/*.css
+alwaysApply: true
+---
+
+# Arquitectura de UI
+
+## Estilos
+
+- No agregues clases ni reglas nuevas a `apps/web/app/globals.css`. Ese archivo guarda los tokens y el CSS heredado. Solo se permite borrar reglas cuyos consumidores ya no existen (búsqueda en `apps/web`) o cambiar un valor por su token.
+- El estilo nuevo va en un CSS Module junto a su componente (`Componente.module.css`). No compongas controles con utilidades de Tailwind: el CSS global no está en capas y les gana.
+- Usa tokens, no hex: `--mk-canvas` (#181715), `--mk-surface`, `--mk-elevated`, `--color-text` (#F4F0E8), `--color-text-secondary`, `--color-action` (acción principal), `--mk-gold` (selección y progreso), `--color-focus` (#E4CA95, foco), `--color-error`, `--radius-control`, `--radius-panel`, `--radius-sheet`. Bordes de superficie: 1 px de `--color-text` al 8 %.
+
+## Primitivas
+
+Importa desde `apps/web/components/ui/`:
+
+- Ejecutar una acción: `Button` (`primary`, `secondary`, `ghost`, `icon`, `danger`; `size="lg"`, `block`, `loading`, `tone="inherit"` sobre una tarjeta con tinta propia).
+- Navegar con aspecto de botón: `ButtonLink`. Un enlace navega, un botón ejecuta.
+- Opciones de una fila: `ActionMenu`. El menú se monta en el shell y no lo recorta ningún contenedor.
+- Confirmación o tarea modal: `BottomSheet`. Hoja inferior en móvil, diálogo centrado desde 768 px.
+- Superficie: `Card`.
+- Elegir una opción: `ChoiceGroup` con `ChoiceOption`. Elegir pulsando una tarjeta: `ChoiceToggle`. Mostrar la elegida: `ChoiceSummary`.
+- Iconos nuevos: `lucide-react`. `AppIcon` sigue para los iconos propios del registro, como los de ámbito.
+
+En pantallas no escribas `<button>`, `<dialog>`, menús propios ni SVG inline. Si una primitiva no cubre el caso, extiéndela en `components/ui/` y revisa a quién afecta. Un control con semántica propia (días de Semana, pestañas del cruce de Inicio) puede usar elementos nativos dentro de su propio componente. `MemberDialog` sigue con sus consumidores actuales; los modales nuevos usan `BottomSheet`.
+
+En una fila, el enlace principal y el `ActionMenu` van como hermanos. No anides un botón dentro de un enlace.
+
+## Móvil
+
+- Base 375 px; comprueba 320 y 390.
+- Objetivo táctil de 44 × 44 px como mínimo y 8 px entre controles.
+- El shell usa `min-height: 100dvh`. La barra inferior suma `env(safe-area-inset-bottom)` y su alto vive en `--mk-tabbar-h`, una sola vez.
+- `input`, `textarea` y `select` a 16 px o más.
+- Sin desborde horizontal. Corrige el elemento que desborda; no lo tapes con `overflow-x: hidden`.
+- Con `prefers-reduced-motion` no hay transiciones de desplazamiento ni escala. Nada útil espera a una animación.
+
+## Verificación
+
+Con `npm run dev:audit` y la semilla de `PRODUCTO_VIABLE.md` §13: `MK_BROWSER_WEB=http://127.0.0.1:3010 npx playwright test e2e/mobile-ui-standard.spec.ts`. Corre en Chromium y WebKit. `tsc` y un build en verde no validan la interfaz. Una referencia visual nueva se revisa antes de aceptarla.

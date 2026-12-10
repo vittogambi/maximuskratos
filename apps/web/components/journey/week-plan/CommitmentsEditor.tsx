@@ -4,11 +4,13 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { daysSummary } from '@/lib/week-agenda';
+import { commitmentConflicts, formatSpan, resolveClockRange } from '@/lib/temporal-range';
 import type { Commitment, CommitmentKind, CommitmentTime, DayMoment } from '@/lib/week-plan-api';
 import { AppIcon } from '@/components/app-icon';
 import type { AppIconName } from '@/components/icons/registry';
 import { Button } from '@/components/ui/Button';
 import { cardClassName } from '@/components/ui/Card';
+import { CheckboxField } from '@/components/ui/Checkbox';
 import { TextField } from '@/components/ui/Field';
 import { DayPicker } from './DayPicker';
 import { EditorSheet } from './EditorSheet';
@@ -19,8 +21,8 @@ import styles from './WeekPlan.module.css';
 const KINDS: { value: CommitmentKind; label: string; defaultLabel: string; icon: AppIconName }[] = [
   { value: 'WORK', label: 'Trabajo', defaultLabel: 'Trabajo', icon: 'briefcase' },
   { value: 'STUDY', label: 'Estudios', defaultLabel: 'Estudios', icon: 'book-open' },
-  { value: 'COMMUTE', label: 'Traslado', defaultLabel: 'Traslado', icon: 'map' },
-  { value: 'CARE', label: 'Cuidar a alguien', defaultLabel: 'Cuidado', icon: 'heart' },
+  { value: 'COMMUTE', label: 'Traslados', defaultLabel: 'Traslados', icon: 'map' },
+  { value: 'CARE', label: 'Cuidados', defaultLabel: 'Cuidados', icon: 'heart' },
   { value: 'OTHER', label: 'Otro', defaultLabel: 'Otro', icon: 'circle' },
 ];
 
@@ -33,10 +35,12 @@ const MOMENTS: { value: DayMoment; label: string }[] = [
 ];
 
 const TIME_KINDS: { value: CommitmentTime['kind']; label: string }[] = [
-  { value: 'AT', label: 'A una hora' },
-  { value: 'MOMENT', label: 'Un momento' },
-  { value: 'VARIES', label: 'Sin hora fija' },
+  { value: 'AT', label: 'Con horario' },
+  { value: 'MOMENT', label: 'Momento del día' },
+  { value: 'VARIES', label: 'Sin horario' },
 ];
+
+const DAY_NAMES = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
 type Props = {
   value: Commitment[] | null;
@@ -53,7 +57,9 @@ function newId() {
 function timeSummary(time: CommitmentTime): string {
   if (time.kind === 'AT') {
     if (!time.start || !time.end) return 'Horario por completar';
-    return time.end < time.start ? `${time.start} a ${time.end}, hasta el día siguiente` : `${time.start} a ${time.end}`;
+    const range = resolveClockRange(time.start, time.end, time.spansNextDay);
+    if (!range) return 'Horario por completar';
+    return range.overnight ? `${time.start} a ${time.end}, hasta el día siguiente` : `${time.start} a ${time.end}`;
   }
   if (time.kind === 'MOMENT') {
     if (time.moment === 'MORNING') return 'Por la mañana, sin hora exacta';
@@ -118,8 +124,7 @@ export function CommitmentsEditor({ value, onChange, fieldError, locked = false,
     <section className="mk-wp-group" aria-labelledby="mk-wp-commitments-title">
       <h2 id="mk-wp-commitments-title" className="mk-wp-section__title">Compromisos</h2>
           <p className="mk-wp-section__intro">
-            Reserva tiempo para el trabajo, los estudios, los traslados y otros compromisos habituales.
-            Un compromiso anota lo que ya ocupa tu semana. Una acción de un plan es el cambio que decidiste practicar.
+            Anota lo que ya ocupa la semana: trabajo, estudios, traslados, cuidados u otro compromiso.
           </p>
 
       {value === null && !editing ? <p className="mk-wp-empty">Aún no has añadido compromisos.</p> : null}
@@ -153,6 +158,7 @@ export function CommitmentsEditor({ value, onChange, fieldError, locked = false,
         <CommitmentForm
           headingRef={headingRef}
           initial={editing}
+          others={list.filter((row) => row.id !== editing.id)}
           isNew={!list.some((row) => row.id === editing.id)}
           onCancel={close}
           onSave={saveEditing}
@@ -180,13 +186,14 @@ export function CommitmentsEditor({ value, onChange, fieldError, locked = false,
 type FormProps = {
   headingRef: RefObject<HTMLHeadingElement | null>;
   initial: Commitment;
+  others: Commitment[];
   isNew: boolean;
   onCancel: () => void;
   onSave: (row: Commitment) => void;
   onRemove?: () => void;
 };
 
-function CommitmentForm({ headingRef, initial, isNew, onCancel, onSave, onRemove }: FormProps) {
+function CommitmentForm({ headingRef, initial, others, isNew, onCancel, onSave, onRemove }: FormProps) {
   const [kind, setKind] = useState<CommitmentKind>(initial.kind);
   const [label, setLabel] = useState(initial.label);
   const [days, setDays] = useState<number[]>(initial.days);
@@ -195,9 +202,14 @@ function CommitmentForm({ headingRef, initial, isNew, onCancel, onSave, onRemove
     start: initial.time.kind === 'AT' ? initial.time.start : '',
     end: initial.time.kind === 'AT' ? initial.time.end : '',
   });
+  const [spansNextDay, setSpansNextDay] = useState(
+    initial.time.kind === 'AT' && initial.time.spansNextDay === true,
+  );
   const [moment, setMoment] = useState<DayMoment>(initial.time.kind === 'MOMENT' ? initial.time.moment : 'MORNING');
   const [dayError, setDayError] = useState<string | null>(null);
   const [timeError, setTimeError] = useState<string | null>(null);
+  const [ackConflicts, setAckConflicts] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const pickKind = (next: CommitmentKind) => {
     setKind(next);
@@ -205,21 +217,50 @@ function CommitmentForm({ headingRef, initial, isNew, onCancel, onSave, onRemove
     if (meta && (!label.trim() || DEFAULT_LABELS.has(label.trim()))) setLabel(meta.defaultLabel);
   };
 
-  const crossesMidnight = timeKind === 'AT' && Boolean(range.start && range.end) && range.end < range.start;
-
-  const submit = () => {
-    const dayMissing = days.length === 0;
-    const timeMissing = timeKind === 'AT' && (!range.start || !range.end);
-    setDayError(dayMissing ? 'Elige al menos un día.' : null);
-    setTimeError(timeMissing ? 'Indica desde y hasta. Si termina al día siguiente, la hora de fin es menor que la de inicio.' : null);
-    if (dayMissing || timeMissing) return;
-    const time: CommitmentTime = timeKind === 'AT'
-      ? { kind: 'AT', start: range.start, end: range.end }
+  const bothClocks = Boolean(range.start && range.end);
+  const resolved = timeKind === 'AT' && bothClocks ? resolveClockRange(range.start, range.end, spansNextDay) : null;
+  const draftRow: Commitment = {
+    id: initial.id,
+    kind,
+    label: label.trim() || KINDS.find((k) => k.value === kind)?.defaultLabel || 'Otro',
+    days,
+    time: timeKind === 'AT'
+      ? { kind: 'AT', start: range.start, end: range.end, ...(spansNextDay ? { spansNextDay: true } : {}) }
       : timeKind === 'MOMENT'
         ? { kind: 'MOMENT', moment }
-        : { kind: 'VARIES' };
-    onSave({ id: initial.id, kind, label: label.trim() || KINDS.find((k) => k.value === kind)?.defaultLabel || 'Otro', days, time });
+        : { kind: 'VARIES' },
   };
+  const conflicts = timeKind === 'AT' && resolved ? commitmentConflicts(draftRow, others) : [];
+  const conflictKey = conflicts.map((row) => `${row.otherId}:${row.day}:${row.kind}`).join('|');
+  useEffect(() => {
+    setAckConflicts(false);
+  }, [conflictKey]);
+
+  const submit = () => {
+    setSubmitted(true);
+    const dayMissing = days.length === 0;
+    const timeMissing = timeKind === 'AT' && (!range.start || !range.end);
+    const timeInvalid = timeKind === 'AT' && bothClocks && !resolved;
+    setDayError(dayMissing ? 'Elige al menos un día.' : null);
+    if (timeMissing) setTimeError('Indica desde y hasta.');
+    else if (timeKind === 'AT' && range.start && range.end && range.start === range.end) {
+      setTimeError('El inicio y el término no pueden ser iguales.');
+    } else if (timeInvalid && spansNextDay) {
+      setTimeError('Si termina al día siguiente, el término tiene que ser anterior al inicio.');
+    } else if (timeInvalid) {
+      setTimeError('El término es anterior al inicio. Confirma que termina al día siguiente, o corrige la hora.');
+    } else setTimeError(null);
+    if (dayMissing || timeMissing || timeInvalid) return;
+    if (conflicts.length > 0 && !ackConflicts) {
+      setTimeError('Hay un cruce con otro bloque. Confírmalo para guardarlo igual.');
+      return;
+    }
+    onSave(draftRow);
+  };
+
+  const showInvalid = Boolean(timeError) && (submitted || bothClocks);
+  const exact = conflicts.filter((row) => row.kind === 'exact');
+  const partial = conflicts.filter((row) => row.kind !== 'exact');
 
   return (
     <EditorSheet
@@ -227,7 +268,7 @@ function CommitmentForm({ headingRef, initial, isNew, onCancel, onSave, onRemove
       titleId="mk-wp-commitment-editor-title"
       headingRef={headingRef}
       onClose={onCancel}
-      primaryLabel="Listo"
+      primaryLabel="Guardar compromiso"
       onPrimary={submit}
       removeLabel="Quitar compromiso"
       onRemove={onRemove}
@@ -245,18 +286,44 @@ function CommitmentForm({ headingRef, initial, isNew, onCancel, onSave, onRemove
           <TimeField
             label="Desde"
             value={range.start}
-            invalid={Boolean(timeError && !range.start)}
+            invalid={showInvalid && !range.start}
             describedBy={timeError ? 'mk-wp-commitment-time-error' : undefined}
-            onChange={(start) => { setRange((r) => ({ ...r, start })); if (start && range.end) setTimeError(null); }}
+            onChange={(start) => { setRange((r) => ({ ...r, start })); setTimeError(null); }}
           />
           <TimeField
             label="Hasta"
             value={range.end}
-            invalid={Boolean(timeError && !range.end)}
+            invalid={showInvalid && Boolean(range.end) && !resolved}
             describedBy={timeError ? 'mk-wp-commitment-time-error' : undefined}
-            onChange={(end) => { setRange((r) => ({ ...r, end })); if (end && range.start) setTimeError(null); }}
+            onChange={(end) => { setRange((r) => ({ ...r, end })); setTimeError(null); }}
           />
-          {crossesMidnight ? <p className={cn('mk-wp-hint', styles.timeRowNote)}>Termina al día siguiente.</p> : null}
+          <div className={styles.timeRowNote}>
+            <CheckboxField
+              label="Termina al día siguiente"
+              checked={spansNextDay}
+              onCheckedChange={(checked) => { setSpansNextDay(checked); setTimeError(null); }}
+            />
+          </div>
+          {resolved ? <p className={cn('mk-wp-hint', styles.timeRowNote)}>{`Duración: ${formatSpan(resolved.durationMin)}.`}</p> : null}
+          {exact.length ? (
+            <p className={cn('mk-wp-error', styles.timeRowNote)} role="status">
+              {`Este horario repite el mismo tramo que ${exact.map((row) => row.otherLabel).join(', ')}.`}
+            </p>
+          ) : null}
+          {partial.length ? (
+            <p className={cn('mk-wp-hint', styles.timeRowNote)} role="status">
+              {`Se cruza con ${[...new Set(partial.map((row) => `${row.otherLabel} (${DAY_NAMES[row.day]})`))].join(', ')}.`}
+            </p>
+          ) : null}
+          {conflicts.length ? (
+            <div className={styles.timeRowNote}>
+              <CheckboxField
+                label="Guardar aunque se cruza"
+                checked={ackConflicts}
+                onCheckedChange={setAckConflicts}
+              />
+            </div>
+          ) : null}
           {timeError ? <p id="mk-wp-commitment-time-error" className={cn('mk-wp-error', styles.timeRowNote)} role="alert">{timeError}</p> : null}
         </div>
       ) : null}

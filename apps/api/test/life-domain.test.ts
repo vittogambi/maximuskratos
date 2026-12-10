@@ -468,5 +468,12 @@ describe('life slice gate', () => {
       }),
     ).toBe(false);
     expect(lifeSliceEnabled({ MK_LIFE_SLICE: '1', MK_LIFE_DATABASE: 'mk_life_phase1' })).toBe(false);
+    expect(
+      lifeSliceEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase2c',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase2c',
+      }),
+    ).toBe(true);
   });
 });

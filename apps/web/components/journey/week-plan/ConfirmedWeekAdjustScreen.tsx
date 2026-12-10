@@ -119,7 +119,7 @@ export function ConfirmedWeekAdjustScreen() {
     <MemberPage eyebrow="Tu semana" title="Ajustar organización">
       {error ? <p className={styles.banner} role="alert">{error}</p> : null}
       <p className={styles.hint}>
-        Puedes cambiar compromisos, descanso, ubicaciones previstas y espacios. Para cambiar el criterio o la frecuencia de una acción, ve a tu plan en Diseñar.
+        Puedes cambiar compromisos, descanso y espacios. Para cambiar qué hay que hacer o cada cuánto, ábrelo en Diseñar.
       </p>
       {view.planningBaseline ? (
         <p className={styles.hint}>Si ajustas algo, conservamos cómo estaba al confirmar para la revisión.</p>

@@ -155,7 +155,7 @@ export function AccompanimentFlow({
           <option value="">Sin barrera</option>
           <option value="PULIR_ANTES_DE_MOSTRAR">Pulir antes de mostrar</option>
           <option value="PLANIFICACION_POR_ACLARAR">Preparación por aclarar</option>
-          <option value="SIN_OCASION">Sin ocasión</option>
+          <option value="SIN_OCASION">Sin un momento previsto</option>
           <option value="OTRA">Otra</option>
         </select>
       </label>

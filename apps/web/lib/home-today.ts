@@ -37,8 +37,17 @@ function statusOn(records: CalendarPayload['records'], actionId: string, day: st
   return records.find((row) => row.actionId === actionId && row.day === day)?.status ?? null;
 }
 
-function closedThisWeek(records: CalendarPayload['records'], actionId: string, start: string, end: string): boolean {
-  return records.some((row) => row.actionId === actionId && row.day >= start && row.day <= end && TERMINAL.has(row.status));
+function closedThisWeek(
+  records: CalendarPayload['records'],
+  actionId: string,
+  start: string,
+  end: string,
+  cap: number,
+): boolean {
+  const closed = records.filter(
+    (row) => row.actionId === actionId && row.day >= start && row.day <= end && TERMINAL.has(row.status),
+  ).length;
+  return closed >= cap;
 }
 
 export function selectHomeOccasions(calendar: CalendarPayload): { today: HomeOccasion[]; upcoming: HomeOccasion[] } {
@@ -76,7 +85,7 @@ export function selectHomeOccasions(calendar: CalendarPayload): { today: HomeOcc
           if (TERMINAL.has(statusOn(calendar.records, action.id, day) ?? '')) continue;
           upcoming.push({ ...base, day, flexible: false, order });
         }
-      } else if (!closedThisWeek(calendar.records, action.id, weekStart, weekEnd)) {
+      } else if (!closedThisWeek(calendar.records, action.id, weekStart, weekEnd, action.occasionsPerWeek ?? 1)) {
         if (!TERMINAL.has(statusOn(calendar.records, action.id, today) ?? '')) {
           todayList.push({ ...base, day: today, flexible: true });
         }

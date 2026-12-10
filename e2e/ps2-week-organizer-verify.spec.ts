@@ -73,7 +73,7 @@ test('recorrido A sin planes', async ({ page }) => {
   IDS.userA = acc.userId;
 
   await page.getByRole('button', { name: 'Añadir compromiso' }).click();
-  await page.getByRole('button', { name: 'Listo' }).click();
+  await page.getByRole('button', { name: 'Guardar compromiso' }).click();
   await page.getByRole('button', { name: 'Añadir descanso' }).click();
   await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   await page.getByRole('button', { name: 'Cancelar' }).click();
@@ -81,18 +81,18 @@ test('recorrido A sin planes', async ({ page }) => {
   await expect(page).toHaveURL(/paso=2/);
 
   await page.getByText('Relaciones', { exact: true }).click();
-  await page.getByLabel('¿Qué resultado pequeño te haría decir que esta semana avanzaste?').fill('Avancé un poco');
+  await page.getByLabel('Qué quieres conseguir').fill('Avancé un poco');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/paso=3/);
 
-  await page.getByRole('button', { name: 'Agregar una acción nueva' }).click();
+  await page.getByRole('button', { name: 'Añadir acción' }).click();
   await page.getByLabel('¿Qué vas a hacer?').fill('Caminar 20 minutos');
   await page.getByLabel('Cuánto dura (minutos)').fill('20');
   await page.getByRole('button', { name: 'Agregar ubicación' }).click();
   await page.getByRole('button', { name: 'Lun' }).first().click();
 
-  await page.getByRole('heading', { name: 'Un momento para ti' }).scrollIntoViewIfNeeded();
-  const personalBlock = page.locator('.mk-wp-section', { hasText: 'Un momento para ti' });
+  await page.getByRole('heading', { name: 'Tiempo para ti' }).scrollIntoViewIfNeeded();
+  const personalBlock = page.locator('.mk-wp-section', { hasText: 'Tiempo para ti' });
   await personalBlock.getByText('Ya lo cubre una acción').click();
   await personalBlock.locator('select').selectOption({ label: 'Caminar 20 minutos' });
 

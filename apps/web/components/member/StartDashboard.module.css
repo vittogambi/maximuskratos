@@ -274,12 +274,6 @@
   opacity: 0.45;
 }
 
-.perspective {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
 .directionPlaceholder {
   margin: 4px 0 0;
   font-size: 14px;
@@ -332,7 +326,6 @@
   text-wrap: pretty;
 }
 
-.memoryLink,
 .entryDoor {
   display: inline-flex;
   align-items: center;
@@ -379,17 +372,12 @@
   color: var(--color-text-secondary, #a6a9b2);
 }
 
-.memoryLink:focus-visible,
 .entryDoor:focus-visible {
   outline: 2px solid var(--color-focus, #e8cc98);
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .memoryLink:hover {
-    color: var(--color-text, #f3f1ed);
-  }
-
   .entryDoor:hover .entryDoorTitle {
     color: var(--color-text, #f3f1ed);
   }
@@ -574,36 +562,6 @@
 
 .quietMap a {
   color: inherit;
-}
-
-.quietFoot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  padding-top: 4px;
-}
-
-.quietLink {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--color-text-secondary, #a6a9b2);
-  text-decoration: none;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.quietLink:focus-visible {
-  outline: 2px solid var(--color-focus, #e8cc98);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .quietLink:hover {
-    color: var(--color-text, #f3f1ed);
-  }
 }
 
 @container (min-width: 880px) {

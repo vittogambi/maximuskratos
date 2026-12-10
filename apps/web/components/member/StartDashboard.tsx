@@ -382,7 +382,7 @@ export function StartDashboard() {
   const summaryItems: HomeWeekStripItem[] = summary
     ? ([
         summary.done > 0 ? { key: 'done', count: summary.done, label: summary.done === 1 ? 'hecha' : 'hechas', tone: 'success' as const } : null,
-        summary.noInformation > 0 ? { key: 'open', count: summary.noInformation, label: 'sin registro', tone: 'neutral' as const } : null,
+        summary.noInformation > 0 ? { key: 'open', count: summary.noInformation, label: 'sin anotar', tone: 'neutral' as const } : null,
         summary.upcoming > 0 ? { key: 'ahead', count: summary.upcoming, label: 'por delante', tone: 'muted' as const } : null,
       ] as Array<HomeWeekStripItem | null>).filter((item): item is HomeWeekStripItem => Boolean(item))
     : (weekFacts?.items ?? []);
@@ -404,7 +404,7 @@ export function StartDashboard() {
   const welcomePending = user ? readWelcomePass(user.id)?.pending === true : false;
   const pulseLegendParts = summary
     ? [
-        summary.noInformation > 0 ? `${summary.noInformation} sin registro` : null,
+        summary.noInformation > 0 ? `${summary.noInformation} sin anotar` : null,
         summary.upcoming > 0 ? `${summary.upcoming} por delante` : null,
         summary.skipped > 0 ? `${summary.skipped} omitidas` : null,
       ].filter((part): part is string => Boolean(part))
@@ -453,7 +453,7 @@ export function StartDashboard() {
           await refreshWeek(token);
           return;
         }
-        setMarkError('No se pudo registrar. La ocasión sigue pendiente.');
+        setMarkError('No se pudo anotar. Sigue pendiente.');
       })
       .finally(() => {
         markingRef.current = false;
@@ -846,13 +846,6 @@ export function StartDashboard() {
 
           <HomeUpcoming items={occasions.upcoming} />
 
-          <nav className={styles.perspective} aria-label="Perspectiva">
-            <Link href="/perfil" className={styles.memoryLink}>Perfil Maestro</Link>
-            <Link href="/memoria" className={styles.memoryLink}>Mi recorrido</Link>
-            <Link href="/explorar" className={styles.memoryLink}>Los cuatro ámbitos</Link>
-            <Link href="/ikigai/empezar" className={styles.memoryLink}>Explorar mi IKIGAI</Link>
-          </nav>
-
           <section className={styles.directionSection} aria-label="Tu dirección">
             <div className={styles.directionCard}>
               <span className={styles.directionBody}>
@@ -879,20 +872,18 @@ export function StartDashboard() {
           </section>
         </div>
 
-        <div className={styles.rightCol}>
-          {showMatrix ? (
-            <JourneyMatrix rows={data.matrix} weekStart={data.weekStart} showActNote />
-          ) : (
-            <div className={styles.quietFoot}>
-              <Link className={styles.quietLink} href="/bienvenida?repaso=1">Conoce Maximus Kratos</Link>
-            </div>
-          )}
-          {pattern === 'history' ? (
-            <p className={styles.quietMap}>
-              <Link href="/memoria">Ver aprendizajes y semanas cerradas</Link>
-            </p>
-          ) : null}
-        </div>
+        {showMatrix || pattern === 'history' ? (
+          <div className={styles.rightCol}>
+            {showMatrix ? (
+              <JourneyMatrix rows={data.matrix} weekStart={data.weekStart} showActNote />
+            ) : null}
+            {pattern === 'history' ? (
+              <p className={styles.quietMap}>
+                <Link href="/memoria">Ver aprendizajes y semanas cerradas</Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {justDone ? (

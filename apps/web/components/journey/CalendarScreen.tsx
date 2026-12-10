@@ -194,9 +194,11 @@ function belongsOnDay(
   if (!actionVisibleInWeek(action, siblings, start, end)) return false;
   if (!scheduledInWeek(action, schedules, start, end)) return false;
   if (action.weekday != null) return isoWeekday(date) === action.weekday;
+  const cap = action.occasionsPerWeek ?? 1;
   const inWeek = records.filter((row) => row.actionId === action.id && row.day >= start && row.day <= end);
   if (inWeek.some((row) => row.day === date)) return true;
-  if (inWeek.some((row) => row.status === 'DONE' || row.status === 'SKIPPED' || row.status === 'NOT_APPLICABLE')) return false;
+  const closed = inWeek.filter((row) => row.status === 'DONE' || row.status === 'SKIPPED' || row.status === 'NOT_APPLICABLE').length;
+  if (closed >= cap) return false;
   return Boolean(today) && date === today;
 }
 
@@ -567,7 +569,7 @@ export function CalendarScreen() {
   const weekOrganizeBanner = useMemo(() => {
     if (!weekEntry || !data || viewedWeek !== weekEntry.currentWeekStart) return null;
     if (weekEntry.primaryEntry === 'resume_draft') {
-      return { body: 'Tienes una organización en borrador.', href: '/semana/organizar', label: 'Retomar organización' };
+      return { body: 'Dejaste la organización de esta semana sin confirmar.', href: '/semana/organizar', label: 'Retomar' };
     }
     if (weekEntry.primaryEntry === 'organize') {
       return null;
@@ -575,7 +577,7 @@ export function CalendarScreen() {
     if (weekEntry.primaryEntry === 'review_organization') {
       const due = weekEntry.reviewDueWeekStarts[0] ?? viewedWeek;
       return {
-        body: 'Tu revisión de organización está pendiente.',
+        body: 'Ya puedes mirar cómo te resultó la organización.',
         href: `/semana/organizacion?semana=${due}`,
         label: 'Revisar organización',
       };
@@ -760,7 +762,7 @@ export function CalendarScreen() {
     if (!viewedWeek || emptyWeek || (activePlans.length === 0 && weeks.length === 0)) return null;
     const href = `/semana/revision${query}`;
     if (weekClosed) return { href, status: 'Esta semana ya está cerrada.' };
-    return { href, status: 'El registro del plan está en esta revisión.' };
+    return { href, status: '' };
   }, [activePlans.length, emptyWeek, query, viewedWeek, weekClosed, weeks.length]);
 
   const organizationReviewLink = useMemo(() => {
@@ -772,7 +774,7 @@ export function CalendarScreen() {
       if (!due) return null;
       return {
         href: `/semana/organizacion?semana=${due}`,
-        status: 'Revisión de organización pendiente.',
+        status: 'Pendiente',
       };
     }
     return null;
@@ -871,7 +873,7 @@ export function CalendarScreen() {
         const disabledReason = weekClosed
           ? 'Esta semana ya está cerrada.'
           : futureDay
-            ? 'Podrás registrarla ese día.'
+            ? 'Podrás anotarla ese día.'
             : undefined;
         const rowKey = recordRowKey(action.id, selected);
         return {
@@ -1246,7 +1248,7 @@ export function CalendarScreen() {
             ) : null}
             {weekClosed ? (
               <>
-                <p className="mk-mx-next__body">Esta semana conserva el criterio con el que se cerró.</p>
+                <p className="mk-mx-next__body">Esta semana ya está cerrada. Lo anotado se mantiene.</p>
                 {snapshotOutcomes(closedWeek?.snapshot).map((item) => (
                   <p key={item.id} className="mk-mx-next__meta">Resultado de esa semana: {item.outcome}</p>
                 ))}
@@ -1269,7 +1271,7 @@ export function CalendarScreen() {
               const disabledReason = weekClosed
                 ? 'Esta semana ya está cerrada.'
                 : futureDay
-                  ? 'Podrás registrarla ese día.'
+                  ? 'Podrás anotarla ese día.'
                   : undefined;
               const rowKey = recordRowKey(action.id, selected);
               const emphasis = !readOnly && action.id === primaryActionId ? 'primary' : 'quiet';
@@ -1279,9 +1281,11 @@ export function CalendarScreen() {
                   key={action.id}
                   title={action.title}
                   detail={action.doneWhen}
+                  when={minutesByActionId.get(action.id) ? `${minutesByActionId.get(action.id)} min` : undefined}
                   cue={action.cue ?? undefined}
                   minimum={action.minimumVersion ?? undefined}
                   context={action.planTitle ?? undefined}
+                  planHref={action.planId ? `/planes/${action.planId}` : undefined}
                   territory={territory}
                   status={record?.status ?? null}
                   note={!weekClosed && live?.note ? live.note : null}
@@ -1505,9 +1509,9 @@ export function CalendarScreen() {
           {weekPlanView?.openDraft && viewedWeek === weekPlanView.weekStart ? (
             <MemberNote
               tone="info"
-              actions={<ButtonLink variant="ghost" href="/semana/organizar">Continuar organización</ButtonLink>}
+              actions={<ButtonLink variant="ghost" href="/semana/organizar">Retomar</ButtonLink>}
             >
-              <p>Esta semana tiene un borrador sin confirmar.</p>
+              <p>Dejaste la organización de esta semana sin confirmar.</p>
             </MemberNote>
           ) : null}
           {unfinishedOnce.length ? (
@@ -1526,7 +1530,7 @@ export function CalendarScreen() {
                 {unfinishedOnce.length === 1
                   ? unfinishedOnce[0]!.markedNotDone
                     ? `La tarea «${unfinishedOnce[0]!.title}» quedó marcada como omitida.`
-                    : `La tarea «${unfinishedOnce[0]!.title}» quedó sin registro en su semana.`
+                    : `«${unfinishedOnce[0]!.title}» quedó sin anotar esa semana.`
                   : `Tienes ${unfinishedOnce.length} tareas pendientes de revisar.`}
               </p>
             </MemberNote>

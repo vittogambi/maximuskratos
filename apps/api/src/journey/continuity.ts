@@ -375,15 +375,15 @@ export function detectContinuityCandidates(facts: ContinuityFacts): ContinuitySi
         subject: 'PLAN',
         subjectId: focusPlan.id,
         eyebrow: territoryName(focusPlan.territory),
-        title: `Esta semana no tiene registros de «${focusPlan.title}»`,
+        title: `Esta semana no anotaste nada de «${focusPlan.title}»`,
         rule: 'reviewProposal:NO_RECORDS',
-        because: 'Llegó la fecha de revisión sin ocasiones registradas. La falta de registro no es un fracaso: puedes completarlo o decidir si mantienes el plan.',
+        because: 'Llegó la revisión y no hay anotaciones. Eso no es un fracaso: puedes anotar qué pasó o mantener el plan.',
         refs: [`plan:${focusPlan.id}`, `week:${facts.weekStart}`],
-        missing: [{ key: 'records', question: '¿Qué ocurrió con tus ocasiones esta semana?' }],
-        alternatives: ['Completar el registro', 'Mantener el plan sin cambios'],
+        missing: [{ key: 'records', question: '¿Qué ocurrió con lo que tenías previsto?' }],
+        alternatives: ['Anotar qué pasó', 'Mantener el plan'],
         requiresDecision: true,
         dismissible: true,
-        expiresWhen: 'Al registrar una ocasión o cerrar la revisión semanal.',
+        expiresWhen: 'Al anotar una vez o cerrar la revisión de la semana.',
         expiresDigest: `norec:${focusPlan.id}:${facts.weekStart}:${missingRecords}`,
         actions: [
           { label: 'Revisar mi semana', href: `/semana/revision?semana=${facts.weekStart}`, kind: 'primary' },
@@ -498,14 +498,14 @@ export function detectContinuityCandidates(facts: ContinuityFacts): ContinuitySi
       rule: 'returnPanel@0.1',
       because:
         pausedPlans.length > 0
-          ? 'Los días en pausa no generan deuda ni registros fallidos. Puedes retomarlo cuando te haga sentido.'
-          : 'Pasaron 14 días o más sin registros. No hay deuda acumulada: puedes retomar desde hoy o ajustar tu semana.',
+          ? 'Los días en pausa no generan deuda. Puedes retomarlo cuando te haga sentido.'
+          : 'Pasaron 14 días o más sin anotar. No hay deuda acumulada: puedes retomar desde hoy o ajustar tu semana.',
       refs: [`daysSince:${facts.daysSinceLastRecord ?? 'paused'}`, ...(targetPlan ? [`plan:${targetPlan.id}`] : [])],
       missing: [],
       alternatives: ['Retomar desde hoy', 'Mantener la pausa', 'Reorganizar la semana'],
       requiresDecision: false,
       dismissible: true,
-      expiresWhen: 'Al registrar una ocasión, retomar el plan o cerrar esta invitación.',
+      expiresWhen: 'Al anotar una vez, retomar el plan o cerrar esta invitación.',
       expiresDigest: `return:${targetPlan?.id ?? 'account'}:${facts.weekStart}`,
       actions: [
         {

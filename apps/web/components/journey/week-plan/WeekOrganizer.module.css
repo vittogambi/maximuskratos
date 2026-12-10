@@ -113,6 +113,10 @@
   padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
 }
 
+:global(html:has(.mk-member-dialog[open])) .footFlow {
+  visibility: hidden;
+}
+
 .footFlow {
   position: fixed;
   right: 0;

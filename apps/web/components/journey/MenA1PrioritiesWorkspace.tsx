@@ -243,11 +243,11 @@ export function MenA1PrioritiesWorkspace({ territory, planId, weekStart }: { ter
           </ul>
           <div className={styles.actions}>
             <Button variant="primary" className={styles.action} loading={status === 'saving'} loadingLabel="Confirmando…" onClick={() => void confirmPrep()}>
-              Confirmar preparación
+              Confirmar prioridades
             </Button>
             <Button className={styles.action} onClick={() => setPhase('edit')}>Ajustar prioridades</Button>
           </div>
-          <p className={styles.meta}>Confirmar no marca la acción como hecha ni el resultado como conseguido.</p>
+          <p className={styles.meta}>Esto guarda las prioridades. No marca la acción de hoy como hecha.</p>
         </section>
       ) : null}
 

@@ -6,7 +6,7 @@ export type CommitmentKind = 'WORK' | 'STUDY' | 'COMMUTE' | 'CARE' | 'OTHER';
 export type DayMoment = 'MORNING' | 'AFTERNOON' | 'EVENING';
 
 export type CommitmentTime =
-  | { kind: 'AT'; start: string; end: string }
+  | { kind: 'AT'; start: string; end: string; spansNextDay?: boolean }
   | { kind: 'MOMENT'; moment: DayMoment }
   | { kind: 'VARIES' };
 
@@ -28,6 +28,7 @@ export type RestWindow = {
   days: number[];
   sleep: string;
   wake: string;
+  spansNextDay?: boolean;
 };
 
 export type RestPayload =
@@ -64,7 +65,7 @@ export type NewAction = {
 export type ActionReference = { actionId: string; placements: Placement[]; contractDigest: string };
 
 export type SpaceReservedTime =
-  | { kind: 'AT'; start: string; end: string }
+  | { kind: 'AT'; start: string; end: string; spansNextDay?: boolean }
   | { kind: 'MOMENT'; moment: DayMoment };
 
 export type SpaceAnswer =

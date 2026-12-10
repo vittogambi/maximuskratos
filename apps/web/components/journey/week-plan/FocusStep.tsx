@@ -33,36 +33,46 @@ export function FocusStep({ focus, result, onFocusChange, onResultChange }: Prop
   const recognition = result?.recognition ?? '';
   const unsure = result?.recognitionUnsure ?? false;
 
+  const declaredUnsure = focus !== null && focus.area === null;
+
   return (
     <div className="mk-wp-focus">
       <section className={cn('mk-wp-section', styles.section)} aria-labelledby="mk-wp-focus-area">
-        <h3 id="mk-wp-focus-area" className="mk-wp-section__title">Prioridad</h3>
+        <h3 id="mk-wp-focus-area" className="mk-wp-section__title">Qué merece atención</h3>
         <p id="mk-wp-focus-question" className="mk-wp-section__intro">¿Qué parte de tu vida necesita más orden esta semana?</p>
         <ChoiceGroup
           name="focus-area"
           aria-labelledby="mk-wp-focus-question"
-          value={area ?? UNSURE}
-          onValueChange={(next) => onFocusChange({ area: next === UNSURE ? null : (next as FocusArea), note: note || null })}
+          value={focus === null ? null : (area ?? UNSURE)}
+          onValueChange={(next) => onFocusChange({
+            area: next === UNSURE ? null : (next as FocusArea),
+            note: next === UNSURE ? null : note || null,
+          })}
         >
           {AREAS.map((row) => (
             <ChoiceOption key={row.label} value={row.value ?? UNSURE} title={row.label} />
           ))}
         </ChoiceGroup>
-        <TextField
-          label="¿Qué en concreto?"
-          id="focus-note"
-          type="text"
-          maxLength={200}
-          value={note}
-          onChange={(e) => onFocusChange({ area, note: e.target.value || null })}
-        />
+        {area ? (
+          <TextField
+            label="¿Qué quieres atender esta semana?"
+            id="focus-note"
+            type="text"
+            maxLength={200}
+            value={note}
+            onChange={(e) => onFocusChange({ area, note: e.target.value || null })}
+          />
+        ) : null}
+        {declaredUnsure ? (
+          <p className="mk-wp-hint">Puedes seguir sin nombrar una prioridad. Si más adelante añades una acción nueva, hará falta decir qué quieres conseguir.</p>
+        ) : null}
       </section>
 
       <section className={cn('mk-wp-section', styles.section)} aria-labelledby="mk-wp-result">
-        <h3 id="mk-wp-result" className="mk-wp-section__title">Resultado pequeño</h3>
+        <h3 id="mk-wp-result" className="mk-wp-section__title">Qué quieres conseguir</h3>
         <TextAreaField
-          label="¿Qué resultado pequeño te haría decir que esta semana avanzaste?"
-          hint="Puedes volver a esto antes de confirmar."
+          label="Qué quieres conseguir"
+          hint={declaredUnsure ? 'Opcional mientras no añadas una acción nueva.' : 'El cambio que quieres ver, no la actividad en sí.'}
           id="result-outcome"
           maxLength={300}
           rows={3}

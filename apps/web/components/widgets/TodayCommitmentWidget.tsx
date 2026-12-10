@@ -1,7 +1,8 @@
 'use client';
 
+import { useId, useState } from 'react';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { HomeOccasion } from '@/lib/home-today';
 import { territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -15,10 +16,6 @@ export interface TodayCommitmentWidgetProps {
   onDone: () => void;
 }
 
-/**
- * Single unambiguous action control (eliminates duplicate checkbox + primary CTA).
- * Shows real completion criterion before the user registers the occasion.
- */
 export function TodayCommitmentWidget({
   occasion,
   others,
@@ -28,14 +25,13 @@ export function TodayCommitmentWidget({
 }: TodayCommitmentWidgetProps) {
   const territoryLabel = occasion.territory ? territoryDisplayLabel(occasion.territory) : null;
   const sameTitle = occasion.planTitle.trim().toLowerCase() === occasion.title.trim().toLowerCase();
-  const kindLabel = occasion.flexible
-    ? 'Acción flexible, pendiente de registro'
-    : 'Acción programada, pendiente de registro';
+  const [criterionOpen, setCriterionOpen] = useState(false);
+  const criterionId = useId();
 
   return (
     <section className={styles.widget} aria-label="Acción de hoy">
       <p className={styles.meta}>
-        <span className={styles.accent}>{kindLabel}</span>
+        <span className={styles.accent}>Pendiente</span>
         {territoryLabel ? <span>{territoryLabel}</span> : null}
       </p>
 
@@ -44,22 +40,35 @@ export function TodayCommitmentWidget({
         {sameTitle ? null : <p className={styles.plan}>{occasion.planTitle}</p>}
       </div>
 
-      {occasion.doneWhen ? (
-        <p className={styles.criterion}>
-          <span className={styles.criterionLabel}>La darás por hecha cuando</span>
-          {occasion.doneWhen}
-        </p>
-      ) : null}
-
       <div className={styles.actions}>
         <Button variant="primary" loading={saving} loadingLabel="Guardando…" onClick={onDone}>
           <Check size={17} aria-hidden="true" />
           Marcar como hecha
         </Button>
         <ButtonLink variant="ghost" href={`/semana?dia=${occasion.day}&planId=${encodeURIComponent(occasion.planId)}`}>
-          Ver semana
+          Ver en la semana
         </ButtonLink>
       </div>
+
+      {occasion.doneWhen ? (
+        <>
+          <Button
+            variant="ghost"
+            tone="inherit"
+            aria-expanded={criterionOpen}
+            aria-controls={criterionId}
+            onClick={() => setCriterionOpen((open) => !open)}
+          >
+            <span>{criterionOpen ? 'Cerrar' : 'Cómo darla por hecha'}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </Button>
+          {criterionOpen ? (
+            <p id={criterionId} className={styles.criterion}>
+              {occasion.doneWhen}
+            </p>
+          ) : null}
+        </>
+      ) : null}
 
       {others > 0 ? (
         <p className={styles.others}>

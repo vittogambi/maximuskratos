@@ -37,18 +37,18 @@ export function weekLine(row: ReviewActionRow): string {
     const where = weekLabel(row.once.weekStart);
     if (row.once.status === 'DONE') return `Hecha en la ${where}.`;
     if (row.once.status === 'NOT_DONE') return `Marcaste que no se hizo en la ${where}.`;
-    if (row.once.status === 'NO_INFORMATION') return `Sin registro en su semana, la ${where}. No sabemos si se hizo.`;
-    if (row.once.status === 'PENDING') return `Prevista para esta semana. Todavía puedes registrarla.`;
+    if (row.once.status === 'NO_INFORMATION') return `No anotaste si se hizo, en la ${where}.`;
+    if (row.once.status === 'PENDING') return `Prevista para esta semana. Todavía puedes anotarla.`;
     return `Prevista para la ${where}.`;
   }
-  if (row.kind === 'TRIGGER') return 'Se usa cuando ocurre. No tiene ocasiones fijas.';
+  if (row.kind === 'TRIGGER') return 'Se usa cuando ocurre. No tiene un horario fijo.';
   const { done, notDone, noInformation, dueUnmarked, upcoming } = row.week;
   const planned = done + notDone + noInformation + dueUnmarked + upcoming;
-  if (!planned) return 'Esta semana no tenía ocasiones.';
+  if (!planned) return 'Esta semana no tenía veces previstas.';
   const parts = [`${done} de ${planned} hechas`];
   if (notDone) parts.push(`${notDone} no hechas`);
-  if (noInformation) parts.push(`${noInformation} sin registro`);
-  if (dueUnmarked + upcoming) parts.push(`${dueUnmarked + upcoming} por registrar`);
+  if (noInformation) parts.push(`${noInformation} sin anotar`);
+  if (dueUnmarked + upcoming) parts.push(`${dueUnmarked + upcoming} por anotar`);
   return `Esta semana: ${parts.join(', ')}.`;
 }
 

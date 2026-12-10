@@ -126,7 +126,7 @@ export function ConfirmStep({
     );
     const lines: string[] = [];
     if (dist && dist.occupiedMinutes > 0) {
-      lines.push(`Bloques con hora anotados: ${formatDurationLabel(dist.occupiedMinutes)} en la semana.`);
+      lines.push(`Tiempo programado: ${formatDurationLabel(dist.occupiedMinutes)}.`);
     }
     if (commitmentsCount > 0) {
       lines.push(`${commitmentsCount === 1 ? '1 compromiso fijo' : `${commitmentsCount} compromisos fijos`} registrados.`);
@@ -141,11 +141,7 @@ export function ConfirmStep({
       lines.push('Incluye espacios personales o relacionales reservados.');
     }
     if (dist?.hasOverlaps) {
-      lines.push(
-        dist.overlapDaysCount === 1
-          ? 'Hay 1 día con bloques superpuestos (puedes confirmarlo igual o ajustarlo después).'
-          : `Hay ${dist.overlapDaysCount} días con bloques superpuestos (puedes confirmarlo igual o ajustarlo después).`,
-      );
+      lines.push(dist.overlapDaysCount === 1 ? 'Queda 1 día con un cruce.' : `Quedan ${dist.overlapDaysCount} días con un cruce.`);
     }
     if (dist && dist.untimedBlocksCount > 0) {
       lines.push(
@@ -156,10 +152,32 @@ export function ConfirmStep({
   }, [payload, weekStart, catalogAvailable, draftReferences, placedMinutes]);
 
   const reviewMax = addIsoDays(weekStart, 6 + 28);
+  const conflictRows = useMemo(() => {
+    const agenda = buildWeekAgenda(payload, weekStart, weekStart, {
+      available: catalogAvailable,
+      references: draftReferences,
+    });
+    return agenda.flatMap((day) => day.overlaps.map((row) => ({ day: day.day, ...row })));
+  }, [payload, weekStart, catalogAvailable, draftReferences]);
 
   return (
     <div className={styles.confirm}>
+      <p>Confirmar organiza esta semana. No marca ninguna acción como hecha.</p>
       <p>{`Semana del ${weekLabel}.`}</p>
+      {conflictRows.length ? (
+        <section aria-label="Cruces pendientes">
+          <h3 className={styles.sectionTitle}>Cruces pendientes</h3>
+          <ul className={styles.confirmList}>
+            {conflictRows.map((row) => (
+              <li key={`${row.day}-${row.a}-${row.b}`} className={styles.confirmItem}>
+                <strong>{row.kind === 'exact' ? 'Horario repetido' : 'Se cruzan'}</strong>
+                <p>{`${row.a} y ${row.b}, ${row.day}.`}</p>
+                <ButtonLink href="/semana/organizar?paso=1">Editar compromisos</ButtonLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {showContinueChoice && view.continuablePlan ? (
         <div className={styles.group}>
@@ -274,7 +292,7 @@ export function ConfirmStep({
         : null}
 
       <TextField
-        label="¿Cuándo quieres mirar cómo va?"
+        label="¿Cuándo quieres revisar tu semana?"
         id="mk-wp-review-on"
         type="date"
         value={reviewOn}
@@ -310,7 +328,7 @@ export function ConfirmStep({
 
       {livableReading.length > 0 ? (
         <section className={styles.effects} aria-labelledby="mk-wp-livable">
-          <h3 id="mk-wp-livable" className={styles.sectionTitle}>Lectura de tu semana</h3>
+          <h3 id="mk-wp-livable" className={styles.sectionTitle}>Resumen de tu semana</h3>
           <ul>
             {livableReading.map((line) => (
               <li key={line}>{line}</li>

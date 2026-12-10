@@ -18,4 +18,4 @@ export const CALENDAR_EMPTY_ORG_CONFIRMED_NO_PLAN =
 export const WEEK_ORGANIZE_PAGE_TITLE = 'Dale estructura a tu semana';
 
 export const WEEK_ORGANIZE_SAVE_NOTE =
-  'Guardar actualiza tu organización. Podrás revisar tu semana más adelante.';
+  'Continuar guarda el borrador y pasa al siguiente paso. Guardar lo deja aquí.';

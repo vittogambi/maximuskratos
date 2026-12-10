@@ -25,7 +25,7 @@ async function api(path: string, token: string | null, init?: RequestInit) {
   return { status: response.status, body };
 }
 
-export function VidaApp() {
+export function VidaApp({ variant = 'lab' }: { variant?: 'lab' | 'product' }) {
   const [token, setToken] = useState<string | null>(null);
   const [template, setTemplate] = useState<TemplateResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
@@ -62,14 +62,14 @@ export function VidaApp() {
       sessionStorage.setItem(TOKEN_KEY, existing);
       setAccessToken(existing);
       setToken(existing);
-      const labHabitual = new URLSearchParams(window.location.search).get('phase') === '2a';
+      const labHabitual = variant === 'lab' && new URLSearchParams(window.location.search).get('phase') === '2a';
       if (labHabitual) {
         setConfirmed(true);
         setAccess('allowed');
         void refresh(existing);
         return;
       }
-      setConfirmed(false);
+      if (variant !== 'product') setConfirmed(false);
       setAccess('blocked');
       void api('/life/foundation/access', existing, { method: 'GET' }).then((result) => {
         if (result.body?.reason === 'admin') setAccess('admin');
@@ -77,9 +77,14 @@ export function VidaApp() {
         else setAccess('blocked');
         if (result.body?.confirmed || result.body?.reason === 'admin') {
           setConfirmed(true);
+          setSurface('habitual');
           void refresh(existing);
         }
       });
+      return;
+    }
+    if (variant === 'product') {
+      setError('Inicia sesión para ver tu semana.');
       return;
     }
     const email = `life.phase2b.${Date.now()}@fixtures.mk.invalid`;
@@ -100,7 +105,7 @@ export function VidaApp() {
       setAccess(labHabitual ? 'allowed' : 'blocked');
       if (labHabitual) void refresh(accessToken);
     });
-  }, [refresh]);
+  }, [refresh, variant]);
 
   async function mutate(path: string, body: Record<string, unknown>, opts?: { skipTemplate?: boolean }) {
     if (!token) return null;
@@ -143,6 +148,14 @@ export function VidaApp() {
     setSurface('inventory');
   }
 
+  if (variant === 'product' && confirmed !== true) {
+    return (
+      <div className={styles.shell} data-ready="0">
+        <p className={styles.muted}>Cargando tu semana</p>
+      </div>
+    );
+  }
+
   if (token && confirmed === false) {
     return (
       <FoundationApp
@@ -162,7 +175,7 @@ export function VidaApp() {
         <p className={styles.progressLabel}>MK · SEMANA HABITUAL</p>
       </header>
       <main className={styles.main}>
-        <div className={styles.tabs} role="tablist" aria-label="Superficie experimental">
+        <div className={styles.tabs} role="tablist" aria-label={variant === 'product' ? 'Semana persistida' : 'Superficie experimental'}>
           <button
             type="button"
             role="tab"

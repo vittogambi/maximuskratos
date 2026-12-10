@@ -279,7 +279,7 @@ export function WeeklyHistoryWidget({ weeks, maxWeeks = 8 }: WeeklyHistoryWidget
               : 'Sin acciones contables en esta semana'}
           </p>
           <p className={styles.singleHint}>
-            Con menos de dos semanas comparables todavía no se dibuja una serie temporal. Al cerrar otra semana con registros podrás compararlas aquí.
+            Con menos de dos semanas todavía no se puede comparar. Cuando cierres otra, aparecerá aquí.
           </p>
         </div>
       )}
@@ -292,7 +292,7 @@ export function WeeklyHistoryWidget({ weeks, maxWeeks = 8 }: WeeklyHistoryWidget
                 <span className={styles.evidenceRange}>Semana del {week.rangeLabel}</span>
                 <span className={styles.evidenceCount}>
                   {week.pct !== null
-                    ? `${week.done} de ${week.counted} hechas (${week.pct}%)${week.noInformation > 0 ? `, ${week.noInformation} sin registro` : ''}`
+                    ? `${week.done} de ${week.counted} hechas (${week.pct}%)${week.noInformation > 0 ? `, ${week.noInformation} sin anotar` : ''}`
                     : 'Sin acciones contables'}
                 </span>
                 {week.note ? <p className={styles.evidenceNote}>{week.note}</p> : null}
