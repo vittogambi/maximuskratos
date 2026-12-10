@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { addIsoDays, isMonday, weekStartMonday } from '../civil-date';
 import { JourneyClock } from '../journey-clock';
 import { payloadHash } from './command';
-import { distributeActivity } from './distribution';
+import { distributeActivity, distributeTemplate, templateTotals } from './distribution';
 import { LifeError } from './errors';
 import { lifeSliceEnabled } from './life-slice-gate';
 import type { ActivityRow, OccurrenceRow } from './model';
@@ -21,7 +21,7 @@ import {
   scheduleEqual,
   type ScheduleDoc,
 } from './schedule';
-import { classifyWallClock, parseClock } from './time';
+import { classifyWallClock, parseClock, TEMPLATE_WEEK_MINUTES } from './time';
 
 function isoDate(value: Date | string): string {
   if (typeof value === 'string') return value.slice(0, 10);
@@ -36,6 +36,12 @@ function asJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
+const TX = {
+  isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+  timeout: 60_000,
+  maxWait: 10_000,
+} as const;
+
 @Injectable()
 export class LifeService {
   constructor(
@@ -47,6 +53,12 @@ export class LifeService {
     if (!lifeSliceEnabled()) throw new LifeError('NOT_IN_PHASE', 'Este corte no está disponible.');
   }
 
+  /**
+   * One advisory lock per user serializes every life write in this slice.
+   * Overlap is deferred to commit; identity and quota are decided after the lock.
+   * Concurrent create+openWeek, policy conflict and same commandKey already prove
+   * that extra FOR UPDATE or retries would not add an invariant.
+   */
   private async lock(tx: Prisma.TransactionClient, userId: string): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`life:${userId}`}))`;
   }
@@ -71,7 +83,7 @@ export class LifeService {
         });
         return result;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 20_000, maxWait: 10_000 },
+      TX,
     );
   }
 
@@ -146,10 +158,15 @@ export class LifeService {
   }
 
   private async persistOccurrences(tx: Prisma.TransactionClient, rows: OccurrenceRow[]): Promise<void> {
-    for (const row of rows) {
-      await tx.lifeOccurrence.upsert({
-        where: { id: row.id },
-        create: {
+    if (rows.length === 0) return;
+    const ids = rows.map((row) => row.id);
+    const existing = await tx.lifeOccurrence.findMany({ where: { id: { in: ids } }, select: { id: true } });
+    const have = new Set(existing.map((row) => row.id));
+    const creates = rows.filter((row) => !have.has(row.id));
+    const updates = rows.filter((row) => have.has(row.id));
+    if (creates.length > 0) {
+      await tx.lifeOccurrence.createMany({
+        data: creates.map((row) => ({
           id: row.id,
           activityId: row.activityId,
           policyId: row.policyId,
@@ -166,8 +183,13 @@ export class LifeService {
           spansNextDay: row.spansNextDay,
           status: row.status,
           revision: row.revision,
-        },
-        update: {
+        })),
+      });
+    }
+    for (const row of updates) {
+      await tx.lifeOccurrence.update({
+        where: { id: row.id },
+        data: {
           policyId: row.policyId,
           origin: row.origin,
           shield: row.shield,
@@ -248,12 +270,61 @@ export class LifeService {
     };
   }
 
-  async readSnapshot(userId: string) {
+  async readTemplate(userId: string) {
     this.guard();
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx, userId);
-      return this.snapshot(tx, userId);
-    });
+      const today = this.clock.today();
+      const activities = await tx.lifeActivity.findMany({
+        where: { userId },
+        include: { policies: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      const realizationCount = await tx.lifeWeekRealization.count({ where: { userId } });
+      const rows = activities.map((activity) => {
+        const policies = activity.policies.map((row) => this.mapPolicy(row));
+        const open = policies.find((policy) => policy.effectiveTo === null) ?? null;
+        const incorporated = open?.incorporation === 'INCORPORATED' && !activity.archivedAt;
+        const figures = open && incorporated ? distributeTemplate(open.schedule) : { reservedMinutes: 0, estimatedMinutes: 0, totalMinutes: 0 };
+        return {
+          id: activity.id,
+          kind: activity.kind,
+          catalogKey: activity.catalogKey,
+          archivedAt: activity.archivedAt ? isoDate(activity.archivedAt) : null,
+          policyRevision: activity.policyRevision,
+          policy: open,
+          lineKeys: open?.schedule.lines.map((line) => line.key) ?? [],
+          figures,
+        };
+      });
+      const live = rows.filter((row) => !row.archivedAt);
+      const figures = templateTotals(
+        live
+          .filter((row) => row.policy)
+          .map((row) => ({ incorporation: row.policy!.incorporation, schedule: row.policy!.schedule })),
+      );
+      return {
+        today,
+        weekStart: weekStartMonday(today),
+        templateMinutes: TEMPLATE_WEEK_MINUTES,
+        figures,
+        incorporatedCount: live.filter((row) => row.policy?.incorporation === 'INCORPORATED').length,
+        wishCount: live.filter((row) => row.policy?.incorporation === 'ASPIRATIONAL').length,
+        activities: rows,
+        realizationCount,
+      };
+    }, TX);
+  }
+
+  async readSnapshot(userId: string) {
+    this.guard();
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.lock(tx, userId);
+        return this.snapshot(tx, userId);
+      },
+      TX,
+    );
   }
 
   async readWeek(userId: string, weekStart: string) {
@@ -297,7 +368,7 @@ export class LifeService {
           })
           .filter((row): row is NonNullable<typeof row> => row !== null),
       };
-    });
+    }, TX);
   }
 
   createActivity(
@@ -305,6 +376,7 @@ export class LifeService {
     body: {
       commandKey: string;
       catalogKey?: string | null;
+      kind?: string;
       title: string;
       typeKey: string;
       commitment: string;
@@ -316,6 +388,12 @@ export class LifeService {
     },
   ) {
     return this.run(userId, body.commandKey, { op: 'createActivity', ...body }, async (tx) => {
+      if (body.kind === 'METRIC' || body.typeKey === 'metric') {
+        throw new LifeError('METRIC_NOT_IN_PHASE', 'Los indicadores cuantitativos no entran en esta fase.');
+      }
+      if (body.kind != null && body.kind !== 'BLOCK') {
+        throw new LifeError('VALIDATION', 'Ese tipo de actividad no existe.');
+      }
       const title = body.title?.trim();
       if (!title) throw new LifeError('VALIDATION', 'El nombre no puede estar vacío.');
       if (!TYPE_KEYS.includes(body.typeKey as (typeof TYPE_KEYS)[number])) {
@@ -612,6 +690,28 @@ export class LifeService {
         exception: Boolean(body.exception),
         moved: true,
       });
+    });
+  }
+
+  cancelOccurrence(userId: string, occurrenceId: string, body: { commandKey: string; expectedRevision: number }) {
+    return this.run(userId, body.commandKey, { op: 'cancel', occurrenceId, ...body }, async (tx) => {
+      const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
+      if (!occ || occ.activity.userId !== userId) throw new LifeError('NOT_FOUND', 'No está esa sesión.');
+      if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
+      if (occ.shield) throw new LifeError('VALIDATION', 'No se cancela una sesión protegida.');
+      const today = this.clock.today();
+      const current = weekStartMonday(today);
+      if (occ.weekStart !== current) throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');
+      await tx.lifeOccurrence.update({
+        where: { id: occ.id },
+        data: {
+          origin: 'WEEK',
+          status: 'CANCELLED',
+          revision: occ.revision + 1,
+        },
+      });
+      await this.reconcileCurrentWeek(tx, userId, occ.activityId, today);
+      return this.snapshot(tx, userId);
     });
   }
 

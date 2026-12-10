@@ -195,6 +195,9 @@ function parseLine(raw: unknown): ScheduleLine {
     extraKeys(raw, ['key', 'kind', 'minutes']);
     return { key: raw.key, kind: 'WEEKLY_HOURS', minutes: asMinutes(raw.minutes, 1, 10080) };
   }
+  if (kind === 'METRIC' || kind === 'metric') {
+    throw new LifeError('METRIC_NOT_IN_PHASE', 'Los indicadores cuantitativos no entran en esta fase.');
+  }
   if (kind === 'WINDOW') {
     extraKeys(raw, ['key', 'kind', 'days', 'windowStart', 'windowEnd', 'minutes']);
     const windowStart = asClock(raw.windowStart, 'de ventana');
@@ -223,6 +226,9 @@ function clocksOverlap(a: ClockLine, b: ClockLine): boolean {
 
 export function parseSchedule(raw: unknown): ScheduleDoc {
   if (!isRecord(raw)) throw new LifeError('SCHEDULE_SHAPE', 'La programación es un objeto.');
+  if (raw.kind === 'metric' || raw.kind === 'METRIC') {
+    throw new LifeError('METRIC_NOT_IN_PHASE', 'Los indicadores cuantitativos no entran en esta fase.');
+  }
   extraKeys(raw, ['version', 'lines']);
   if (raw.version !== 1) throw new LifeError('SCHEDULE_SHAPE', 'La versión de programación es 1.');
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
@@ -244,6 +250,27 @@ export function parseSchedule(raw: unknown): ScheduleDoc {
     }
   }
   return { version: 1, lines };
+}
+
+export function sleepSchedule(): ScheduleDoc {
+  return {
+    version: 1,
+    lines: [{ key: 'sleep', kind: 'CLOCK', days: [1, 2, 3, 4, 5, 6, 7], start: '23:00', end: '07:00', spansNextDay: true }],
+  };
+}
+
+export function workSchedule(): ScheduleDoc {
+  return {
+    version: 1,
+    lines: [{ key: 'work', kind: 'CLOCK', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', spansNextDay: false }],
+  };
+}
+
+export function wishSchedule(): ScheduleDoc {
+  return {
+    version: 1,
+    lines: [{ key: 'wish', kind: 'COUNT', count: 1, minutesEach: 60, dayConstraint: 'ANY', days: [], moment: null }],
+  };
 }
 
 export function gymSchedule(): ScheduleDoc {

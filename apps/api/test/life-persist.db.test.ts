@@ -5,7 +5,7 @@ import { JourneyClock } from '../src/journey/journey-clock';
 import { LifeError } from '../src/journey/life/errors';
 import { assertAuthorizedLifeDatabase } from '../src/journey/life/life-slice-gate';
 import { LifeService } from '../src/journey/life/life.service';
-import { gymSchedule, mixedHabitualSchedule } from '../src/journey/life/schedule';
+import { gymSchedule, mixedHabitualSchedule, sleepSchedule, wishSchedule, workSchedule } from '../src/journey/life/schedule';
 
 process.env.MK_LIFE_SLICE = '1';
 process.env.MK_LIFE_DATABASE = 'mk_life_phase1';
@@ -521,6 +521,240 @@ describe('life persist', () => {
     expect(future).toEqual(again);
     const items = future.activities[0] && 'items' in future.activities[0] ? future.activities[0].items : [];
     expect(items.every((item) => item.id === null && item.ref.startsWith('virtual:'))).toBe(true);
+  });
+
+  it('creates an activity concurrently with openWeek without losing or duplicating occurrences', async () => {
+    const account = await user('e10');
+    const [created, opened] = await Promise.all([
+      life.createActivity(account.id, { commandKey: 'create', ...gymBody }),
+      life.openWeek(account.id, { commandKey: 'open', weekStart: '2026-12-07' }),
+    ]);
+    const snapshot = await life.readSnapshot(account.id);
+    expect(snapshot.activities).toHaveLength(1);
+    expect(snapshot.activities[0].occurrences).toHaveLength(3);
+    const ids = snapshot.activities[0].occurrences.map((row) => row.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(created.activities[0].id).toBe(snapshot.activities[0].id);
+    expect(opened.weekStart).toBe('2026-12-07');
+  });
+
+  it('rejects reusing a commandKey for another operation', async () => {
+    const account = await user('e13');
+    await life.createActivity(account.id, { commandKey: 'shared', ...gymBody });
+    await expect(life.openWeek(account.id, { commandKey: 'shared', weekStart: '2026-12-07' })).rejects.toMatchObject({
+      code: 'COMMAND_MISMATCH',
+    });
+    expect(await prisma.lifeWeekRealization.count({ where: { userId: account.id } })).toBe(0);
+    expect(await prisma.lifeActivity.count({ where: { userId: account.id } })).toBe(1);
+  });
+
+  it('keeps habitual policy, lines and forecast after moving a real occurrence', async () => {
+    const account = await user('e18');
+    await life.createActivity(account.id, {
+      commandKey: 'mix',
+      title: 'Gimnasio',
+      typeKey: 'sport',
+      commitment: 'DESIRED',
+      tracking: 'OPTIONAL',
+      incorporation: 'INCORPORATED',
+      schedule: mixedHabitualSchedule(),
+    });
+    const opened = await life.openWeek(account.id, { commandKey: 'open', weekStart: '2026-12-07' });
+    const monday = opened.activities[0].occurrences.find((row) => row.plannedDay === '2026-12-07')!;
+    const policyBefore = opened.activities[0].policy!;
+    const moved = await life.moveOccurrence(account.id, monday.id, {
+      commandKey: 'move',
+      expectedRevision: monday.revision,
+      day: '2026-12-08',
+      start: '19:00',
+    });
+    const template = await life.readTemplate(account.id);
+    const forecast = await life.readWeek(account.id, '2026-12-14');
+    expect(moved.activities[0].policy?.id).toBe(policyBefore.id);
+    expect(moved.activities[0].policy?.schedule).toEqual(policyBefore.schedule);
+    expect(template.activities[0].lineKeys).toEqual(['mon', 'wed', 'flex']);
+    expect(template.activities[0].policy?.schedule.lines).toEqual(mixedHabitualSchedule().lines);
+    const items = forecast.activities[0] && 'items' in forecast.activities[0] ? forecast.activities[0].items : [];
+    const forecastMonday = items.find((item) => item.plannedDay === '2026-12-14' && item.habitualKey === 'mon');
+    expect(forecastMonday?.plannedStart).toBe('19:00');
+    expect(moved.activities[0].occurrences.find((row) => row.id === monday.id)?.plannedDay).toBe('2026-12-08');
+  });
+
+  it('rejects a nonexistent local time and an ambiguous one without writing', async () => {
+    const previous = process.env.MK_CLOCK_DAY;
+    process.env.MK_CLOCK_DAY = '2026-09-06';
+    const account = await user('dst');
+    const flex = {
+      title: 'Flex',
+      typeKey: 'sport',
+      commitment: 'DESIRED',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED' as const,
+      schedule: {
+        version: 1 as const,
+        lines: [{ key: 'flex', kind: 'COUNT' as const, count: 1, minutesEach: 60, dayConstraint: 'ANY' as const, days: [] as number[], moment: null }],
+      },
+    };
+    try {
+      await life.createActivity(account.id, { commandKey: 'a', ...flex });
+      const opened = await life.openWeek(account.id, { commandKey: 'open', weekStart: '2026-08-31' });
+      const occ = opened.activities[0].occurrences[0];
+      await expect(
+        life.placeOccurrence(account.id, occ.id, {
+          commandKey: 'ghost',
+          expectedRevision: occ.revision,
+          day: '2026-09-06',
+          start: '00:00',
+        }),
+      ).rejects.toMatchObject({ code: 'NONEXISTENT_TIME' });
+      const afterGhost = await life.readSnapshot(account.id);
+      expect(afterGhost.activities[0].occurrences[0].plannedStart).toBeNull();
+      expect(await prisma.lifeCommand.count({ where: { userId: account.id, commandKey: 'ghost' } })).toBe(0);
+    } finally {
+      process.env.MK_CLOCK_DAY = '2026-04-04';
+    }
+    try {
+      const april = await user('amb');
+      await life.createActivity(april.id, { commandKey: 'a', ...flex });
+      const opened = await life.openWeek(april.id, { commandKey: 'open', weekStart: '2026-03-30' });
+      const occ = opened.activities[0].occurrences[0];
+      await expect(
+        life.placeOccurrence(april.id, occ.id, {
+          commandKey: 'twice',
+          expectedRevision: occ.revision,
+          day: '2026-04-04',
+          start: '23:00',
+        }),
+      ).rejects.toMatchObject({ code: 'AMBIGUOUS_TIME' });
+      const after = await life.readSnapshot(april.id);
+      expect(after.activities[0].occurrences[0].plannedStart).toBeNull();
+      expect(await prisma.lifeCommand.count({ where: { userId: april.id, commandKey: 'twice' } })).toBe(0);
+    } finally {
+      process.env.MK_CLOCK_DAY = previous;
+    }
+  });
+
+  it('rejects metric kind and type instead of converting them to a block', async () => {
+    const account = await user('metric');
+    await expect(
+      life.createActivity(account.id, {
+        commandKey: 'metric-kind',
+        kind: 'METRIC',
+        title: 'Agua',
+        typeKey: 'sport',
+        commitment: 'DESIRED',
+        tracking: 'OPTIONAL',
+        incorporation: 'INCORPORATED',
+        schedule: gymSchedule(),
+      }),
+    ).rejects.toMatchObject({ code: 'METRIC_NOT_IN_PHASE' });
+    await expect(
+      life.createActivity(account.id, {
+        commandKey: 'metric-type',
+        title: 'Agua',
+        typeKey: 'metric',
+        commitment: 'DESIRED',
+        tracking: 'OPTIONAL',
+        incorporation: 'INCORPORATED',
+        schedule: gymSchedule(),
+      }),
+    ).rejects.toMatchObject({ code: 'METRIC_NOT_IN_PHASE' });
+    expect(await prisma.lifeActivity.count({ where: { userId: account.id } })).toBe(0);
+  });
+
+  it('persists the habitual template without materializing a week', async () => {
+    const account = await user('habit');
+    await life.createActivity(account.id, {
+      commandKey: 'sleep',
+      title: 'Dormir',
+      typeKey: 'sleep',
+      commitment: 'NON_NEGOTIABLE',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED',
+      schedule: sleepSchedule(),
+    });
+    await life.createActivity(account.id, {
+      commandKey: 'work',
+      title: 'Trabajo principal',
+      typeKey: 'work',
+      commitment: 'REQUIRED',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED',
+      schedule: workSchedule(),
+    });
+    await life.createActivity(account.id, {
+      commandKey: 'gym',
+      title: 'Gimnasio',
+      typeKey: 'sport',
+      commitment: 'DESIRED',
+      tracking: 'OPTIONAL',
+      incorporation: 'INCORPORATED',
+      schedule: mixedHabitualSchedule(),
+    });
+    await life.createActivity(account.id, {
+      commandKey: 'italian',
+      title: 'Aprender italiano',
+      typeKey: 'learning',
+      commitment: 'DESIRED',
+      tracking: 'NONE',
+      incorporation: 'ASPIRATIONAL',
+      schedule: wishSchedule(),
+    });
+    const template = await life.readTemplate(account.id);
+    expect(template.incorporatedCount).toBe(3);
+    expect(template.wishCount).toBe(1);
+    expect(template.figures).toMatchObject({
+      reservedMinutes: 97 * 60,
+      estimatedMinutes: 2 * 60,
+      totalMinutes: 99 * 60,
+      unblockedMinutes: 71 * 60,
+      remainderMinutes: 69 * 60,
+    });
+    expect(template.realizationCount).toBe(0);
+    expect(await prisma.lifeWeekRealization.count({ where: { userId: account.id } })).toBe(0);
+    expect(await prisma.lifeOccurrence.count({ where: { activity: { userId: account.id } } })).toBe(0);
+    const snapshot = await life.readSnapshot(account.id);
+    expect(snapshot.mode).toBe('ABSENT');
+    expect(snapshot.activities.every((row) => row.occurrences.length === 0)).toBe(true);
+    const keys = template.activities.map((row) => row.lineKeys);
+    const again = await life.readTemplate(account.id);
+    expect(again.activities.map((row) => row.lineKeys)).toEqual(keys);
+    expect(again.activities.map((row) => row.id)).toEqual(template.activities.map((row) => row.id));
+    expect(again.activities.map((row) => row.policy?.id)).toEqual(template.activities.map((row) => row.policy?.id));
+    const opened = await life.openWeek(account.id, { commandKey: 'open', weekStart: '2026-12-07' });
+    const gym = opened.activities.find((row) => row.policy?.title === 'Gimnasio');
+    expect(gym?.occurrences).toHaveLength(3);
+    expect(gym?.occurrences.some((row) => row.plannedDay === '2026-12-07' && row.plannedStart === '19:00')).toBe(true);
+  });
+
+  it('cancels a real session without recreating it or editing the habitual lines', async () => {
+    const account = await user('cancel');
+    await life.createActivity(account.id, {
+      commandKey: 'mix',
+      title: 'Gimnasio',
+      typeKey: 'sport',
+      commitment: 'DESIRED',
+      tracking: 'OPTIONAL',
+      incorporation: 'INCORPORATED',
+      schedule: mixedHabitualSchedule(),
+    });
+    const opened = await life.openWeek(account.id, { commandKey: 'open', weekStart: '2026-12-07' });
+    const monday = opened.activities[0].occurrences.find((row) => row.plannedDay === '2026-12-07')!;
+    const cancelled = await life.cancelOccurrence(account.id, monday.id, {
+      commandKey: 'cancel',
+      expectedRevision: monday.revision,
+    });
+    const live = cancelled.activities[0].occurrences;
+    const all = cancelled.activities[0].allOccurrences;
+    expect(live.map((row) => row.id)).not.toContain(monday.id);
+    expect(all.find((row) => row.id === monday.id)?.status).toBe('CANCELLED');
+    expect(all.find((row) => row.id === monday.id)?.origin).toBe('WEEK');
+    expect(live).toHaveLength(2);
+    const reopened = await life.openWeek(account.id, { commandKey: 'open-again', weekStart: '2026-12-07' });
+    expect(reopened.activities[0].occurrences.map((row) => row.id)).not.toContain(monday.id);
+    expect(reopened.activities[0].occurrences).toHaveLength(2);
+    const template = await life.readTemplate(account.id);
+    expect(template.activities[0].policy?.schedule.lines).toEqual(mixedHabitualSchedule().lines);
   });
 });
 

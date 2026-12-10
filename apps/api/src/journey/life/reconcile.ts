@@ -9,6 +9,12 @@ export function isLive(occ: OccurrenceRow): boolean {
   return occ.status !== 'CANCELLED';
 }
 
+/** A cancelled WEEK exception still occupies its habitual slot so reconcile does not recreate it. */
+export function occupiesHabitualSlot(occ: OccurrenceRow): boolean {
+  if (occ.status !== 'CANCELLED') return true;
+  return occ.origin === 'WEEK';
+}
+
 export function isImmutable(occ: OccurrenceRow, changeFrom: string): boolean {
   if (occ.shield != null) return true;
   if (occ.origin === 'WEEK') return true;
@@ -125,7 +131,7 @@ export function reconcileActivityWeek(input: {
             row.habitualKey === key &&
             row.lineOrdinal === weekday &&
             row.weekStart === weekStart &&
-            row.status !== 'CANCELLED',
+            occupiesHabitualSlot(row),
         );
         if (existing && isImmutable(existing, changeFrom)) continue;
         if (!applies) {
@@ -230,13 +236,14 @@ export function reconcileActivityWeek(input: {
     const wantedLine = todayPolicy ? lineOnPolicy(todayPolicy, key) : null;
     const wanted = wantedLine && wantedLine.kind === 'COUNT' ? wantedLine.count : 0;
     const minutesEach = wantedLine && wantedLine.kind === 'COUNT' ? wantedLine.minutesEach : sample.minutesEach;
-    const live = occurrences
-      .filter((row) => row.habitualKey === key && row.weekStart === weekStart && isLive(row))
+    const occupying = occurrences
+      .filter((row) => row.habitualKey === key && row.weekStart === weekStart && occupiesHabitualSlot(row))
       .sort((a, b) => a.lineOrdinal - b.lineOrdinal);
+    const live = occupying.filter(isLive);
     const mutable = live.filter((row) => !isImmutable(row, changeFrom));
-    const immutable = live.filter((row) => isImmutable(row, changeFrom));
-    if (live.length > wanted) {
-      const overflow = live.length - wanted;
+    const immutable = occupying.filter((row) => isImmutable(row, changeFrom));
+    if (occupying.length > wanted) {
+      const overflow = occupying.length - wanted;
       const cancellable = [...mutable].sort((a, b) => {
         const aOpen = a.plannedDay ? 1 : 0;
         const bOpen = b.plannedDay ? 1 : 0;
@@ -249,8 +256,8 @@ export function reconcileActivityWeek(input: {
         touch(cancel(row), row);
         remaining -= 1;
       }
-    } else if (live.length < wanted && wantedLine && wantedLine.kind === 'COUNT' && todayPolicy?.incorporation === 'INCORPORATED') {
-      const deficit = wanted - live.length;
+    } else if (occupying.length < wanted && wantedLine && wantedLine.kind === 'COUNT' && todayPolicy?.incorporation === 'INCORPORATED') {
+      const deficit = wanted - occupying.length;
       let current = occurrences;
       for (let i = 0; i < deficit; i += 1) {
         const created = makeOcc(

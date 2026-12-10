@@ -1,7 +1,8 @@
 import type { Distribution, OccurrenceRow } from './model';
 import { isLive } from './reconcile';
 import { policyOnDay, type PolicyRow } from './policy';
-import { elapsedMinutes, occupationPieces, parseClock } from './time';
+import { lineDuration, type ScheduleDoc, type ScheduleLine } from './schedule';
+import { elapsedMinutes, occupationPieces, parseClock, TEMPLATE_WEEK_MINUTES } from './time';
 
 function occMinutes(occ: OccurrenceRow): number {
   if (occ.nominalMinutes != null) return occ.nominalMinutes;
@@ -59,6 +60,52 @@ export function distributeActivity(input: {
     occupation: [...occupation.entries()].map(([day, minutes]) => ({ day, minutes })).sort((a, b) => a.day.localeCompare(b.day)),
     territoryCoverage,
     unscopedReserved: 0,
+  };
+}
+
+export function lineFigures(line: ScheduleLine): { reservedMinutes: number; estimatedMinutes: number } {
+  const minutes = lineDuration(line);
+  if (line.kind === 'CLOCK') return { reservedMinutes: minutes, estimatedMinutes: 0 };
+  return { reservedMinutes: 0, estimatedMinutes: minutes };
+}
+
+export function distributeTemplate(schedule: ScheduleDoc): { reservedMinutes: number; estimatedMinutes: number; totalMinutes: number } {
+  let reservedMinutes = 0;
+  let estimatedMinutes = 0;
+  for (const line of schedule.lines) {
+    const slice = lineFigures(line);
+    reservedMinutes += slice.reservedMinutes;
+    estimatedMinutes += slice.estimatedMinutes;
+  }
+  return { reservedMinutes, estimatedMinutes, totalMinutes: reservedMinutes + estimatedMinutes };
+}
+
+export type TemplateTotals = {
+  reservedMinutes: number;
+  estimatedMinutes: number;
+  totalMinutes: number;
+  unblockedMinutes: number;
+  remainderMinutes: number;
+};
+
+export function templateTotals(
+  activities: { incorporation: string; schedule: ScheduleDoc }[],
+): TemplateTotals {
+  let reservedMinutes = 0;
+  let estimatedMinutes = 0;
+  for (const activity of activities) {
+    if (activity.incorporation !== 'INCORPORATED') continue;
+    const slice = distributeTemplate(activity.schedule);
+    reservedMinutes += slice.reservedMinutes;
+    estimatedMinutes += slice.estimatedMinutes;
+  }
+  const totalMinutes = reservedMinutes + estimatedMinutes;
+  return {
+    reservedMinutes,
+    estimatedMinutes,
+    totalMinutes,
+    unblockedMinutes: TEMPLATE_WEEK_MINUTES - reservedMinutes,
+    remainderMinutes: TEMPLATE_WEEK_MINUTES - totalMinutes,
   };
 }
 

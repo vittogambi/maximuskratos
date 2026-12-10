@@ -1,0 +1,263 @@
+import type {
+  Activity,
+  ActivityType,
+  CommitmentLevel,
+  Incorporation,
+  Placement,
+  ReviewGroup,
+  Schedule,
+  Tracking,
+} from './model';
+
+export type Suggestion = {
+  key: string;
+  name: string;
+  group: string;
+  type: ActivityType;
+  reviewGroup: ReviewGroup;
+  placement: Placement;
+  role: Activity['role'];
+  commitment: CommitmentLevel;
+  tracking: Tracking;
+  schedule: Schedule;
+};
+
+const unset: Schedule = { kind: 'unset' };
+
+export const GROUPS = [
+  'Cuerpo y salud',
+  'Trabajo y dinero',
+  'Desarrollo personal',
+  'Relaciones',
+  'Vida cotidiana',
+] as const;
+
+export const REVIEW_GROUPS: { id: ReviewGroup; label: string }[] = [
+  { id: 'rest_care', label: 'Descanso y cuidado personal' },
+  { id: 'work_study', label: 'Trabajo, estudios y responsabilidades' },
+  { id: 'food_home', label: 'Alimentación y hogar' },
+  { id: 'relations', label: 'Relaciones y familia' },
+  { id: 'sport_personal', label: 'Deporte y tiempo personal' },
+  { id: 'transit_other', label: 'Traslados y otros compromisos' },
+];
+
+export const TYPE_LABEL: Record<ActivityType, string> = {
+  sleep: 'Descanso',
+  sport: 'Deporte',
+  food: 'Alimentación',
+  work: 'Trabajo',
+  learning: 'Aprendizaje',
+  social: 'Relaciones',
+  home: 'Hogar',
+  transit: 'Traslado',
+  care: 'Cuidado',
+  money: 'Dinero',
+  leisure: 'Ocio',
+  metric: 'Indicador',
+  other: 'Otro',
+};
+
+export const COMMITMENT_COPY: { id: CommitmentLevel; title: string; text: string }[] = [
+  { id: 'NON_NEGOTIABLE', title: 'Irrenunciable', text: 'Lo sostengo aunque tenga que reorganizar otras cosas.' },
+  { id: 'REQUIRED', title: 'Obligatorio', text: 'Necesito hacerlo, aunque pueda cambiar cuándo.' },
+  { id: 'DESIRED', title: 'Deseable', text: 'Quiero reservarle un lugar.' },
+  { id: 'DISPENSABLE', title: 'Prescindible', text: 'Puedo dejarlo fuera si necesito priorizar otras cosas.' },
+];
+
+export const TRACKING_COPY: { id: Tracking; title: string; text: string }[] = [
+  { id: 'NONE', title: 'Sin seguimiento', text: 'Ocupa un lugar en la semana y no pide un registro.' },
+  { id: 'OPTIONAL', title: 'Seguimiento opcional', text: 'Puedo anotar qué pasó, sin que sea una obligación.' },
+  { id: 'REQUIRED', title: 'Seguimiento requerido', text: 'Anotar si ocurrió forma parte de lo que quiero revisar.' },
+];
+
+export function reviewGroupForType(type: ActivityType): ReviewGroup {
+  if (type === 'sleep') return 'rest_care';
+  if (type === 'work' || type === 'learning' || type === 'money') return 'work_study';
+  if (type === 'food' || type === 'home') return 'food_home';
+  if (type === 'social' || type === 'care') return 'relations';
+  if (type === 'sport' || type === 'leisure') return 'sport_personal';
+  return 'transit_other';
+}
+
+function item(
+  key: string,
+  name: string,
+  group: string,
+  type: ActivityType,
+  reviewGroup: ReviewGroup,
+  placement: Placement,
+  role: Activity['role'],
+  commitment: CommitmentLevel,
+  tracking: Tracking,
+  schedule: Schedule = unset,
+): Suggestion {
+  return { key, name, group, type, reviewGroup, placement, role, commitment, tracking, schedule };
+}
+
+export const SUGGESTIONS: Suggestion[] = [
+  item('sleep', 'Dormir', 'Cuerpo y salud', 'sleep', 'rest_care', 'pillar', 'rest', 'NON_NEGOTIABLE', 'NONE'),
+  item('train', 'Entrenamiento', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+    kind: 'weekly_count',
+    times: 3,
+    minutesEach: 60,
+    daysAllowed: [1, 2, 3, 4, 5],
+    moment: 'afternoon',
+    anchors: [],
+  }),
+  item('gym', 'Gimnasio', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+    kind: 'weekly_count',
+    times: 3,
+    minutesEach: 60,
+    daysAllowed: [1, 2, 3, 4, 5],
+    moment: 'evening',
+    anchors: [],
+  }),
+  item('football', 'Fútbol', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE', {
+    kind: 'weekly_count',
+    times: 1,
+    minutesEach: 90,
+    daysAllowed: [6, 7],
+    moment: 'afternoon',
+    anchors: [],
+  }),
+  item('run', 'Correr', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+    kind: 'weekly_count',
+    times: 2,
+    minutesEach: 40,
+    daysAllowed: [1, 2, 3, 4, 5, 6, 7],
+    moment: 'morning',
+    anchors: [],
+  }),
+  item('swim', 'Natación', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+    kind: 'weekly_count',
+    times: 2,
+    minutesEach: 45,
+    daysAllowed: [1, 2, 3, 4, 5, 6, 7],
+    moment: null,
+    anchors: [],
+  }),
+  item('walk', 'Caminar', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE', {
+    kind: 'weekly_count',
+    times: 3,
+    minutesEach: 30,
+    daysAllowed: [1, 2, 3, 4, 5, 6, 7],
+    moment: null,
+    anchors: [],
+  }),
+  item('eat', 'Alimentarme', 'Cuerpo y salud', 'food', 'food_home', 'flex', 'life', 'REQUIRED', 'NONE', {
+    kind: 'duration',
+    days: [1, 2, 3, 4, 5, 6, 7],
+    minutes: 60,
+  }),
+  item('selfcare', 'Cuidado personal', 'Cuerpo y salud', 'care', 'rest_care', 'flex', 'life', 'REQUIRED', 'NONE', {
+    kind: 'duration',
+    days: [1, 2, 3, 4, 5, 6, 7],
+    minutes: 30,
+  }),
+  item('recover', 'Recuperación', 'Cuerpo y salud', 'sleep', 'rest_care', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('work', 'Trabajar', 'Trabajo y dinero', 'work', 'work_study', 'pillar', 'life', 'REQUIRED', 'NONE'),
+  item('second-job', 'Segundo trabajo', 'Trabajo y dinero', 'work', 'work_study', 'pillar', 'life', 'REQUIRED', 'NONE'),
+  item('study', 'Estudiar', 'Trabajo y dinero', 'learning', 'work_study', 'pillar', 'life', 'REQUIRED', 'NONE'),
+  item('business', 'Gestionar un negocio', 'Trabajo y dinero', 'work', 'work_study', 'pillar', 'life', 'REQUIRED', 'NONE'),
+  item('money', 'Revisar mis finanzas', 'Trabajo y dinero', 'money', 'work_study', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+    kind: 'weekly_count',
+    times: 1,
+    minutesEach: 30,
+    daysAllowed: [1, 2, 3, 4, 5, 6, 7],
+    moment: null,
+    anchors: [],
+  }),
+  item('errand', 'Realizar trámites', 'Trabajo y dinero', 'other', 'work_study', 'flex', 'life', 'REQUIRED', 'NONE'),
+  item('read', 'Leer', 'Desarrollo personal', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL'),
+  item('learn', 'Aprender', 'Desarrollo personal', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('meditate', 'Meditar', 'Desarrollo personal', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+    kind: 'weekly_count',
+    times: 3,
+    minutesEach: 15,
+    daysAllowed: [1, 2, 3, 4, 5, 6, 7],
+    moment: 'morning',
+    anchors: [],
+  }),
+  item('create', 'Crear', 'Desarrollo personal', 'leisure', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('project', 'Desarrollar un proyecto', 'Desarrollo personal', 'learning', 'work_study', 'flex', 'life', 'DESIRED', 'OPTIONAL'),
+  item('partner', 'Tiempo en pareja', 'Relaciones', 'social', 'relations', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('family', 'Tiempo en familia', 'Relaciones', 'social', 'relations', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('friends', 'Amigos', 'Relaciones', 'social', 'relations', 'flex', 'life', 'DISPENSABLE', 'NONE'),
+  item('care', 'Cuidado de otras personas', 'Relaciones', 'care', 'relations', 'pillar', 'life', 'NON_NEGOTIABLE', 'NONE'),
+  item('cook', 'Cocinar', 'Vida cotidiana', 'food', 'food_home', 'flex', 'life', 'REQUIRED', 'NONE', {
+    kind: 'duration',
+    days: [1, 2, 3, 4, 5, 6, 7],
+    minutes: 45,
+  }),
+  item('clean', 'Limpiar', 'Vida cotidiana', 'home', 'food_home', 'flex', 'life', 'REQUIRED', 'NONE', {
+    kind: 'weekly_hours',
+    minutes: 120,
+  }),
+  item('shop', 'Comprar', 'Vida cotidiana', 'home', 'food_home', 'flex', 'life', 'REQUIRED', 'NONE', {
+    kind: 'weekly_count',
+    times: 1,
+    minutesEach: 60,
+    daysAllowed: [1, 2, 3, 4, 5, 6, 7],
+    moment: null,
+    anchors: [],
+  }),
+  item('commute', 'Trasladarme', 'Vida cotidiana', 'transit', 'transit_other', 'pillar', 'life', 'REQUIRED', 'NONE'),
+  item('home', 'Mantener mi hogar', 'Vida cotidiana', 'home', 'food_home', 'flex', 'life', 'REQUIRED', 'NONE'),
+  item('leisure', 'Ocio', 'Vida cotidiana', 'leisure', 'sport_personal', 'flex', 'life', 'DISPENSABLE', 'NONE'),
+];
+
+export const INDICATORS: Suggestion[] = [
+  item('water', 'Consumo de agua', 'Cuerpo y salud', 'metric', 'rest_care', 'metric', 'metric', 'DESIRED', 'OPTIONAL', {
+    kind: 'metric',
+    unit: 'ml',
+    aggregation: 'sum',
+    targetOp: 'at_least',
+    targetValue: 2500,
+  }),
+  item('steps', 'Pasos', 'Cuerpo y salud', 'metric', 'sport_personal', 'metric', 'metric', 'DESIRED', 'OPTIONAL', {
+    kind: 'metric',
+    unit: 'pasos',
+    aggregation: 'replace',
+    targetOp: 'at_least',
+    targetValue: 8000,
+  }),
+  item('caffeine', 'Cafeína', 'Cuerpo y salud', 'metric', 'rest_care', 'metric', 'metric', 'DISPENSABLE', 'OPTIONAL', {
+    kind: 'metric',
+    unit: 'mg',
+    aggregation: 'sum',
+    targetOp: 'at_most',
+    targetValue: 300,
+  }),
+  item('sleep-log', 'Duración de sueño', 'Cuerpo y salud', 'metric', 'rest_care', 'metric', 'metric', 'DESIRED', 'OPTIONAL', {
+    kind: 'metric',
+    unit: 'min',
+    aggregation: 'replace',
+    targetOp: null,
+    targetValue: null,
+  }),
+];
+
+export function suggestionByKey(key: string): Suggestion | undefined {
+  return [...SUGGESTIONS, ...INDICATORS].find((row) => row.key === key);
+}
+
+export function activityFromSuggestion(suggestion: Suggestion, id: string, incorporation: Incorporation): Activity {
+  const aspirational = incorporation === 'ASPIRATIONAL';
+  return {
+    id,
+    catalogKey: suggestion.key,
+    name: suggestion.name,
+    type: suggestion.type,
+    reviewGroup: suggestion.reviewGroup,
+    placement: suggestion.placement,
+    role: suggestion.role,
+    commitment: suggestion.commitment,
+    tracking: aspirational ? 'NONE' : suggestion.tracking,
+    incorporation,
+    schedule: aspirational ? { kind: 'unset' } : structuredClone(suggestion.schedule),
+    exclusive: suggestion.role !== 'metric',
+    compatibleWith: [],
+    territory: null,
+    configured: false,
+  };
+}

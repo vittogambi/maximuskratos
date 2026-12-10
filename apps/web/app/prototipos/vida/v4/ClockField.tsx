@@ -1,0 +1,109 @@
+'use client';
+
+import { parseClock } from './time';
+import styles from './Fundacion.module.css';
+
+const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'));
+const STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+
+const HOUR_OPTIONS = Array.from({ length: 17 }, (_, index) => index);
+
+export function DurationParts({
+  label,
+  minutes,
+  onChange,
+  maxHours = 16,
+}: {
+  label: string;
+  minutes: number;
+  onChange: (minutes: number) => void;
+  maxHours?: number;
+}) {
+  const hours = Math.floor(Math.max(0, minutes) / 60);
+  const mins = Math.max(0, minutes) % 60;
+  const minuteOptions = STEPS.includes(String(mins).padStart(2, '0')) ? STEPS : [...STEPS, String(mins).padStart(2, '0')].sort();
+
+  return (
+    <div className={styles.clockField}>
+      <span className={styles.clockLabel}>{label}</span>
+      <div className={styles.clockPair}>
+        <select
+          aria-label={`${label}, horas`}
+          className={styles.clockSelect}
+          value={String(hours)}
+          onChange={(event) => onChange(Number(event.target.value) * 60 + mins)}
+        >
+          {HOUR_OPTIONS.filter((hour) => hour <= maxHours).map((hour) => (
+            <option key={hour} value={hour}>
+              {hour} h
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={`${label}, minutos`}
+          className={styles.clockSelect}
+          value={String(mins)}
+          onChange={(event) => onChange(hours * 60 + Number(event.target.value))}
+        >
+          {minuteOptions.map((step) => (
+            <option key={step} value={Number(step)}>
+              {Number(step)} min
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+export function ClockField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const parsed = parseClock(value);
+  const hours = parsed === null ? '09' : String(Math.floor(parsed / 60)).padStart(2, '0');
+  const minutes = parsed === null ? '00' : String(parsed % 60).padStart(2, '0');
+  const minuteOptions = STEPS.includes(minutes) ? STEPS : [...STEPS, minutes].sort();
+
+  function set(nextHours: string, nextMinutes: string) {
+    onChange(`${nextHours}:${nextMinutes}`);
+  }
+
+  return (
+    <div className={styles.clockField}>
+      <span className={styles.clockLabel}>{label}</span>
+      <div className={styles.clockPair}>
+        <select
+          aria-label={`${label}, hora`}
+          className={styles.clockSelect}
+          value={hours}
+          onChange={(event) => set(event.target.value, minutes)}
+        >
+          {HOURS.map((hour) => (
+            <option key={hour} value={hour}>
+              {hour}
+            </option>
+          ))}
+        </select>
+        <span aria-hidden="true">:</span>
+        <select
+          aria-label={`${label}, minutos`}
+          className={styles.clockSelect}
+          value={minutes}
+          onChange={(event) => set(hours, event.target.value)}
+        >
+          {minuteOptions.map((step) => (
+            <option key={step} value={step}>
+              {step}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}

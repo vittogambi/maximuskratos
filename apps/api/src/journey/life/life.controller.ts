@@ -50,6 +50,11 @@ function wrap<T>(work: () => Promise<T>): Promise<T> {
 export class LifeController {
   constructor(private readonly life: LifeService) {}
 
+  @Get('template')
+  template(@Request() req: AuthenticatedRequest) {
+    return wrap(() => this.life.readTemplate(req.user.sub));
+  }
+
   @Get('snapshot')
   snapshot(@Request() req: AuthenticatedRequest) {
     return wrap(() => this.life.readSnapshot(req.user.sub));
@@ -66,6 +71,7 @@ export class LifeController {
       this.life.createActivity(req.user.sub, {
         commandKey: String(body.commandKey ?? ''),
         catalogKey: (body.catalogKey as string | null | undefined) ?? null,
+        kind: body.kind as string | undefined,
         title: String(body.title ?? ''),
         typeKey: String(body.typeKey ?? ''),
         commitment: String(body.commitment ?? ''),
@@ -137,6 +143,16 @@ export class LifeController {
         day: String(body.day ?? ''),
         start: body.start as string | undefined,
         exception: Boolean(body.exception),
+      }),
+    );
+  }
+
+  @Post('occurrences/:id/cancel')
+  cancel(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.cancelOccurrence(req.user.sub, id, {
+        commandKey: String(body.commandKey ?? ''),
+        expectedRevision: Number(body.expectedRevision),
       }),
     );
   }

@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { payloadHash } from '../src/journey/life/command';
-import { distributeActivity, overlapUnion } from '../src/journey/life/distribution';
+import { distributeActivity, distributeTemplate, overlapUnion, templateTotals } from '../src/journey/life/distribution';
 import { lifeSliceEnabled, parseDatabaseTarget } from '../src/journey/life/life-slice-gate';
 import type { OccurrenceRow } from '../src/journey/life/model';
 import { hadExecutionToday, policyStartsOn, type PolicyRow } from '../src/journey/life/policy';
-import { isImmutable, reconcileActivityWeek, virtualWeekItems } from '../src/journey/life/reconcile';
-import { gymSchedule, mixedHabitualSchedule, parseSchedule } from '../src/journey/life/schedule';
+import { isImmutable, occupiesHabitualSlot, reconcileActivityWeek, virtualWeekItems } from '../src/journey/life/reconcile';
+import { gymSchedule, mixedHabitualSchedule, parseSchedule, sleepSchedule, wishSchedule, workSchedule } from '../src/journey/life/schedule';
 import {
   civilDayLengthMinutes,
   civilWeekMinutes,
@@ -88,6 +88,24 @@ describe('life schedule', () => {
   it('accepts the gym slice and mixed habitual lines', () => {
     expect(parseSchedule(gymSchedule()).lines).toHaveLength(1);
     expect(parseSchedule(mixedHabitualSchedule()).lines).toHaveLength(3);
+  });
+
+  it('rejects metric as an unsupported type, not as a block', () => {
+    try {
+      parseSchedule({ kind: 'metric', unit: 'ml', aggregation: 'sum', targetOp: 'at_least', targetValue: 2500 });
+      throw new Error('expected metric rejection');
+    } catch (error) {
+      expect(error).toMatchObject({ code: 'METRIC_NOT_IN_PHASE' });
+    }
+    try {
+      parseSchedule({
+        version: 1,
+        lines: [{ key: 'water', kind: 'METRIC', unit: 'ml' }],
+      });
+      throw new Error('expected metric line rejection');
+    } catch (error) {
+      expect(error).toMatchObject({ code: 'METRIC_NOT_IN_PHASE' });
+    }
   });
 
   it('rejects equal clocks, extra keys and self overlap', () => {
@@ -319,6 +337,41 @@ describe('life figures', () => {
     expect(figures.territoryCoverage).toBe('none');
   });
 
+  it('keeps a cancelled week exception so count does not recreate it', () => {
+    const gym = policy({
+      id: 'p1',
+      title: 'Gimnasio',
+      typeKey: 'sport',
+      commitment: 'DESIRED',
+      tracking: 'OPTIONAL',
+      effectiveFrom: '2026-12-07',
+      schedule: gymSchedule(),
+    });
+    const first = reconcileActivityWeek({
+      today: '2026-12-07',
+      weekStart: '2026-12-07',
+      changeFrom: '2026-12-07',
+      policies: [gym],
+      occurrences: [],
+      activityId: 'act',
+      allocate: { id: () => randomUUID() },
+    });
+    const cancelled = { ...first.occurrences[0], status: 'CANCELLED' as const, origin: 'WEEK' as const };
+    expect(occupiesHabitualSlot(cancelled)).toBe(true);
+    const after = reconcileActivityWeek({
+      today: '2026-12-07',
+      weekStart: '2026-12-07',
+      changeFrom: '2026-12-07',
+      policies: [gym],
+      occurrences: [cancelled, ...first.occurrences.slice(1)],
+      activityId: 'act',
+      allocate: { id: () => randomUUID() },
+    });
+    expect(after.createdIds).toEqual([]);
+    expect(after.occurrences.filter((row) => row.status !== 'CANCELLED')).toHaveLength(2);
+    expect(after.occurrences.find((row) => row.id === cancelled.id)?.status).toBe('CANCELLED');
+  });
+
   it('counts mixed habitual as 60 reserved and 120 estimated on one activity', () => {
     const mixed = policy({ id: 'p1', effectiveFrom: '2026-12-07', schedule: mixedHabitualSchedule(), title: 'Gimnasio', typeKey: 'sport' });
     const projected = reconcileActivityWeek({
@@ -340,6 +393,28 @@ describe('life figures', () => {
     expect(figures.reservedMinutes).toBe(60);
     expect(figures.estimatedMinutes).toBe(120);
     expect(figures.totalMinutes).toBe(180);
+  });
+
+  it('reads the 168 hour template without doubling a night shift', () => {
+    const sleep = distributeTemplate(sleepSchedule());
+    const work = distributeTemplate(workSchedule());
+    const gym = distributeTemplate(mixedHabitualSchedule());
+    expect(sleep).toEqual({ reservedMinutes: 56 * 60, estimatedMinutes: 0, totalMinutes: 56 * 60 });
+    expect(work).toEqual({ reservedMinutes: 40 * 60, estimatedMinutes: 0, totalMinutes: 40 * 60 });
+    expect(gym).toEqual({ reservedMinutes: 60, estimatedMinutes: 120, totalMinutes: 180 });
+    const totals = templateTotals([
+      { incorporation: 'INCORPORATED', schedule: sleepSchedule() },
+      { incorporation: 'INCORPORATED', schedule: workSchedule() },
+      { incorporation: 'INCORPORATED', schedule: mixedHabitualSchedule() },
+      { incorporation: 'ASPIRATIONAL', schedule: wishSchedule() },
+    ]);
+    expect(totals).toEqual({
+      reservedMinutes: 97 * 60,
+      estimatedMinutes: 2 * 60,
+      totalMinutes: 99 * 60,
+      unblockedMinutes: 71 * 60,
+      remainderMinutes: 69 * 60,
+    });
   });
 
   it('reports union 9, conflict 1 and margin 15 for exclusive overlap', () => {

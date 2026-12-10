@@ -38,6 +38,7 @@ describe('life http gate', () => {
   it('returns 404 when the slice flag is off', async () => {
     process.env.MK_LIFE_SLICE = '0';
     await request(app.getHttpServer()).get('/api/v1/life/snapshot').expect(404);
+    await request(app.getHttpServer()).get('/api/v1/life/template').expect(404);
     process.env.MK_LIFE_SLICE = '1';
   });
 
