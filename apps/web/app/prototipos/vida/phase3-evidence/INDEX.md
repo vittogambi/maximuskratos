@@ -20,7 +20,7 @@ No hay merge del árbol original, ni de `main`, ni despliegue. El árbol origina
 | Compilado abierto | `http://127.0.0.1:3052` |
 | distDir | `.next-life-phase3` (dev), `.next-life-phase3-gate` (build) |
 
-El commit de este cierre vive en esta rama. No sobrescribe `efcf61d`, `12ff650`, `228d65b` ni `bb7d274`.
+Commit de este cierre: `9f4bd30a14c562f2f65c95e0f6f13d877055aa2d`. No sobrescribe `efcf61d`, `12ff650`, `228d65b` ni `bb7d274`.
 
 ## B. Ruta de Semana y compatibilidad
 
