@@ -19,7 +19,11 @@ export type LifeErrorCode =
   | 'FUTURE_WEEK'
   | 'PAST_WEEK'
   | 'NOT_PERSISTED'
-  | 'METRIC_NOT_IN_PHASE';
+  | 'METRIC_NOT_IN_PHASE'
+  | 'FOUNDATION_REQUIRED'
+  | 'FOUNDATION_CONFIRMED'
+  | 'FOUNDATION_INSUFFICIENT'
+  | 'OVERLOAD_UNACKED';
 
 export class LifeError extends Error {
   constructor(

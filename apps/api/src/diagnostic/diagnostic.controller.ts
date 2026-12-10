@@ -16,12 +16,13 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard';
 import { CommercialWriteGuard } from '../billing/commercial-write.guard';
 import { DiagnosticOpenGuard } from './diagnostic-open.guard';
+import { FoundationAccessGuard } from '../journey/life/foundation.guard';
 import { DiagnosticService } from './diagnostic.service';
 import { SubmitResponseDto } from './dto/submit-response.dto';
 
 @ApiTags('diagnostic')
 @Controller('diagnostic')
-@UseGuards(JwtAuthGuard, CommercialWriteGuard)
+@UseGuards(JwtAuthGuard, CommercialWriteGuard, FoundationAccessGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 // The 30/min "auth" limit is for credential endpoints; one diagnostic answer costs several

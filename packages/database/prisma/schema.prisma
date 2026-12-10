@@ -58,6 +58,9 @@ model User {
   lifeActivities      LifeActivity[]
   lifeWeeks           LifeWeekRealization[]
   lifeCommands        LifeCommand[]
+  lifeFoundationDraft LifeFoundationDraft?
+  lifeFoundation      LifeFoundation?
+  lifeMetricConfigs   LifeMetricConfig[]
 
   @@map("users")
 }
@@ -1814,4 +1817,46 @@ model LifeCommand {
 
   @@unique([userId, commandKey])
   @@map("life_commands")
+}
+
+model LifeFoundationDraft {
+  id            String   @id @default(uuid())
+  userId        String   @unique @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schemaVersion Int      @map("schema_version")
+  revision      Int
+  payload       Json
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("life_foundation_drafts")
+}
+
+model LifeFoundation {
+  id            String   @id @default(uuid())
+  userId        String   @unique @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  confirmedAt   DateTime @map("confirmed_at")
+  draftRevision Int      @map("draft_revision")
+  mapping       Json
+
+  @@map("life_foundations")
+}
+
+model LifeMetricConfig {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catalogKey  String   @map("catalog_key")
+  title       String
+  unit        String
+  aggregation String
+  period      String
+  targetOp    String?  @map("target_op")
+  targetValue Int?     @map("target_value")
+  tracking    String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, catalogKey])
+  @@index([userId])
+  @@map("life_metric_configs")
 }

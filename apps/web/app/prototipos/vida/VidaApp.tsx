@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { getAccessToken, setAccessToken } from '@/lib/auth-storage';
 import { suggestionByKey } from './v4/catalog';
 import styles from './v4/Fundacion.module.css';
 import { InventoryScreen } from './v4/InventoryScreen';
 import type { Incorporation } from './v4/model';
+import { FoundationApp } from './FoundationApp';
 import { HabitualWeek } from './HabitualWeek';
 import { LineSheet, type Draft } from './LineSheet';
 import type { OccurrenceView, SnapshotResponse, TemplateResponse } from './life-types';
@@ -31,6 +33,8 @@ export function VidaApp() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState<boolean | null>(null);
+  const [access, setAccess] = useState<'pending' | 'blocked' | 'allowed' | 'admin'>('pending');
 
   const refresh = useCallback(async (access: string) => {
     const habit = await api('/life/template', access, { method: 'GET' });
@@ -53,25 +57,48 @@ export function VidaApp() {
   }, []);
 
   useEffect(() => {
-    const existing = sessionStorage.getItem(TOKEN_KEY);
+    const existing = getAccessToken() ?? sessionStorage.getItem(TOKEN_KEY);
     if (existing) {
+      sessionStorage.setItem(TOKEN_KEY, existing);
+      setAccessToken(existing);
       setToken(existing);
-      void refresh(existing);
+      const labHabitual = new URLSearchParams(window.location.search).get('phase') === '2a';
+      if (labHabitual) {
+        setConfirmed(true);
+        setAccess('allowed');
+        void refresh(existing);
+        return;
+      }
+      setConfirmed(false);
+      setAccess('blocked');
+      void api('/life/foundation/access', existing, { method: 'GET' }).then((result) => {
+        if (result.body?.reason === 'admin') setAccess('admin');
+        else if (result.body?.allowed) setAccess('allowed');
+        else setAccess('blocked');
+        if (result.body?.confirmed || result.body?.reason === 'admin') {
+          setConfirmed(true);
+          void refresh(existing);
+        }
+      });
       return;
     }
-    const email = `life.phase2a.${Date.now()}@fixtures.mk.invalid`;
+    const email = `life.phase2b.${Date.now()}@fixtures.mk.invalid`;
     void api('/auth/register', null, {
       method: 'POST',
       body: JSON.stringify({ email, password: 'LifeSlice2026!' }),
     }).then((result) => {
-      const access = result.body.accessToken as string | undefined;
-      if (!access) {
+      const accessToken = result.body.accessToken as string | undefined;
+      if (!accessToken) {
         setError('No se pudo entrar.');
         return;
       }
-      sessionStorage.setItem(TOKEN_KEY, access);
-      setToken(access);
-      void refresh(access);
+      sessionStorage.setItem(TOKEN_KEY, accessToken);
+      setAccessToken(accessToken);
+      setToken(accessToken);
+      const labHabitual = new URLSearchParams(window.location.search).get('phase') === '2a';
+      setConfirmed(labHabitual);
+      setAccess(labHabitual ? 'allowed' : 'blocked');
+      if (labHabitual) void refresh(accessToken);
     });
   }, [refresh]);
 
@@ -116,8 +143,21 @@ export function VidaApp() {
     setSurface('inventory');
   }
 
+  if (token && confirmed === false) {
+    return (
+      <FoundationApp
+        token={token}
+        onConfirmed={() => {
+          setConfirmed(true);
+          setAccess('allowed');
+          void refresh(token);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className={styles.shell} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'}>
+    <div className={styles.shell} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'} data-access={access}>
       <header className={styles.top}>
         <p className={styles.progressLabel}>MK · SEMANA HABITUAL</p>
       </header>
@@ -165,9 +205,10 @@ export function VidaApp() {
               void createActivity(suggestion.name, suggestion.type, incorporation, suggestion.key);
             }}
             onCustom={(name, type, incorporation) => {
-              void createActivity(name, type, incorporation, null);
+              void createActivity(name, type, incorporation ?? 'INCORPORATED', null);
             }}
             onEdit={(id) => setEditingId(id)}
+            showIndicators={false}
             onRemove={(id) => {
               const row = activities.find((item) => item.id === id);
               if (!row) return;

@@ -15,7 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
-import { GROUPS, SUGGESTIONS, TYPE_LABEL } from './catalog';
+import { GROUPS, INDICATORS, SUGGESTIONS, TYPE_LABEL } from './catalog';
 import { chipStateLabel, selectionCopy } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity, ActivityType } from './model';
@@ -45,12 +45,14 @@ export function InventoryScreen({
   onCustom,
   onEdit,
   onRemove,
+  showIndicators = true,
 }: {
   activities: Activity[];
   onIntent: (key: string, incorporation: Mode) => void;
-  onCustom: (name: string, activityType: ActivityType, incorporation: Mode) => void;
+  onCustom: (name: string, activityType: ActivityType, incorporation?: Mode) => void;
   onEdit: (id: string) => void;
   onRemove: (id: string) => void;
+  showIndicators?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>('INCORPORATED');
   const [openGroup, setOpenGroup] = useState('');
@@ -58,10 +60,11 @@ export function InventoryScreen({
   const [pickedOpen, setPickedOpen] = useState(false);
   const [customType, setCustomType] = useState<ActivityType>('other');
   const selected = activities;
-  const habitual = selected.filter((activity) => activity.incorporation === 'INCORPORATED');
+  const habitual = selected.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
   const wishes = selected.filter((activity) => activity.incorporation === 'ASPIRATIONAL');
+  const metrics = selected.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric');
   const needle = query.trim().toLowerCase();
-  const pool = useMemo(() => SUGGESTIONS, []);
+  const pool = useMemo(() => (showIndicators ? [...SUGGESTIONS, ...INDICATORS] : SUGGESTIONS), [showIndicators]);
   const filtered = useMemo(() => {
     if (!needle) return SUGGESTIONS;
     return pool.filter((item) => item.name.toLowerCase().includes(needle));
@@ -112,6 +115,7 @@ export function InventoryScreen({
               <strong>Tus actividades</strong>
               <span className={styles.pickedMeta}>
                 {selectionCopy(habitual.length, wishes.length)}
+                {metrics.length ? `, ${metrics.length === 1 ? '1 indicador' : `${metrics.length} indicadores`}` : ''}
               </span>
             </span>
             <ChevronDown size={18} className={pickedOpen ? styles.chevOpen : styles.chev} />
@@ -120,13 +124,14 @@ export function InventoryScreen({
             <ul className={styles.pickedRows}>
               {selected.map((activity) => {
                 const wish = activity.incorporation === 'ASPIRATIONAL';
+                const metric = activity.role === 'metric';
                 return (
                   <li key={activity.id} className={styles.pickedRow} data-state={wish ? 'wish' : 'habitual'}>
                     <button type="button" className={styles.pickedName} onClick={() => onEdit(activity.id)}>
                       {activity.name}
                     </button>
                     <span className={wish ? styles.tagWish : styles.tagHabitual}>
-                      {wish ? 'Deseo' : 'Habitual'}
+                      {wish ? 'Deseo' : metric ? 'Indicador' : 'Habitual'}
                     </span>
                     <button type="button" className={styles.iconBtn} aria-label={`Quitar ${activity.name}`} onClick={() => onRemove(activity.id)}>
                       <X size={16} strokeWidth={2} />
@@ -158,9 +163,7 @@ export function InventoryScreen({
         {needle && (!exact || exactTaken) ? (
           <div className={styles.createRow}>
             <SelectField label="Tipo" hideLabel value={customType} onChange={(event) => setCustomType(event.target.value as ActivityType)}>
-              {Object.entries(TYPE_LABEL)
-                .filter(([type]) => type !== 'metric')
-                .map(([type, label]) => (
+              {Object.entries(TYPE_LABEL).map(([type, label]) => (
                 <option key={type} value={type}>
                   {label}
                 </option>
@@ -173,7 +176,9 @@ export function InventoryScreen({
         ) : null}
       </form>
       {GROUPS.map((group) => {
-        const items = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group);
+        const catalog = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group);
+        const indicators = showIndicators ? (needle ? filtered : INDICATORS).filter((item) => item.group === group) : [];
+        const items = needle ? filtered.filter((item) => item.group === group) : [...catalog, ...indicators];
         if (items.length === 0) return null;
         const inGroup = activities.filter((activity) => items.some((item) => item.key === activity.catalogKey));
         const count = inGroup.length;

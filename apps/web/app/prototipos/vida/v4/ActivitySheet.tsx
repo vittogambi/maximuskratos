@@ -79,6 +79,23 @@ export function ActivitySheet({ activity, onClose, onPatch, onSchedule, onRemove
             ))}
           </SelectField>
           {tracking ? <p className={styles.hint}>{tracking.text}</p> : null}
+          {activity.role !== 'metric' ? (
+            <SelectField
+              label="Ámbito diagnóstico"
+              value={activity.territory ?? ''}
+              onChange={(event) =>
+                onPatch({
+                  territory: (event.target.value || null) as Activity['territory'],
+                })
+              }
+            >
+              <option value="">Sin ámbito</option>
+              <option value="MENTALIDAD">Mentalidad</option>
+              <option value="FINANZAS">Finanzas</option>
+              <option value="RELACIONES">Relaciones</option>
+              <option value="SALUD_FISICA">Salud física</option>
+            </SelectField>
+          ) : null}
           {weeklyTotal > 0 ? (
             <div className={styles.sheetTotal}>
               <span>Tiempo semanal derivado</span>

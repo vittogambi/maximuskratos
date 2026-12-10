@@ -98,7 +98,7 @@ export type Activity = {
   schedule: Schedule;
   exclusive: boolean;
   compatibleWith: string[];
-  territory: null;
+  territory: 'MENTALIDAD' | 'FINANZAS' | 'RELACIONES' | 'SALUD_FISICA' | null;
   configured: boolean;
 };
 
@@ -154,5 +154,9 @@ export function emptyState(): PrototypeState {
 }
 
 export function allocatedId(state: PrototypeState, prefix = 'act'): { id: string; nextId: number } {
-  return { id: `${prefix}_${state.nextId}`, nextId: state.nextId + 1 };
+  const id =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${prefix}_${state.nextId}_${Date.now()}`;
+  return { id, nextId: state.nextId + 1 };
 }

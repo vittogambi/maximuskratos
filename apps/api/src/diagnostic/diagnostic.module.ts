@@ -8,6 +8,7 @@ import { DiagnosticController } from './diagnostic.controller';
 import { DiagnosticOpenGuard } from './diagnostic-open.guard';
 import { ResponseWriteHook } from './response-write-hook';
 import { DiagnosticService } from './diagnostic.service';
+import { FoundationAccessGuard } from '../journey/life/foundation.guard';
 import { ReengagementService } from './reengagement.service';
 
 @Module({
@@ -17,6 +18,7 @@ import { ReengagementService } from './reengagement.service';
     DiagnosticService,
     ResponseWriteHook,
     DiagnosticOpenGuard,
+    FoundationAccessGuard,
     CommercialWriteGuard,
     ReengagementService,
     DiagnosticCatalogService,

@@ -17,7 +17,7 @@ async function idle(page: Page) {
 }
 
 async function reloadVida(page: Page) {
-  await page.goto(`${WEB}/prototipos/vida`, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
 }
 
@@ -30,7 +30,7 @@ async function openGroup(page: Page, name: string) {
 
 test('habitual template and real week stay apart through reloads', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${WEB}/prototipos/vida`, { waitUntil: 'load' });
+  await page.goto(`${WEB}/prototipos/vida?phase=2a`, { waitUntil: 'load' });
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'Construye tu semana' })).toBeVisible();
 

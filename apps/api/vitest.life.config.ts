@@ -3,7 +3,13 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['test/life-domain.test.ts', 'test/life-persist.db.test.ts', 'test/life-http.db.test.ts'],
+    include: [
+      'test/life-domain.test.ts',
+      'test/life-persist.db.test.ts',
+      'test/life-http.db.test.ts',
+      'test/life-foundation-domain.test.ts',
+      'test/life-foundation.db.test.ts',
+    ],
     fileParallelism: false,
     testTimeout: 60_000,
     hookTimeout: 60_000,

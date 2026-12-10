@@ -4,12 +4,13 @@ import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
 import { CommercialWriteGuard } from '../billing/commercial-write.guard';
 import { DiagnosticOpenGuard } from '../diagnostic/diagnostic-open.guard';
+import { FoundationAccessGuard } from './life/foundation.guard';
 import { generalStartingPoints } from './accompaniment/families';
 import { AccompanimentService, type AccompanimentBody } from './accompaniment.service';
 import { TERRITORIES, type Territory } from '../instrumentos/glossary';
 
 @Controller('journey')
-@UseGuards(JwtAuthGuard, DiagnosticOpenGuard, CommercialWriteGuard)
+@UseGuards(JwtAuthGuard, DiagnosticOpenGuard, CommercialWriteGuard, FoundationAccessGuard)
 @UseInterceptors(NoStoreInterceptor)
 @SkipThrottle({ auth: true })
 export class AccompanimentController {

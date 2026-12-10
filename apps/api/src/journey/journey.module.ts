@@ -12,14 +12,17 @@ import { JourneyController } from './journey.controller';
 import { JourneyService } from './journey.service';
 import { WeekPlanController } from './week-plan.controller';
 import { WeekPlanService } from './week-plan.service';
+import { FoundationController } from './life/foundation.controller';
+import { FoundationAccessGuard } from './life/foundation.guard';
+import { FoundationService } from './life/foundation.service';
 import { LifeController } from './life/life.controller';
 import { LifeService } from './life/life.service';
 import { LifeSliceGuard } from './life/life-slice.guard';
 
 @Module({
   imports: [AuthModule, BillingModule],
-  controllers: [JourneyController, AccompanimentController, InterventionController, WeekPlanController, LifeController],
-  providers: [JourneyService, AccompanimentService, InterventionService, WeekPlanService, LifeService, LifeSliceGuard, DiagnosticOpenGuard, CommercialWriteGuard, JourneyClock, WeekApplyHook],
-  exports: [JourneyService],
+  controllers: [JourneyController, AccompanimentController, InterventionController, WeekPlanController, LifeController, FoundationController],
+  providers: [JourneyService, AccompanimentService, InterventionService, WeekPlanService, LifeService, FoundationService, LifeSliceGuard, FoundationAccessGuard, DiagnosticOpenGuard, CommercialWriteGuard, JourneyClock, WeekApplyHook],
+  exports: [JourneyService, FoundationService],
 })
 export class JourneyModule {}

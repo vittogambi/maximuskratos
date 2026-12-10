@@ -1,22 +1,19 @@
 # Componentes recuperados de Fundación V4
 
-Copia selectiva desde el árbol original (`apps/web/app/prototipos/fundacion/`) y el respaldo `~/mk-preserve-2026-12-09-v4`. No se trajo PrototypeState, el reducer, fixtures, nextId ni el flujo de cinco pasos.
+Copia selectiva desde el árbol original (`apps/web/app/prototipos/fundacion/`) y el respaldo `~/mk-preserve-2026-12-09-v4`. No se trajo fixtures ni Lab.
 
-| Archivo | Uso en 2A |
+| Archivo | Uso |
 | --- | --- |
-| InventoryScreen.tsx | Inventario compacto. Sin indicadores. |
-| ActivitySheet.tsx | Referencia de copy y editores. El editor persistente es LineSheet. |
+| InventoryScreen.tsx | Inventario compacto, indicadores en fundación. |
+| ActivitySheet.tsx | Editor contextual de programación e indicadores. |
 | ClockField.tsx | Horas y duraciones. |
-| WeekBoard.tsx | Agenda diaria, semana compacta y bandeja flexible. |
+| WeekBoard.tsx | Agenda diaria, semana compacta, tres días, bandeja flexible. |
+| SetupScreen.tsx | Configuración por programación. |
+| InsightScreen.tsx | Análisis temporal. |
+| ReviewScreen.tsx | Omisiones, confirmación y cierre. |
+| ConflictSheet.tsx | Resolución de solapes exclusivos. |
 | TypeMark.tsx | Marca de tipo. |
-| Fundacion.module.css | Tokens Human Mastery e interacción validada. |
-| catalog.ts | Sugerencias, compromiso y seguimiento. INDICATORS no se ofrecen. |
-| copy.ts | Titulares y chips. |
-| schedule-edit.ts | Referencia de colocación. La persistencia usa schedule.lines. |
-| time.ts | Reloj de plantilla 168 h y recortes de noche. |
-| lanes.ts | Solapes visuales. |
-| blocks.ts | Bloques de agenda. |
-| model.ts | Tipos de presentación V4, no identidad persistida. |
-| ConflictSheet.tsx | Hoja de conflicto visual. |
+| Fundacion.module.css | Tokens Human Mastery. |
+| catalog.ts, copy.ts, flow.ts, sufficiency.ts, time.ts, lanes.ts, blocks.ts, schedule-edit.ts, model.ts, reducer.ts | Presentación y editor local. El dominio persistente es el borrador y `ScheduleDoc`. |
 
-No se copió: reducer.ts, fixtures.ts, flow.ts, FundacionApp.tsx, SetupScreen, ReviewScreen, InsightScreen, page/layout/gate de Fundación.
+No se copió: fixtures.ts, FundacionApp con Lab, page/layout/gate de `/prototipos/fundacion`.
