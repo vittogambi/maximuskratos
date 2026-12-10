@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { payloadHash } from '../src/journey/life/command';
 import { distributeActivity, distributeTemplate, overlapUnion, templateTotals } from '../src/journey/life/distribution';
-import { lifeSliceEnabled, parseDatabaseTarget } from '../src/journey/life/life-slice-gate';
+import { lifeLabEnabled, lifeSliceEnabled, parseDatabaseTarget } from '../src/journey/life/life-slice-gate';
 import type { OccurrenceRow } from '../src/journey/life/model';
 import { hadExecutionToday, policyStartsOn, type PolicyRow } from '../src/journey/life/policy';
 import { isImmutable, occupiesHabitualSlot, reconcileActivityWeek, virtualWeekItems } from '../src/journey/life/reconcile';
@@ -475,5 +475,27 @@ describe('life slice gate', () => {
         DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase2c',
       }),
     ).toBe(true);
+    expect(
+      lifeSliceEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase3',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      }),
+    ).toBe(true);
+    expect(
+      lifeLabEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_LAB: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase3',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      }),
+    ).toBe(true);
+    expect(
+      lifeLabEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase3',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      }),
+    ).toBe(false);
   });
 });

@@ -216,7 +216,7 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await confirmWeek(page);
   await page.screenshot({ path: `${EVIDENCE}/04-confirmed.png`, fullPage: true });
   await page.getByRole('button', { name: 'Ver mi semana' }).last().click();
-  await expect(page).toHaveURL(/\/vida/);
+  await expect(page).toHaveURL(/\/(vida|semana)/);
   await expect(page.getByRole('tab', { name: 'Semana habitual' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Dormir').first()).toBeVisible({ timeout: 30_000 });

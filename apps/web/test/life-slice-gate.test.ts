@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lifeSliceEnabled, parseDatabaseTarget } from '../app/prototipos/vida/life-slice-gate';
+import { lifeLabEnabled, lifeSliceEnabled, parseDatabaseTarget } from '../app/prototipos/vida/life-slice-gate';
 
 describe('vida slice gate', () => {
   it('opens only on the authorized local database', () => {
@@ -35,6 +35,28 @@ describe('vida slice gate', () => {
         MK_LIFE_SLICE: '1',
         MK_LIFE_DATABASE: 'mk_life_phase2c',
         DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase1',
+      }),
+    ).toBe(false);
+    expect(
+      lifeSliceEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase3',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      }),
+    ).toBe(true);
+    expect(
+      lifeLabEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_LAB: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase3',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      }),
+    ).toBe(true);
+    expect(
+      lifeLabEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_DATABASE: 'mk_life_phase3',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
       }),
     ).toBe(false);
   });

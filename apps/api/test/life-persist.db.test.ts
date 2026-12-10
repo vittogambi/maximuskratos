@@ -8,8 +8,9 @@ import { LifeService } from '../src/journey/life/life.service';
 import { gymSchedule, mixedHabitualSchedule, sleepSchedule, wishSchedule, workSchedule } from '../src/journey/life/schedule';
 
 process.env.MK_LIFE_SLICE = '1';
-process.env.MK_LIFE_DATABASE = 'mk_life_phase2c';
-process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase2c';
+process.env.MK_LIFE_LAB = '1';
+process.env.MK_LIFE_DATABASE = 'mk_life_phase3';
+process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3';
 process.env.MK_CLOCK_DAY = '2026-12-07';
 
 assertAuthorizedLifeDatabase(process.env.DATABASE_URL);
@@ -755,6 +756,38 @@ describe('life persist', () => {
     expect(reopened.activities[0].occurrences).toHaveLength(2);
     const template = await life.readTemplate(account.id);
     expect(template.activities[0].policy?.schedule.lines).toEqual(mixedHabitualSchedule().lines);
+  });
+
+  it('places a session on a day without inventing a clock', async () => {
+    const account = await user('dayonly');
+    await life.createActivity(account.id, { commandKey: 'c1', ...gymBody });
+    const before = await life.readTemplate(account.id);
+    expect(before.realizationCount).toBe(0);
+    const opened = await life.openWeek(account.id, { commandKey: 'c2', weekStart: '2026-12-07' });
+    const first = opened.activities[0].occurrences[0];
+    const placed = await life.placeOccurrence(account.id, first.id, {
+      commandKey: 'c3',
+      expectedRevision: first.revision,
+      day: '2026-12-07',
+    });
+    const occ = placed.activities[0].allOccurrences.find((row) => row.id === first.id);
+    expect(occ?.plannedDay).toBe('2026-12-07');
+    expect(occ?.plannedStart).toBeNull();
+    expect(placed.activities[0].figures.reservedMinutes).toBe(0);
+    expect(placed.activities[0].figures.estimatedMinutes).toBe(180);
+  });
+
+  it('refuses writes without foundation when the lab is off', async () => {
+    const previous = process.env.MK_LIFE_LAB;
+    process.env.MK_LIFE_LAB = '0';
+    try {
+      const account = await user('nolab');
+      await expect(
+        life.createActivity(account.id, { commandKey: 'x', ...gymBody }),
+      ).rejects.toMatchObject({ code: 'FOUNDATION_REQUIRED' });
+    } finally {
+      process.env.MK_LIFE_LAB = previous;
+    }
   });
 });
 

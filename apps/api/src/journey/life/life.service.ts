@@ -7,7 +7,7 @@ import { JourneyClock } from '../journey-clock';
 import { payloadHash } from './command';
 import { distributeActivity, distributeTemplate, templateTotals } from './distribution';
 import { LifeError } from './errors';
-import { lifeSliceEnabled } from './life-slice-gate';
+import { lifeLabEnabled, lifeSliceEnabled } from './life-slice-gate';
 import type { ActivityRow, OccurrenceRow } from './model';
 import { hadExecutionToday, policyOnDay, policyStartsOn, type PolicyRow } from './policy';
 import { assertPlaceable, endClock, isLive, reconcileActivityWeek, virtualWeekItems } from './reconcile';
@@ -53,6 +53,17 @@ export class LifeService {
     if (!lifeSliceEnabled()) throw new LifeError('NOT_IN_PHASE', 'Este corte no está disponible.');
   }
 
+  private async assertFoundation(userId: string): Promise<void> {
+    this.guard();
+    if (lifeLabEnabled()) return;
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (user?.role === 'ADMIN') return;
+    const foundation = await this.prisma.lifeFoundation.findUnique({ where: { userId } });
+    if (!foundation) {
+      throw new LifeError('FOUNDATION_REQUIRED', 'Completa la fundación de tu semana para entrar.');
+    }
+  }
+
   /**
    * One advisory lock per user serializes every life write in this slice.
    * Overlap is deferred to commit; identity and quota are decided after the lock.
@@ -64,7 +75,7 @@ export class LifeService {
   }
 
   private async run<T>(userId: string, commandKey: string, payload: unknown, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-    this.guard();
+    await this.assertFoundation(userId);
     if (!commandKey?.trim()) throw new LifeError('VALIDATION', 'Indica commandKey.');
     const hash = payloadHash(payload);
     return this.prisma.$transaction(
@@ -271,7 +282,7 @@ export class LifeService {
   }
 
   async readTemplate(userId: string) {
-    this.guard();
+    await this.assertFoundation(userId);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx, userId);
       const today = this.clock.today();
@@ -280,6 +291,7 @@ export class LifeService {
         include: { policies: true },
         orderBy: { createdAt: 'asc' },
       });
+      const metrics = await tx.lifeMetricConfig.findMany({ where: { userId }, orderBy: { catalogKey: 'asc' } });
       const realizationCount = await tx.lifeWeekRealization.count({ where: { userId } });
       const rows = activities.map((activity) => {
         const policies = activity.policies.map((row) => this.mapPolicy(row));
@@ -311,13 +323,24 @@ export class LifeService {
         incorporatedCount: live.filter((row) => row.policy?.incorporation === 'INCORPORATED').length,
         wishCount: live.filter((row) => row.policy?.incorporation === 'ASPIRATIONAL').length,
         activities: rows,
+        metrics: metrics.map((row) => ({
+          id: row.id,
+          catalogKey: row.catalogKey,
+          title: row.title,
+          unit: row.unit,
+          aggregation: row.aggregation,
+          period: row.period,
+          targetOp: row.targetOp,
+          targetValue: row.targetValue,
+          tracking: row.tracking,
+        })),
         realizationCount,
       };
     }, TX);
   }
 
   async readSnapshot(userId: string) {
-    this.guard();
+    await this.assertFoundation(userId);
     return this.prisma.$transaction(
       async (tx) => {
         await this.lock(tx, userId);
@@ -328,7 +351,7 @@ export class LifeService {
   }
 
   async readWeek(userId: string, weekStart: string) {
-    this.guard();
+    await this.assertFoundation(userId);
     if (!isMonday(weekStart)) throw new LifeError('WEEK_NOT_MONDAY', 'La semana empieza un lunes.');
     const today = this.clock.today();
     const current = weekStartMonday(today);
@@ -602,7 +625,7 @@ export class LifeService {
   placeOccurrence(
     userId: string,
     occurrenceId: string,
-    body: { commandKey: string; expectedRevision: number; day: string; start: string; exception?: boolean },
+    body: { commandKey: string; expectedRevision: number; day: string; start?: string; exception?: boolean },
   ) {
     return this.run(userId, body.commandKey, { op: 'place', occurrenceId, ...body }, async (tx) => {
       const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
@@ -630,7 +653,7 @@ export class LifeService {
       nominalMinutes: number | null;
       activity: { userId: string };
     },
-    body: { expectedRevision: number; day: string; start: string; exception: boolean; moved: boolean },
+    body: { expectedRevision: number; day: string; start?: string; exception: boolean; moved: boolean },
   ) {
     if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
     const today = this.clock.today();
@@ -651,6 +674,21 @@ export class LifeService {
       line,
       exception: body.exception,
     });
+    if (!body.start) {
+      await tx.lifeOccurrence.update({
+        where: { id: occ.id },
+        data: {
+          plannedDay: body.day,
+          plannedStart: null,
+          plannedEnd: null,
+          spansNextDay: false,
+          origin: 'WEEK',
+          status: body.moved || occ.plannedDay ? 'MOVED' : 'EXPECTED',
+          revision: occ.revision + 1,
+        },
+      });
+      return this.snapshot(tx, userId);
+    }
     const startMin = parseClock(body.start);
     if (startMin === null) throw new LifeError('CLOCK_INVALID', 'Hora inválida.');
     const wall = classifyWallClock(body.day, startMin);
@@ -681,8 +719,7 @@ export class LifeService {
     return this.run(userId, body.commandKey, { op: 'move', occurrenceId, ...body }, async (tx) => {
       const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
       if (!occ || occ.activity.userId !== userId) throw new LifeError('NOT_FOUND', 'No está esa sesión.');
-      const start = body.start ?? occ.plannedStart;
-      if (!start) throw new LifeError('CLOCK_INVALID', 'Indica una hora.');
+      const start = body.start ?? occ.plannedStart ?? undefined;
       return this.applyPlacement(tx, userId, occ, {
         expectedRevision: body.expectedRevision,
         day: body.day,

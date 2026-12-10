@@ -1,5 +1,5 @@
 const ALLOWED_HOSTS = new Set(['127.0.0.1', 'localhost']);
-const AUTHORIZED_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c']);
+const AUTHORIZED_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c', 'mk_life_phase3']);
 
 export function parseDatabaseTarget(url: string | undefined): { host: string | null; port: string | null; name: string | null } {
   if (!url) return { host: null, port: null, name: null };
@@ -34,4 +34,9 @@ export function lifeSliceEnabled(env?: Record<string, string | undefined>): bool
   if (target.port !== '5433') return false;
   if (target.name !== named) return false;
   return true;
+}
+
+export function lifeLabEnabled(env?: Record<string, string | undefined>): boolean {
+  const source = env ?? process.env;
+  return source['MK_LIFE_LAB'] === '1' && lifeSliceEnabled(env);
 }

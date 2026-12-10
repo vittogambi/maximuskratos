@@ -1,1 +1,1 @@
-export { lifeSliceEnabled, parseDatabaseTarget } from '@/lib/life-slice-gate';
+export { lifeLabEnabled, lifeSliceEnabled, parseDatabaseTarget } from '@/lib/life-slice-gate';

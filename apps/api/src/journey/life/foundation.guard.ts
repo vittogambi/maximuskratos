@@ -9,7 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { AuthenticatedRequest } from '../../auth/jwt-auth.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import { lifeSliceEnabled } from './life-slice-gate';
+import { lifeLabEnabled, lifeSliceEnabled } from './life-slice-gate';
 
 export const SKIP_FOUNDATION_KEY = 'skipFoundation';
 export const SkipFoundation = () => SetMetadata(SKIP_FOUNDATION_KEY, true);
@@ -23,6 +23,7 @@ export class FoundationAccessGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (!lifeSliceEnabled()) return true;
+    if (lifeLabEnabled()) return true;
     const skip = this.reflector.getAllAndOverride<boolean>(SKIP_FOUNDATION_KEY, [
       context.getHandler(),
       context.getClass(),

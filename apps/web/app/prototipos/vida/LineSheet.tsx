@@ -12,7 +12,7 @@ import { formatMinutes } from './v4/time';
 import type { ScheduleDoc, ScheduleLine, TemplateActivity } from './life-types';
 import { lineHeadline, nextLineKey, spansNextDay } from './present';
 
-type Draft = {
+export type Draft = {
   title: string;
   commitment: string;
   tracking: string;
@@ -315,5 +315,3 @@ function DayPicker({ days, onChange }: { days: number[]; onChange: (days: number
     </div>
   );
 }
-
-export type { Draft };

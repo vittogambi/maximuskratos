@@ -15,11 +15,11 @@ export function FundacionEntry() {
   const continueTo = next === '/fundacion' || next.startsWith('/fundacion/') ? '/panel' : next;
   const { status } = useAuthSession();
   const [token, setToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<'loading' | 'wizard' | 'leaving'>('loading');
+  const [mode, setMode] = useState<'loading' | 'wizard' | 'leaving' | 'mismatch' | 'error'>('loading');
 
   const goConfirmed = useCallback(() => {
     setMode('leaving');
-    router.replace('/vida');
+    router.replace('/semana');
   }, [router]);
 
   const goContinue = useCallback(() => {
@@ -49,6 +49,18 @@ export function FundacionEntry() {
           router.replace('/admin');
           return;
         }
+        if (result.status === 'unauthenticated') {
+          router.replace(`/login?next=${encodeURIComponent('/fundacion')}`);
+          return;
+        }
+        if (result.status === 'mismatch') {
+          setMode('mismatch');
+          return;
+        }
+        if (result.status === 'error') {
+          setMode('error');
+          return;
+        }
         if (result.allowed) {
           router.replace(continueTo);
           return;
@@ -58,14 +70,26 @@ export function FundacionEntry() {
       })
       .catch(() => {
         if (cancelled) return;
-        setToken(access);
-        setMode('wizard');
+        setMode('error');
       });
 
     return () => {
       cancelled = true;
     };
   }, [mode, status, router, continueTo]);
+
+  if (mode === 'mismatch' || mode === 'error') {
+    return (
+      <main data-ready="0" style={{ minHeight: '100dvh', padding: 24 }}>
+        <h1>{mode === 'mismatch' ? 'Esta copia no coincide con la API' : 'No se pudo comprobar el acceso'}</h1>
+        <p>
+          {mode === 'mismatch'
+            ? 'El candidato web está encendido y el acceso de fundación no responde. No se abre el producto anterior.'
+            : 'Fallo de red o de configuración. Vuelve a intentar.'}
+        </p>
+      </main>
+    );
+  }
 
   if (mode !== 'wizard' || !token) {
     return (

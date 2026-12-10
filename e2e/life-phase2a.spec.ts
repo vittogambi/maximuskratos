@@ -6,6 +6,11 @@ const EVIDENCE = 'apps/web/app/prototipos/vida/phase2a-evidence';
 
 test.describe.configure({ mode: 'serial' });
 
+test.beforeAll(async ({ request }) => {
+  const lab = await request.get(`${WEB}/prototipos/vida`);
+  test.skip(lab.status() === 404, 'Lab is gated unless MK_LIFE_LAB=1.');
+});
+
 async function saveHabitual(page: Page) {
   await page.getByRole('button', { name: 'Guardar horario habitual' }).click();
   await expect(page.getByRole('button', { name: 'Guardar horario habitual' })).toHaveCount(0);

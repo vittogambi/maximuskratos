@@ -1,3 +1,4 @@
+import { scheduleDocToV4 } from '@/lib/life-schedule-map';
 import type { Activity, ActivityType, Incorporation } from './v4/model';
 import { clockPieces, parseClock } from './v4/time';
 import type { ScheduleDoc, ScheduleLine, TemplateActivity } from './life-types';
@@ -98,10 +99,10 @@ export function toInventoryActivity(row: TemplateActivity): Activity {
     commitment: (policy?.commitment ?? 'DESIRED') as Activity['commitment'],
     tracking: (policy?.tracking ?? 'NONE') as Activity['tracking'],
     incorporation: policy?.incorporation ?? 'INCORPORATED',
-    schedule: { kind: 'unset' },
+    schedule: scheduleDocToV4(policy?.schedule),
     exclusive: policy?.exclusive ?? true,
     compatibleWith: [],
-    territory: null,
+    territory: (policy?.territory as Activity['territory']) ?? null,
     configured: true,
   };
 }

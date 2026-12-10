@@ -17,6 +17,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
 import { LifeError } from './errors';
+import { FoundationAccessGuard } from './foundation.guard';
 import { LifeSliceGuard } from './life-slice.guard';
 import { lifeSliceEnabled } from './life-slice-gate';
 import { LifeService } from './life.service';
@@ -28,6 +29,15 @@ const STATUS: Record<string, number> = {
   CONFLICT_REVISION: HttpStatus.CONFLICT,
   COMMAND_MISMATCH: HttpStatus.CONFLICT,
   ARCHIVED: HttpStatus.CONFLICT,
+  FOUNDATION_REQUIRED: HttpStatus.FORBIDDEN,
+  WEEK_NOT_MONDAY: HttpStatus.BAD_REQUEST,
+  FUTURE_WEEK: HttpStatus.BAD_REQUEST,
+  PAST_WEEK: HttpStatus.BAD_REQUEST,
+  DAY_NOT_ALLOWED: HttpStatus.BAD_REQUEST,
+  DAY_NOT_PLACEABLE: HttpStatus.BAD_REQUEST,
+  NONEXISTENT_TIME: HttpStatus.BAD_REQUEST,
+  AMBIGUOUS_TIME: HttpStatus.BAD_REQUEST,
+  CLOCK_INVALID: HttpStatus.BAD_REQUEST,
 };
 
 function wrap<T>(work: () => Promise<T>): Promise<T> {
@@ -43,7 +53,7 @@ function wrap<T>(work: () => Promise<T>): Promise<T> {
 
 @ApiTags('life')
 @Controller('life')
-@UseGuards(LifeSliceGuard, JwtAuthGuard)
+@UseGuards(LifeSliceGuard, JwtAuthGuard, FoundationAccessGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })
@@ -128,7 +138,7 @@ export class LifeController {
         commandKey: String(body.commandKey ?? ''),
         expectedRevision: Number(body.expectedRevision),
         day: String(body.day ?? ''),
-        start: String(body.start ?? ''),
+        start: typeof body.start === 'string' && body.start.trim() ? String(body.start) : undefined,
         exception: Boolean(body.exception),
       }),
     );
@@ -141,7 +151,7 @@ export class LifeController {
         commandKey: String(body.commandKey ?? ''),
         expectedRevision: Number(body.expectedRevision),
         day: String(body.day ?? ''),
-        start: body.start as string | undefined,
+        start: typeof body.start === 'string' && body.start.trim() ? String(body.start) : undefined,
         exception: Boolean(body.exception),
       }),
     );

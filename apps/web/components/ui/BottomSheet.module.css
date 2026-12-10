@@ -15,16 +15,16 @@
 .popup {
   position: fixed;
   right: 0;
-  bottom: 0;
+  bottom: var(--mk-tabbar-h, 0px);
   left: 0;
   z-index: 97;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 85dvh;
+  max-height: calc(100dvh - var(--mk-tabbar-h, 0px) - 12px);
   overflow: hidden;
-  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 16px 16px;
   border-top: 1px solid var(--color-border-functional, rgba(255, 255, 255, 0.16));
   border-radius: var(--radius-sheet, 22px) var(--radius-sheet, 22px) 0 0;
   background: var(--mk-elevated, #1c1f25);

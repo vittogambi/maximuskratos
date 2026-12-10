@@ -61,7 +61,9 @@ export type PolicyView = {
 };
 
 export type OccurrenceView = {
-  id: string;
+  id: string | null;
+  persisted?: boolean;
+  ref?: string;
   slot: number;
   habitualKey: string;
   lineOrdinal: number;
@@ -74,6 +76,36 @@ export type OccurrenceView = {
   revision: number;
   nominalMinutes: number | null;
   shield: string | null;
+};
+
+export type VirtualItem = {
+  id: null;
+  persisted: false;
+  ref: string;
+  activityId: string;
+  policyId: string;
+  weekStart: string;
+  habitualKey: string;
+  lineOrdinal: number;
+  plannedDay: string | null;
+  plannedStart: string | null;
+  plannedEnd: string | null;
+  spansNextDay: boolean;
+  nominalMinutes: number;
+};
+
+export type DatedWeekResponse = {
+  mode: 'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT';
+  weekStart: string;
+  activities: Array<{
+    id: string;
+    archivedAt?: string | null;
+    policy?: PolicyView | null;
+    policies?: PolicyView[];
+    occurrences?: OccurrenceView[];
+    items?: VirtualItem[];
+    figures?: Figures;
+  }>;
 };
 
 export type Figures = {
@@ -94,6 +126,18 @@ export type TemplateActivity = {
   figures: Figures;
 };
 
+export type LifeMetric = {
+  id: string;
+  catalogKey: string;
+  title: string;
+  unit: string;
+  aggregation: string;
+  period: string;
+  targetOp: string | null;
+  targetValue: number | null;
+  tracking: string;
+};
+
 export type TemplateResponse = {
   today: string;
   weekStart: string;
@@ -102,6 +146,7 @@ export type TemplateResponse = {
   incorporatedCount: number;
   wishCount: number;
   activities: TemplateActivity[];
+  metrics?: LifeMetric[];
   realizationCount: number;
 };
 
@@ -119,6 +164,6 @@ export type SnapshotActivity = {
 export type SnapshotResponse = {
   today: string;
   weekStart: string;
-  mode: 'REALIZED' | 'ABSENT';
+  mode: 'REALIZED' | 'ABSENT' | 'VIRTUAL' | 'FORECAST';
   activities: SnapshotActivity[];
 };

@@ -1,5 +1,5 @@
-import { VidaApp } from '@/app/prototipos/vida/VidaApp';
+import { redirect } from 'next/navigation';
 
 export default function VidaPage() {
-  return <VidaApp variant="product" />;
+  redirect('/semana');
 }

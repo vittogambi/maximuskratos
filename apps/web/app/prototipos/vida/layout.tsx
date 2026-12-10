@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import '@/styles/human-mastery.css';
-import { lifeSliceEnabled } from './life-slice-gate';
+import { lifeLabEnabled, lifeSliceEnabled } from './life-slice-gate';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +12,6 @@ export const metadata: Metadata = {
 };
 
 export default function VidaLayout({ children }: { children: ReactNode }) {
-  if (!lifeSliceEnabled()) notFound();
+  if (!lifeSliceEnabled() || !lifeLabEnabled()) notFound();
   return children;
 }

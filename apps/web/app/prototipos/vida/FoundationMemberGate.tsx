@@ -17,7 +17,17 @@ export function FoundationMemberGate() {
     if (!token) return;
     void readFoundationAccess(token).then((access) => {
       if (access.status === 'off' || access.allowed) return;
-      router.replace(foundationPath(`${pathname}${window.location.search}`));
+      if (access.status === 'unauthenticated') {
+        router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
+        return;
+      }
+      if (access.status === 'mismatch' || access.status === 'error') {
+        router.replace(foundationPath(`${pathname}${window.location.search}`));
+        return;
+      }
+      if (access.status === 'blocked') {
+        router.replace(foundationPath(`${pathname}${window.location.search}`));
+      }
     });
   }, [pathname, router]);
 

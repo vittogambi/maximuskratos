@@ -29,6 +29,7 @@ export function WeekBoard({
   onOpenConflict,
   onAdd,
   onSchedule,
+  sessionEdit = true,
 }: {
   view: WeekView;
   focusDay: number;
@@ -39,6 +40,7 @@ export function WeekBoard({
   onOpenConflict: (pair: ConflictPair) => void;
   onAdd: () => void;
   onSchedule: (id: string, schedule: Schedule) => void;
+  sessionEdit?: boolean;
 }) {
   const spanDays = surrounding(focusDay);
   const clocked = activities.some((activity) => activity.incorporation === 'INCORPORATED' && hasClock(activity));
@@ -142,7 +144,7 @@ export function WeekBoard({
           activities={activities}
           onEdit={onEdit}
           onAdd={onAdd}
-          onPlace={(activityId, slotId) => setPlacing({ activityId, slotId, day: focusDay })}
+          onPlace={sessionEdit ? (activityId, slotId) => setPlacing({ activityId, slotId, day: focusDay }) : undefined}
         />
       ) : null}
       {clocked && view === 'week' ? (
@@ -152,6 +154,7 @@ export function WeekBoard({
         day={focusDay}
         activities={activities}
         onEdit={onEdit}
+        sessionEdit={sessionEdit}
         onAssignDay={(activity, day) => onSchedule(activity.id, assignSessionDay(activity.schedule, activity.id, day))}
         onPlace={(activity, slotId, day) => setPlacing({ activityId: activity.id, slotId, day })}
         onRelease={(activity, slotId) => onSchedule(activity.id, releaseSession(activity.schedule, slotId))}
@@ -174,15 +177,17 @@ export function WeekBoard({
             ))}
         </div>
       ) : null}
-      <PlaceSheet
-        placing={placing}
-        activities={activities}
-        onClose={() => setPlacing(null)}
-        onSave={(activity, schedule) => {
-          onSchedule(activity.id, schedule);
-          setPlacing(null);
-        }}
-      />
+      {sessionEdit ? (
+        <PlaceSheet
+          placing={placing}
+          activities={activities}
+          onClose={() => setPlacing(null)}
+          onSave={(activity, schedule) => {
+            onSchedule(activity.id, schedule);
+            setPlacing(null);
+          }}
+        />
+      ) : null}
       <AddIntervalSheet
         day={addingDay}
         activities={live}
@@ -205,6 +210,7 @@ function FlexTray({
   onRelease,
   onClearClock,
   onMoveDay,
+  sessionEdit = true,
 }: {
   day: number;
   activities: Activity[];
@@ -214,6 +220,7 @@ function FlexTray({
   onRelease: (activity: Activity, slotId: string) => void;
   onClearClock: (activity: Activity, slotId: string) => void;
   onMoveDay: (activity: Activity, slotId: string, day: number) => void;
+  sessionEdit?: boolean;
 }) {
   const counts = activities.filter(
     (activity) => activity.incorporation === 'INCORPORATED' && activity.schedule.kind === 'weekly_count',
@@ -238,7 +245,10 @@ function FlexTray({
             <p className={styles.activityMeta}>
               {part.times === 1 ? '1 sesión' : `${part.times} sesiones`}, {part.minutesEach} min. {free > 0 ? `${free} sin día.` : 'Todas tienen un día.'}
             </p>
-            {free > 0 ? (
+            {!sessionEdit ? (
+              <p className={styles.activityMeta}>Distribuye estas sesiones en la semana real. Aquí solo se ve la rutina habitual.</p>
+            ) : null}
+            {sessionEdit && free > 0 ? (
               <div className={styles.weekdays} role="group" aria-label={`Asignar ${activity.name} a un día`}>
                 {part.daysAllowed.map((allowed) => (
                   <button
@@ -252,7 +262,8 @@ function FlexTray({
                 ))}
               </div>
             ) : null}
-            {part.anchors.map((anchor) => (
+            {sessionEdit
+              ? part.anchors.map((anchor) => (
               <div key={anchor.id} className={styles.sessionRow}>
                 <p>
                   {DAY_LABEL[anchor.day]}
@@ -278,7 +289,8 @@ function FlexTray({
                   </button>
                 </div>
               </div>
-            ))}
+            ))
+              : null}
           </div>
         );
       })}
@@ -578,7 +590,7 @@ function DayAgenda({
   activities: Activity[];
   onEdit: (id: string) => void;
   onAdd: () => void;
-  onPlace: (activityId: string, slotId?: string) => void;
+  onPlace?: (activityId: string, slotId?: string) => void;
 }) {
   const laid = layout(blocks);
   const hits = report.conflicts.filter((pair) => pair.day === day);
@@ -673,9 +685,11 @@ function DayAgenda({
                 {activity.name}
                 <small> {activity.schedule.kind === 'weekly_count' ? `${activity.schedule.minutesEach} min` : ''}</small>
               </span>
-              <button type="button" className={styles.rename} onClick={() => onPlace(activity.id, anchor.id)}>
-                Poner hora
-              </button>
+              {onPlace ? (
+                <button type="button" className={styles.rename} onClick={() => onPlace(activity.id, anchor.id)}>
+                  Poner hora
+                </button>
+              ) : null}
             </div>
           ))}
         </div>

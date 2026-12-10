@@ -3,8 +3,8 @@
  * explicitly. Production and ordinary member access stay closed.
  */
 const ALLOWED_HOSTS = new Set(['127.0.0.1', 'localhost']);
-const AUTHORIZED_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c']);
-const ROLLBACK_DATABASES = new Set(['mk_life_phase1_rollback', 'mk_life_phase2c_rollback', 'mk_life_phase2c_prelife']);
+const AUTHORIZED_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c', 'mk_life_phase3']);
+const ROLLBACK_DATABASES = new Set(['mk_life_phase1_rollback', 'mk_life_phase2c_rollback', 'mk_life_phase2c_prelife', 'mk_life_phase3_rollback']);
 
 export type ParsedDatabaseTarget = {
   host: string | null;
@@ -39,6 +39,12 @@ export function lifeSliceEnabled(
   if (target.port !== '5433') return false;
   if (target.name !== named) return false;
   return true;
+}
+
+export function lifeLabEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.MK_LIFE_LAB === '1' && lifeSliceEnabled(env);
 }
 
 export function assertAuthorizedLifeDatabase(url: string | undefined): { host: string; port: string; name: string } {

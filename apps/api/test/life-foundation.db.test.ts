@@ -12,8 +12,8 @@ import { gymSchedule } from '../src/journey/life/schedule';
 import { evaluateDraft, parseDraftPayload, type DraftPayload } from '../src/journey/life/foundation-draft';
 
 process.env.MK_LIFE_SLICE = '1';
-process.env.MK_LIFE_DATABASE = 'mk_life_phase2c';
-process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase2c';
+process.env.MK_LIFE_DATABASE = 'mk_life_phase3';
+process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3';
 process.env.MK_CLOCK_DAY = '2026-12-07';
 
 assertAuthorizedLifeDatabase(process.env.DATABASE_URL);
@@ -330,6 +330,8 @@ describe('foundation persist', () => {
   });
 
   it('imports existing activities without duplicating them on confirm', async () => {
+    const previous = process.env.MK_LIFE_LAB;
+    process.env.MK_LIFE_LAB = '1';
     const account = await user('exist');
     await life.createActivity(account.id, {
       commandKey: 'gym',
@@ -349,9 +351,13 @@ describe('foundation persist', () => {
         ? { ...row, existingActivityId: draft.payload.activities.find((item) => item.catalogKey === 'gym')!.existingActivityId }
         : row,
     );
-    const saved = await foundation.save(account.id, { expectedRevision: draft.revision, payload });
-    await foundation.confirm(account.id, { commandKey: 'c', expectedRevision: saved.revision });
-    expect(await prisma.lifeActivity.count({ where: { userId: account.id } })).toBe(7);
+    try {
+      const saved = await foundation.save(account.id, { expectedRevision: draft.revision, payload });
+      await foundation.confirm(account.id, { commandKey: 'c', expectedRevision: saved.revision });
+      expect(await prisma.lifeActivity.count({ where: { userId: account.id } })).toBe(7);
+    } finally {
+      process.env.MK_LIFE_LAB = previous;
+    }
   });
 
   it('does not invent Monday obligations when confirming on Wednesday', async () => {
@@ -373,26 +379,33 @@ describe('foundation persist', () => {
   });
 
   it('allows administrators and blocks unconfirmed members', async () => {
-    const member = await user('mem');
-    const admin = await user('adm', 'ADMIN');
-    expect(await foundation.access(member.id)).toMatchObject({ allowed: false, reason: 'foundation' });
-    expect(await foundation.access(admin.id)).toMatchObject({ allowed: true, reason: 'admin' });
-    const guard = new FoundationAccessGuard(prisma, new Reflector());
-    const ctx = (userId?: string) =>
-      ({
-        getHandler: () => ({}),
-        getClass: () => ({}),
-        switchToHttp: () => ({ getRequest: () => ({ user: userId ? { sub: userId } : undefined }) }),
-      }) as ExecutionContext;
-    await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(guard.canActivate(ctx(member.id))).rejects.toBeInstanceOf(ForbiddenException);
-    expect(await guard.canActivate(ctx(admin.id))).toBe(true);
-    const account = await user('gok');
-    await foundation.read(account.id);
-    const saved = await foundation.save(account.id, { expectedRevision: 0, payload: acceptancePayload() });
-    await foundation.confirm(account.id, { commandKey: 'gok', expectedRevision: saved.revision });
-    expect(await guard.canActivate(ctx(account.id))).toBe(true);
-    expect(await foundation.access(account.id)).toMatchObject({ allowed: true, reason: 'confirmed' });
+    const previousLab = process.env.MK_LIFE_LAB;
+    delete process.env.MK_LIFE_LAB;
+    try {
+      const member = await user('mem');
+      const admin = await user('adm', 'ADMIN');
+      expect(await foundation.access(member.id)).toMatchObject({ allowed: false, reason: 'foundation' });
+      expect(await foundation.access(admin.id)).toMatchObject({ allowed: true, reason: 'admin' });
+      const guard = new FoundationAccessGuard(prisma, new Reflector());
+      const ctx = (userId?: string) =>
+        ({
+          getHandler: () => ({}),
+          getClass: () => ({}),
+          switchToHttp: () => ({ getRequest: () => ({ user: userId ? { sub: userId } : undefined }) }),
+        }) as ExecutionContext;
+      await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(guard.canActivate(ctx(member.id))).rejects.toBeInstanceOf(ForbiddenException);
+      expect(await guard.canActivate(ctx(admin.id))).toBe(true);
+      const account = await user('gok');
+      await foundation.read(account.id);
+      const saved = await foundation.save(account.id, { expectedRevision: 0, payload: acceptancePayload() });
+      await foundation.confirm(account.id, { commandKey: 'gok', expectedRevision: saved.revision });
+      expect(await guard.canActivate(ctx(account.id))).toBe(true);
+      expect(await foundation.access(account.id)).toMatchObject({ allowed: true, reason: 'confirmed' });
+    } finally {
+      if (previousLab == null) delete process.env.MK_LIFE_LAB;
+      else process.env.MK_LIFE_LAB = previousLab;
+    }
   });
 
   it('confirms a variable rest routine without a fixed clock', async () => {
