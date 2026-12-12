@@ -264,6 +264,10 @@ describe('foundation persist', () => {
     expect(template.figures.estimatedMinutes).toBe(66 * 60);
     expect(template.realizationCount).toBe(0);
     expect(await foundation.access(account.id)).toMatchObject({ allowed: true, reason: 'confirmed' });
+    const welcome = await prisma.$queryRaw<Array<{ welcome_state: { status?: string } | null }>>`
+      SELECT welcome_state FROM users WHERE id = ${account.id}
+    `;
+    expect(welcome[0]?.welcome_state).toMatchObject({ status: 'skipped' });
   });
 
   it('rolls back a forced failure in the middle of confirm', async () => {

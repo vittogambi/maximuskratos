@@ -11,6 +11,7 @@ import {
 import {
   clearAllWelcomePasses,
   needsIntroduction,
+  shouldHoldWelcomeOnHome,
   shouldOpenWelcome,
   writeWelcomePass,
   type WelcomeState,
@@ -215,5 +216,53 @@ describe('puerta de bienvenida', () => {
   it('un pase de omitir evita el bucle si el guardado falló', () => {
     writeWelcomePass('user-1', { status: 'skipped', scene: 2, intent: null, pending: true });
     expect(shouldOpenWelcome(unseen, 'user-1')).toBe(false);
+  });
+
+  it('no reabre Inicio cinematográfico cuando la fundación ya está confirmada', () => {
+    expect(
+      shouldHoldWelcomeOnHome({
+        pathname: '/panel',
+        welcome: unseen,
+        userId: 'user-1',
+        foundationConfirmed: true,
+        lifeSlice: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('sigue abriendo la bienvenida en Inicio si la fundación no está confirmada', () => {
+    expect(
+      shouldHoldWelcomeOnHome({
+        pathname: '/panel',
+        welcome: unseen,
+        userId: 'user-1',
+        foundationConfirmed: false,
+        lifeSlice: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('no depende del flag de entorno: una fundación confirmada basta', () => {
+    expect(
+      shouldHoldWelcomeOnHome({
+        pathname: '/panel',
+        welcome: unseen,
+        userId: 'user-1',
+        foundationConfirmed: true,
+        lifeSlice: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('no intercepta un repaso explícito de bienvenida', () => {
+    expect(
+      shouldHoldWelcomeOnHome({
+        pathname: '/bienvenida',
+        welcome: unseen,
+        userId: 'user-1',
+        foundationConfirmed: true,
+        lifeSlice: true,
+      }),
+    ).toBe(false);
   });
 });

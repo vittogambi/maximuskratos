@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useEffect, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useRef, useState } from 'react';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { AuthFooterLink, AuthShell } from '@/components/auth-shell';
 import { PreloadStill } from '@/components/still-picture';
@@ -21,8 +21,10 @@ function LoginForm() {
   const next = searchParams.get('next');
   const { refresh, status: authStatus, user } = useAuthSession();
   const status = useRequireGuest();
+  const submitted = useRef(false);
 
   useEffect(() => {
+    if (submitted.current) return;
     if (authStatus === 'authenticated' && user) {
       void resolvePostAuthPath(user, next).then((path) => router.replace(path));
     }
@@ -40,6 +42,7 @@ function LoginForm() {
     setLoading(true);
     try {
       const data = await apiLogin(email, password);
+      submitted.current = true;
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
       router.replace(await resolvePostAuthPath(me, next, data.accessToken));

@@ -18,6 +18,10 @@ export type FoundationAccess = {
   confirmed: boolean;
 };
 
+export function foundationSkipsCinematicWelcome(access: FoundationAccess): boolean {
+  return access.status === 'allowed' || access.status === 'admin';
+}
+
 export function foundationPath(next?: string | null): string {
   const safe = safeNextPath(next);
   if (!safe || safe === '/fundacion' || safe.startsWith('/fundacion/')) return '/fundacion';
@@ -33,7 +37,7 @@ export async function readFoundationAccess(token: string | null | undefined): Pr
   try {
     response = await fetchAuthed(token, '/api/v1/life/foundation/access');
   } catch {
-    return { status: webOn ? 'error' : 'off', allowed: !webOn, confirmed: !webOn };
+    return { status: 'error', allowed: false, confirmed: false };
   }
   if (response.status === 401) {
     return { status: 'unauthenticated', allowed: false, confirmed: false };
@@ -63,6 +67,13 @@ export async function readFoundationAccess(token: string | null | undefined): Pr
   return { status: 'blocked', allowed: false, confirmed: Boolean(body.confirmed) };
 }
 
+function isExplicitWelcome(path: string | null): boolean {
+  if (!path) return false;
+  const [pathname, search] = path.split('?');
+  if (pathname !== '/bienvenida' && !pathname?.startsWith('/bienvenida/')) return false;
+  return Boolean(search && /(^|&)repaso=1(&|$)/.test(search));
+}
+
 export async function resolvePostAuthPath(
   user: Pick<MeResponse, 'role' | 'onboardingStep' | 'access'> & {
     id?: string;
@@ -74,7 +85,14 @@ export async function resolvePostAuthPath(
   const base = getPostAuthPath(user, next);
   if (user.role === 'ADMIN') return base;
   const access = await readFoundationAccess(token);
-  if (access.status === 'off' || access.allowed) return base;
   if (access.status === 'unauthenticated') return `/login${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+  if (access.status === 'off') return base;
+  if (access.allowed) {
+    const explicit = safeNextPath(next);
+    if (isExplicitWelcome(explicit)) return explicit as string;
+    if (explicit && explicit !== '/bienvenida' && !explicit.startsWith('/bienvenida')) return explicit;
+    if (explicit === '/fundacion' || explicit?.startsWith('/fundacion/')) return '/panel';
+    return '/panel';
+  }
   return foundationPath(next ?? base);
 }

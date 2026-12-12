@@ -15,6 +15,7 @@ import {
   type DraftActivity,
   type DraftPayload,
 } from './foundation-draft';
+import { skipOpenWelcome } from '../../auth/welcome.store';
 import { lifeSliceEnabled } from './life-slice-gate';
 import { parseSchedule } from './schedule';
 
@@ -127,7 +128,10 @@ export class FoundationService {
   confirm(userId: string, body: { commandKey: string; expectedRevision: number }) {
     return this.run(userId, body.commandKey, { op: 'confirmFoundation', expectedRevision: body.expectedRevision }, async (tx) => {
       const existing = await tx.lifeFoundation.findUnique({ where: { userId } });
-      if (existing) return this.confirmedView(existing);
+      if (existing) {
+        await skipOpenWelcome(tx, userId);
+        return this.confirmedView(existing);
+      }
       const draft = await tx.lifeFoundationDraft.findUnique({ where: { userId } });
       if (!draft) throw new LifeError('VALIDATION', 'No hay un borrador para confirmar.');
       if (draft.revision !== body.expectedRevision) {
@@ -219,6 +223,7 @@ export class FoundationService {
           mapping: asJson(mapping),
         },
       });
+      await skipOpenWelcome(tx, userId);
       const realizations = await tx.lifeWeekRealization.count({ where: { userId } });
       const occurrences = await tx.lifeOccurrence.count({ where: { activity: { userId } } });
       return {

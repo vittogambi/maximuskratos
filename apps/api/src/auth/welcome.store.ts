@@ -5,6 +5,7 @@ import {
   initialWelcomeState,
   loadWelcome,
   publicWelcome,
+  WELCOME_VERSION,
   type WelcomePatch,
   type WelcomeState,
 } from './welcome-state';
@@ -62,6 +63,50 @@ export async function writeInitialWelcome(
     if (isMissingWelcomeColumn(error)) {
       welcomeColumn = 'missing';
       return null;
+    }
+    throw error;
+  }
+}
+
+/** Cierra la intro cinematográfica sin marcarla como completada. Lo usa la confirmación de Fundación. */
+export async function skipOpenWelcome(
+  prisma: SqlClient,
+  userId: string,
+  now = new Date().toISOString(),
+): Promise<void> {
+  if (welcomeColumn === 'missing') return;
+  try {
+    const rows = await prisma.$queryRaw<Array<{ welcome_state: unknown }>>`
+      SELECT welcome_state FROM users WHERE id = ${userId} FOR UPDATE
+    `;
+    const loaded = loadWelcome(rows[0]?.welcome_state ?? null);
+    if (loaded.kind === 'foreign') return;
+    const current = loaded.kind === 'current' ? loaded.state : null;
+    if (current?.status === 'skipped' || current?.status === 'completed') return;
+    const applied = applyWelcomePatch(
+      loaded,
+      {
+        version: WELCOME_VERSION,
+        status: 'skipped',
+        scene: current?.scene ?? 1,
+        intent: current?.intent ?? null,
+        baseUpdatedAt: current?.updatedAt ?? null,
+        confirmIntent: loaded.kind === 'empty',
+      },
+      now,
+    );
+    if (!applied.ok || !applied.changed) return;
+    const payload = JSON.stringify(applied.state);
+    await prisma.$executeRaw`
+      UPDATE users
+      SET welcome_state = ${payload}::jsonb,
+          updated_at = NOW()
+      WHERE id = ${userId}
+    `;
+  } catch (error) {
+    if (isMissingWelcomeColumn(error)) {
+      welcomeColumn = 'missing';
+      return;
     }
     throw error;
   }

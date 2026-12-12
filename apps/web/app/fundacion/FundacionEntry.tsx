@@ -12,7 +12,12 @@ export function FundacionEntry() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next')) ?? '/panel';
-  const continueTo = next === '/fundacion' || next.startsWith('/fundacion/') ? '/panel' : next;
+  const continueTo =
+    next === '/fundacion' ||
+    next.startsWith('/fundacion/') ||
+    (next.startsWith('/bienvenida') && !next.includes('repaso=1'))
+      ? '/panel'
+      : next;
   const { status } = useAuthSession();
   const [token, setToken] = useState<string | null>(null);
   const [mode, setMode] = useState<'loading' | 'wizard' | 'leaving' | 'mismatch' | 'error'>('loading');

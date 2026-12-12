@@ -86,6 +86,20 @@ export function shouldOpenWelcome(
   return !passBlocksIntroduction(readWelcomePass(userId));
 }
 
+/** Auto-open cinematic home intro. Confirmed Life foundation is a real contract, not a new flag. */
+export function shouldHoldWelcomeOnHome(input: {
+  pathname: string;
+  welcome: WelcomeState | null | undefined;
+  userId: string | undefined;
+  foundationConfirmed: boolean;
+  lifeSlice: boolean;
+}): boolean {
+  if (input.pathname !== '/panel') return false;
+  if (!shouldOpenWelcome(input.welcome, input.userId)) return false;
+  if (input.foundationConfirmed) return false;
+  return true;
+}
+
 export type WelcomeDestination = {
   intent: WelcomeIntent;
   href: string;

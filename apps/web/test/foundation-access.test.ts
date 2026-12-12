@@ -67,6 +67,72 @@ describe('foundation access', () => {
     ).resolves.toBe('/fundacion?next=%2Fbienvenida');
   });
 
+  it('does not reopen cinematic welcome after foundation is confirmed', async () => {
+    vi.mocked(lifeSliceEnabled).mockReturnValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ allowed: true, reason: 'confirmed', confirmed: true }), { status: 200 }),
+      ),
+    );
+    await expect(
+      resolvePostAuthPath(
+        {
+          role: 'USER',
+          onboardingStep: 'WELCOME',
+          access: { canUseMemberProduct: true, isMemberPreview: false },
+          id: 'user-1',
+          welcome: { version: 'bienvenida@1', status: 'unseen', scene: 1, intent: null, updatedAt: null },
+        },
+        null,
+        'token',
+      ),
+    ).resolves.toBe('/panel');
+  });
+
+  it('keeps an explicit welcome review after foundation is confirmed', async () => {
+    vi.mocked(lifeSliceEnabled).mockReturnValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ allowed: true, reason: 'confirmed', confirmed: true }), { status: 200 }),
+      ),
+    );
+    await expect(
+      resolvePostAuthPath(
+        {
+          role: 'USER',
+          onboardingStep: 'WELCOME',
+          access: { canUseMemberProduct: true, isMemberPreview: false },
+          id: 'user-1',
+          welcome: { version: 'bienvenida@1', status: 'skipped', scene: 1, intent: null, updatedAt: null },
+        },
+        '/bienvenida?repaso=1',
+        'token',
+      ),
+    ).resolves.toBe('/bienvenida?repaso=1');
+  });
+
+  it('login after skipped welcome goes to Inicio even if the slice looks off', async () => {
+    vi.mocked(lifeSliceEnabled).mockReturnValue(false);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })));
+    await expect(
+      resolvePostAuthPath(
+        {
+          role: 'USER',
+          onboardingStep: 'WELCOME',
+          access: { canUseMemberProduct: true, isMemberPreview: false },
+          id: 'user-1',
+          welcome: { version: 'bienvenida@1', status: 'skipped', scene: 1, intent: null, updatedAt: null },
+        },
+        null,
+        'token',
+      ),
+    ).resolves.toBe('/panel');
+  });
+
   it('refreshes an expired access token before treating the person as logged out', async () => {
     vi.mocked(lifeSliceEnabled).mockReturnValue(true);
     const fetchMock = vi

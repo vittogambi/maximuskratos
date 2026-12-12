@@ -88,6 +88,20 @@ describe('bienvenida@1', () => {
     if (allowed.ok) expect(allowed.state.intent).toBe('know');
   });
 
+  it('omitir desde unseen cierra la introducción sin completarla', () => {
+    const result = applyWelcomePatch(
+      { kind: 'current', state: current() },
+      patch({ status: 'skipped', scene: 1 }),
+      LATER,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.status).toBe('skipped');
+      expect(result.state.intent).toBeNull();
+      expect(needsIntroduction(result.state)).toBe(false);
+    }
+  });
+
   it('omitir desde in_progress no inventa una intención', () => {
     const result = applyWelcomePatch(
       { kind: 'current', state: current({ status: 'in_progress', scene: 2 }) },

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useLayoutEffect, type ReactNode, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode, Suspense } from 'react';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { AppTopBar } from './AppTopBar';
 import { BottomTabBar } from './BottomTabBar';
@@ -10,7 +10,10 @@ import { ScrollMemory } from './ScrollMemory';
 import { LeaveGuardProvider } from './LeaveGuard';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
-import { shouldOpenWelcome } from '@/lib/welcome';
+import { refreshAccessOnce } from '@/lib/api';
+import { getAccessToken } from '@/lib/auth-storage';
+import { foundationSkipsCinematicWelcome, readFoundationAccess } from '@/lib/foundation-access';
+import { shouldHoldWelcomeOnHome, shouldOpenWelcome } from '@/lib/welcome';
 import '@/styles/human-mastery.css';
 
 function AppShellInner({ children }: { children: ReactNode }) {
@@ -21,6 +24,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const member = canUseMemberProduct(user);
   const stage = pathname === '/panel';
   const flow = pathname.startsWith('/semana/organizar');
+  const [foundationCheck, setFoundationCheck] = useState<'pending' | 'confirmed' | 'open'>('pending');
 
   useLayoutEffect(() => {
     if (status !== 'guest') return;
@@ -76,12 +80,55 @@ function AppShellInner({ children }: { children: ReactNode }) {
     if (user?.role === 'ADMIN') router.replace('/admin');
   }, [status, user, router]);
 
+  useEffect(() => {
+    if (status !== 'authenticated') {
+      setFoundationCheck('open');
+      return;
+    }
+    if (pathname !== '/panel') return;
+    if (user?.welcome?.status === 'skipped' || user?.welcome?.status === 'completed') {
+      setFoundationCheck('open');
+      return;
+    }
+    setFoundationCheck('pending');
+    let cancelled = false;
+    void (async () => {
+      let token = getAccessToken();
+      if (!token) token = await refreshAccessOnce();
+      if (cancelled) return;
+      const access = await readFoundationAccess(token);
+      if (cancelled) return;
+      if (foundationSkipsCinematicWelcome(access) || access.status === 'error') {
+        setFoundationCheck('confirmed');
+        return;
+      }
+      setFoundationCheck('open');
+    })().catch(() => {
+      if (!cancelled) setFoundationCheck('open');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, pathname, user?.id, user?.welcome?.status]);
+
+  const waitWelcomeDecision = Boolean(
+    status === 'authenticated' &&
+      pathname === '/panel' &&
+      foundationCheck === 'pending' &&
+      shouldOpenWelcome(user?.welcome, user?.id),
+  );
+
   const holdWelcome = Boolean(
     status === 'authenticated' &&
       user &&
-      pathname === '/panel' &&
-      user.welcome?.status === 'unseen' &&
-      shouldOpenWelcome(user.welcome, user.id),
+      shouldHoldWelcomeOnHome({
+        pathname,
+        welcome: user.welcome,
+        userId: user.id,
+        foundationConfirmed: foundationCheck === 'confirmed',
+        lifeSlice: true,
+      }) &&
+      !waitWelcomeDecision,
   );
 
   useLayoutEffect(() => {
@@ -96,7 +143,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
     }
   }, [status, router]);
 
-  if (status === 'loading' || holdWelcome) {
+  if (status === 'loading' || holdWelcome || waitWelcomeDecision) {
     return (
       <div className="mk-app-shell">
         <div className="mk-app-loading">
