@@ -46,13 +46,13 @@ test('production next start: confirm foundation then open /semana', async ({ pag
   const email = `audit.prod.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
   await createNamed(page, 'Trabajo principal', 'work');
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -68,7 +68,7 @@ test('production next start: confirm foundation then open /semana', async ({ pag
   await closeSheet(page);
   await waitSaved(page);
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await skipPendingGroups(page);
   await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();

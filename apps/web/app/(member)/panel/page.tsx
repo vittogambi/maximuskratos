@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { InicioDashboard } from '@/components/pages/InicioDashboard';
+import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 
 export const metadata: Metadata = {
   title: 'Inicio',
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function PanelPage() {
-  return <InicioDashboard />;
+  return <InicioDashboard lifeEnabled={lifeSliceEnabled()} />;
 }

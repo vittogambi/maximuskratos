@@ -66,11 +66,11 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await shot(page, '02-welcome');
 
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
   await shot(page, '03-inventory-empty');
 
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await page.getByRole('tab', { name: 'Me gustaría hacerlo' }).click();
   await openGroup(page, 'Desarrollo personal');
@@ -87,7 +87,7 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await expect(page.getByText('Trabajo principal')).toBeVisible();
   await shot(page, '23-draft-recovered');
 
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await openCard(page, 'Dormir');
   await chooseOrganizeMode(page, 'Tengo un horario parecido cada día');
   await shot(page, '06-rest-clock');
@@ -149,13 +149,13 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await expect(page.getByText('Tiempo flexible de hoy')).toHaveCount(0);
   await shot(page, '15-calendar');
 
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await expect(page.getByText('Tope de la plantilla habitual')).toBeVisible();
   await shot(page, '19-analysis-complete');
 
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await skipPendingGroups(page);
-  await expect(page.getByRole('heading', { name: 'Tu semana está lista para confirmar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar/ })).toBeVisible();
   await shot(page, '21-review-valid');
   await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
@@ -199,10 +199,10 @@ test('evidence: incomplete case 1 and twenty activities', async ({ page }) => {
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Amigos, no seleccionada/ }).click();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Configurar mis actividades' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
   await shot(page, '15-pending-separated');
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
-  await page.getByRole('button', { name: 'Configurar mis actividades' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
   await openCard(page, 'Realizar trámites');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -301,7 +301,7 @@ test('evidence: session expired copy', async ({ page }) => {
   await waitReady(page);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await waitSaved(page);
   await page.evaluate(() => {
     localStorage.removeItem('mk_access_token');

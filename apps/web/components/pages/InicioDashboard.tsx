@@ -280,7 +280,7 @@ function FounderAccessDashboard({ email, entrance }: { email: string; entrance: 
 
 // ── Main export ──────────────────────────────────────────────────────────────
 
-export function InicioDashboard() {
+export function InicioDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean }) {
   const { status, user } = useAuthSession();
   const [profile,  setProfile]  = useState<MasterProfileDto>(null);
   const [loaded,   setLoaded]   = useState(false);
@@ -318,5 +318,5 @@ export function InicioDashboard() {
     return <FounderAccessDashboard email={user?.email ?? ''} entrance={entrance} />;
   }
 
-  return <StartDashboard />;
+  return <StartDashboard lifeEnabled={lifeEnabled} />;
 }

@@ -68,6 +68,7 @@ describe('composición progresiva de Inicio', () => {
     });
     expect(mapped?.href).toBe('/semana');
     expect(mapped?.label).toBe('Ver mi semana');
+    expect(mapped?.title).toBe('Ver mi semana');
   });
 
   it('semana en preparación, borrador único, diagnóstico parcial único, plan pausado o dirección única son inicio temprano sin matriz', () => {

@@ -24,7 +24,7 @@ export async function addSleep(page: Page) {
     await scheduled.click();
     return;
   }
-  const add = page.getByRole('button', { name: 'Agregar descanso' });
+  const add = page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ });
   if (await add.isVisible().catch(() => false)) await add.click();
 }
 

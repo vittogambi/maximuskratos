@@ -231,7 +231,7 @@ function NextStepCard({
   );
 }
 
-export function StartDashboard() {
+export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean }) {
   const { user } = useAuthSession();
   const [data, setData] = useState<MemberDashboard | null>(null);
   const [retorno, setRetorno] = useState<ReturnReading | null>(null);
@@ -279,17 +279,26 @@ export function StartDashboard() {
     setDashboardLoading(true);
     setSecondaryReady(false);
     setError(null);
-    if (lifeSliceEnabled()) {
-      setLifeAccess('loading');
+    const sliceOn = lifeEnabled || lifeSliceEnabled();
+    setLifeAccess(sliceOn ? 'loading' : 'skip');
+    if (!sliceOn) {
+      // Life is off in this environment: keep WeekPlan entry points.
+    } else {
       void readFoundationAccess(token)
         .then((access) => {
+          if (access.status === 'unauthenticated') {
+            setLifeAccess('skip');
+            return;
+          }
+          if (access.status === 'off' || access.status === 'error') {
+            setLifeAccess('open');
+            return;
+          }
           const confirmed =
-            access.status === 'allowed' || access.status === 'admin' || (access.confirmed && access.status !== 'error' && access.status !== 'unauthenticated');
-          setLifeAccess(confirmed ? 'confirmed' : access.status === 'off' ? 'skip' : 'open');
+            access.status === 'allowed' || access.status === 'admin' || Boolean(access.confirmed);
+          setLifeAccess(confirmed ? 'confirmed' : 'open');
         })
         .catch(() => setLifeAccess('open'));
-    } else {
-      setLifeAccess('skip');
     }
 
     void fetchDashboard(token)
@@ -622,7 +631,7 @@ export function StartDashboard() {
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
     return (
-      <div className={`mk-mx-wrap ${styles.wrap}`}>
+      <div className={`mk-mx-wrap ${styles.wrap}`} data-life-access={lifeAccess}>
         <h1 className="mk-mx-sr-only">Inicio</h1>
         <div className={styles.arrival}>
           {welcomePending ? (
@@ -766,7 +775,7 @@ export function StartDashboard() {
   }
 
   return (
-    <div className={`mk-mx-wrap ${styles.wrap}`}>
+    <div className={`mk-mx-wrap ${styles.wrap}`} data-life-access={lifeAccess}>
       <h1 className="mk-mx-sr-only">Inicio</h1>
       {showHomeDate ? <p className={styles.dateBar}>{productDateLabel(calendar!.today)}</p> : null}
 

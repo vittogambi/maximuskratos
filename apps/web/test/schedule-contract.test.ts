@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { emptyState } from '../app/prototipos/vida/v4/model';
 import { inspectCountTimes, inspectSchedule, parseHoursInput, parseIntegerInput } from '../app/prototipos/vida/v4/schedule-contract';
+import { stateToPayload } from '../app/prototipos/vida/draft-map';
 
 describe('schedule contract inputs', () => {
   it('keeps empty, 32 and 3.5 distinct instead of coercing them', () => {
@@ -64,6 +66,40 @@ describe('schedule contract inputs', () => {
         ranges: [{ id: 'r', days: [1, 2, 3], start: '', end: '', spansNextDay: false }],
       }).status,
     ).toBe('incomplete');
+  });
+
+  it('does not PUT an empty clock from the sleep editor', () => {
+    const payload = stateToPayload(
+      {
+        ...emptyState(),
+        activities: [
+          {
+            id: 'sleep',
+            catalogKey: 'sleep',
+            name: 'Dormir',
+            type: 'sleep',
+            reviewGroup: 'rest_care',
+            placement: 'pillar',
+            role: 'rest',
+            commitment: 'NON_NEGOTIABLE',
+            tracking: 'NONE',
+            incorporation: 'INCORPORATED',
+            schedule: {
+              kind: 'clock',
+              ranges: [{ id: 'r', days: [1, 2, 3, 4, 5, 6, 7], start: '', end: '', spansNextDay: false }],
+            },
+            exclusive: true,
+            compatibleWith: [],
+            territory: null,
+            configured: false,
+            existingActivityId: null,
+          },
+        ],
+      },
+      null,
+    );
+    expect(payload.activities[0]?.schedule).toEqual({ kind: 'unset' });
+    expect(payload.activities[0]?.configured).toBe(false);
   });
 
   it('keeps WINDOW as window instead of hours', () => {

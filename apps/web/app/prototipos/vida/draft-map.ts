@@ -1,6 +1,6 @@
 import { activityFromSuggestion, suggestionByKey } from './v4/catalog';
 import { emptyState, type Activity, type PrototypeState, type ReviewGroup } from './v4/model';
-import type { Schedule } from './v4/model';
+import { inspectSchedule } from './v4/schedule-contract';
 
 export function isDraftPayload(value: unknown): value is DraftPayload {
   if (!value || typeof value !== 'object') return false;
@@ -104,6 +104,13 @@ export function payloadToState(payload: DraftPayload): PrototypeState {
   };
 }
 
+function scheduleForPayload(schedule: Activity['schedule']): Activity['schedule'] {
+  if (schedule.kind !== 'clock') return schedule;
+  const status = inspectSchedule(schedule).status;
+  if (status === 'invalid' || status === 'incomplete') return { kind: 'unset' };
+  return schedule;
+}
+
 export function stateToPayload(state: PrototypeState, planningHash: string | null): DraftPayload {
   const metrics = state.activities.filter((row) => row.role === 'metric' || row.schedule.kind === 'metric');
   const temporal = state.activities.filter((row) => row.role !== 'metric' && row.schedule.kind !== 'metric');
@@ -111,24 +118,27 @@ export function stateToPayload(state: PrototypeState, planningHash: string | nul
     step: state.step,
     view: state.view,
     focusDay: state.focusDay,
-    activities: temporal.map((row) => ({
-      id: row.id,
-      catalogKey: row.catalogKey,
-      name: row.name,
-      typeKey: row.type,
-      reviewGroup: row.reviewGroup,
-      placement: row.placement,
-      role: row.role === 'metric' ? 'life' : row.role,
-      commitment: row.commitment,
-      tracking: row.tracking,
-      incorporation: row.incorporation,
-      exclusive: row.exclusive,
-      compatibleWith: row.compatibleWith,
-      territory: row.territory,
-      configured: row.configured,
-      existingActivityId: row.existingActivityId ?? null,
-      schedule: row.schedule,
-    })),
+    activities: temporal.map((row) => {
+      const schedule = scheduleForPayload(row.schedule);
+      return {
+        id: row.id,
+        catalogKey: row.catalogKey,
+        name: row.name,
+        typeKey: row.type,
+        reviewGroup: row.reviewGroup,
+        placement: row.placement,
+        role: row.role === 'metric' ? 'life' : row.role,
+        commitment: row.commitment,
+        tracking: row.tracking,
+        incorporation: row.incorporation,
+        exclusive: row.exclusive,
+        compatibleWith: row.compatibleWith,
+        territory: row.territory,
+        configured: schedule.kind === 'unset' ? false : row.configured,
+        existingActivityId: row.existingActivityId ?? null,
+        schedule,
+      };
+    }),
     metrics: metrics.map((row) => {
       const schedule = row.schedule.kind === 'metric' ? row.schedule : null;
       return {

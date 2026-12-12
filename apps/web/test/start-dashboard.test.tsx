@@ -30,6 +30,10 @@ vi.mock('@/components/auth-session-provider', () => ({
 
 vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
+vi.mock('@/lib/foundation-access', () => ({
+  readFoundationAccess: vi.fn(async () => ({ status: 'off', allowed: true, confirmed: false })),
+}));
+
 vi.mock('@/lib/journey-api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/journey-api')>('@/lib/journey-api');
   return {

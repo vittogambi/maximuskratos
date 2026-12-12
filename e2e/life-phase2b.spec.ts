@@ -44,11 +44,11 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   });
   expect(skipped.status()).toBeGreaterThanOrEqual(400);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
   await waitSaved(page);
 
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Fútbol, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -69,7 +69,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await page.screenshot({ path: `${EVIDENCE}/01-inventory.png`, fullPage: true });
 
   await reloadFoundation(page);
-  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
   const picked = page.getByRole('button', { name: /Tus actividades/ });
   if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
   await expect(page.getByText('Trabajo principal')).toBeVisible();
@@ -79,8 +79,8 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByText('Dormir')).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload-inventory.png`, fullPage: true });
 
-  await expect(page.getByRole('button', { name: /Configurar mis actividades/ })).toBeVisible();
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeVisible();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await expect(page.getByText('Por configurar')).toBeVisible();
 
   await openCard(page, 'Dormir');
@@ -132,7 +132,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await waitSaved(page);
 
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await page.getByText('Detalle de las cifras').click();
   await expect(page.getByText('42 h').first()).toBeVisible();
   await expect(page.getByText('67 h').first()).toBeVisible();
@@ -156,7 +156,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByRole('button', { name: /coinciden/ })).toHaveCount(0);
   await page.screenshot({ path: `${EVIDENCE}/06-resolved.png`, fullPage: true });
 
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await page.getByText('Detalle de las cifras').click();
   await expect(page.getByText('43 h').first()).toBeVisible();
   await expect(page.getByText('66 h').first()).toBeVisible();
@@ -167,7 +167,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await waitSaved(page);
   await reloadFoundation(page);
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
-  await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/08-review.png`, fullPage: true });
 
   const token = await page.evaluate(() => sessionStorage.getItem('mk-life-slice-token'));

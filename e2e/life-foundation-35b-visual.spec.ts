@@ -71,10 +71,10 @@ test('recording and effort: seven-activity routine on production', async ({ page
   await register(page, email);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   meter.taps += 1;
-  await expect(page.getByRole('button', { name: 'Agregar descanso' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ })).toBeVisible();
   const dock = page.locator('[data-dock="1"]');
   await expect(dock).toBeVisible();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   meter.taps += 1;
   await openGroup(page, 'Trabajo y dinero');
   meter.taps += 1;
@@ -96,7 +96,7 @@ test('recording and effort: seven-activity routine on production', async ({ page
   meter.taps += 1;
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   meter.taps += 1;
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   meter.taps += 1;
   await configureRestFlexible(page);
   meter.taps += 6;
@@ -146,7 +146,7 @@ test('recording and effort: seven-activity routine on production', async ({ page
   await shot(page, '03-setup-dock-scrolled-390', false);
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
   meter.taps += 1;
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   meter.taps += 1;
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   meter.taps += 1;
@@ -172,7 +172,7 @@ test('dock stays visible while inventory content scrolls at 390', async ({ page 
   await register(page, email);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   for (const group of ['Trabajo y dinero', 'Vida cotidiana', 'Cuerpo y salud', 'Relaciones', 'Desarrollo personal']) {
     await openGroup(page, group);
   }

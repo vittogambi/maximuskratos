@@ -1,0 +1,5 @@
+{
+  "status": 200,
+  "body": "{\"allowed\":true,\"reason\":\"confirmed\",\"role\":\"USER\",\"confirmed\":true}",
+  "token": true
+}

@@ -112,11 +112,11 @@ test('persona A professional completes foundation and reaches Semana', async ({ 
   m.taps += 1;
   m.screens += 1;
   m.obligatory += 1;
-  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
   await shotFirst(page, 'a-01-inventory-first');
   await shot(page, 'a-01-inventory');
 
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   m.taps += 1;
   m.activities += 1;
   await openGroup(page, 'Trabajo y dinero');
@@ -147,7 +147,7 @@ test('persona A professional completes foundation and reaches Semana', async ({ 
   m.activities += 1;
   m.optionalVisible += 4;
   await shot(page, 'a-01-inventory-picked');
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   m.taps += 1;
   m.screens += 1;
   await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
@@ -226,7 +226,7 @@ test('persona A professional completes foundation and reaches Semana', async ({ 
   await expect(page.getByRole('heading', { name: /Tu distribución|Tu rutina variable|Falta completar|Todavía no hay una rutina/ })).toBeVisible();
   await shotFirst(page, 'a-03-week-first');
   await shot(page, 'a-03-week');
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   m.taps += 1;
   m.screens += 1;
   await expect(page.getByRole('heading', { name: 'Cómo usas tu tiempo' })).toBeVisible();
@@ -275,12 +275,12 @@ test('persona C overnight work is counted once and labeled as next day', async (
   const email = `audit.c.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page, '6', '0');
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -295,7 +295,7 @@ test('persona C overnight work is counted once and labeled as next day', async (
   await waitSaved(page);
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
   await shot(page, 'c-03-week-overnight');
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await shot(page, 'c-04-time-overnight');
 });
 
@@ -303,7 +303,7 @@ test('negative paths: rest plus one, wishes only, close and reopen', async ({ pa
   const email = `audit.neg.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
@@ -328,7 +328,7 @@ test('persona F football variants and custom names stay distinct', async ({ page
   await register(page, email);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   m.taps += 1;
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   m.taps += 1;
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
@@ -340,7 +340,7 @@ test('persona F football variants and custom names stay distinct', async ({ page
   m.inputs += 1;
   m.taps += 8;
   m.activities = 5;
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -394,7 +394,7 @@ test('foundation screens at required viewports', async ({ page }) => {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
   await openGroup(page, 'Relaciones');
@@ -404,7 +404,7 @@ test('foundation screens at required viewports', async ({ page }) => {
     await shotFirst(page, `vp-${vp.name}-inventory-first`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -425,7 +425,7 @@ test('foundation screens at required viewports', async ({ page }) => {
     await shotFirst(page, `vp-${vp.name}-week-first`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await shotFirst(page, `vp-${vp.name}-time-first`);

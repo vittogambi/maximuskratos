@@ -39,7 +39,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
 
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   for (const name of ['Gimnasio', 'Fútbol', 'Caminar', 'Alimentarme', 'Cuidado personal']) {
     await page.getByRole('button', { name: new RegExp(`${name}, no seleccionada`) }).click();
   }
@@ -77,7 +77,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.screenshot({ path: `${EVIDENCE}/14-twenty-1280.png`, fullPage: false });
   await page.setViewportSize({ width: 390, height: 844 });
 
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
 
   await openCard(page, 'Trabajar');
@@ -134,7 +134,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await waitSaved(page);
   await expect(page.getByText('Actividades pendientes de configurar')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await expect(page.getByText(/Has configurado 1 de/)).toHaveCount(0);
   await page.screenshot({ path: `${EVIDENCE}/19-analysis-complete.png`, fullPage: false });
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
@@ -146,7 +146,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
     await page.screenshot({ path: `${EVIDENCE}/20-review-incomplete.png`, fullPage: false });
     await overload.click();
   }
-  await expect(page.getByRole('heading', { name: 'Tu semana está lista para confirmar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar/ })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/21-review-valid.png`, fullPage: false });
   await page.setViewportSize({ width: 320, height: 844 });
   await page.screenshot({ path: `${EVIDENCE}/21-review-valid-320.png`, fullPage: false });

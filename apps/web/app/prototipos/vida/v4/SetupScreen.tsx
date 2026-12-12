@@ -278,6 +278,14 @@ function CountInline({
           Horario fijo
         </Button>
       </div>
+      {activity.schedule.kind === 'unset' ? (
+        <Button
+          variant="ghost"
+          onClick={() => onSchedule(activity.id, { kind: 'weekly_hours', minutes: 0 }, false)}
+        >
+          Tiempo semanal aproximado
+        </Button>
+      ) : null}
     </div>
   );
 }

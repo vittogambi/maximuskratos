@@ -213,6 +213,8 @@ export function FoundationApp({
   useEffect(() => {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
+    const main = document.querySelector('main[data-screen]');
+    if (main instanceof HTMLElement) main.scrollTop = 0;
   }, [state.step, done]);
 
   useEffect(() => {
@@ -469,7 +471,10 @@ export function FoundationApp({
             onCustom={(name, activityType, incorporation) => dispatch({ type: 'custom', name, activityType, incorporation })}
             onEdit={setEditingId}
             onRemove={(id) => dispatch({ type: 'remove', id })}
-            onSleepMode={(mode) => dispatch({ type: 'sleepMode', mode })}
+            onSleepMode={(mode) => {
+              skipSave.current = true;
+              dispatch({ type: 'sleepMode', mode });
+            }}
             onSleepSchedule={(id, schedule, configured) => {
               const next = prototypeReducer(stateRef.current, { type: 'patch', id, patch: { schedule, configured } });
               skipSave.current = true;

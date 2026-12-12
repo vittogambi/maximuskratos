@@ -74,29 +74,29 @@ test('old step-5 JSON with zero temporal activities recovers without losing metr
 
   await expect(page.locator('[data-flow-step="1"]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar/ })).toHaveCount(0);
   await expect(
     page.getByText('Esta organización todavía no tiene las actividades necesarias. Empecemos por identificar tu rutina.'),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Tus actividades 0 habituales, 1 deseo, 4 indicadores/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tus actividades.*1 deseo.*4 indicadores/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aprender italiano', exact: true })).toBeVisible();
   await expect(page.getByText('Deseo').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /Consumo de agua, actividad habitual/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Pasos, actividad habitual/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Cafeína, actividad habitual/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Duración de sueño, actividad habitual/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Consumo de agua', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pasos', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cafeína', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Duración de sueño', exact: true })).toBeVisible();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Configurar mis actividades' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
   await page.screenshot({ path: `${EVIDENCE}/recovery-01-clamped.png`, fullPage: true });
 
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await waitSaved(page);
-  await expect(page.getByRole('button', { name: 'Configurar mis actividades' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeEnabled();
   await page.screenshot({ path: `${EVIDENCE}/recovery-02-preserved.png`, fullPage: true });
 
   const token = await page.evaluate(() => localStorage.getItem('mk_access_token'));

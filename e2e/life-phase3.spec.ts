@@ -105,7 +105,7 @@ async function login(page: Page, email: string) {
 
 async function confirmWeek(page: Page) {
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
-  await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
   await skipPendingGroups(page);
   await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
@@ -114,7 +114,7 @@ async function confirmWeek(page: Page) {
 async function fillAcceptance(page: Page) {
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Fútbol, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -131,7 +131,7 @@ async function fillAcceptance(page: Page) {
   await renameActivity(page, 'Aprender italiano');
   await closeSheet(page);
   await waitSaved(page);
-  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -171,7 +171,7 @@ async function fillAcceptance(page: Page) {
     await page.getByRole('button', { name: 'Guardar horario' }).click();
     await waitSaved(page);
   }
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await page.getByText('Detalle de las cifras').click();
 }
 

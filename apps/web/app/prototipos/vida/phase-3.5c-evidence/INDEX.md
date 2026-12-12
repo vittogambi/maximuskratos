@@ -91,3 +91,56 @@ Pruebas: `analyze-week-load`, `welcome-home` (lifeHomeWeekAction), `e2e/life-fou
 - El proceso API en 4072 puede ser anterior a `v4-contract` si no se reinició; el cliente ya bloquea 32.
 - El e2e de rechazo usa interceptación de PUT `times===2` (400 controlado). No reencola ni confirma.
 - No se reprodujeron 409 ni dos pestañas en este corte; el saver detiene 409 y no carga remoto solo.
+
+## C5 | Acabado visual, verificación y entrega
+
+HEAD: se registra en el commit local de C5.
+
+### Qué cambió para la persona
+
+El primer viewport de 390 muestra la pregunta, el sueño y opciones reales, sin mayúsculas de sección. Elegir «Tengo un horario» no dispara un error de hora vacía. Siete actividades se cierran con propuestas y tiempo semanal, sin hojas. Tras confirmar, Inicio muestra «Ver mi semana» hacia `/semana` cuando Life está habilitado en el servidor. El exceso de 176 h marca 168 y 8 h de más, sin llamarlo tiempo libre.
+
+### Interacción, recorrido de siete actividades
+
+| | Histórico 3.5B | 3.5C rápido (esta receta) |
+| --- | --- | --- |
+| Taps | 46 | 27 |
+| Hojas | 7 | 0 |
+| Inputs | 7 | 5 |
+| Actividades | 7 (mismos nombres) | Dormir, Trabajar, Trasladarme, Alimentarme, Gimnasio, Cocinar, Tiempo en familia |
+
+Fuente: `c5/effort-persona-a.json`. No es tiempo humano. El histórico de 46 taps y 7 hojas no se volvió a cronometrar con hojas; el recorrido rápido no sustituye horarios CLOCK 09-18 de trabajo. Gimnasio, comidas y cocina usaron propuestas del catálogo. Trabajo, traslados y familia usaron «Tiempo semanal aproximado» (40 h, 8 h, 6 h).
+
+### Evidencia visual (emulación, no dispositivo físico)
+
+- `c5/01-step1-390.png` … `c5/07-step1-1440.png` (320, 360, 390, 430, 768, 1280, 1440)
+- `c5/08-sleep-editor-390.png`, `c5/09-inventory-320-long.png`
+- `c5/10-step2-390.png` … `c5/14-done-390.png`
+- `c5/15-home-390.png`, `c5/16-excess-176-390.png`
+- `c5/17-error-32-390.png` (copia de C1)
+- `c5/access-probe.json`: GET access 200 `confirmed: true`
+
+En 320 el primer viewport muestra sueño y el CTA; las ocho opciones rápidas piden scroll. El CTA de Inicio usa el `Button` primary del shell de miembros (rojo de acción), no el oro de Fundación.
+
+### Pruebas de este corte
+
+| Prueba | Resultado |
+| --- | --- |
+| web: schedule-contract, saver, analyze-week-load, welcome-home, start-dashboard, frequency-32-regression | 45 passed |
+| api: v4-contract | 3 passed |
+| e2e 35c C1–C5 Chromium contra 3072/4072 | 3 + 5 + recovery 1 passed |
+| recovery JSON antiguo | 1 passed (locators actualizados) |
+| twenty, phase2c A–D, phase3 A–H, ux completa, grabaciones webm | no ejecutadas en C5 |
+| build `next build` / start 3073 | no reconstruido; verificación visual en 3072 |
+
+### 409 y rechazo que no confirma una versión vieja
+
+C1 e2e `a rejected later edit does not confirm the previous revision`: 1 passed. El saver no reencola un 400. Un 409 no es material de confirmación (`foundation-draft-saver` 3 passed). No hay e2e de dos pestañas en C5.
+
+### Limitaciones C5
+
+- Sin vídeo de recorrido (Playwright video no activado).
+- Sin teclado de iPhone ni dispositivo físico.
+- Caso Vittorio (fútbol dos intervalos, deshacer) no tiene e2e propio; C3 cubre asignar una sesión y deshacer Gimnasio.
+- 168 h exactas y solape compatible de 1 h: unit `analyze-week-load`, no e2e de UI.
+- El build de producción en 3073 sigue siendo anterior a C3–C5.
