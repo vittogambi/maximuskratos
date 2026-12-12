@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { blocksOnDay, clockLabel, conflictRange, type PlacedBlock } from './blocks';
 import { ClockField } from './ClockField';
-import { clockRangeCopy, hasClock, isUnplaced, nextDay, prevDay, scheduleHeadline, weeklyHoursHint } from './copy';
+import { clockRangeCopy, hasClock, isFlexibleKnown, isPendingConfig, nextDay, prevDay, scheduleHeadline, weeklyHoursHint } from './copy';
 import styles from './Fundacion.module.css';
 import { assignLanes } from './lanes';
 import { DAY_LABEL, DAY_SHORT, type Activity, type Schedule, type WeekView } from './model';
@@ -49,7 +49,8 @@ export function WeekBoard({
   const visibleConflicts = report.conflicts.filter((pair) => (view === 'week' ? true : pair.day === focusDay || (view === 'span' && spanDays.includes(pair.day))));
   const firstConflict = visibleConflicts[0] ?? report.conflicts[0] ?? null;
   const overlap = firstConflict ? conflictRange(activities, firstConflict) : null;
-  const unplaced = activities.filter(isUnplaced);
+  const pending = activities.filter(isPendingConfig);
+  const flexibleKnown = activities.filter(isFlexibleKnown);
   const live = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
   const [placing, setPlacing] = useState<{ activityId: string; slotId?: string; day: number } | null>(null);
   const [addingDay, setAddingDay] = useState<number | null>(null);
@@ -161,20 +162,32 @@ export function WeekBoard({
         onClearClock={(activity, slotId) => onSchedule(activity.id, clearSessionClock(activity.schedule, slotId))}
         onMoveDay={(activity, slotId, day) => onSchedule(activity.id, moveSessionDay(activity.schedule, slotId, day))}
       />
-      {unplaced.some((activity) => activity.schedule.kind !== 'weekly_count') && view === 'day' && clocked ? (
+      {pending.length > 0 ? (
         <div className={styles.unplaced}>
-          <h2 className={styles.sectionTitle}>Tiempo flexible de hoy</h2>
-          {unplaced
-            .filter((activity) => activity.schedule.kind !== 'weekly_count')
-            .map((activity) => (
-              <button key={activity.id} type="button" className={styles.unplacedRow} onClick={() => onEdit(activity.id)}>
-                <span>
-                  {activity.name}
-                  <small>{scheduleHeadline(activity)}</small>
-                </span>
-                <span className={styles.activityHours}>{weeklyHoursHint(activity)}</span>
-              </button>
-            ))}
+          <h2 className={styles.sectionTitle}>Actividades pendientes de configurar</h2>
+          {pending.map((activity) => (
+            <button key={activity.id} type="button" className={styles.unplacedRow} onClick={() => onEdit(activity.id)}>
+              <span>
+                {activity.name}
+                <small>Falta indicar cuánto tiempo le dedicas.</small>
+              </span>
+              <span className={styles.activityHours}>Configurar</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {flexibleKnown.length > 0 && view === 'day' && clocked ? (
+        <div className={styles.unplaced}>
+          <h2 className={styles.sectionTitle}>Actividades flexibles del {DAY_LABEL[focusDay]}</h2>
+          {flexibleKnown.map((activity) => (
+            <button key={activity.id} type="button" className={styles.unplacedRow} onClick={() => onEdit(activity.id)}>
+              <span>
+                {activity.name}
+                <small>{scheduleHeadline(activity)}</small>
+              </span>
+              <span className={styles.activityHours}>{weeklyHoursHint(activity)}</span>
+            </button>
+          ))}
         </div>
       ) : null}
       {sessionEdit ? (
@@ -223,12 +236,15 @@ function FlexTray({
   sessionEdit?: boolean;
 }) {
   const counts = activities.filter(
-    (activity) => activity.incorporation === 'INCORPORATED' && activity.schedule.kind === 'weekly_count',
+    (activity) =>
+      activity.incorporation === 'INCORPORATED' &&
+      activity.schedule.kind === 'weekly_count' &&
+      !isPendingConfig(activity),
   );
   if (counts.length === 0) return null;
   return (
     <div className={styles.flexTray}>
-      <h2 className={styles.sectionTitle}>Distribuir sesiones</h2>
+      <h2 className={styles.sectionTitle}>Sesiones pendientes de distribuir</h2>
       {counts.map((activity) => {
         if (activity.schedule.kind !== 'weekly_count') return null;
         const free = freeSessionCount(activity.schedule);
@@ -647,6 +663,7 @@ function DayAgenda({
           <span key={hour}>{String(hour).padStart(2, '0')}</span>
         ))}
       </div>
+      <h2 className={styles.sectionTitle}>Actividades del {DAY_LABEL[day]}</h2>
       <div className={styles.agenda}>
         {laid.map((block) => (
           <button

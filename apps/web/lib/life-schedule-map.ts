@@ -111,6 +111,7 @@ export function v4ScheduleToDoc(schedule: Schedule): ScheduleDoc {
   if (schedule.kind === 'unset' || schedule.kind === 'metric') return { version: 1, lines: [] };
   if (schedule.kind === 'clock') {
     for (const range of schedule.ranges) {
+      if (range.days.length === 0) continue;
       lines.push({
         key: lineKey(range.id, used, 'c'),
         kind: 'CLOCK',

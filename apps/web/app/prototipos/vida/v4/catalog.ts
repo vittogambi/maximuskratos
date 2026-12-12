@@ -65,9 +65,9 @@ export const COMMITMENT_COPY: { id: CommitmentLevel; title: string; text: string
 ];
 
 export const TRACKING_COPY: { id: Tracking; title: string; text: string }[] = [
-  { id: 'NONE', title: 'Sin seguimiento', text: 'Ocupa un lugar en la semana y no pide un registro.' },
-  { id: 'OPTIONAL', title: 'Seguimiento opcional', text: 'Puedo anotar qué pasó, sin que sea una obligación.' },
-  { id: 'REQUIRED', title: 'Seguimiento requerido', text: 'Anotar si ocurrió forma parte de lo que quiero revisar.' },
+  { id: 'NONE', title: 'Sin seguimiento', text: 'Solo ocupa un lugar en la semana. No te pediremos que anotes si la hiciste.' },
+  { id: 'OPTIONAL', title: 'Seguimiento opcional', text: 'Podrás anotar si la hiciste cuando te resulte útil. No es una obligación.' },
+  { id: 'REQUIRED', title: 'Seguimiento requerido', text: 'Quieres revisar de forma habitual si realmente la realizaste.' },
 ];
 
 export function reviewGroupForType(type: ActivityType): ReviewGroup {

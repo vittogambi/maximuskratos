@@ -34,6 +34,12 @@
   transition: transform var(--mk-dur-sheet, 210ms) var(--mk-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 
+.popup[data-size='full'] {
+  height: calc(100dvh - var(--mk-tabbar-h, 0px));
+  max-height: calc(100dvh - var(--mk-tabbar-h, 0px));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
 .header {
   flex: 0 0 auto;
   display: flex;
@@ -128,6 +134,12 @@
 }
 
 @media (min-width: 768px) {
+  .popup[data-size='full'] {
+    width: min(32rem, calc(100vw - 48px));
+    height: min(92dvh, 52rem);
+    max-height: min(92dvh, 52rem);
+  }
+
   .popup {
     top: 50%;
     right: auto;

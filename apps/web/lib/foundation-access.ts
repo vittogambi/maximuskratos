@@ -1,4 +1,4 @@
-import type { MeResponse } from '@/lib/api';
+import { fetchAuthed, type MeResponse } from '@/lib/api';
 import { getPostAuthPath, safeNextPath } from '@/lib/auth-redirect';
 import { getAccessToken } from '@/lib/auth-storage';
 import { lifeSliceEnabled } from '@/lib/life-slice-gate';
@@ -31,9 +31,7 @@ export async function readFoundationAccess(token: string | null | undefined): Pr
   const webOn = lifeSliceEnabled();
   let response: Response;
   try {
-    response = await fetch('/api/v1/life/foundation/access', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    response = await fetchAuthed(token, '/api/v1/life/foundation/access');
   } catch {
     return { status: webOn ? 'error' : 'off', allowed: !webOn, confirmed: !webOn };
   }
@@ -78,7 +76,5 @@ export async function resolvePostAuthPath(
   const access = await readFoundationAccess(token);
   if (access.status === 'off' || access.allowed) return base;
   if (access.status === 'unauthenticated') return `/login${next ? `?next=${encodeURIComponent(next)}` : ''}`;
-  if (base === '/bienvenida' || base.startsWith('/bienvenida/')) return base;
-  if (access.status === 'mismatch' || access.status === 'error') return foundationPath(next ?? base);
   return foundationPath(next ?? base);
 }

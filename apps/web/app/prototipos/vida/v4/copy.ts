@@ -27,7 +27,7 @@ export type ProgrammingKind = 'clock' | 'mixed' | 'flex' | 'pending' | 'metric' 
 export function programmingKind(activity: Activity): ProgrammingKind {
   if (activity.incorporation === 'ASPIRATIONAL') return 'wish';
   if (activity.role === 'metric' || activity.schedule.kind === 'metric') return 'metric';
-  if (!activity.configured || activity.schedule.kind === 'unset') return 'pending';
+  if (isPendingConfig(activity)) return 'pending';
   const part = scheduleContribution(activity);
   if (part.reserved + part.estimated <= 0) return 'pending';
   if (part.reserved > 0 && part.estimated > 0) return 'mixed';
@@ -69,25 +69,28 @@ export function clockSummary(activity: Activity): string | null {
   if (schedule.kind !== 'clock' || schedule.ranges.length === 0) return null;
   const first = schedule.ranges[0];
   const extra = schedule.ranges.length > 1 ? `, y ${schedule.ranges.length - 1} horario más` : '';
-  const overnight = first.spansNextDay ? ', sigue al día siguiente' : '';
+  const overnight = first.spansNextDay ? `, hasta las ${first.end} del día siguiente` : '';
   return `${clockRangeCopy(first.start, first.end)}${overnight}${extra}`;
 }
 
 export function scheduleHeadline(activity: Activity): string {
   const schedule = activity.schedule;
-  if (schedule.kind === 'unset') return 'Todavía sin configurar';
+  if (schedule.kind === 'unset') return 'Falta indicar cuándo o cuánto tiempo le dedicas';
   if (schedule.kind === 'metric') return metricCopy(schedule);
   if (schedule.kind === 'weekly_hours') return `${formatMinutes(schedule.minutes)} por semana, sin hora fija`;
   if (schedule.kind === 'weekly_count') return timesCopy(schedule.times, schedule.minutesEach);
   if (schedule.kind === 'duration') return `${formatMinutes(schedule.minutes)} cada día elegido`;
-  if (schedule.kind === 'window') return `${schedule.durationMin} min entre ${schedule.windowStart} y ${schedule.windowEnd}`;
+  if (schedule.kind === 'window') {
+    return `Puedo hacerlo entre las ${schedule.windowStart} y las ${schedule.windowEnd}, ${schedule.durationMin} min`;
+  }
   return clockSummary(activity) ?? 'Horario definido';
 }
 
 export function weeklyHoursHint(activity: Activity): string {
+  if (isPendingConfig(activity)) return 'Configurar';
   const part = scheduleContribution(activity);
   const total = part.reserved + part.estimated;
-  if (total <= 0) return 'Sin tiempo asignado';
+  if (total <= 0) return 'Configurar';
   if (part.reserved > 0 && part.estimated > 0) {
     return `${formatMinutes(part.reserved)} con horario, ${formatMinutes(part.estimated)} estimadas`;
   }
@@ -125,9 +128,9 @@ export function selectionCopy(habitual: number, wishes: number): string {
 }
 
 export function organizeCopy(count: number): string {
-  if (count <= 0) return 'Organizar horarios';
-  if (count === 1) return 'Organizar 1 actividad';
-  return `Organizar mis ${count} actividades`;
+  if (count <= 0) return 'Elegir mis actividades';
+  if (count === 1) return 'Configurar 1 actividad';
+  return `Configurar mis ${count} actividades`;
 }
 
 export function chipStateLabel(state: 'off' | 'habitual' | 'wish'): string {
@@ -140,11 +143,11 @@ export function incompleteCopy(activity: Activity): string | null {
   if (activity.incorporation !== 'INCORPORATED') return null;
   if (activity.role === 'metric' || activity.schedule.kind === 'metric') {
     if (activity.schedule.kind !== 'metric' || activity.schedule.targetValue == null) return 'Falta el objetivo';
-    if (!activity.configured) return 'Revisa el objetivo y el seguimiento';
+    if (!activity.configured) return 'Confirma el objetivo';
     return null;
   }
-  if (activity.schedule.kind === 'unset') return 'Falta configurar';
-  if (!activity.configured) return 'Revisa la programación sugerida';
+  if (!scheduleIsComplete(activity)) return 'Indica cuándo o cuánto tiempo le dedicas';
+  if (!activity.configured) return 'Confirma esta programación';
   return null;
 }
 
@@ -156,14 +159,61 @@ export function hasClock(activity: Activity): boolean {
   return false;
 }
 
+export function scheduleIsComplete(activity: Activity): boolean {
+  const schedule = activity.schedule;
+  if (activity.role === 'metric' || schedule.kind === 'metric') {
+    return schedule.kind === 'metric' && schedule.targetValue != null;
+  }
+  if (schedule.kind === 'unset') return false;
+  if (schedule.kind === 'clock') {
+    return (
+      schedule.ranges.length > 0 &&
+      schedule.ranges.every((range) => range.days.length > 0 && Boolean(range.start && range.end))
+    );
+  }
+  if (schedule.kind === 'duration') return schedule.minutes > 0 && schedule.days.length > 0;
+  if (schedule.kind === 'weekly_hours') return schedule.minutes > 0;
+  if (schedule.kind === 'weekly_count') return schedule.times > 0 && schedule.minutesEach > 0;
+  if (schedule.kind === 'window') return schedule.durationMin > 0 && schedule.days.length > 0;
+  return false;
+}
+
+export function isPendingConfig(activity: Activity): boolean {
+  if (activity.incorporation !== 'INCORPORATED' || activity.role === 'metric') return false;
+  return !activity.configured || activity.schedule.kind === 'unset' || !scheduleIsComplete(activity);
+}
+
+export function isFlexibleKnown(activity: Activity): boolean {
+  if (activity.incorporation !== 'INCORPORATED' || activity.role === 'metric') return false;
+  if (isPendingConfig(activity)) return false;
+  const schedule = activity.schedule;
+  if (schedule.kind === 'weekly_hours' || schedule.kind === 'duration') return true;
+  if (schedule.kind === 'window') return schedule.anchor === null;
+  return false;
+}
+
 export function isUnplaced(activity: Activity): boolean {
   if (activity.incorporation !== 'INCORPORATED' || activity.role === 'metric') return false;
+  if (isPendingConfig(activity)) return false;
   const schedule = activity.schedule;
-  if (schedule.kind === 'unset') return true;
   if (schedule.kind === 'weekly_hours' || schedule.kind === 'duration') return true;
   if (schedule.kind === 'weekly_count') return schedule.anchors.length < schedule.times;
   if (schedule.kind === 'window') return schedule.anchor === null;
   return false;
+}
+
+export function nextPendingActivity(activities: Activity[], afterId?: string | null): Activity | null {
+  const pending = activities.filter(isPendingConfig);
+  if (pending.length === 0) return null;
+  if (!afterId) return pending[0] ?? null;
+  const index = pending.findIndex((activity) => activity.id === afterId);
+  if (index < 0) return pending[0] ?? null;
+  return pending[index + 1] ?? null;
+}
+
+export function looksLikeRestName(name: string): boolean {
+  const normalized = name.trim().toLowerCase();
+  return normalized === 'descanso' || normalized === 'dormir' || normalized === 'sueño' || normalized === 'sueno';
 }
 
 export function dimsCopy(activity: Activity): string {

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { fetchAuthed, refreshAccessOnce } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
 import { MemberError, MemberNote } from '@/components/member/MemberState';
-import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
+import { foundationPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
 import { addIsoDays, lifeErrorCopy, mondayOf } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
@@ -30,8 +31,13 @@ import { commandKey, defaultSchedule, toInventoryActivity } from '@/app/prototip
 type Surface = 'habitual' | 'dated' | 'analysis' | 'inventory';
 
 async function api(path: string, token: string, init?: RequestInit) {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  const response = await fetch(`/api/v1${path}`, { ...init, headers });
+  const response = await fetchAuthed(token, `/api/v1${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  });
   const body = await response.json().catch(() => ({}));
   return { status: response.status, body };
 }
@@ -92,7 +98,7 @@ function virtualAsSnapshot(week: DatedWeekResponse, template: TemplateResponse):
 export function SemanaApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = getAccessToken();
+  const [token, setToken] = useState<string | null>(null);
   const vista = searchParams.get('vista');
   const lifeWeek = searchParams.get('lifeWeek');
   const [template, setTemplate] = useState<TemplateResponse | null>(null);
@@ -146,30 +152,23 @@ export function SemanaApp() {
   );
 
   useEffect(() => {
-    if (!token) {
-      setGate('guest');
-      return;
-    }
-    void readFoundationAccess(token).then((access) => {
-      if (access.status === 'unauthenticated') {
+    let cancelled = false;
+    async function boot() {
+      let access = getAccessToken();
+      if (!access) access = await refreshAccessOnce();
+      if (cancelled) return;
+      if (!access) {
         setGate('guest');
         return;
       }
-      if (access.status === 'mismatch') {
-        setGate('mismatch');
-        return;
-      }
-      if (access.status === 'error') {
-        setGate('error');
-        return;
-      }
-      if (access.status === 'blocked') {
-        setGate('blocked');
-        return;
-      }
-      void refresh(token);
-    });
-  }, [token, refresh]);
+      setToken(access);
+      await refresh(access);
+    }
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, [refresh]);
 
   useEffect(() => {
     if (lifeWeek || vista === 'reloj') setSurface('dated');
@@ -299,6 +298,9 @@ export function SemanaApp() {
     <div className={styles.shell} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface}>
       <header className={styles.top}>
         <p className={styles.progressLabel}>MK · SEMANA</p>
+        <ButtonLink variant="ghost" href="/semana/acciones">
+          Ver acciones de planes
+        </ButtonLink>
       </header>
       <main className={styles.main}>
         <div className={styles.tabs} role="tablist" aria-label="Semana personal">
@@ -315,6 +317,9 @@ export function SemanaApp() {
             Actividades
           </button>
         </div>
+        <MemberNote tone="info">
+          <p>Las acciones de planes siguen en su calendario. No se mezclan con estas actividades personales.</p>
+        </MemberNote>
         {surface === 'dated' ? (
           <nav className={styles.segment} aria-label="Navegación temporal">
             <button
@@ -336,7 +341,7 @@ export function SemanaApp() {
             </button>
           </nav>
         ) : null}
-        {surface === 'dated' && !viewingCurrent ? (
+        {surface === 'dated' && !viewingCurrent && datedMode ? (
           <p className={styles.muted}>
             {datedMode === 'VIRTUAL'
               ? 'Semana pasada no materializada. Consulta sin crear ocurrencias.'
@@ -509,14 +514,6 @@ export function SemanaApp() {
             }}
           />
         ) : null}
-        <MemberNote tone="info">
-          <p>
-            Las acciones de planes siguen en su calendario. No se mezclan con estas actividades personales.
-          </p>
-          <ButtonLink variant="ghost" href="/semana/acciones">
-            Ver acciones de planes
-          </ButtonLink>
-        </MemberNote>
         {error ? (
           <p className={styles.muted} role="alert">
             {error}

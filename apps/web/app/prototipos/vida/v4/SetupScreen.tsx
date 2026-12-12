@@ -2,7 +2,7 @@
 
 import { ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { dimsCopy, incompleteCopy, programmingKind, scheduleHeadline, scheduledDays, weekdayMarks, weeklyHoursHint, type ProgrammingKind } from './copy';
+import { incompleteCopy, isPendingConfig, programmingKind, scheduleHeadline, scheduledDays, weekdayMarks, weeklyHoursHint, type ProgrammingKind } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity } from './model';
 import { DAY_SHORT } from './model';
@@ -14,37 +14,82 @@ const SECTIONS: { kind: ProgrammingKind; title: string }[] = [
   { kind: 'clock', title: 'Con horario definido' },
   { kind: 'mixed', title: 'Programación mixta' },
   { kind: 'flex', title: 'Flexibles, sin hora fija' },
-  { kind: 'metric', title: 'Indicadores cuantitativos' },
-  { kind: 'wish', title: 'Deseos todavía no incorporados' },
+  { kind: 'metric', title: 'Datos que registro' },
+  { kind: 'wish', title: 'Deseos, todavía no en la semana' },
 ];
 
 export function SetupScreen({
   activities,
   onEdit,
   onIncorporate,
+  onAddRest,
 }: {
   activities: Activity[];
   onEdit: (id: string) => void;
   onIncorporate: (id: string) => void;
+  onAddRest?: () => void;
 }) {
   const temporal = activities.filter(
     (activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric' && activity.schedule.kind !== 'metric',
   );
-  const configured = temporal.filter((activity) => activity.configured && programmingKind(activity) !== 'pending');
+  const configured = temporal.filter((activity) => !isPendingConfig(activity));
+  const pending = temporal.filter(isPendingConfig);
+  const rest = activities.find((activity) => activity.role === 'rest' && activity.incorporation === 'INCORPORATED');
   const metrics = activities.filter((activity) => programmingKind(activity) === 'metric');
   const wishes = activities.filter((activity) => programmingKind(activity) === 'wish');
+  const next = pending[0] ?? null;
 
   return (
     <section>
-      <h1 className={styles.titleCompact}>Las actividades que sostienen tu semana</h1>
-      <p className={styles.leadTight}>La sección depende de cómo está programada cada actividad ahora, no de su tipo original.</p>
+      <h1 className={styles.titleCompact}>¿Cuándo haces cada actividad?</h1>
+      <p className={styles.leadTight}>Indica cuánto tiempo les dedicas. No necesitas asignar una hora exacta a todas.</p>
       <p className={styles.progressNote}>
         {configured.length} de {temporal.length} {temporal.length === 1 ? 'actividad configurada' : 'actividades configuradas'}
         {metrics.length ? `, ${metrics.length === 1 ? '1 indicador' : `${metrics.length} indicadores`}` : ''}
         {wishes.length ? `, ${wishes.length === 1 ? '1 deseo' : `${wishes.length} deseos`}` : ''}.
       </p>
+      {!rest ? (
+        <div className={styles.callout}>
+          <strong>Empieza por tu descanso</strong>
+          <p>Es necesario para confirmar. Puede ser un horario parecido cada día o una cantidad de horas, sin hora fija.</p>
+          {onAddRest ? (
+            <Button variant="secondary" onClick={onAddRest}>
+              Añadir descanso
+            </Button>
+          ) : null}
+        </div>
+      ) : isPendingConfig(rest) ? (
+        <div className={styles.callout}>
+          <strong>Empieza por tu descanso</strong>
+          <p>¿Cómo sueles dormir? No hace falta un horario perfecto.</p>
+          <Button variant="secondary" onClick={() => onEdit(rest.id)}>
+            Configurar descanso
+          </Button>
+        </div>
+      ) : null}
+      {next && next.role !== 'rest' ? (
+        <div className={styles.nextCard}>
+          <p className={styles.muted}>Siguiente</p>
+          <button type="button" className={styles.activityCard} onClick={() => onEdit(next.id)}>
+            <div className={styles.activityHead}>
+              <span className={styles.activityName}>
+                <TypeMark type={next.type} />
+                {next.name}
+              </span>
+              <span className={styles.activityHours}>
+                Configurar
+                <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+              </span>
+            </div>
+          </button>
+        </div>
+      ) : null}
       {SECTIONS.map((section) => {
-        const rows = activities.filter((activity) => programmingKind(activity) === section.kind);
+        const rows = activities.filter(
+          (activity) =>
+            programmingKind(activity) === section.kind &&
+            !(section.kind === 'pending' && next && activity.id === next.id && next.role !== 'rest'),
+        );
         if (rows.length === 0) return null;
         return (
           <div key={section.kind}>
@@ -70,6 +115,7 @@ export function SetupScreen({
                     onEdit={onEdit}
                     showDays={section.kind === 'clock' || section.kind === 'mixed'}
                     metric={section.kind === 'metric'}
+                    pending={section.kind === 'pending'}
                   />
                 ),
               )}
@@ -114,11 +160,13 @@ function ActivityRow({
   onEdit,
   showDays = false,
   metric = false,
+  pending = false,
 }: {
   activity: Activity;
   onEdit: (id: string) => void;
   showDays?: boolean;
   metric?: boolean;
+  pending?: boolean;
 }) {
   const days = scheduledDays(activity);
   const missing = incompleteCopy(activity);
@@ -131,17 +179,20 @@ function ActivityRow({
           {activity.name}
         </span>
         <span className={styles.activityHours}>
-          {metric ? null : weeklyHoursHint(activity)}
+          {pending ? 'Configurar' : metric ? null : weeklyHoursHint(activity)}
           <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
         </span>
       </div>
-      <p className={styles.activityMeta}>{scheduleHeadline(activity)}</p>
-      {!metric && part.reserved > 0 && part.estimated > 0 ? (
+      {pending ? (
+        <p className={styles.incomplete}>{missing ?? 'Indica cuándo o cuánto tiempo le dedicas'}</p>
+      ) : (
+        <p className={styles.activityMeta}>{scheduleHeadline(activity)}</p>
+      )}
+      {!metric && !pending && part.reserved > 0 && part.estimated > 0 ? (
         <p className={styles.activityMeta}>
-          {formatMinutes(part.reserved)} reservadas, {formatMinutes(part.estimated)} estimadas, {formatMinutes(part.reserved + part.estimated)} en total
+          {formatMinutes(part.reserved)} con horario, {formatMinutes(part.estimated)} flexibles, {formatMinutes(part.reserved + part.estimated)} en total
         </p>
       ) : null}
-      {missing ? <p className={styles.incomplete}>{missing}</p> : null}
       {showDays ? (
         <div className={styles.weekdays} aria-hidden="true">
           {weekdayMarks(days).map((item) => (
@@ -152,7 +203,6 @@ function ActivityRow({
         </div>
       ) : null}
       {metric ? <p className={styles.muted}>No ocupa tiempo en el calendario.</p> : null}
-      <p className={styles.dims}>{dimsCopy(activity)}</p>
     </button>
   );
 }

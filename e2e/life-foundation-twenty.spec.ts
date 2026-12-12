@@ -1,0 +1,160 @@
+import { expect, test } from '@playwright/test';
+import {
+  chooseOrganizeMode,
+  closeSheet,
+  confirmCatalogSchedule,
+  configureHours,
+  createNamed,
+  openCard,
+  openGroup,
+  pickWeekdays,
+  skipPendingGroups,
+  waitSaved,
+} from './life-foundation-flow';
+
+const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3070';
+const EVIDENCE = 'apps/web/app/prototipos/vida/phase-ux-evidence';
+const PASSWORD = 'LifeSlice2026!';
+
+test.describe.configure({ timeout: 480_000 });
+
+async function waitReady(page: import('@playwright/test').Page) {
+  await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
+}
+
+test('twenty mixed activities can be configured and confirmed', async ({ page }) => {
+  const email = `ux.twenty.${Date.now()}@fixtures.mk.invalid`;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${WEB}/register`, { waitUntil: 'load' });
+  await page.getByPlaceholder('tu@email.com').fill(email);
+  await page.getByPlaceholder('Mínimo 8 caracteres').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.waitForURL(/\/(fundacion|bienvenida|panel)/, { timeout: 30_000 });
+  if (page.url().includes('/bienvenida')) {
+    await page.getByRole('button', { name: 'Omitir introducción' }).click();
+  }
+  await page.waitForURL(/\/fundacion/, { timeout: 30_000 });
+  await waitReady(page);
+  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+
+  await openGroup(page, 'Cuerpo y salud');
+  for (const name of ['Dormir', 'Gimnasio', 'Fútbol', 'Caminar', 'Alimentarme', 'Cuidado personal']) {
+    await page.getByRole('button', { name: new RegExp(`${name}, no seleccionada`) }).click();
+  }
+  await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
+
+  await openGroup(page, 'Trabajo y dinero');
+  for (const name of ['Trabajar', 'Segundo trabajo', 'Estudiar']) {
+    await page.getByRole('button', { name: new RegExp(`${name}, no seleccionada`) }).click();
+  }
+  await createNamed(page, 'Turno noche', 'work');
+  await createNamed(page, 'Freelance', 'work');
+
+  await openGroup(page, 'Desarrollo personal');
+  await page.getByRole('button', { name: /Leer, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Meditar, no seleccionada/ }).click();
+  await page.getByRole('tab', { name: 'Me gustaría hacerlo' }).click();
+  await page.getByRole('button', { name: /Aprender, no seleccionada/ }).click();
+  await page.getByRole('tab', { name: 'Ya lo hago' }).click();
+
+  await openGroup(page, 'Relaciones');
+  await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Amigos, no seleccionada/ }).click();
+
+  await openGroup(page, 'Vida cotidiana');
+  for (const name of ['Cocinar', 'Limpiar', 'Trasladarme']) {
+    await page.getByRole('button', { name: new RegExp(`${name}, no seleccionada`) }).click();
+  }
+  await waitSaved(page);
+  await page.screenshot({ path: `${EVIDENCE}/14-twenty-activities.png`, fullPage: false });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.screenshot({ path: `${EVIDENCE}/14-twenty-320.png`, fullPage: false });
+  await page.setViewportSize({ width: 430, height: 844 });
+  await page.screenshot({ path: `${EVIDENCE}/14-twenty-430.png`, fullPage: false });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: `${EVIDENCE}/14-twenty-1280.png`, fullPage: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.getByRole('button', { name: /Configurar mis 18 actividades/ }).click();
+  await expect(page.getByRole('heading', { name: 'Dormir' })).toBeVisible();
+  await chooseOrganizeMode(page, 'Mi horario cambia');
+  await closeSheet(page);
+
+  await openCard(page, 'Trabajar');
+  await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
+  await pickWeekdays(page);
+  await page.getByRole('dialog').getByLabel('Hasta, hora').selectOption('17');
+  await closeSheet(page);
+
+  await openCard(page, 'Turno noche');
+  await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
+  await page.getByRole('dialog').getByRole('button', { name: 'Todos los días' }).click();
+  await page.getByRole('dialog').getByLabel('Desde, hora').selectOption('22');
+  await page.getByRole('dialog').getByLabel('Hasta, hora').selectOption('06');
+  await closeSheet(page);
+
+  await configureHours(page, 'Freelance', '8');
+  await configureHours(page, 'Segundo trabajo', '6');
+  await configureHours(page, 'Estudiar', '4');
+  await configureHours(page, 'Leer', '2');
+  await configureHours(page, 'Tiempo en familia', '4');
+  await configureHours(page, 'Amigos', '2');
+  await configureHours(page, 'Trasladarme', '3');
+
+  await confirmCatalogSchedule(page, 'Gimnasio');
+  await confirmCatalogSchedule(page, 'Caminar');
+  await confirmCatalogSchedule(page, 'Alimentarme');
+  await confirmCatalogSchedule(page, 'Cuidado personal');
+  await confirmCatalogSchedule(page, 'Meditar');
+  await confirmCatalogSchedule(page, 'Cocinar');
+  await confirmCatalogSchedule(page, 'Limpiar');
+
+  await openCard(page, 'Fútbol');
+  await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
+  await page.getByRole('dialog').getByRole('button', { name: 'D', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Desde, hora').selectOption('11');
+  await page.getByRole('dialog').getByLabel('Hasta, hora').selectOption('13');
+  await closeSheet(page);
+
+  await openCard(page, 'Consumo de agua');
+  await page.getByLabel(/Objetivo, litros/).fill('2.5');
+  await closeSheet(page);
+  await waitSaved(page);
+
+  await page.getByRole('button', { name: 'Ver mi semana' }).click();
+  const gymDays = page.getByRole('group', { name: 'Asignar Gimnasio a un día' });
+  if (await gymDays.count()) {
+    await gymDays.getByRole('button', { name: 'L', exact: true }).click();
+    await page.getByRole('button', { name: 'Poner hora' }).click();
+    await page.getByLabel('Desde, hora').selectOption('19');
+    await page.getByLabel('Hasta, hora').selectOption('20');
+    await page.getByRole('button', { name: 'Guardar horario' }).click();
+  }
+  await waitSaved(page);
+  await expect(page.getByText('Actividades pendientes de configurar')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await expect(page.getByText(/Has configurado 1 de/)).toHaveCount(0);
+  await page.screenshot({ path: `${EVIDENCE}/19-analysis-complete.png`, fullPage: false });
+  await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
+  await skipPendingGroups(page);
+  const overload = page.getByRole('checkbox', { name: /Mantengo esta estimación/ }).or(
+    page.getByRole('button', { name: /Mantengo esta estimación/ }),
+  );
+  if (await overload.isVisible().catch(() => false)) {
+    await page.screenshot({ path: `${EVIDENCE}/20-review-incomplete.png`, fullPage: false });
+    await overload.click();
+  }
+  await expect(page.getByRole('heading', { name: 'Tu semana está lista para confirmar' })).toBeVisible();
+  await page.screenshot({ path: `${EVIDENCE}/21-review-valid.png`, fullPage: false });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.screenshot({ path: `${EVIDENCE}/21-review-valid-320.png`, fullPage: false });
+  await page.setViewportSize({ width: 430, height: 844 });
+  await page.screenshot({ path: `${EVIDENCE}/21-review-valid-430.png`, fullPage: false });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: `${EVIDENCE}/21-review-valid-1280.png`, fullPage: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Confirmar mi semana' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: `${EVIDENCE}/22-success.png`, fullPage: false });
+});

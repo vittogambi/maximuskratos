@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
 
-const ALLOW = ['/login', '/register', '/forgot-password', '/reset-password', '/fundacion', '/bienvenida'];
+const ALLOW = ['/login', '/register', '/forgot-password', '/reset-password', '/fundacion'];
 
 export function FoundationMemberGate() {
   const router = useRouter();

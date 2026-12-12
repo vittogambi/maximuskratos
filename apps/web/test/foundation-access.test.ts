@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { foundationPath, readFoundationAccess } from '../lib/foundation-access';
+import { foundationPath, readFoundationAccess, resolvePostAuthPath } from '../lib/foundation-access';
 import { lifeSliceEnabled } from '../lib/life-slice-gate';
 
 vi.mock('../lib/life-slice-gate', () => ({
   lifeSliceEnabled: vi.fn(),
+}));
+
+vi.mock('@/lib/auth-storage', () => ({
+  getAccessToken: vi.fn(() => 'token'),
+  setAccessToken: vi.fn(),
+  clearAccessToken: vi.fn(),
 }));
 
 describe('foundation access', () => {
@@ -34,6 +40,52 @@ describe('foundation access', () => {
       status: 'off',
       allowed: true,
       confirmed: true,
+    });
+  });
+
+  it('sends a member without foundation to /fundacion even if welcome is pending', async () => {
+    vi.mocked(lifeSliceEnabled).mockReturnValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ allowed: false, reason: 'foundation', confirmed: false }), { status: 403 }),
+      ),
+    );
+    await expect(
+      resolvePostAuthPath(
+        {
+          role: 'USER',
+          onboardingStep: 'WELCOME',
+          access: { canUseMemberProduct: true, isMemberPreview: false },
+          id: 'user-1',
+          welcome: { version: 'bienvenida@1', status: 'unseen', scene: 1, intent: null, updatedAt: null },
+        },
+        null,
+        'token',
+      ),
+    ).resolves.toBe('/fundacion?next=%2Fbienvenida');
+  });
+
+  it('refreshes an expired access token before treating the person as logged out', async () => {
+    vi.mocked(lifeSliceEnabled).mockReturnValue(true);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('expired', { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ accessToken: 'fresh' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ allowed: false, reason: 'foundation', confirmed: false }), { status: 403 }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(readFoundationAccess('stale')).resolves.toEqual({
+      status: 'blocked',
+      allowed: false,
+      confirmed: false,
     });
   });
 });

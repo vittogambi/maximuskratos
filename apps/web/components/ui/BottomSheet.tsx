@@ -15,16 +15,18 @@ type Props = {
   actions?: ReactNode;
   /** Where focus goes on close when the sheet was not opened by its own trigger, for example a menu item. */
   finalFocus?: RefObject<HTMLElement | null>;
+  /** Full-height editor on mobile. Default remains a compact sheet. */
+  size?: 'default' | 'full';
 };
 
 /** Modal task on mobile: a sheet from the bottom edge. On 768 px and up, a centered dialog. */
-export function BottomSheet({ open, onOpenChange, title, description, children, actions, finalFocus }: Props) {
+export function BottomSheet({ open, onOpenChange, title, description, children, actions, finalFocus, size = 'default' }: Props) {
   const container = useSurfaceContainer();
   return (
     <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <Dialog.Portal container={container}>
         <Dialog.Backdrop className={styles.backdrop} />
-        <Dialog.Popup className={styles.popup} finalFocus={finalFocus}>
+        <Dialog.Popup className={styles.popup} data-size={size} finalFocus={finalFocus}>
           <div className={styles.header}>
             <span className={styles.handle} aria-hidden="true" />
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>

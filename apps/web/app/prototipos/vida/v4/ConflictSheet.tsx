@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ClockField } from './ClockField';
-import { clockLabel, conflictRange } from './blocks';
+import { blocksOnDay, clockLabel, conflictRange } from './blocks';
 import styles from './Fundacion.module.css';
 import { DAY_LABEL, type Activity, type Schedule } from './model';
 import { moveClockOnDay } from './schedule-edit';
@@ -31,9 +31,16 @@ export function ConflictSheet({
   const mover = shorter(left, right);
   const base = left && right && mover ? (mover.id === left.id ? right : left) : null;
   const overlap = pair ? conflictRange(activities, pair) : null;
-  const [start, setStart] = useState('18:00');
-  const [end, setEnd] = useState('19:00');
+  const suggestion = pair && base && mover ? moveAfter(base, mover, pair.day) : { start: '18:00', end: '19:00' };
+  const [start, setStart] = useState(suggestion.start);
+  const [end, setEnd] = useState(suggestion.end);
   const [sure, setSure] = useState(false);
+
+  useEffect(() => {
+    setStart(suggestion.start);
+    setEnd(suggestion.end);
+    setSure(false);
+  }, [pair?.a, pair?.b, pair?.day, suggestion.start, suggestion.end]);
 
   return (
     <BottomSheet
@@ -131,4 +138,13 @@ function shorter(a: Activity | null, b: Activity | null): Activity | null {
   if (!a) return b;
   if (!b) return a;
   return scheduleContribution(a).reserved <= scheduleContribution(b).reserved ? a : b;
+}
+
+function moveAfter(base: Activity, mover: Activity, day: number): { start: string; end: string } {
+  const lastEnd = blocksOnDay([base], day).reduce((max, block) => Math.max(max, block.span.end), 18 * 60);
+  const moverBlock = blocksOnDay([mover], day)[0];
+  const duration = moverBlock ? Math.max(30, moverBlock.span.end - moverBlock.span.start) : 60;
+  const start = Math.min(lastEnd, 23 * 60);
+  const end = Math.min(start + duration, 23 * 60 + 55);
+  return { start: clockLabel(start), end: clockLabel(end) };
 }

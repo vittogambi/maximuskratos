@@ -1,42 +1,22 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  chooseOrganizeMode,
+  chooseTracking,
+  closeSheet,
+  createNamed,
+  openCard,
+  openGroup,
+  openPicked,
+  pickWeekdays,
+  renameActivity,
+  waitSaved,
+} from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3026';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4023';
 const EVIDENCE = 'apps/web/app/prototipos/vida/phase2b-evidence';
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
-
-async function openGroup(page: Page, name: string) {
-  const button = page.getByRole('button', { name: new RegExp(`^${name}`) }).first();
-  await expect(button).toBeVisible();
-  if ((await button.getAttribute('aria-expanded')) !== 'true') {
-    await button.click();
-  }
-  await expect(button).toHaveAttribute('aria-expanded', 'true');
-}
-
-async function createNamed(page: Page, name: string, type: string) {
-  const search = page.getByPlaceholder('Buscar o crear una actividad');
-  await search.fill(name);
-  await page.getByRole('combobox', { name: 'Tipo' }).selectOption(type);
-  await page.getByRole('button', { name: new RegExp(`Crear actividad nueva: ${name}`) }).click();
-  await search.fill('');
-}
-
-async function openCard(page: Page, name: string) {
-  await page.getByRole('button', { name: new RegExp(name) }).first().click();
-  await expect(page.getByRole('heading', { name })).toBeVisible();
-}
-
-async function waitSaved(page: Page) {
-  await page.waitForTimeout(500);
-  await expect(page.locator('[data-saved="1"]')).toBeVisible({ timeout: 30_000 });
-}
-
-async function closeSheet(page: Page) {
-  await page.getByRole('button', { name: 'Listo' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-}
 
 async function reloadFoundation(page: Page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -64,7 +44,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   });
   expect(skipped.status()).toBeGreaterThanOrEqual(400);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: 'Construye tu semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
   await waitSaved(page);
 
   await openGroup(page, 'Cuerpo y salud');
@@ -75,22 +55,21 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
   await expect(page.getByRole('button', { name: /Cocinar, actividad habitual/ })).toBeVisible();
-  await page.getByRole('tab', { name: 'Quiero incorporarlo' }).click();
+  await page.getByRole('tab', { name: 'Me gustaría hacerlo' }).click();
   await openGroup(page, 'Desarrollo personal');
   await page.getByRole('button', { name: /Aprender, no seleccionada/ }).click();
   await page.getByRole('tab', { name: 'Ya lo hago' }).click();
   await createNamed(page, 'Trabajo principal', 'work');
   await createNamed(page, 'Proyecto freelance', 'work');
-  await page.getByRole('button', { name: /Tus actividades/ }).click();
+  await openPicked(page);
   await page.getByRole('button', { name: 'Aprender', exact: true }).click();
-  await page.getByRole('button', { name: 'Cambiar nombre' }).click();
-  await page.getByLabel('Nombre').fill('Aprender italiano');
+  await renameActivity(page, 'Aprender italiano');
   await closeSheet(page);
   await waitSaved(page);
   await page.screenshot({ path: `${EVIDENCE}/01-inventory.png`, fullPage: true });
 
   await reloadFoundation(page);
-  await expect(page.getByRole('heading', { name: 'Construye tu semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
   const picked = page.getByRole('button', { name: /Tus actividades/ });
   if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
   await expect(page.getByText('Trabajo principal')).toBeVisible();
@@ -100,25 +79,26 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByText('Dormir')).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload-inventory.png`, fullPage: true });
 
-  await expect(page.getByRole('button', { name: /Organizar mis 6 actividades/ })).toBeVisible();
-  await page.getByRole('button', { name: /Organizar mis 6 actividades/ }).click();
+  await expect(page.getByRole('button', { name: /Configurar mis 6 actividades/ })).toBeVisible();
+  await page.getByRole('button', { name: /Configurar mis 6 actividades/ }).click();
   await expect(page.getByText('Pendientes de configurar')).toBeVisible();
 
   await openCard(page, 'Dormir');
-  await page.getByRole('button', { name: 'Horas o duración' }).click();
+  await chooseOrganizeMode(page, 'Mi horario cambia');
   await expect(page.getByLabel('Descanso cada día, horas')).toHaveValue('7');
   await expect(page.getByLabel('Descanso cada día, minutos')).toHaveValue('30');
   await page.screenshot({ path: `${EVIDENCE}/03-editor-sleep.png`, fullPage: true });
   await closeSheet(page);
 
   await openCard(page, 'Trabajo principal');
-  await page.getByRole('button', { name: 'Horarios recurrentes' }).click();
+  await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
+  await pickWeekdays(page);
   await expect(page.getByLabel('Hasta, hora')).toBeVisible();
   await page.getByLabel('Hasta, hora').selectOption('17');
   await closeSheet(page);
 
   await openCard(page, 'Proyecto freelance');
-  await page.getByRole('button', { name: 'Horas o duración' }).click();
+  await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
   await expect(page.getByLabel('Horas por semana, sin distribución concreta')).toBeVisible();
   await page.getByLabel('Horas por semana, sin distribución concreta').fill('8');
   await closeSheet(page);
@@ -127,7 +107,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await closeSheet(page);
 
   await openCard(page, 'Fútbol');
-  await page.getByRole('button', { name: 'Horarios recurrentes' }).click();
+  await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
   const dialog = page.getByRole('dialog');
   for (const day of ['L', 'M', 'X', 'J', 'V']) {
     const button = dialog.getByRole('button', { name: day, exact: true });
@@ -137,7 +117,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   if ((await sunday.getAttribute('aria-pressed')) !== 'true') await sunday.click();
   await page.getByLabel('Desde, hora').selectOption('11');
   await page.getByLabel('Hasta, hora').selectOption('13');
-  await page.getByLabel('Seguimiento').selectOption('REQUIRED');
+  await chooseTracking(page, 'Seguimiento requerido');
   await closeSheet(page);
 
   await openCard(page, 'Cocinar');
@@ -146,7 +126,6 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
 
   await openCard(page, 'Consumo de agua');
   await page.getByLabel(/Objetivo, litros/).fill('2.5');
-  await page.getByLabel('Seguimiento').selectOption('REQUIRED');
   await closeSheet(page);
   await waitSaved(page);
 
@@ -186,7 +165,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await waitSaved(page);
   await reloadFoundation(page);
   await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
-  await expect(page.getByRole('heading', { name: 'Antes de confirmar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/08-review.png`, fullPage: true });
 
   const token = await page.evaluate(() => sessionStorage.getItem('mk-life-slice-token'));
@@ -198,7 +177,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   expect(beforeBody.realizationCount).toBe(0);
 
   await page.getByRole('button', { name: 'Confirmar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: 'Tu semana tiene un lugar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/09-confirmed.png`, fullPage: true });
 
   const after = await request.get(`${API}/api/v1/life/template`, {

@@ -37,7 +37,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${WEB}/prototipos/vida?phase=2a`, { waitUntil: 'load' });
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: 'Construye tu semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
 
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: 'Dormir, no seleccionada' }).click();
@@ -64,7 +64,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   await page.screenshot({ path: `${EVIDENCE}/mixed-gym.png`, fullPage: true });
   await saveHabitual(page);
 
-  await page.getByRole('tab', { name: 'Quiero incorporarlo' }).click();
+  await page.getByRole('tab', { name: 'Me gustaría hacerlo' }).click();
   await page.getByLabel('Buscar o crear una actividad').fill('Aprender italiano');
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('learning');
   await page.getByRole('button', { name: /Crear actividad nueva: Aprender italiano/ }).click();

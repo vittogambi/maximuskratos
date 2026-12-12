@@ -29,11 +29,10 @@ export function FundacionEntry() {
 
   useEffect(() => {
     if (mode === 'wizard' || mode === 'leaving') return;
+    if (status === 'loading') return;
     const access = getAccessToken();
-    if (!access) {
-      if (status === 'guest') {
-        router.replace(`/login?next=${encodeURIComponent('/fundacion')}`);
-      }
+    if (!access || status === 'guest') {
+      router.replace(`/login?next=${encodeURIComponent('/fundacion')}`);
       return;
     }
 

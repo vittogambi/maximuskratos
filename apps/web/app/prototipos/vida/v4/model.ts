@@ -148,7 +148,7 @@ export function emptyState(): PrototypeState {
     confirmed: false,
     overloadAccepted: false,
     nextId: 1,
-    view: 'week',
+    view: 'day',
     focusDay: 1,
   };
 }

@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { GROUPS, INDICATORS, SUGGESTIONS, TYPE_LABEL } from './catalog';
-import { chipStateLabel, selectionCopy } from './copy';
+import { chipStateLabel, isPendingConfig, looksLikeRestName, selectionCopy } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity, ActivityType } from './model';
 
@@ -55,14 +55,15 @@ export function InventoryScreen({
   showIndicators?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>('INCORPORATED');
-  const [openGroup, setOpenGroup] = useState('');
+  const [openGroup, setOpenGroup] = useState('Cuerpo y salud');
   const [query, setQuery] = useState('');
-  const [pickedOpen, setPickedOpen] = useState(false);
+  const [pickedOpen, setPickedOpen] = useState(true);
   const [customType, setCustomType] = useState<ActivityType>('other');
   const selected = activities;
   const habitual = selected.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
   const wishes = selected.filter((activity) => activity.incorporation === 'ASPIRATIONAL');
   const metrics = selected.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric');
+  const rest = habitual.find((activity) => activity.role === 'rest');
   const needle = query.trim().toLowerCase();
   const pool = useMemo(() => (showIndicators ? [...SUGGESTIONS, ...INDICATORS] : SUGGESTIONS), [showIndicators]);
   const filtered = useMemo(() => {
@@ -72,6 +73,7 @@ export function InventoryScreen({
   const exact = pool.some((item) => item.name.toLowerCase() === needle);
   const exactItem = pool.find((item) => item.name.toLowerCase() === needle);
   const exactTaken = exactItem ? activities.some((activity) => activity.catalogKey === exactItem.key) : false;
+  const restNameHint = looksLikeRestName(query) && customType !== 'sleep';
 
   function createNamed() {
     const name = query.trim();
@@ -82,7 +84,30 @@ export function InventoryScreen({
 
   return (
     <section>
-      <h1 className={styles.titleCompact}>Construye tu semana</h1>
+      <h1 className={styles.titleCompact}>¿Qué haces en una semana normal?</h1>
+      <p className={styles.leadTight}>
+        Selecciona las actividades que ya forman parte de tu vida. Después podrás indicar sus horarios y cuánto tiempo
+        les dedicas.
+      </p>
+      <div className={styles.callout}>
+        <strong>El descanso es necesario para confirmar</strong>
+        <p>
+          {rest
+            ? isPendingConfig(rest)
+              ? 'Dormir ya está en tu lista. En el siguiente paso indicarás cómo sueles descansar.'
+              : 'Tu descanso ya forma parte de esta organización.'
+            : 'Tendrás que incorporar y configurar tu descanso. No hace falta un horario fijo: basta con saber cuánto duermes.'}
+        </p>
+        {!rest ? (
+          <Button variant="secondary" onClick={() => onIntent('sleep', 'INCORPORATED')}>
+            Añadir descanso
+          </Button>
+        ) : (
+          <Button variant="ghost" onClick={() => onEdit(rest.id)}>
+            Ver descanso
+          </Button>
+        )}
+      </div>
       <div className={styles.tabs} role="tablist" aria-label="Tipo de selección">
         <button
           type="button"
@@ -100,9 +125,14 @@ export function InventoryScreen({
           className={mode === 'ASPIRATIONAL' ? styles.tabOn : styles.tab}
           onClick={() => setMode('ASPIRATIONAL')}
         >
-          Quiero incorporarlo
+          Me gustaría hacerlo
         </button>
       </div>
+      <p className={styles.hint}>
+        {mode === 'INCORPORATED'
+          ? 'Habitual: forma parte de tu rutina actual. Después le asignarás tiempo.'
+          : 'Deseo: quieres incorporarlo en el futuro, pero todavía no forma parte de tu semana. No ocupa tiempo ni genera obligaciones.'}
+      </p>
       {selected.length > 0 ? (
         <div className={styles.pickedBox}>
           <button
@@ -174,14 +204,25 @@ export function InventoryScreen({
             </Button>
           </div>
         ) : null}
+        {restNameHint ? (
+          <p className={styles.searchHint}>
+            Si este es tu descanso habitual, elige el tipo Descanso. El nombre por sí solo no cubre el requisito.
+          </p>
+        ) : null}
       </form>
       {GROUPS.map((group) => {
         const catalog = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group);
-        const indicators = showIndicators ? (needle ? filtered : INDICATORS).filter((item) => item.group === group) : [];
-        const items = needle ? filtered.filter((item) => item.group === group) : [...catalog, ...indicators];
+        const items = needle ? filtered.filter((item) => item.group === group && item.role !== 'metric') : catalog;
         if (items.length === 0) return null;
-        const inGroup = activities.filter((activity) => items.some((item) => item.key === activity.catalogKey));
-        const count = inGroup.length;
+        const inGroup = activities.filter((activity) => items.some((item) => item.key === activity.catalogKey) || (activity.catalogKey === null && reviewGroupOfType(activity.type) === group));
+        const habitualCount = inGroup.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric').length;
+        const wishCount = inGroup.filter((activity) => activity.incorporation === 'ASPIRATIONAL').length;
+        const countLabel = [
+          habitualCount ? String(habitualCount) : '',
+          wishCount ? (wishCount === 1 ? '1 deseo' : `${wishCount} deseos`) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
         const open = Boolean(needle) || openGroup === group;
         const Icon = GROUP_ICON[group];
         return (
@@ -194,7 +235,7 @@ export function InventoryScreen({
             >
               {Icon ? <Icon size={18} strokeWidth={1.75} aria-hidden="true" /> : null}
               <span className={styles.catName}>{group}</span>
-              <span className={styles.catCount}>{count > 0 ? count : ''}</span>
+              <span className={styles.catCount}>{countLabel}</span>
               <ChevronDown size={18} className={open ? styles.chevOpen : styles.chev} />
             </button>
             {open ? (
@@ -222,7 +263,10 @@ export function InventoryScreen({
                 <button
                   type="button"
                   className={styles.chip}
-                  onClick={() => onCustom('Actividad personalizada', GROUP_TYPE[group] ?? 'other', mode)}
+                  onClick={() => {
+                    setCustomType(GROUP_TYPE[group] ?? 'other');
+                    setQuery(query || '');
+                  }}
                 >
                   <Plus size={14} strokeWidth={2.4} />
                   Otra en esta categoría
@@ -232,6 +276,40 @@ export function InventoryScreen({
           </div>
         );
       })}
+      {showIndicators ? (
+        <div>
+          <h2 className={styles.sectionTitle}>Datos que quiero registrar</h2>
+          <p className={styles.hint}>Agua, pasos, cafeína o duración de sueño. No generan bloques horarios.</p>
+          <div className={styles.chips}>
+            {INDICATORS.filter((item) => !needle || item.name.toLowerCase().includes(needle)).map((item) => {
+              const current = activities.find((activity) => activity.catalogKey === item.key);
+              const state: ChipState = !current ? 'off' : current.incorporation === 'INCORPORATED' ? 'habitual' : 'wish';
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  data-state={state}
+                  className={state === 'habitual' ? styles.chipOn : state === 'wish' ? styles.chipWish : styles.chip}
+                  aria-pressed={state !== 'off'}
+                  aria-label={`${item.name}, ${chipStateLabel(state)}`}
+                  onClick={() => onIntent(item.key, mode)}
+                >
+                  {state === 'habitual' ? <Check size={14} strokeWidth={2.4} /> : null}
+                  {item.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
+}
+
+function reviewGroupOfType(type: Activity['type']): string {
+  if (type === 'sleep' || type === 'sport' || type === 'food' || type === 'care') return 'Cuerpo y salud';
+  if (type === 'work' || type === 'money') return 'Trabajo y dinero';
+  if (type === 'learning') return 'Desarrollo personal';
+  if (type === 'social') return 'Relaciones';
+  return 'Vida cotidiana';
 }

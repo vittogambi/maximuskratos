@@ -12,6 +12,7 @@ import { ACTION_STEPS } from '@/lib/marco-central';
 import { DOMAINS, type DomainKey } from '@/lib/mk-system';
 import { apiUpdateWelcome } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth-storage';
+import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 import {
   clearWelcomePass,
   destinationFor,
@@ -63,7 +64,7 @@ const AREAS = DOMAINS.map((domain) => ({
   line: domain.question,
 }));
 
-const CHOICES: {
+const METHOD_CHOICES: {
   intent: Exclude<WelcomeIntent, 'explore'>;
   title: string;
   line: string;
@@ -327,7 +328,12 @@ export function WelcomeExperience() {
     return <div className={styles.shell} data-mk-surface="welcome" />;
   }
 
-  const cta = picked ? CHOICES.find((choice) => choice.intent === picked)?.cta ?? 'Elige una opción para continuar' : 'Elige una opción para continuar';
+  const choices = lifeSliceEnabled()
+    ? METHOD_CHOICES.filter((choice) => choice.intent !== 'organize')
+    : METHOD_CHOICES;
+  const cta = picked
+    ? choices.find((choice) => choice.intent === picked)?.cta ?? 'Elige una opción para continuar'
+    : 'Elige una opción para continuar';
   const operation = ACTION_STEPS[activeOp] ?? ACTION_STEPS[0];
   const dirClass = direction === 'backward' ? styles.sceneBack : styles.sceneForward;
 
@@ -721,7 +727,7 @@ export function WelcomeExperience() {
 
             <fieldset className={styles.choices}>
               <legend className={styles.srOnly}>Elige tu primera intención</legend>
-              {CHOICES.map((choice) => {
+              {choices.map((choice) => {
                 const selected = picked === choice.intent;
                 return (
                   <label

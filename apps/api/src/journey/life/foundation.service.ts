@@ -162,7 +162,7 @@ export class FoundationService {
           continue;
         }
         if (activity.incorporation === 'INCORPORATED' && schedule.lines.length === 0) {
-          throw new LifeError('FOUNDATION_INSUFFICIENT', 'Hay una actividad habitual sin programación.');
+          throw new LifeError('FOUNDATION_INSUFFICIENT', 'Hay una actividad habitual seleccionada sin tiempo.');
         }
         const created = await tx.lifeActivity.create({
           data: {

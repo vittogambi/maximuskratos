@@ -3,6 +3,8 @@
  * El pase en sessionStorage solo evita un bucle si el PATCH falla, y se borra al cerrar sesión.
  */
 
+import { lifeSliceEnabled } from '@/lib/life-slice-gate';
+
 export const WELCOME_VERSION = 'bienvenida@1' as const;
 
 export const WELCOME_INTENTS = ['organize', 'change', 'know', 'direction', 'explore'] as const;
@@ -125,7 +127,16 @@ export const WELCOME_DESTINATIONS: readonly WelcomeDestination[] = [
 ] as const;
 
 export function destinationFor(intent: WelcomeIntent): WelcomeDestination {
-  return WELCOME_DESTINATIONS.find((item) => item.intent === intent) ?? WELCOME_DESTINATIONS[0];
+  const found = WELCOME_DESTINATIONS.find((item) => item.intent === intent) ?? WELCOME_DESTINATIONS[0];
+  if (intent === 'organize' && lifeSliceEnabled()) {
+    return {
+      ...found,
+      href: '/semana',
+      label: 'Ver mi semana',
+      line: 'Revisa cómo quedó organizada tu semana habitual.',
+    };
+  }
+  return found;
 }
 
 export const TERRITORIES = [

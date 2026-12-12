@@ -87,7 +87,7 @@ export function prototypeReducer(state: PrototypeState, action: PrototypeAction)
     case 'patch':
       return mapActivity(state, action.id, (activity) => ({ ...activity, ...action.patch, id: activity.id }));
     case 'schedule':
-      return mapActivity(state, action.id, (activity) => ({ ...activity, schedule: action.schedule, configured: true }));
+      return mapActivity(state, action.id, (activity) => ({ ...activity, schedule: action.schedule }));
     case 'compatible':
       return {
         ...state,

@@ -1,0 +1,94 @@
+import { expect, type Page } from '@playwright/test';
+
+export async function openGroup(page: Page, name: string) {
+  const button = page.getByRole('button', { name: new RegExp(`^${name}`) }).first();
+  await expect(button).toBeVisible();
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+export async function createNamed(page: Page, name: string, type: string) {
+  const search = page.getByPlaceholder('Buscar o crear una actividad');
+  await search.fill(name);
+  await page.getByRole('combobox', { name: 'Tipo' }).selectOption(type);
+  await page.getByRole('button', { name: new RegExp(`Crear actividad nueva: ${name}`) }).click();
+  await search.fill('');
+}
+
+export async function dismissSheet(page: Page) {
+  const dialog = page.getByRole('dialog');
+  if (!(await dialog.isVisible().catch(() => false))) return;
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0, { timeout: 10_000 });
+}
+
+export async function openCard(page: Page, name: string) {
+  const dialog = page.getByRole('dialog');
+  if (await dialog.getByRole('heading', { name, exact: true }).isVisible().catch(() => false)) return;
+  if (await dialog.isVisible().catch(() => false)) await dismissSheet(page);
+  await page.getByRole('button', { name: new RegExp(name) }).first().click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+export async function waitSaved(page: Page) {
+  await page.waitForTimeout(400);
+  await expect(page.locator('[data-saved="1"]')).toBeVisible({ timeout: 30_000 });
+}
+
+export async function closeSheet(page: Page) {
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: /^Guardar( y continuar)?$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+}
+
+export async function chooseOrganizeMode(page: Page, pattern: string) {
+  const dialog = page.getByRole('dialog');
+  const radio = dialog.getByRole('radio', { name: new RegExp(pattern) });
+  await expect(radio).toBeVisible();
+  await radio.click();
+}
+
+export async function pickWeekdays(page: Page) {
+  const button = page.getByRole('dialog').getByRole('button', { name: 'Lunes a viernes' });
+  await expect(button).toBeVisible();
+  await button.click();
+}
+
+export async function chooseTracking(page: Page, title: string) {
+  const radio = page.getByRole('dialog').getByRole('radio', { name: new RegExp(title) });
+  await expect(radio).toBeVisible();
+  await radio.click();
+}
+
+export async function openPicked(page: Page) {
+  const picked = page.getByRole('button', { name: /Tus actividades/ });
+  await expect(picked).toBeVisible();
+  if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
+  await expect(picked).toHaveAttribute('aria-expanded', 'true');
+}
+
+export async function renameActivity(page: Page, name: string) {
+  const extra = page.getByRole('dialog').getByRole('button', { name: 'Opciones adicionales' });
+  if (await extra.isVisible().catch(() => false)) await extra.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cambiar nombre' }).click();
+  await page.getByLabel('Nombre').fill(name);
+}
+
+export async function skipPendingGroups(page: Page) {
+  const skip = page.getByRole('button', { name: 'No aplica' });
+  for (let i = 0; i < 6 && (await skip.count()) > 0; i += 1) {
+    await skip.first().click();
+  }
+}
+
+export async function configureHours(page: Page, name: string, hours: string) {
+  await openCard(page, name);
+  await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
+  await page.getByLabel('Horas por semana, sin distribución concreta').fill(hours);
+  await closeSheet(page);
+}
+
+export async function confirmCatalogSchedule(page: Page, name: string) {
+  await openCard(page, name);
+  await closeSheet(page);
+}

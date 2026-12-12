@@ -2,6 +2,17 @@ import { activityFromSuggestion, suggestionByKey } from './v4/catalog';
 import { emptyState, type Activity, type PrototypeState, type ReviewGroup } from './v4/model';
 import type { Schedule } from './v4/model';
 
+export function isDraftPayload(value: unknown): value is DraftPayload {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.step === 'number' &&
+    Array.isArray(row.activities) &&
+    Array.isArray(row.metrics) &&
+    Array.isArray(row.skippedGroups)
+  );
+}
+
 export type DraftPayload = {
   step: number;
   view: 'day' | 'week' | 'span';
