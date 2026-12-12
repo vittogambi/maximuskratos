@@ -6,6 +6,7 @@ import { analyzeWeek, overloadWarning } from './time';
 export type PrototypeAction =
   | { type: 'step'; step: number }
   | { type: 'intent'; key: string; incorporation: Activity['incorporation'] }
+  | { type: 'sleepMode'; mode: 'clock' | 'duration' }
   | { type: 'custom'; name: string; activityType: ActivityType; incorporation?: Activity['incorporation'] }
   | { type: 'remove'; id: string }
   | { type: 'patch'; id: string; patch: Partial<Activity> }
@@ -39,6 +40,7 @@ export function prototypeReducer(state: PrototypeState, action: PrototypeAction)
       if (!suggestion) return state;
       const existing = state.activities.find((activity) => activity.catalogKey === action.key);
       if (existing && existing.incorporation === action.incorporation) {
+        if (existing.configured) return state;
         return { ...state, ...dirty(state), activities: state.activities.filter((activity) => activity.id !== existing.id) };
       }
       if (existing) {
@@ -54,6 +56,24 @@ export function prototypeReducer(state: PrototypeState, action: PrototypeAction)
         nextId: allocated.nextId,
         activities: [...state.activities, activityFromSuggestion(suggestion, allocated.id, action.incorporation)],
       };
+    }
+    case 'sleepMode': {
+      let next = state;
+      let rest = next.activities.find((activity) => activity.role === 'rest' && activity.incorporation === 'INCORPORATED');
+      if (!rest) {
+        next = prototypeReducer(state, { type: 'intent', key: 'sleep', incorporation: 'INCORPORATED' });
+        rest = next.activities.find((activity) => activity.role === 'rest' && activity.incorporation === 'INCORPORATED');
+      }
+      if (!rest) return state;
+      if (rest.configured) return next;
+      const schedule =
+        action.mode === 'clock'
+          ? {
+              kind: 'clock' as const,
+              ranges: [{ id: `${rest.id}-r`, days: [1, 2, 3, 4, 5, 6, 7], start: '', end: '', spansNextDay: false }],
+            }
+          : { kind: 'duration' as const, days: [1, 2, 3, 4, 5, 6, 7], minutes: 0 };
+      return mapActivity(next, rest.id, (activity) => ({ ...activity, schedule, configured: false }));
     }
     case 'custom': {
       const allocated = allocatedId(state);

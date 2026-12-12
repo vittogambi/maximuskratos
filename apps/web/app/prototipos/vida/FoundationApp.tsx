@@ -15,7 +15,7 @@ import { countRangeCopy } from './v4/schedule-contract';
 import { ActivitySheet } from './v4/ActivitySheet';
 import { ConflictSheet } from './v4/ConflictSheet';
 import { dockAction, progressIndex, progressLabel } from './v4/flow';
-import { clampStep, recoveryCopy, stepTone } from './v4/progression';
+import { clampStep, firstIncompleteStep, recoveryCopy, stepTone } from './v4/progression';
 import styles from './v4/Fundacion.module.css';
 import { InsightScreen } from './v4/InsightScreen';
 import { InventoryScreen } from './v4/InventoryScreen';
@@ -40,6 +40,7 @@ export function FoundationApp({
   const [state, dispatch] = useReducer(prototypeReducer, emptyState());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [continueQueue, setContinueQueue] = useState(false);
+  const [setupExpandedId, setSetupExpandedId] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ConflictPair | null>(null);
   const [revision, setRevision] = useState(0);
   const [planningHash, setPlanningHash] = useState<string | null>(null);
@@ -180,9 +181,14 @@ export function FoundationApp({
       if (isDraftPayload(result.body.payload)) {
         loaded = payloadToState(result.body.payload);
         const loadedReport = analyzeWeek(loaded.activities);
-        const target = clampStep(loaded.step, loaded.activities, loadedReport);
+        const target =
+          loaded.activities.length === 0
+            ? 1
+            : firstIncompleteStep(loaded.activities, loadedReport, loaded.overloadAccepted);
         setRecovery(recoveryCopy(loaded.step, target));
         dispatch({ type: 'load', state: { ...loaded, step: target } });
+      } else {
+        dispatch({ type: 'step', step: 1 });
       }
       saver.hydrate(Number(result.body.revision ?? 0), (result.body.planningHash as string | null) ?? null, loaded);
       setRevision(saver.revision);
@@ -228,13 +234,21 @@ export function FoundationApp({
     const next = { ...current, step: requested };
     skipSave.current = true;
     dispatch({ type: 'step', step: requested });
+    if (requested === 2) {
+      setSetupExpandedId(nextPendingActivity(next.activities)?.id ?? null);
+    }
     await persist(next);
   }
 
   async function runDock() {
     if (saver.sessionLocked && cta.kind === 'confirm') return;
     if (cta.kind === 'configure' && cta.editId) {
-      setContinueQueue(true);
+      if (stateRef.current.step === 2) {
+        setSetupExpandedId(cta.editId);
+        setContinueQueue(false);
+        return;
+      }
+      setContinueQueue(false);
       setEditingId(cta.editId);
       return;
     }
@@ -448,11 +462,20 @@ export function FoundationApp({
             onCustom={(name, activityType, incorporation) => dispatch({ type: 'custom', name, activityType, incorporation })}
             onEdit={setEditingId}
             onRemove={(id) => dispatch({ type: 'remove', id })}
+            onSleepMode={(mode) => dispatch({ type: 'sleepMode', mode })}
+            onSleepSchedule={(id, schedule, configured) => {
+              const next = prototypeReducer(stateRef.current, { type: 'patch', id, patch: { schedule, configured } });
+              skipSave.current = true;
+              dispatch({ type: 'patch', id, patch: { schedule, configured } });
+              void persist(next);
+            }}
           />
         ) : null}
         {step === 2 ? (
           <SetupScreen
             activities={state.activities}
+            expandedId={setupExpandedId}
+            onExpand={setSetupExpandedId}
             onEdit={(id) => {
               setContinueQueue(false);
               setEditingId(id);
@@ -467,6 +490,20 @@ export function FoundationApp({
             }
             onRemove={(id) => dispatch({ type: 'remove', id })}
             onAddRest={() => go(1)}
+            onAcceptProposal={(id, schedule) => {
+              const next = prototypeReducer(stateRef.current, { type: 'patch', id, patch: { schedule, configured: true } });
+              skipSave.current = true;
+              dispatch({ type: 'patch', id, patch: { schedule, configured: true } });
+              void persist(next);
+              setSetupExpandedId(nextPendingActivity(next.activities, id)?.id ?? null);
+            }}
+            onSchedule={(id, schedule, configured) => {
+              const next = prototypeReducer(stateRef.current, { type: 'patch', id, patch: { schedule, configured } });
+              skipSave.current = true;
+              dispatch({ type: 'patch', id, patch: { schedule, configured } });
+              void persist(next);
+              if (configured) setSetupExpandedId(nextPendingActivity(next.activities, id)?.id ?? null);
+            }}
           />
         ) : null}
         {step === 3 ? (
@@ -601,41 +638,13 @@ export function FoundationApp({
 function Intro({ recovered }: { recovered: boolean }) {
   return (
     <section>
-      <h1 className={styles.title}>Todo cambio necesita un lugar en tu vida.</h1>
+      <h1 className={styles.title}>Tu semana habitual</h1>
       <p className={styles.leadTight}>
-        Antes de trabajar en tus objetivos, vamos a organizar una semana habitual de tu vida.
+        Empieza por tu sueño y elige al menos dos actividades. Después podrás ajustar los horarios.
       </p>
-      <p className={styles.leadTight}>
-        Es el punto de partida de tu proceso en Maximus Kratos. Podrás ajustarlo cuando tu vida cambie.
-      </p>
-      <MiniWeek />
-      <p className={styles.caption}>Ejemplo. No es tu semana todavía.</p>
       {recovered ? (
         <p className={styles.progressNote}>Recuperamos tu organización anterior. Puedes continuar donde la dejaste.</p>
       ) : null}
     </section>
-  );
-}
-
-function MiniWeek() {
-  return (
-    <div className={styles.miniWeek} aria-hidden="true">
-      <div className={styles.miniHead}>
-        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
-      <div className={styles.miniGrid}>
-        {['sleep', 'sleep', 'sleep', 'sleep', 'sleep', 'sleep', 'sleep'].map((type, index) => (
-          <i key={`a${index}`} data-type={type} className={styles.miniTall} />
-        ))}
-        {['work', 'work', 'work', 'work', 'work', 'empty', 'empty'].map((type, index) => (
-          <i key={`b${index}`} data-type={type} className={type === 'empty' ? styles.miniGap : styles.miniMid} />
-        ))}
-        {['sport', 'empty', 'sport', 'empty', 'sport', 'empty', 'sport'].map((type, index) => (
-          <i key={`c${index}`} data-type={type} className={type === 'empty' ? styles.miniGap : styles.miniLow} />
-        ))}
-      </div>
-    </div>
   );
 }

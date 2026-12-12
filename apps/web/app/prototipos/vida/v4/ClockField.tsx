@@ -1,5 +1,6 @@
 'use client';
 
+import { DAY_LABEL, DAY_SHORT, WEEKDAYS } from './model';
 import { parseClock } from './time';
 import styles from './Fundacion.module.css';
 
@@ -110,6 +111,47 @@ export function ClockField({
           ))}
         </select>
       </div>
+    </div>
+  );
+}
+
+export function DayPresets({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {
+  const all = days.length === 7;
+  const weekdays = days.length === 5 && days.every((day) => day <= 5);
+  const weekend = days.length === 2 && days.includes(6) && days.includes(7);
+  return (
+    <div className={styles.presets} role="group" aria-label="Ayudas de días">
+      <button type="button" className={all ? styles.modeOn : styles.mode} onClick={() => onChange([1, 2, 3, 4, 5, 6, 7])}>
+        Todos los días
+      </button>
+      <button type="button" className={weekdays ? styles.modeOn : styles.mode} onClick={() => onChange([1, 2, 3, 4, 5])}>
+        Lunes a viernes
+      </button>
+      <button type="button" className={weekend ? styles.modeOn : styles.mode} onClick={() => onChange([6, 7])}>
+        Fin de semana
+      </button>
+    </div>
+  );
+}
+
+export function DayPicker({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {
+  return (
+    <div className={styles.weekdays} role="group" aria-label="Días">
+      {WEEKDAYS.map((day) => {
+        const on = days.includes(day);
+        return (
+          <button
+            key={day}
+            type="button"
+            className={on ? styles.dayOn : styles.day}
+            aria-pressed={on}
+            aria-label={DAY_LABEL[day]}
+            onClick={() => onChange(on ? days.filter((item) => item !== day) : [...days, day].sort())}
+          >
+            {DAY_SHORT[day]}
+          </button>
+        );
+      })}
     </div>
   );
 }

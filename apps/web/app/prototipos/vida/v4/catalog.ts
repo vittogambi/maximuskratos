@@ -24,6 +24,17 @@ export type Suggestion = {
 
 const unset: Schedule = { kind: 'unset' };
 
+export const QUICK_PICKS = [
+  { key: 'work', label: 'Trabajo' },
+  { key: 'study', label: 'Estudios' },
+  { key: 'commute', label: 'Traslados' },
+  { key: 'train', label: 'Entrenamiento' },
+  { key: 'eat', label: 'Comidas' },
+  { key: 'care', label: 'Cuidado de otras personas' },
+  { key: 'home', label: 'Tareas del hogar' },
+  { key: 'leisure', label: 'Tiempo personal' },
+] as const;
+
 export const GROUPS = [
   'Cuerpo y salud',
   'Trabajo y dinero',

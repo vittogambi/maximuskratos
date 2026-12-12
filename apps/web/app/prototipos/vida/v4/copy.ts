@@ -1,5 +1,5 @@
-import { COMMITMENT_COPY, TRACKING_COPY, TYPE_LABEL } from './catalog';
-import type { Activity, ActivityType, CommitmentLevel, Schedule, Tracking } from './model';
+import { COMMITMENT_COPY, suggestionByKey, TRACKING_COPY, TYPE_LABEL } from './catalog';
+import type { Activity, ActivityType, CommitmentLevel, Moment, Schedule, Tracking } from './model';
 import { DAY_LABEL, WEEKDAYS } from './model';
 import { inspectSchedule } from './schedule-contract';
 import { formatMinutes, scheduleContribution } from './time';
@@ -10,7 +10,63 @@ export function clockRangeCopy(start: string, end: string): string {
 
 export function timesCopy(times: number, minutesEach: number): string {
   const count = times === 1 ? '1 vez por semana' : `${times} veces por semana`;
-  return `${count}, ${minutesEach} min`;
+  return `${count}, ${formatMinutes(minutesEach)} cada vez`;
+}
+
+export function momentCopy(moment: Moment | null): string | null {
+  if (moment === 'morning') return 'por la mañana';
+  if (moment === 'afternoon') return 'por la tarde';
+  if (moment === 'evening') return 'por la noche';
+  return null;
+}
+
+export function proposalHeadline(schedule: Schedule): string | null {
+  if (schedule.kind === 'weekly_count' && schedule.times > 0 && schedule.minutesEach > 0) {
+    return timesCopy(schedule.times, schedule.minutesEach);
+  }
+  if (schedule.kind === 'duration' && schedule.minutes > 0) {
+    if (schedule.days.length === 7) return `${formatMinutes(schedule.minutes)} cada día`;
+    if (schedule.days.length > 0) return `${formatMinutes(schedule.minutes)} los días elegidos`;
+    return `${formatMinutes(schedule.minutes)} cada día elegido`;
+  }
+  if (schedule.kind === 'weekly_hours' && schedule.minutes > 0) {
+    return `${formatMinutes(schedule.minutes)} en toda la semana`;
+  }
+  if (schedule.kind === 'clock' && schedule.ranges[0]?.start && schedule.ranges[0]?.end) {
+    const first = schedule.ranges[0];
+    return clockRangeCopy(first.start, first.end);
+  }
+  return null;
+}
+
+export function proposalConstraint(schedule: Schedule): string | null {
+  if (schedule.kind === 'weekly_count') {
+    const days = schedule.daysAllowed.length ? dayListCopy(schedule.daysAllowed) : null;
+    const moment = momentCopy(schedule.moment);
+    if (days && moment) return `${days} ${moment}`;
+    if (days) return days;
+    if (moment) return `Sin día fijo, ${moment}`;
+    return null;
+  }
+  if (schedule.kind === 'duration' && schedule.days.length > 0 && schedule.days.length < 7) {
+    return dayListCopy(schedule.days);
+  }
+  return null;
+}
+
+export function catalogProposal(activity: Activity): { headline: string; constraint: string | null; schedule: Schedule } | null {
+  if (!activity.catalogKey || activity.configured) return null;
+  const suggestion = suggestionByKey(activity.catalogKey);
+  if (!suggestion) return null;
+  const status = inspectSchedule(suggestion.schedule).status;
+  if (status !== 'valid') return null;
+  const headline = proposalHeadline(suggestion.schedule);
+  if (!headline) return null;
+  return {
+    headline,
+    constraint: proposalConstraint(suggestion.schedule),
+    schedule: structuredClone(suggestion.schedule),
+  };
 }
 
 export function commitmentLabel(level: CommitmentLevel): string {
@@ -130,7 +186,13 @@ export function selectionCopy(habitual: number, wishes: number): string {
 
 export function organizeCopy(count: number): string {
   if (count <= 0) return 'Elegir mis actividades';
-  return 'Configurar mis actividades';
+  return 'Definir horarios y duración';
+}
+
+export function inventoryProgressCopy(rest: boolean, others: number): string {
+  const sleep = rest ? 'Descanso 1 de 1' : 'Descanso 0 de 1';
+  const needed = Math.min(others, 2);
+  return `${sleep}. Actividades ${needed} de 2`;
 }
 
 export function openingQuestion(activity: Activity): string {

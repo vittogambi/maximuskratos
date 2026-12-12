@@ -10,10 +10,10 @@ import { analyzeWeek, type TimeReport } from './time';
 
 export const PRODUCT_STEPS = [
   { step: 1, title: 'Tu rutina', cue: 'Reconocer' },
-  { step: 2, title: 'Tus actividades', cue: 'Estructura' },
+  { step: 2, title: 'Horarios y duración', cue: 'Estructura' },
   { step: 3, title: 'Tu semana', cue: 'Semana' },
   { step: 4, title: 'Tu tiempo', cue: 'Tiempo' },
-  { step: 5, title: 'Confirmación', cue: 'Revisar' },
+  { step: 5, title: 'Revisa tu rutina', cue: 'Revisar' },
 ] as const;
 
 export type { DockAction, DockKind };
@@ -28,7 +28,7 @@ export function progressLabel(step: number): string {
   if (step <= 0) return 'Tu rutina';
   if (step >= 6) return 'Punto de partida';
   const purpose = PRODUCT_STEPS[step - 1]?.title ?? '';
-  return `Paso ${step} de 5 · ${purpose}`;
+  return `Paso ${step} de 5: ${purpose}`;
 }
 
 export function stepPurpose(step: number): string {

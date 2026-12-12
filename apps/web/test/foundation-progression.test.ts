@@ -54,7 +54,7 @@ describe('foundation progression gates', () => {
     });
     expect(action.kind).toBe('blocked');
     expect(action.nextStep).toBeUndefined();
-    expect(action.hint).toMatch(/descanso/i);
+    expect(action.hint).toMatch(/duermes|descanso/i);
     expect(clampStep(5, activities, report)).toBe(1);
     expect(recoveryCopy(5, 1)).toMatch(/actividades necesarias/);
   });
@@ -62,7 +62,7 @@ describe('foundation progression gates', () => {
   it('asks for two other habituals besides rest', () => {
     const activities = [fromCatalog('sleep')];
     expect(inventoryReady(activities)).toBe(false);
-    expect(inventoryHint(activities)).toMatch(/2 actividades/);
+    expect(inventoryHint(activities)).toMatch(/al menos dos actividades/);
   });
 
   it('does not count wishes or metrics as the two extra activities', () => {

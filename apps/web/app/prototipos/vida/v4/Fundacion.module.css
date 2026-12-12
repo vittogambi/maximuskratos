@@ -62,10 +62,9 @@
 
 .progressLabel {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--color-text-secondary);
 }
 
@@ -2090,4 +2089,141 @@
 .day {
   min-width: 36px;
   min-height: 44px;
+}
+
+.sleepCard {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--mk-surface);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.sleepCard[data-rest='off'],
+.sleepCard[data-rest='pending'] {
+  border-color: color-mix(in srgb, var(--mk-gold) 32%, transparent);
+}
+
+.sleepHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.sleepHead strong,
+.sleepHead p {
+  margin: 0;
+}
+
+.sleepHead p {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sleepChoices,
+.quickGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.quickChip,
+.quickOn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: var(--mk-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.quickOn {
+  background: var(--mk-gold);
+  border-color: var(--mk-gold);
+  color: #1a1610;
+  font-weight: 650;
+}
+
+.sleepEditor {
+  display: grid;
+  gap: 12px;
+}
+
+.foldBlock {
+  display: grid;
+  gap: 12px;
+  padding: 0 0 16px;
+}
+
+.setupList {
+  display: grid;
+  gap: 8px;
+}
+
+.setupRow,
+.setupRowOpen {
+  border-radius: var(--radius-panel);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--mk-surface);
+}
+
+.setupHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.setupBody,
+.proposalCard {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.stepperRow {
+  display: grid;
+  gap: 8px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+}
+
+.stepperBtn,
+.stepperInput {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: var(--mk-elevated);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.stepperInput {
+  text-align: center;
+  padding: 0 8px;
+}
+
+@media (max-width: 389px) {
+  .quickGrid,
+  .sleepChoices {
+    grid-template-columns: 1fr;
+  }
 }

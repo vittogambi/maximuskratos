@@ -6,6 +6,7 @@ import {
   CircleDot,
   Dumbbell,
   HeartHandshake,
+  HeartPulse,
   House,
   Moon,
   Sparkles,
@@ -51,7 +52,15 @@ export function typeColor(type: ActivityType): string {
   return TYPE_COLOR[type] ?? '#6d717c';
 }
 
-export function TypeMark({ type, size = 18 }: { type: ActivityType; size?: number }) {
-  const Icon = ICONS[type] ?? CircleDot;
+export function TypeMark({
+  type,
+  catalogKey,
+  size = 18,
+}: {
+  type: ActivityType;
+  catalogKey?: string | null;
+  size?: number;
+}) {
+  const Icon = catalogKey === 'recover' ? HeartPulse : ICONS[type] ?? CircleDot;
   return <Icon size={size} strokeWidth={1.75} aria-hidden="true" />;
 }

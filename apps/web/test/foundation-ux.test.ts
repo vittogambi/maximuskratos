@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
-import { isFlexibleKnown, isPendingConfig, organizeCopy, scheduleIsComplete } from '../app/prototipos/vida/v4/copy';
+import { catalogProposal, isFlexibleKnown, isPendingConfig, organizeCopy, scheduleIsComplete } from '../app/prototipos/vida/v4/copy';
 import { dockAction, progressLabel } from '../app/prototipos/vida/v4/flow';
 import { emptyState, type Activity } from '../app/prototipos/vida/v4/model';
 import { confirmationBlockers, groupStatuses } from '../app/prototipos/vida/v4/sufficiency';
@@ -18,6 +18,9 @@ describe('foundation copy and sufficiency', () => {
     expect(isPendingConfig(gym)).toBe(true);
     expect(isFlexibleKnown(gym)).toBe(false);
     expect(isPendingConfig({ ...gym, configured: true })).toBe(false);
+    expect(catalogProposal(gym)?.headline).toMatch(/3 veces por semana/);
+    expect(catalogProposal(gym)?.constraint).toMatch(/noche/);
+    expect(catalogProposal({ ...gym, configured: true })).toBeNull();
   });
 
   it('does not treat an unconfigured selection as flexible time', () => {
@@ -27,8 +30,8 @@ describe('foundation copy and sufficiency', () => {
   });
 
   it('asks to configure selected activities instead of treating them as organized', () => {
-    expect(organizeCopy(6)).toBe('Configurar mis actividades');
-    expect(progressLabel(2)).toBe('Paso 2 de 5 · Tus actividades');
+    expect(organizeCopy(6)).toBe('Definir horarios y duración');
+    expect(progressLabel(2)).toBe('Paso 2 de 5: Horarios y duración');
   });
 
   it('blocks confirmation when rest is missing and counts remaining others correctly', () => {

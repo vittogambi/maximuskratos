@@ -58,6 +58,14 @@ Caso original: Dormir 09:00-18:00 los 7 días, Recuperación 3×300 min, Cuidado
 | 23 | `isTimed` laxo vs parseClock | inspectClock exige HH:MM | schedule-contract |
 | 24 | Deseo COUNT dummy 1×60 | Conservado en servidor; UI no lo muestra como hora real | justificación de persistencia histórica |
 
+## C2 | Primera respuesta útil
+
+HEAD: se registra en el commit local de C2.
+
+Una cuenta nueva entra en «¿Qué haces en una semana normal?» sin mini semana falsa. El sueño es una fila pendiente. Hay accesos rápidos reales. Las propuestas del catálogo se aceptan en un toque en el paso 2.
+
+Evidencia: `c2/01-step1-first-viewport-390.png`, `c2/02-sleep-inline-390.png`, `c2/03-setup-proposal-390.png`.
+
 ### Limitaciones C1
 
 - El proceso API en 4072 puede ser anterior a `v4-contract` si no se reinició; el cliente ya bloquea 32.

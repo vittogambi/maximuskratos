@@ -1,6 +1,35 @@
 import { expect, type Page } from '@playwright/test';
 
+export async function openCatalog(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Todas las actividades' });
+  if (!(await toggle.isVisible().catch(() => false))) return;
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}
+
+export async function openExtras(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Deseos e indicadores' });
+  if (!(await toggle.isVisible().catch(() => false))) return;
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}
+
+export async function beginInventory(page: Page) {
+  const intro = page.getByRole('button', { name: 'Organizar mi semana' });
+  if (await intro.isVisible().catch(() => false)) await intro.click();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+}
+
+export async function addSleep(page: Page) {
+  const scheduled = page.getByRole('button', { name: 'Tengo un horario' });
+  if (await scheduled.isVisible().catch(() => false)) {
+    await scheduled.click();
+    return;
+  }
+  const add = page.getByRole('button', { name: 'Agregar descanso' });
+  if (await add.isVisible().catch(() => false)) await add.click();
+}
+
 export async function openGroup(page: Page, name: string) {
+  await openCatalog(page);
   const button = page.getByRole('button', { name: new RegExp(`^${name}`) }).first();
   await expect(button).toBeVisible();
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
@@ -68,7 +97,7 @@ export async function openPicked(page: Page) {
 }
 
 export async function renameActivity(page: Page, name: string) {
-  const extra = page.getByRole('dialog').getByRole('button', { name: 'Opciones adicionales' });
+  const extra = page.getByRole('dialog').getByRole('button', { name: /Más opciones|Opciones adicionales/ });
   if (await extra.isVisible().catch(() => false)) await extra.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cambiar nombre' }).click();
   await page.getByLabel('Nombre').fill(name);

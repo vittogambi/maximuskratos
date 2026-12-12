@@ -159,21 +159,12 @@ export function inventoryHint(activities: Activity[]): string {
   const metrics = activities.filter(
     (activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric',
   ).length;
-  const missingOthers = Math.max(0, OTHER_MINIMUM - others);
-  const addOthers =
-    missingOthers === 1
-      ? 'Agrega 1 actividad habitual para continuar.'
-      : missingOthers > 0
-        ? `Agrega ${missingOthers} actividades habituales para continuar.`
-        : null;
-  if (!rest && addOthers) {
-    return metrics > 0
-      ? `Falta el descanso. ${addOthers} Los indicadores no ocupan tiempo en la semana.`
-      : `Falta el descanso. ${addOthers}`;
+  if (!rest) return 'Indica cómo duermes.';
+  if (others === 0) {
+    return metrics > 0 ? 'Elige al menos dos actividades. Los indicadores no ocupan tiempo en la semana.' : 'Elige al menos dos actividades.';
   }
-  if (!rest) return 'Falta el descanso.';
-  if (addOthers) return addOthers;
-  return `Descanso incluido. ${others} actividades adicionales.`;
+  if (others === 1) return 'Elige una actividad más.';
+  return '';
 }
 
 export function setupHint(activities: Activity[]): string {
@@ -243,19 +234,19 @@ export function dockAction(input: {
   }
   if (step === 1) {
     if (!inventoryReady(activities)) {
+      const rest = restHabitual(activities);
       return {
         kind: 'blocked',
-        label: 'Configurar mis actividades',
+        label: 'Definir horarios y duración',
         variant: 'secondary',
-        hint: inventoryHint(activities),
+        hint: rest ? inventoryHint(activities) || undefined : undefined,
       };
     }
     return {
       kind: 'next',
-      label: 'Configurar mis actividades',
+      label: 'Definir horarios y duración',
       variant: 'secondary',
       nextStep: 2,
-      hint: inventoryHint(activities),
     };
   }
   if (step === 2) {
@@ -267,10 +258,9 @@ export function dockAction(input: {
         label: rest && isPendingConfig(rest) ? 'Configurar descanso' : pending[0] ? `Configurar ${pending[0].name}` : 'Completar lo que falta',
         variant: 'secondary',
         editId: rest && isPendingConfig(rest) ? rest.id : pending[0]?.id ?? nextPendingId ?? undefined,
-        hint: setupHint(activities),
       };
     }
-    return { kind: 'next', label: 'Ver mi semana', variant: 'secondary', nextStep: 3, hint: setupHint(activities) };
+    return { kind: 'next', label: 'Ver mi semana', variant: 'secondary', nextStep: 3 };
   }
   if (report.conflictMinutes > 0 && step >= 3) {
     return {

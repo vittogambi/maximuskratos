@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { chooseOrganizeMode, closeSheet, openGroup } from './life-foundation-flow';
+import { addSleep, beginInventory, closeSheet, openExtras, openGroup, waitSaved } from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3073';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4072';
@@ -83,12 +83,11 @@ async function readServerDraft(page: Page) {
   return { status: response.status(), body };
 }
 
-async function setClock(page: Page, startHour: string, endHour: string) {
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Desde, hora').selectOption(startHour);
-  await dialog.getByLabel('Desde, minutos').selectOption('00');
-  await dialog.getByLabel('Hasta, hora').selectOption(endHour);
-  await dialog.getByLabel('Hasta, minutos').selectOption('00');
+async function setSleepClock(page: Page, startHour: string, endHour: string) {
+  await page.getByLabel('Me acuesto, hora').selectOption(startHour);
+  await page.getByLabel('Me acuesto, minutos').selectOption('00');
+  await page.getByLabel('Me levanto, hora').selectOption(endHour);
+  await page.getByLabel('Me levanto, minutos').selectOption('00');
 }
 
 test('C1: 32 cannot save, does not create 160 h, and correcting to 3 confirms', async ({ page }) => {
@@ -96,43 +95,42 @@ test('C1: 32 cannot save, does not create 160 h, and correcting to 3 confirms', 
   const traffic: Traffic[] = [];
   await register(page, email, traffic);
 
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await beginInventory(page);
+  await addSleep(page);
+  await setSleepClock(page, '09', '18');
+  await page.getByRole('button', { name: 'Todos los días' }).click();
+  await expect(page.getByLabel('Me acuesto, hora')).toHaveValue('09');
+  await expect(page.getByLabel('Me levanto, hora')).toHaveValue('18');
+  await shot(page, '01-sleep-explicit-clock-390', true);
+  await page.getByRole('button', { name: 'Guardar sueño' }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Recuperación, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cuidado personal, no seleccionada/ }).click();
+  await openExtras(page);
   const water = page.getByRole('button', { name: /Consumo de agua, no seleccionada/ });
   if (await water.isVisible().catch(() => false)) await water.click();
-  await page.getByRole('button', { name: 'Configurar mis actividades' }).click();
-  await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
-  await page.getByRole('button', { name: 'Configurar descanso' }).click();
-  await expect(page.getByRole('heading', { name: 'Dormir' })).toBeVisible();
-  await chooseOrganizeMode(page, 'Tengo un horario parecido');
-  await setClock(page, '09', '18');
-  await page.getByRole('dialog').getByRole('button', { name: 'Todos los días' }).click();
-  await expect(page.getByLabel('Desde, hora')).toHaveValue('09');
-  await expect(page.getByLabel('Hasta, hora')).toHaveValue('18');
-  await shot(page, '01-sleep-explicit-clock-390', true);
-  await page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Recuperación' })).toBeVisible({ timeout: 15_000 });
-  await chooseOrganizeMode(page, 'La hago varias veces por semana');
+  await page.getByRole('button', { name: 'Definir horarios y duración' }).click();
+  await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   const sessions = page.getByLabel('Sesiones por semana');
   await sessions.fill('32');
   await page.getByLabel('Duración de cada sesión, horas').selectOption('5');
   await page.getByLabel('Duración de cada sesión, minutos').selectOption('0');
   await expect(page.getByText('Escribiste 32')).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Guardar$/ })).toBeDisabled();
   await shot(page, '02-recover-32-blocked-390', true);
 
   const putsWith32 = traffic.filter((row) => row.method === 'PUT' && row.times === 32);
   expect(putsWith32).toEqual([]);
 
   await sessions.fill('3');
-  await expect(page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ })).toBeEnabled();
-  await page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Cuidado personal' })).toBeVisible({ timeout: 15_000 });
-  await closeSheet(page);
+  await expect(page.getByRole('button', { name: /^Guardar$/ })).toBeEnabled();
+  await page.getByRole('button', { name: /^Guardar$/ }).click();
+  await waitSaved(page);
+  const useProposal = page.getByRole('button', { name: 'Usar propuesta' });
+  if (await useProposal.isVisible().catch(() => false)) {
+    await useProposal.click();
+    await waitSaved(page);
+  }
 
   const afterFix = await readServerDraft(page);
   const recover = ((afterFix.body.payload as { activities?: Array<Record<string, unknown>> } | undefined)?.activities ?? []).find(
@@ -167,27 +165,31 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
   const traffic: Traffic[] = [];
   await register(page, email, traffic);
 
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  await beginInventory(page);
+  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByLabel('Duración promedio, horas').selectOption('8');
+  await page.getByLabel('Duración promedio, minutos').selectOption('0');
+  await page.getByRole('button', { name: 'Guardar sueño' }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Recuperación, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cuidado personal, no seleccionada/ }).click();
-  await page.getByRole('button', { name: 'Configurar mis actividades' }).click();
-  await page.getByRole('button', { name: 'Configurar descanso' }).click();
-  await chooseOrganizeMode(page, 'Mi horario cambia');
-  await page.getByLabel('Descanso cada día, horas').selectOption('8');
-  await page.getByLabel('Descanso cada día, minutos').selectOption('0');
-  await page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Recuperación' })).toBeVisible({ timeout: 15_000 });
-  await chooseOrganizeMode(page, 'La hago varias veces por semana');
+  await page.getByRole('button', { name: 'Definir horarios y duración' }).click();
   await page.getByLabel('Sesiones por semana').fill('3');
   await page.getByLabel('Duración de cada sesión, horas').selectOption('1');
   await page.getByLabel('Duración de cada sesión, minutos').selectOption('0');
-  await page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Cuidado personal' })).toBeVisible({ timeout: 15_000 });
-  await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
-  await page.getByLabel('Horas por semana, sin distribución concreta').fill('3.5');
-  await closeSheet(page);
+  await page.getByRole('button', { name: /^Guardar$/ }).click();
+  await waitSaved(page);
+  const useProposal = page.getByRole('button', { name: 'Usar propuesta' });
+  if (await useProposal.isVisible().catch(() => false)) {
+    await useProposal.click();
+    await waitSaved(page);
+  } else {
+    await page.getByRole('button', { name: /Cuidado personal/ }).first().click();
+    await page.getByRole('button', { name: 'Cambiar' }).click();
+    await page.getByRole('dialog').getByRole('radio', { name: /cierta cantidad de tiempo/ }).click();
+    await page.getByLabel('Horas por semana, sin distribución concreta').fill('3.5');
+    await closeSheet(page);
+  }
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
   await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
@@ -196,7 +198,7 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
   await page.getByRole('button', { name: 'Atrás' }).click();
   await page.getByRole('button', { name: 'Atrás' }).click();
   await page.getByRole('button', { name: 'Atrás' }).click();
-  await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
 
   await page.route('**/api/v1/life/foundation/draft', async (route) => {
     if (route.request().method() !== 'PUT') {
@@ -225,10 +227,11 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
     await route.continue();
   });
 
-  await page.getByRole('button', { name: /Recuperación/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Recuperación' })).toBeVisible();
+  if (!(await page.getByLabel('Sesiones por semana').isVisible().catch(() => false))) {
+    await page.locator('[data-activity="recover"] button').first().click();
+  }
   await page.getByLabel('Sesiones por semana').fill('2');
-  await page.getByRole('dialog').getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ }).click();
+  await page.getByRole('button', { name: /^Guardar$/ }).click();
   await expect(page.getByRole('alert').getByText('No se pudo guardar')).toBeVisible({ timeout: 15_000 });
 
   await page.keyboard.press('Escape');
