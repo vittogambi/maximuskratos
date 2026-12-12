@@ -2091,6 +2091,56 @@
   min-height: 44px;
 }
 
+.undoBar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+
+.weekMini {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.weekMiniDay,
+.weekMiniOn {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.weekMiniOn {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.weekMiniBar {
+  display: flex;
+  align-items: flex-end;
+  width: 10px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+  overflow: hidden;
+}
+
+.weekMiniBar i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: var(--mk-gold);
+}
+
 .sleepCard {
   display: grid;
   gap: 12px;

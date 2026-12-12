@@ -68,6 +68,13 @@ function isTimed(start: string, end: string): boolean {
   return Boolean(start && end && parseClock(start) !== null && parseClock(end) !== null);
 }
 
+function looksLikeCountSessions(clocks: ClockLine[]): boolean {
+  if (clocks.length < 2) return false;
+  if (!clocks.every((line) => line.days.length === 1)) return false;
+  const days = clocks.map((line) => line.days[0]);
+  return new Set(days).size === days.length;
+}
+
 function momentOf(value: string | null): CountLine['moment'] {
   if (value === 'morning') return 'MORNING';
   if (value === 'afternoon') return 'AFTERNOON';
@@ -178,10 +185,11 @@ function momentV4(value: CountLine['moment']): 'morning' | 'afternoon' | 'evenin
 export function docToV4Schedule(doc: ScheduleDoc): V4Schedule {
   if (doc.lines.length === 0) return { kind: 'unset' };
   const kinds = new Set(doc.lines.map((line) => line.kind));
-  if (kinds.size === 1 && kinds.has('CLOCK')) {
+  const clockLines = doc.lines.filter((line): line is ClockLine => line.kind === 'CLOCK');
+  if (kinds.size === 1 && kinds.has('CLOCK') && !looksLikeCountSessions(clockLines)) {
     return {
       kind: 'clock',
-      ranges: doc.lines.filter((line): line is ClockLine => line.kind === 'CLOCK').map((line) => ({
+      ranges: clockLines.map((line) => ({
         id: line.key,
         days: line.days,
         start: line.start,
@@ -244,7 +252,7 @@ export function docToV4Schedule(doc: ScheduleDoc): V4Schedule {
         ? days[0].minutes
         : 60;
   const daysAllowed =
-    sample && sample.kind === 'COUNT' && sample.dayConstraint === 'ONLY' ? sample.days : [1, 2, 3, 4, 5];
+    sample && sample.kind === 'COUNT' && sample.dayConstraint === 'ONLY' ? sample.days : [];
   return {
     kind: 'weekly_count',
     times: remaining + anchors.length,

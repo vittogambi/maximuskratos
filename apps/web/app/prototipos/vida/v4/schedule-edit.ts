@@ -88,6 +88,17 @@ export function assignSessionClock(schedule: Schedule, activityId: string, day: 
   };
 }
 
+export function removeClockDay(schedule: Schedule, day: number): Schedule {
+  if (schedule.kind !== 'clock') return schedule;
+  const ranges = schedule.ranges.flatMap((range) => {
+    const days = range.days.filter((item) => item !== day);
+    if (days.length === 0) return [];
+    return [{ ...range, days }];
+  });
+  if (ranges.length === 0) return { kind: 'unset' };
+  return { ...schedule, ranges };
+}
+
 export function moveClockOnDay(schedule: Schedule, day: number, start: string, end: string): Schedule {
   const overnight = spansNextDay(start, end);
   if (schedule.kind === 'weekly_count') {

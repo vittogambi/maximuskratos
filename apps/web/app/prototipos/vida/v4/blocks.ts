@@ -8,6 +8,13 @@ export type PlacedBlock = {
   height: number;
 };
 
+export function firstBusyDay(activities: Activity[], fallback = 1): number {
+  for (const day of [1, 2, 3, 4, 5, 6, 7]) {
+    if (blocksOnDay(activities, day).length > 0) return day;
+  }
+  return fallback;
+}
+
 export function blocksOnDay(activities: Activity[], day: number): PlacedBlock[] {
   return activities
     .filter((activity) => activity.incorporation === 'INCORPORATED')

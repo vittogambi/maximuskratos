@@ -281,7 +281,7 @@ export function dockAction(input: {
         nextStep: setupReady(activities) ? undefined : 2,
       };
     }
-    return { kind: 'next', label: 'Ver mi tiempo', variant: 'secondary', nextStep: 4 };
+    return { kind: 'next', label: 'Ver cómo uso mi tiempo', variant: 'secondary', nextStep: 4 };
   }
   if (step === 4) {
     if (!insightReady(activities, report)) {

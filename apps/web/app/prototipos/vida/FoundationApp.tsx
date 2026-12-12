@@ -26,6 +26,7 @@ import { SetupScreen } from './v4/SetupScreen';
 import { confirmationBlockers, groupStatuses } from './v4/sufficiency';
 import { nextPendingActivity } from './v4/copy';
 import { analyzeWeek, overloadWarning, type ConflictPair } from './v4/time';
+import { firstBusyDay } from './v4/blocks';
 import { WeekBoard } from './v4/WeekBoard';
 
 export function FoundationApp({
@@ -41,6 +42,7 @@ export function FoundationApp({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [continueQueue, setContinueQueue] = useState(false);
   const [setupExpandedId, setSetupExpandedId] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ id: string; schedule: PrototypeState['activities'][number]['schedule'] } | null>(null);
   const [conflict, setConflict] = useState<ConflictPair | null>(null);
   const [revision, setRevision] = useState(0);
   const [planningHash, setPlanningHash] = useState<string | null>(null);
@@ -231,11 +233,16 @@ export function FoundationApp({
     }
     const requested =
       step < current.step ? Math.max(0, step) : clampStep(step, current.activities, analyzeWeek(current.activities));
-    const next = { ...current, step: requested };
+    let next = { ...current, step: requested };
     skipSave.current = true;
     dispatch({ type: 'step', step: requested });
     if (requested === 2) {
       setSetupExpandedId(nextPendingActivity(next.activities)?.id ?? null);
+    }
+    if (requested === 3) {
+      const busy = firstBusyDay(next.activities, next.focusDay);
+      next = { ...next, view: 'day', focusDay: busy };
+      dispatch({ type: 'view', view: 'day', day: busy });
     }
     await persist(next);
   }
@@ -516,7 +523,25 @@ export function FoundationApp({
             onEdit={setEditingId}
             onOpenConflict={setConflict}
             onAdd={() => go(1)}
-            onSchedule={(id, schedule) => dispatch({ type: 'schedule', id, schedule })}
+            onSchedule={(id, schedule) => {
+              const current = stateRef.current.activities.find((activity) => activity.id === id);
+              if (current) setUndo({ id, schedule: current.schedule });
+              const next = prototypeReducer(stateRef.current, { type: 'schedule', id, schedule });
+              skipSave.current = true;
+              dispatch({ type: 'schedule', id, schedule });
+              void persist(next);
+            }}
+            onUndo={
+              undo
+                ? () => {
+                    const next = prototypeReducer(stateRef.current, { type: 'schedule', id: undo.id, schedule: undo.schedule });
+                    skipSave.current = true;
+                    dispatch({ type: 'schedule', id: undo.id, schedule: undo.schedule });
+                    setUndo(null);
+                    void persist(next);
+                  }
+                : undefined
+            }
           />
         ) : null}
         {step === 4 ? (

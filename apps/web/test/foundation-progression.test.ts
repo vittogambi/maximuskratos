@@ -54,7 +54,8 @@ describe('foundation progression gates', () => {
     });
     expect(action.kind).toBe('blocked');
     expect(action.nextStep).toBeUndefined();
-    expect(action.hint).toMatch(/duermes|descanso/i);
+    expect(action.hint).toBeUndefined();
+    expect(inventoryHint(activities)).toMatch(/duermes|descanso/i);
     expect(clampStep(5, activities, report)).toBe(1);
     expect(recoveryCopy(5, 1)).toMatch(/actividades necesarias/);
   });
@@ -119,7 +120,7 @@ describe('foundation progression gates', () => {
     const ready = [restConfigured, workConfigured, familyConfigured];
     const report = analyzeWeek(ready);
     expect(dockAction({ step: 3, confirmed: false, activities: ready, report, overloadNeedsAck: false }).label).toBe(
-      'Ver mi tiempo',
+      'Ver cómo uso mi tiempo',
     );
     expect(dockAction({ step: 4, confirmed: false, activities: ready, report, overloadNeedsAck: false }).label).toBe(
       'Revisar mi rutina',

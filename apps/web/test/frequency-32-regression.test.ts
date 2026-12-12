@@ -11,6 +11,8 @@ import {
   stepTone,
 } from '../app/prototipos/vida/v4/progression';
 import { confirmationBlockers } from '../app/prototipos/vida/v4/sufficiency';
+import { firstBusyDay } from '../app/prototipos/vida/v4/blocks';
+import { assignSessionDay, removeClockDay } from '../app/prototipos/vida/v4/schedule-edit';
 import { analyzeWeek, formatMinutes } from '../app/prototipos/vida/v4/time';
 import { emptyState, type Activity } from '../app/prototipos/vida/v4/model';
 
@@ -133,6 +135,40 @@ describe('frequency 32 regression', () => {
       expect(water.schedule.targetOp).toBeNull();
       expect(water.schedule.unit).toBe('ml');
     }
+  });
+
+  it('opens a day that already has clock blocks', () => {
+    const sleep = fromCatalog('sleep', {
+      configured: true,
+      schedule: {
+        kind: 'clock',
+        ranges: [{ id: 's', days: [6], start: '23:00', end: '07:00', spansNextDay: true }],
+      },
+    });
+    expect(firstBusyDay([sleep], 1)).toBe(6);
+  });
+
+  it('assigns one weekly session without inventing a clock and can drop a clock day', () => {
+    const count = {
+      kind: 'weekly_count' as const,
+      times: 3,
+      minutesEach: 60,
+      daysAllowed: [],
+      moment: null,
+      anchors: [],
+    };
+    const assigned = assignSessionDay(count, 'gym', 2);
+    expect(assigned).toMatchObject({ kind: 'weekly_count', times: 3 });
+    if (assigned.kind === 'weekly_count') {
+      expect(assigned.anchors).toEqual([expect.objectContaining({ day: 2, start: '' })]);
+    }
+    const sleep = {
+      kind: 'clock' as const,
+      ranges: [{ id: 's', days: [1, 2, 3, 4, 5, 6, 7], start: '23:00', end: '07:00', spansNextDay: true }],
+    };
+    const withoutMonday = removeClockDay(sleep, 1);
+    expect(withoutMonday.kind).toBe('clock');
+    if (withoutMonday.kind === 'clock') expect(withoutMonday.ranges[0].days).toEqual([2, 3, 4, 5, 6, 7]);
   });
 
   it('no longer fills 09:00-18:00 when choosing days and no longer coerces times with || 0', () => {

@@ -144,7 +144,7 @@ test('C1: 32 cannot save, does not create 160 h, and correcting to 3 confirms', 
   await expect(page.locator('[data-tone="complete"][data-step="4"]')).toHaveCount(0);
   await shot(page, '03-week-after-correction-390', true);
 
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (mi|cómo uso mi) tiempo/ }).click();
   await expect(page.getByText('81 h 30 min', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/supera la semana/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
@@ -191,7 +191,7 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
     await closeSheet(page);
   }
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
+  await page.getByRole('button', { name: /Ver (mi|cómo uso mi) tiempo/ }).click();
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await expect(page.getByRole('button', { name: 'Confirmar mi rutina' })).toBeEnabled();
 

@@ -66,6 +66,16 @@ Una cuenta nueva entra en «¿Qué haces en una semana normal?» sin mini semana
 
 Evidencia: `c2/01-step1-first-viewport-390.png`, `c2/02-sleep-inline-390.png`, `c2/03-setup-proposal-390.png`.
 
+## C3 | Semana manipulable en celular
+
+HEAD: se registra en el commit local de C3.
+
+La agenda del día abre un día con contenido. El sueño nocturno aparece en dos días sin duplicar la duración. Se puede asignar una sesión, poner hora y deshacer. Tres sesiones de una hora siguen sumando 3 h al fijar una. El GET conserva anclas de COUNT.
+
+Evidencia: `c3/01-agenda-390.png`, `c3/02-session-assigned-390.png`, `c3/03-undo-390.png`.
+
+Pruebas: `life-schedule-map`, `frequency-32-regression` (firstBusyDay, assignSessionDay), `e2e/life-foundation-35c-c3-week.spec.ts` 1 passed contra 3072.
+
 ### Limitaciones C1
 
 - El proceso API en 4072 puede ser anterior a `v4-contract` si no se reinició; el cliente ya bloquea 32.

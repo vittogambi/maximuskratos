@@ -5,6 +5,13 @@ function isTimed(start: string, end: string): boolean {
   return Boolean(start && end);
 }
 
+function looksLikeCountSessions(clocks: Extract<ScheduleLine, { kind: 'CLOCK' }>[]): boolean {
+  if (clocks.length < 2) return false;
+  if (!clocks.every((line) => line.days.length === 1)) return false;
+  const days = clocks.map((line) => line.days[0]);
+  return new Set(days).size === days.length;
+}
+
 function momentOf(value: string | null | undefined): 'morning' | 'afternoon' | 'evening' | null {
   if (value === 'MORNING' || value === 'morning') return 'morning';
   if (value === 'AFTERNOON' || value === 'afternoon') return 'afternoon';
@@ -42,7 +49,7 @@ export function scheduleDocToV4(doc: ScheduleDoc | null | undefined): Schedule {
   const counts = doc.lines.filter((line): line is Extract<ScheduleLine, { kind: 'COUNT' }> => line.kind === 'COUNT');
   const hours = doc.lines.filter((line): line is Extract<ScheduleLine, { kind: 'WEEKLY_HOURS' }> => line.kind === 'WEEKLY_HOURS');
   const windows = doc.lines.filter((line): line is Extract<ScheduleLine, { kind: 'WINDOW' }> => line.kind === 'WINDOW');
-  if (kinds.size === 1 && kinds.has('CLOCK')) {
+  if (kinds.size === 1 && kinds.has('CLOCK') && !looksLikeCountSessions(clocks)) {
     return {
       kind: 'clock',
       ranges: clocks.map((line) => ({
@@ -99,7 +106,7 @@ export function scheduleDocToV4(doc: ScheduleDoc | null | undefined): Schedule {
     kind: 'weekly_count',
     times: remaining + anchors.length,
     minutesEach: sample?.minutesEach ?? days[0]?.minutes ?? 60,
-    daysAllowed: sample?.dayConstraint === 'ONLY' ? sample.days : [1, 2, 3, 4, 5],
+    daysAllowed: sample?.dayConstraint === 'ONLY' ? sample.days : [],
     moment: momentOf(sample?.moment ?? null),
     anchors,
   };
