@@ -114,4 +114,18 @@ describe('foundation progression gates', () => {
     expect(routineKind([fromCatalog('water')])).toBe('empty');
     expect(routineKind([fromCatalog('sleep'), fromCatalog('work')])).toBe('incomplete');
   });
+
+  it('uses the approved dock labels without changing gates', () => {
+    const ready = [restConfigured, workConfigured, familyConfigured];
+    const report = analyzeWeek(ready);
+    expect(dockAction({ step: 3, confirmed: false, activities: ready, report, overloadNeedsAck: false }).label).toBe(
+      'Ver mi tiempo',
+    );
+    expect(dockAction({ step: 4, confirmed: false, activities: ready, report, overloadNeedsAck: false }).label).toBe(
+      'Revisar mi rutina',
+    );
+    expect(dockAction({ step: 5, confirmed: false, activities: ready, report, overloadNeedsAck: false }).label).toBe(
+      'Confirmar mi rutina',
+    );
+  });
 });

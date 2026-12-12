@@ -1,7 +1,10 @@
 .shell {
   min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background:
     radial-gradient(ellipse 85% 36% at 50% -10%, rgba(221, 184, 120, 0.06), transparent 64%),
     var(--mk-canvas);
@@ -10,9 +13,16 @@
   -webkit-font-smoothing: antialiased;
 }
 
+.weekShell {
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  padding-bottom: calc(var(--mk-tabbar-h, 56px) + 16px);
+}
+
 .top {
-  position: sticky;
-  top: 0;
+  flex: 0 0 auto;
   z-index: 6;
   display: flex;
   align-items: center;
@@ -22,6 +32,11 @@
   width: 100%;
   margin: 0 auto;
   background: var(--mk-canvas);
+}
+
+.weekShell .top {
+  position: sticky;
+  top: 0;
 }
 
 .alertBar {
@@ -143,10 +158,18 @@
 }
 
 .main {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   width: min(920px, 100%);
   margin: 0 auto;
-  padding: 8px 20px 132px;
+  padding: 8px 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.weekShell .main {
+  overflow: visible;
+  padding-bottom: 24px;
 }
 
 .title {
@@ -1159,16 +1182,24 @@
 }
 
 .dock {
-  position: sticky;
-  bottom: 0;
+  flex: 0 0 auto;
   display: grid;
   gap: 8px;
   padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--mk-canvas) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--mk-canvas) 92%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
   max-width: 920px;
   width: 100%;
   margin: 0 auto;
+}
+
+.shell[data-sheet='1'] .dock {
+  visibility: hidden;
+  pointer-events: none;
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
 }
 
 .dockActions {
@@ -1188,7 +1219,8 @@
 }
 
 .dock :global(button) {
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .gateHint {
@@ -1220,12 +1252,10 @@
 }
 
 .restHero {
-  display: flex;
+  display: grid;
   gap: 12px;
-  align-items: center;
-  justify-content: space-between;
   margin: 0 0 16px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: var(--radius-panel);
   background: var(--mk-surface);
   border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
@@ -1235,6 +1265,12 @@
   border-color: color-mix(in srgb, var(--mk-gold) 32%, transparent);
 }
 
+.restHeroCopy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
 .restHero p,
 .restHero strong {
   margin: 0;
@@ -1242,8 +1278,25 @@
 
 .restHero p {
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
+}
+
+.restHero :global(button) {
+  justify-self: start;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+@media (min-width: 480px) {
+  .restHero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .restHero :global(button) {
+    justify-self: end;
+  }
 }
 
 .modeQuiet {

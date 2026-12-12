@@ -160,19 +160,20 @@ export function inventoryHint(activities: Activity[]): string {
     (activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric',
   ).length;
   const missingOthers = Math.max(0, OTHER_MINIMUM - others);
-  if (!rest && missingOthers > 0) {
-    const extra =
-      missingOthers === 1 ? 'y 1 actividad habitual más' : `y ${missingOthers} actividades habituales más`;
+  const addOthers =
+    missingOthers === 1
+      ? 'Agrega 1 actividad habitual para continuar.'
+      : missingOthers > 0
+        ? `Agrega ${missingOthers} actividades habituales para continuar.`
+        : null;
+  if (!rest && addOthers) {
     return metrics > 0
-      ? `Falta el descanso ${extra}. Los indicadores no ocupan tiempo en la semana.`
-      : `Falta el descanso ${extra}.`;
+      ? `Falta el descanso. ${addOthers} Los indicadores no ocupan tiempo en la semana.`
+      : `Falta el descanso. ${addOthers}`;
   }
   if (!rest) return 'Falta el descanso.';
-  if (missingOthers > 0) {
-    const have = `${others} de ${OTHER_MINIMUM} actividades adicionales`;
-    return `Descanso incluido · ${have}.`;
-  }
-  return `Descanso incluido · ${others} actividades adicionales.`;
+  if (addOthers) return addOthers;
+  return `Descanso incluido. ${others} actividades adicionales.`;
 }
 
 export function setupHint(activities: Activity[]): string {
@@ -290,19 +291,19 @@ export function dockAction(input: {
         nextStep: setupReady(activities) ? undefined : 2,
       };
     }
-    return { kind: 'next', label: 'Revisar mi tiempo', variant: 'secondary', nextStep: 4 };
+    return { kind: 'next', label: 'Ver mi tiempo', variant: 'secondary', nextStep: 4 };
   }
   if (step === 4) {
     if (!insightReady(activities, report)) {
       return {
         kind: 'blocked',
-        label: 'Revisar mi tiempo',
+        label: 'Ver mi tiempo',
         variant: 'secondary',
         hint: 'Este análisis es parcial. Completa las actividades pendientes para ver cifras reales.',
         nextStep: 2,
       };
     }
-    return { kind: 'next', label: 'Revisar y confirmar', variant: 'secondary', nextStep: 5 };
+    return { kind: 'next', label: 'Revisar mi rutina', variant: 'secondary', nextStep: 5 };
   }
   const elsewhere = blockers.find((blocker) => blocker.step !== 5);
   if (elsewhere) {
@@ -329,5 +330,5 @@ export function dockAction(input: {
   if (blockers.length > 0) {
     return { kind: 'blocked', label: 'Completar lo que falta', variant: 'secondary', hint: blockers[0]?.text };
   }
-  return { kind: 'confirm', label: 'Confirmar mi semana', variant: 'primary' };
+  return { kind: 'confirm', label: 'Confirmar mi rutina', variant: 'primary' };
 }

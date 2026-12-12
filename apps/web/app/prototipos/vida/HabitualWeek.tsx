@@ -31,7 +31,7 @@ export function HabitualWeek({
 
   return (
     <section>
-      <p className={styles.kicker}>Semana habitual</p>
+      <p className={styles.kicker}>Rutina habitual</p>
       <h1 className={styles.titleCompact}>{view === 'day' ? DAY_LABEL[focusDay] : 'Plantilla de 168 horas'}</h1>
       <p className={styles.muted}>Cifras de la programación persistida, no de una semana civil fechada.</p>
       <dl className={styles.dayStats} data-testid="template-figures">
@@ -57,7 +57,7 @@ export function HabitualWeek({
           <b data-testid="unblocked" data-minutes={figures.unblockedMinutes ?? 0}>
             {formatMinutes(figures.unblockedMinutes ?? 0)}
           </b>
-          <span>Sin bloque nominal</span>
+          <span>Sin horario definido</span>
         </div>
         <div>
           <b data-testid="remainder" data-minutes={figures.remainderMinutes ?? 0}>

@@ -241,6 +241,21 @@ export function nextPendingActivity(activities: Activity[], afterId?: string | n
   return pending[index + 1] ?? null;
 }
 
+export function restDurationLabel(activity: Activity): string | null {
+  const schedule = activity.schedule;
+  if (schedule.kind === 'duration' && schedule.minutes > 0) {
+    return `${formatMinutes(schedule.minutes)} por noche`;
+  }
+  if (schedule.kind === 'clock' && schedule.ranges[0]) {
+    const range = schedule.ranges[0];
+    return `${range.start} a ${range.end}`;
+  }
+  if (schedule.kind === 'weekly_hours' && schedule.minutes > 0) {
+    return `${formatMinutes(schedule.minutes)} a la semana`;
+  }
+  return null;
+}
+
 export function looksLikeRestName(name: string): boolean {
   const normalized = name.trim().toLowerCase();
   return normalized === 'descanso' || normalized === 'dormir' || normalized === 'sueño' || normalized === 'sueno';

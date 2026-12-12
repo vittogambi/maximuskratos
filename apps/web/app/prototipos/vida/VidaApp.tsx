@@ -192,7 +192,7 @@ export function VidaApp({ variant = 'lab' }: { variant?: 'lab' | 'product' }) {
             className={surface === 'habitual' ? styles.tabOn : styles.tab}
             onClick={() => setSurface('habitual')}
           >
-            Semana habitual
+            Rutina habitual
           </button>
           <button
             type="button"

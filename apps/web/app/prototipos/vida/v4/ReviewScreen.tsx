@@ -200,10 +200,8 @@ export function DoneScreen({
       <div className={styles.doneMark} aria-hidden="true">
         <Check size={28} strokeWidth={2.4} />
       </div>
-      <h1 className={styles.title}>Tu punto de partida está listo</h1>
-      <p className={styles.lead}>
-        Ya tienes una rutina sobre la que podrás trabajar tus objetivos. Puedes ajustarla cuando tu vida cambie.
-      </p>
+      <h1 className={styles.title}>Tu rutina está lista</h1>
+      <p className={styles.lead}>Ya puedes revisar cómo se organiza tu semana.</p>
       <div className={styles.doneStats}>
         <div className={styles.doneStat}>
           <b>{habitual}</b>

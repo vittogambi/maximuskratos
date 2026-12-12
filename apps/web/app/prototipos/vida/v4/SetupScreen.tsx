@@ -56,7 +56,7 @@ export function SetupScreen({
         <button type="button" className={styles.compactRow} onClick={() => onEdit(rest.id)} data-rest-pending="1">
           <span>
             <strong>{rest.name}</strong>
-            <small>¿Cuánto duermes habitualmente?</small>
+            <small>¿Cuánto duermes normalmente?</small>
           </span>
           <span className={styles.activityHours}>
             Configurar

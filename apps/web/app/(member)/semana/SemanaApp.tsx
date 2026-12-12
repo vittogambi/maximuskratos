@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { fetchAuthed, refreshAccessOnce } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
-import { MemberError, MemberNote } from '@/components/member/MemberState';
+import { MemberError, MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { foundationPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
 import { addIsoDays, lifeErrorCopy, mondayOf } from '@/lib/life-week';
@@ -113,40 +113,47 @@ export function SemanaApp() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>('loading');
+  const [datedStatus, setDatedStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
+  const [datedTick, setDatedTick] = useState(0);
 
   const currentMonday = template ? mondayOf(template.today) : null;
   const selectedMonday = lifeWeek && /^\d{4}-\d{2}-\d{2}$/.test(lifeWeek) ? mondayOf(lifeWeek) : currentMonday;
 
   const refresh = useCallback(
     async (access: string) => {
-      const habit = await api('/life/template', access, { method: 'GET' });
-      if (habit.status === 401) {
-        setGate('guest');
-        return;
-      }
-      if (habit.status === 403) {
-        setGate('blocked');
-        return;
-      }
-      if (habit.status === 404) {
-        setGate('mismatch');
-        return;
-      }
-      if (habit.status >= 400) {
-        setError(lifeErrorCopy(habit.body.code, habit.body.message ?? 'No se pudo leer la plantilla.'));
+      try {
+        const habit = await api('/life/template', access, { method: 'GET' });
+        if (habit.status === 401) {
+          setGate('guest');
+          return;
+        }
+        if (habit.status === 403) {
+          setGate('blocked');
+          return;
+        }
+        if (habit.status === 404) {
+          setGate('mismatch');
+          return;
+        }
+        if (habit.status >= 400) {
+          setError(lifeErrorCopy(habit.body.code, habit.body.message ?? 'No se pudo leer la plantilla.'));
+          setGate('error');
+          return;
+        }
+        const snap = await api('/life/snapshot', access, { method: 'GET' });
+        if (snap.status >= 400) {
+          setError(lifeErrorCopy(snap.body.code, snap.body.message ?? 'No se pudo leer la semana.'));
+          setGate('error');
+          return;
+        }
+        setTemplate(habit.body as TemplateResponse);
+        setSnapshot(snap.body as SnapshotResponse);
+        setGate('ok');
+        setError(null);
+      } catch {
+        setError('No se pudo leer la semana. Comprueba la conexión e inténtalo de nuevo.');
         setGate('error');
-        return;
       }
-      const snap = await api('/life/snapshot', access, { method: 'GET' });
-      if (snap.status >= 400) {
-        setError(lifeErrorCopy(snap.body.code, snap.body.message ?? 'No se pudo leer la semana.'));
-        setGate('error');
-        return;
-      }
-      setTemplate(habit.body as TemplateResponse);
-      setSnapshot(snap.body as SnapshotResponse);
-      setGate('ok');
-      setError(null);
     },
     [],
   );
@@ -154,15 +161,21 @@ export function SemanaApp() {
   useEffect(() => {
     let cancelled = false;
     async function boot() {
-      let access = getAccessToken();
-      if (!access) access = await refreshAccessOnce();
-      if (cancelled) return;
-      if (!access) {
-        setGate('guest');
-        return;
+      try {
+        let access = getAccessToken();
+        if (!access) access = await refreshAccessOnce();
+        if (cancelled) return;
+        if (!access) {
+          setGate('guest');
+          return;
+        }
+        setToken(access);
+        await refresh(access);
+      } catch {
+        if (cancelled) return;
+        setError('No se pudo abrir Semana.');
+        setGate('error');
       }
-      setToken(access);
-      await refresh(access);
     }
     void boot();
     return () => {
@@ -184,23 +197,34 @@ export function SemanaApp() {
     if (!token || !template || !selectedMonday || selectedMonday === currentMonday) {
       setDated(null);
       setDatedMode(null);
+      setDatedStatus('idle');
       return;
     }
     let cancelled = false;
-    void api(`/life/week?weekStart=${selectedMonday}`, token, { method: 'GET' }).then((result) => {
-      if (cancelled) return;
-      if (result.status >= 400) {
-        setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo leer esa semana.'));
-        return;
-      }
-      const week = result.body as DatedWeekResponse;
-      setDatedMode(week.mode);
-      setDated(virtualAsSnapshot(week, template));
-    });
+    setDatedStatus('loading');
+    void api(`/life/week?weekStart=${selectedMonday}`, token, { method: 'GET' })
+      .then((result) => {
+        if (cancelled) return;
+        if (result.status >= 400) {
+          setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo leer esa semana.'));
+          setDatedStatus('error');
+          return;
+        }
+        const week = result.body as DatedWeekResponse;
+        setDatedMode(week.mode);
+        setDated(virtualAsSnapshot(week, template));
+        setDatedStatus('ok');
+        setError(null);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError('No se pudo leer esa semana.');
+        setDatedStatus('error');
+      });
     return () => {
       cancelled = true;
     };
-  }, [token, template, selectedMonday, currentMonday]);
+  }, [token, template, selectedMonday, currentMonday, datedTick]);
 
   async function mutate(path: string, body: Record<string, unknown>, opts?: { skipTemplate?: boolean }) {
     if (!token) return null;
@@ -268,8 +292,8 @@ export function SemanaApp() {
 
   if (gate === 'loading' || gate === 'blocked' || gate === 'guest') {
     return (
-      <div className={styles.shell} data-ready="0">
-        <p className={styles.muted}>Cargando tu semana</p>
+      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate={gate}>
+        <MemberLoading label="Cargando tu semana" />
       </div>
     );
   }
@@ -295,7 +319,7 @@ export function SemanaApp() {
   }
 
   return (
-    <div className={styles.shell} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface}>
+    <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface}>
       <header className={styles.top}>
         <p className={styles.progressLabel}>MK · SEMANA</p>
         <ButtonLink variant="ghost" href="/semana/acciones">
@@ -308,7 +332,7 @@ export function SemanaApp() {
             Rutina habitual
           </button>
           <button type="button" role="tab" aria-selected={surface === 'dated'} className={surface === 'dated' ? styles.tabOn : styles.tab} onClick={() => goWeek(currentMonday, 'dated')}>
-            Semana del reloj
+            Esta semana
           </button>
           <button type="button" role="tab" aria-selected={surface === 'analysis'} className={surface === 'analysis' ? styles.tabOn : styles.tab} onClick={() => setSurface('analysis')}>
             Tiempo
@@ -400,7 +424,7 @@ export function SemanaApp() {
               <b data-testid="unblocked" data-minutes={template.figures.unblockedMinutes ?? 0}>
                 {formatMinutes(template.figures.unblockedMinutes ?? 0)}
               </b>
-              <span>Sin bloque nominal</span>
+              <span>Sin horario definido</span>
             </div>
           </dl>
         ) : null}
@@ -424,7 +448,17 @@ export function SemanaApp() {
             ))}
           </div>
         ) : null}
-        {surface === 'dated' && liveSnapshot ? (
+        {surface === 'dated' && !viewingCurrent && datedStatus === 'loading' && !dated ? (
+          <MemberLoading label="Cargando esa semana" lines={2} />
+        ) : null}
+        {surface === 'dated' && datedStatus === 'error' && !dated ? (
+          <MemberError
+            title="No se pudo leer esa semana"
+            message={error ?? 'Fallo de red o de configuración.'}
+            onRetry={() => setDatedTick((tick) => tick + 1)}
+          />
+        ) : null}
+        {surface === 'dated' && liveSnapshot && (viewingCurrent || dated) ? (
           <RealWeek
             snapshot={liveSnapshot}
             templateActivities={activities}

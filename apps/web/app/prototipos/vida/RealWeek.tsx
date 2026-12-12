@@ -63,7 +63,7 @@ export function RealWeek({
   if (!showCalendar) {
     return (
       <section>
-        <p className={styles.kicker}>Semana del reloj</p>
+        <p className={styles.kicker}>Esta semana</p>
         <h1 className={styles.titleCompact}>Aún no está materializada</h1>
         <p className={styles.muted}>
           Consultar la plantilla habitual no crea ocurrencias. Abre explícitamente esta semana para materializarla.

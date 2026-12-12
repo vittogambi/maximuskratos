@@ -164,7 +164,7 @@ export function InsightScreen({
             <dd>{formatMinutes(figures.conflict)}</dd>
           </div>
           <div>
-            <dt>Tiempo sin bloque</dt>
+            <dt>Sin horario definido</dt>
             <dd>{formatMinutes(figures.unassigned)}</dd>
           </div>
         </dl>

@@ -287,6 +287,7 @@ export function FoundationApp({
       data-access="blocked"
       data-flow-step={String(step)}
       data-gate={cta.kind}
+      data-sheet={editingId || conflict ? '1' : '0'}
     >
       <header className={styles.top}>
         <div className={styles.brand}>
@@ -428,7 +429,7 @@ export function FoundationApp({
         ) : null}
       </main>
       {step !== 6 ? (
-        <div className={styles.dock}>
+        <div className={styles.dock} data-dock="1">
           {cta.hint ? (
             <p className={styles.gateHint} id="foundation-gate">
               {cta.hint}

@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { GROUPS, INDICATORS, SUGGESTIONS, TYPE_LABEL } from './catalog';
-import { chipStateLabel, looksLikeRestName, selectionCopy } from './copy';
+import { chipStateLabel, looksLikeRestName, restDurationLabel, selectionCopy } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity, ActivityType } from './model';
 
@@ -87,21 +87,21 @@ export function InventoryScreen({
       <h1 className={styles.titleCompact}>¿Cómo es una semana normal para ti?</h1>
       <p className={styles.leadTight}>Elige las actividades que ya forman parte de tu vida.</p>
       <div className={styles.restHero} data-rest={rest ? 'on' : 'off'}>
-        <div>
+        <div className={styles.restHeroCopy}>
           <strong>Descanso</strong>
           <p>
             {rest
-              ? `${rest.name} está incluido. En el siguiente paso indicarás cuánto duermes.`
-              : 'Esencial en una semana habitual. Inclúyelo aquí. Es la misma actividad que Dormir en Cuerpo y salud.'}
+              ? restDurationLabel(rest) ?? 'Incluido. Indicarás cuánto duermes en el siguiente paso.'
+              : '¿Cuánto duermes normalmente?'}
           </p>
         </div>
         {!rest ? (
           <Button variant="secondary" onClick={() => onIntent('sleep', 'INCORPORATED')}>
-            Incluir Dormir
+            Agregar descanso
           </Button>
         ) : (
-          <Button variant="ghost" onClick={() => onRemove(rest.id)}>
-            Quitar
+          <Button variant="ghost" onClick={() => onEdit(rest.id)}>
+            Editar
           </Button>
         )}
       </div>
@@ -206,8 +206,10 @@ export function InventoryScreen({
         <p className={styles.hint}>Esto se guarda como deseo. No ocupa tiempo ni cuenta para organizar tu semana.</p>
       ) : null}
       {GROUPS.map((group) => {
-        const catalog = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group);
-        const items = needle ? filtered.filter((item) => item.group === group && item.role !== 'metric') : catalog;
+        const catalog = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group && item.key !== 'sleep');
+        const items = needle
+          ? filtered.filter((item) => item.group === group && item.role !== 'metric' && item.key !== 'sleep')
+          : catalog;
         if (items.length === 0) return null;
         const inGroup = activities.filter((activity) => items.some((item) => item.key === activity.catalogKey) || (activity.catalogKey === null && reviewGroupOfType(activity.type) === group));
         const habitualCount = inGroup.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric').length;
