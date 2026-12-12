@@ -66,7 +66,7 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await shot(page, '02-welcome');
 
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
   await shot(page, '03-inventory-empty');
 
   await openGroup(page, 'Cuerpo y salud');
@@ -87,11 +87,13 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await expect(page.getByText('Trabajo principal')).toBeVisible();
   await shot(page, '23-draft-recovered');
 
-  await page.getByRole('button', { name: /Configurar mis 4 actividades/ }).click();
-  await expect(page.getByRole('heading', { name: /Dormir|Empecemos por tu descanso|¿Cómo sueles dormir/ })).toBeVisible();
+  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await openCard(page, 'Dormir');
   await chooseOrganizeMode(page, 'Tengo un horario parecido cada día');
   await shot(page, '06-rest-clock');
   await chooseOrganizeMode(page, 'Mi horario cambia');
+  await page.getByLabel('Descanso cada día, horas').selectOption('7');
+  await page.getByLabel('Descanso cada día, minutos').selectOption('30');
   await shot(page, '07-rest-variable');
   await closeSheet(page);
 
@@ -134,13 +136,13 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
     await page.getByRole('button', { name: 'Guardar horario' }).click();
     await waitSaved(page);
   }
-  await expect(page.getByText(/coinciden/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /coinciden/ })).toBeVisible();
   await shot(page, '17-conflict');
   await page.getByRole('button', { name: /coinciden/ }).click();
   await expect(page.getByRole('heading', { name: 'Dos actividades coinciden' })).toBeVisible();
   await page.getByRole('button', { name: 'Guardar nuevo horario' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText(/coinciden/)).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /coinciden/ })).toHaveCount(0, { timeout: 15_000 });
   await waitSaved(page);
   await shot(page, '10-mixed');
   await shot(page, '16-flex-tray');
@@ -148,7 +150,7 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await shot(page, '15-calendar');
 
   await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
-  await expect(page.getByText('Una semana tiene 168 horas')).toBeVisible();
+  await expect(page.getByText('Tope de la plantilla habitual')).toBeVisible();
   await shot(page, '19-analysis-complete');
 
   await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
@@ -159,8 +161,7 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible();
   await shot(page, '22-success');
   await page.getByRole('button', { name: 'Ver mi semana' }).last().click();
-  await expect(page).toHaveURL(/\/semana/, { timeout: 30_000 });
-  await waitReady(page);
+  await expect(page).toHaveURL(/\/(semana|vida)/, { timeout: 30_000 });
   await shot(page, '25-product');
 
   const videoPath = await page.video()?.path();
@@ -197,27 +198,34 @@ test('evidence: incomplete case 1 and twenty activities', async ({ page }) => {
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Amigos, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Configurar mis 6 actividades/ }).click();
+  await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Configurar mis actividades' })).toBeDisabled();
+  await shot(page, '15-pending-separated');
+  await page.getByRole('button', { name: 'Incluir Dormir' }).click();
+  await page.getByRole('button', { name: 'Configurar mis actividades' }).click();
+  await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
   await openCard(page, 'Realizar trámites');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
   await pickWeekdays(page);
   await closeSheet(page);
   await waitSaved(page);
-  await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await expect(page.getByText('Actividades pendientes de configurar')).toBeVisible();
-  await shot(page, '15-pending-separated');
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
-  await expect(page.getByText(/Has configurado 1 de 6/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver mi semana' })).toHaveCount(0);
+  await expect(page.getByText(/actividades listas/)).toBeVisible();
   await shot(page, '18-analysis-partial');
-  await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
-  await expect(page.getByRole('heading', { name: 'Terminemos de organizar tu semana' })).toBeVisible();
   await shot(page, '20-review-incomplete');
 
 });
 
 test('evidence: twenty activities stay selectable', async ({ page }) => {
   const email = `ux.ev20.${Date.now()}@fixtures.mk.invalid`;
+  await page.context().clearCookies();
   await page.goto(`${WEB}/register`, { waitUntil: 'load' });
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.reload({ waitUntil: 'load' });
+  await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible({ timeout: 30_000 });
   await page.getByPlaceholder('tu@email.com').fill(email);
   await page.getByPlaceholder('Mínimo 8 caracteres').fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();

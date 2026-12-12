@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { CheckboxField } from '@/components/ui/Checkbox';
 import { TYPE_LABEL } from './catalog';
 import { commitmentLabel, isPendingConfig } from './copy';
+import { routineKind } from './progression';
 import styles from './Fundacion.module.css';
 import type { Activity, ActivityType, CommitmentLevel } from './model';
 import { DAY_LABEL } from './model';
@@ -70,46 +71,54 @@ export function InsightScreen({
     .filter((row) => (row.slice?.reserved ?? 0) + (row.slice?.estimated ?? 0) > 0)
     .sort((a, b) => b.slice.reserved + b.slice.estimated - (a.slice.reserved + a.slice.estimated));
 
+  const kind = routineKind(activities);
+  const emptyAnalysis = load <= 0;
+
   return (
-    <section>
-      <p className={styles.kicker}>Distribución semanal</p>
+    <section data-analysis={kind}>
       <h1 className={styles.titleCompact}>Cómo usas tu tiempo</h1>
       <p className={styles.leadTight}>
-        {clocked
-          ? 'El tiempo con horario y el estimado sin hora fija se leen por separado.'
-          : 'Tu rutina no necesita horarios fijos. Las estimaciones ya describen una parte importante de la semana.'}
+        {emptyAnalysis
+          ? 'Todavía no hay tiempo configurado para analizar.'
+          : clocked
+            ? 'El tiempo con horario y el estimado sin hora fija se leen por separado.'
+            : 'Las duraciones y frecuencias ya describen tu semana, aunque no tengan una hora fija.'}
       </p>
-      {pending.length > 0 ? (
-        <div className={styles.warnCard}>
-          <strong>
-            Has configurado {configuredCount} de {temporal.length} {temporal.length === 1 ? 'actividad' : 'actividades'}.
-          </strong>
+      {kind === 'empty' || kind === 'incomplete' || pending.length > 0 ? (
+        <div className={styles.recovery} role="status">
+          <strong>Vista parcial</strong>
           <p>
-            {pending.length === 1
-              ? 'La otra todavía no está incluida en estas cifras.'
-              : `Las otras ${pending.length} todavía no están incluidas en estas cifras. El tiempo mostrado es parcial.`}
+            {kind === 'empty'
+              ? 'Sin actividades de tiempo no hay un análisis útil. La duración desconocida no se cuenta como cero.'
+              : `Has configurado ${configuredCount} de ${temporal.length} ${temporal.length === 1 ? 'actividad' : 'actividades'}. Completa lo que falta para ver cifras reales.`}
           </p>
-          <ul className={styles.overloadList}>
-            {pending.map((activity) => (
-              <li key={activity.id}>
-                <button type="button" className={styles.overloadItem} onClick={() => onEdit(activity.id)}>
-                  <span>{activity.name}</span>
-                  <span>Configurar</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {pending.length > 0 ? (
+            <ul className={styles.overloadList}>
+              {pending.map((activity) => (
+                <li key={activity.id}>
+                  <button type="button" className={styles.overloadItem} onClick={() => onEdit(activity.id)}>
+                    <span>{activity.name}</span>
+                    <span>Configurar</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : null}
-      <div className={styles.segment} role="tablist" aria-label="Alcance del análisis">
-        <button type="button" className={scope === 'week' ? styles.segOn : styles.seg} onClick={() => setScope('week')}>
-          Semana
-        </button>
-        <button type="button" className={scope === 'day' ? styles.segOn : styles.seg} onClick={() => setScope('day')}>
-          {DAY_LABEL[focusDay]}
-        </button>
-      </div>
-      <WeekLimit reserved={figures.reserved} estimated={figures.estimated} cap={figures.cap} overload={scope === 'week' && overload} />
+      {clocked ? (
+        <div className={styles.segment} role="tablist" aria-label="Alcance del análisis">
+          <button type="button" className={scope === 'week' ? styles.segOn : styles.seg} onClick={() => setScope('week')}>
+            Semana
+          </button>
+          <button type="button" className={scope === 'day' ? styles.segOn : styles.seg} onClick={() => setScope('day')}>
+            {DAY_LABEL[focusDay]}
+          </button>
+        </div>
+      ) : null}
+      {!emptyAnalysis ? (
+        <WeekLimit reserved={figures.reserved} estimated={figures.estimated} cap={figures.cap} overload={scope === 'week' && overload} />
+      ) : null}
       {scope === 'week' && overload ? (
         <div className={styles.warnCard}>
           <strong>Tu estimación supera la semana en {formatMinutes(load - WEEK_MINUTES)}</strong>
@@ -160,10 +169,12 @@ export function InsightScreen({
           </div>
         </dl>
         <p className={styles.muted}>
-          El tiempo sin bloque no es capacidad humana. Las categorías compartidas no se suman como si fueran excluyentes.
+          Este tiempo no tiene un horario asignado. Parte de él puede corresponder a actividades flexibles, descanso u otras necesidades de tu vida. No es tiempo libre.
         </p>
         <p className={styles.muted}>Duración sumada en {figures.label}: {formatMinutes(figures.summed)}.</p>
       </details>
+      {rows.length > 0 ? (
+        <>
       <h2 className={styles.sectionTitle}>¿En qué utilizas tu tiempo?</h2>
       <div className={styles.segment} role="tablist" aria-label="Dimensión">
         <button type="button" className={dim === 'activity' ? styles.segOn : styles.seg} onClick={() => setDim('activity')}>
@@ -203,6 +214,8 @@ export function InsightScreen({
           El ámbito es opcional. Las actividades sin clasificar aparecen aparte. La categoría del inventario no asigna un ámbito.
         </p>
       ) : null}
+        </>
+      ) : null}
     </section>
   );
 }
@@ -232,7 +245,7 @@ function WeekLimit({
         </div>
         <div className={styles.weekLimitCap}>
           <b>{formatMinutes(cap)}</b>
-          <span className={styles.muted}>{cap === WEEK_MINUTES ? 'Una semana tiene 168 horas' : 'Un día tiene 24 horas'}</span>
+          <span className={styles.muted}>{cap === WEEK_MINUTES ? 'Tope de la plantilla habitual' : 'Tope del día'}</span>
         </div>
       </div>
       <div className={styles.weekLimitTrack} aria-hidden="true">

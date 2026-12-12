@@ -9,6 +9,7 @@ import {
   openGroup,
   pickWeekdays,
   skipPendingGroups,
+  configureRestFlexible,
   waitSaved,
 } from './life-foundation-flow';
 
@@ -75,10 +76,8 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.screenshot({ path: `${EVIDENCE}/14-twenty-1280.png`, fullPage: false });
   await page.setViewportSize({ width: 390, height: 844 });
 
-  await page.getByRole('button', { name: /Configurar mis 18 actividades/ }).click();
-  await expect(page.getByRole('heading', { name: 'Dormir' })).toBeVisible();
-  await chooseOrganizeMode(page, 'Mi horario cambia');
-  await closeSheet(page);
+  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await configureRestFlexible(page);
 
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');

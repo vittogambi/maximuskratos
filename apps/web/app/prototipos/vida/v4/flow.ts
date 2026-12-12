@@ -1,24 +1,22 @@
-import { isPendingConfig, organizeCopy } from './copy';
 import type { Activity } from './model';
+import {
+  dockAction as progressionDock,
+  stepComplete,
+  type DockAction,
+  type DockKind,
+} from './progression';
 import type { Blocker } from './sufficiency';
+import { analyzeWeek, type TimeReport } from './time';
 
 export const PRODUCT_STEPS = [
   { step: 1, title: 'Tu rutina', cue: 'Reconocer' },
-  { step: 2, title: 'Tus horarios', cue: 'Estructura' },
+  { step: 2, title: 'Tus actividades', cue: 'Estructura' },
   { step: 3, title: 'Tu semana', cue: 'Semana' },
   { step: 4, title: 'Tu tiempo', cue: 'Tiempo' },
   { step: 5, title: 'Confirmación', cue: 'Revisar' },
 ] as const;
 
-export type DockKind = 'start' | 'next' | 'configure' | 'resolve' | 'confirm' | 'blocked' | 'done';
-
-export type DockAction = {
-  kind: DockKind;
-  label: string;
-  variant: 'primary' | 'secondary';
-  nextStep?: number;
-  editId?: string;
-};
+export type { DockAction, DockKind };
 
 export function progressIndex(step: number): number {
   if (step <= 0) return 0;
@@ -41,20 +39,14 @@ export function stepPurpose(step: number): string {
 export function stepWorkDone(
   step: number,
   activities: Activity[],
-  blockers: Blocker[],
+  _blockers: Blocker[],
   conflictCount: number,
   overloadNeedsAck = false,
 ): boolean {
-  const temporal = activities.filter(
-    (activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric',
-  );
-  const pending = temporal.filter(isPendingConfig);
-  if (step === 1) return temporal.length > 0;
-  if (step === 2) return temporal.length > 0 && pending.length === 0;
-  if (step === 3) return conflictCount === 0;
-  if (step === 4) return pending.length === 0 && !overloadNeedsAck;
-  if (step === 5) return blockers.length === 0 && !overloadNeedsAck;
-  return false;
+  const report = {
+    conflictMinutes: conflictCount,
+  } as TimeReport;
+  return stepComplete(step, activities, report, !overloadNeedsAck);
 }
 
 export function dockAction(input: {
@@ -67,54 +59,44 @@ export function dockAction(input: {
   nextPendingId?: string | null;
   nextPendingName?: string | null;
   hasDraft?: boolean;
+  activities?: Activity[];
+  report?: TimeReport;
 }): DockAction {
-  const {
-    step,
-    confirmed,
-    blockers,
-    conflictCount,
-    overloadNeedsAck,
-    selectedCount = 0,
-    nextPendingId,
-    nextPendingName,
-    hasDraft = false,
-  } = input;
-  if (confirmed || step >= 6) {
-    return { kind: 'done', label: 'Ver mi semana', variant: 'secondary', nextStep: 3 };
+  if (input.activities) {
+    return progressionDock({
+      step: input.step,
+      confirmed: input.confirmed,
+      activities: input.activities,
+      report: input.report ?? analyzeWeek(input.activities),
+      overloadNeedsAck: input.overloadNeedsAck,
+      hasDraft: input.hasDraft,
+      nextPendingId: input.nextPendingId,
+      blockers: input.blockers,
+    });
   }
-  if (step === 0) {
-    return {
-      kind: 'start',
-      label: hasDraft ? 'Continuar mi organización' : 'Organizar mi semana',
-      variant: 'secondary',
-      nextStep: 1,
-    };
-  }
-  if (conflictCount > 0 && step >= 3) {
-    return { kind: 'resolve', label: 'Resolver conflicto', variant: 'secondary', nextStep: 3 };
-  }
-  if (step === 1) return { kind: 'next', label: organizeCopy(selectedCount), variant: 'secondary', nextStep: 2 };
-  if (step === 2) return { kind: 'next', label: 'Ver mi semana', variant: 'secondary', nextStep: 3 };
-  if (step === 3) return { kind: 'next', label: 'Revisar mi tiempo', variant: 'secondary', nextStep: 4 };
-  if (step === 4) return { kind: 'next', label: 'Revisar y confirmar', variant: 'secondary', nextStep: 5 };
-  const elsewhere = blockers.find((blocker) => blocker.step !== 5);
-  if (elsewhere) {
-    return {
-      kind: 'blocked',
-      label: elsewhere.code === 'rest' ? 'Configurar descanso' : 'Completar lo que falta',
-      variant: 'secondary',
-      nextStep: elsewhere.step,
-      editId: elsewhere.activityId,
-    };
-  }
-  if (blockers.some((blocker) => blocker.code === 'conflict')) {
-    return { kind: 'resolve', label: 'Resolver conflicto', variant: 'secondary', nextStep: 3 };
-  }
-  if (overloadNeedsAck) {
-    return { kind: 'blocked', label: 'Revisar la sobrecarga', variant: 'secondary' };
-  }
-  if (blockers.length > 0) {
-    return { kind: 'blocked', label: 'Completar lo que falta', variant: 'secondary' };
-  }
-  return { kind: 'confirm', label: 'Confirmar mi semana', variant: 'primary' };
+  return progressionDock({
+    step: input.step,
+    confirmed: input.confirmed,
+    activities: [],
+    report: {
+      summedMinutes: 0,
+      occupiedMinutes: 0,
+      conflictMinutes: input.conflictCount,
+      sharedMinutes: 0,
+      estimatedMinutes: 0,
+      unassignedMinutes: 0,
+      undurationIds: [],
+      byActivity: {},
+      byType: {},
+      byGroup: {},
+      byCommitment: {},
+      unscopedReserved: 0,
+      days: [],
+      conflicts: [],
+    },
+    overloadNeedsAck: input.overloadNeedsAck,
+    hasDraft: input.hasDraft,
+    nextPendingId: input.nextPendingId,
+    blockers: input.blockers,
+  });
 }

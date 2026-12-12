@@ -12,7 +12,8 @@ import {
 } from './life-foundation-client';
 import { ActivitySheet } from './v4/ActivitySheet';
 import { ConflictSheet } from './v4/ConflictSheet';
-import { dockAction, progressIndex, progressLabel, stepWorkDone } from './v4/flow';
+import { dockAction, progressIndex, progressLabel } from './v4/flow';
+import { clampStep, recoveryCopy, stepTone } from './v4/progression';
 import styles from './v4/Fundacion.module.css';
 import { InsightScreen } from './v4/InsightScreen';
 import { InventoryScreen } from './v4/InventoryScreen';
@@ -21,7 +22,7 @@ import { prototypeReducer } from './v4/reducer';
 import { DoneScreen, ReviewScreen } from './v4/ReviewScreen';
 import { SetupScreen } from './v4/SetupScreen';
 import { confirmationBlockers, groupStatuses } from './v4/sufficiency';
-import { isPendingConfig, nextPendingActivity } from './v4/copy';
+import { nextPendingActivity } from './v4/copy';
 import { analyzeWeek, overloadWarning, type ConflictPair } from './v4/time';
 import { WeekBoard } from './v4/WeekBoard';
 
@@ -44,6 +45,7 @@ export function FoundationApp({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [recovery, setRecovery] = useState<string | null>(null);
   const queue = useRef(Promise.resolve());
   const pending = useRef<PrototypeState | null>(null);
   const stateRef = useRef(state);
@@ -51,7 +53,6 @@ export function FoundationApp({
   const hashRef = useRef<string | null>(null);
   const skipSave = useRef(true);
   const sessionLocked = useRef(false);
-  const restPrompted = useRef(false);
   const onConfirmedRef = useRef(onConfirmed);
   onConfirmedRef.current = onConfirmed;
 
@@ -74,6 +75,8 @@ export function FoundationApp({
     nextPendingId: nextPending?.id,
     nextPendingName: nextPending?.name,
     hasDraft: revision > 0 || state.activities.length > 0,
+    activities: state.activities,
+    report,
   });
   const headerSave = saveStatusLabel(saveKind, hasUnsaved && saveKind === 'saved');
 
@@ -163,7 +166,13 @@ export function FoundationApp({
         return;
       }
       skipSave.current = true;
-      if (isDraftPayload(result.body.payload)) dispatch({ type: 'load', state: payloadToState(result.body.payload) });
+      if (isDraftPayload(result.body.payload)) {
+        const loaded = payloadToState(result.body.payload);
+        const loadedReport = analyzeWeek(loaded.activities);
+        const target = clampStep(loaded.step, loaded.activities, loadedReport);
+        setRecovery(recoveryCopy(loaded.step, target));
+        dispatch({ type: 'load', state: { ...loaded, step: target } });
+      }
       revisionRef.current = Number(result.body.revision ?? 0);
       setRevision(revisionRef.current);
       hashRef.current = (result.body.planningHash as string | null) ?? null;
@@ -187,22 +196,12 @@ export function FoundationApp({
     document.body.scrollTop = 0;
   }, [state.step, done]);
 
-  useEffect(() => {
-    if (state.step !== 2 || restPrompted.current || editingId) return;
-    const rest = state.activities.find(
-      (activity) => activity.role === 'rest' && activity.incorporation === 'INCORPORATED',
-    );
-    if (rest && isPendingConfig(rest)) {
-      restPrompted.current = true;
-      setContinueQueue(false);
-      setEditingId(rest.id);
-    }
-  }, [state.step, state.activities, editingId]);
-
   async function go(step: number) {
-    const next = { ...stateRef.current, step };
+    const current = stateRef.current;
+    const requested = step < current.step ? Math.max(0, step) : clampStep(step, current.activities, analyzeWeek(current.activities));
+    const next = { ...current, step: requested };
     skipSave.current = true;
-    dispatch({ type: 'step', step });
+    dispatch({ type: 'step', step: requested });
     await persist(next);
   }
 
@@ -286,33 +285,42 @@ export function FoundationApp({
       data-revision={String(revision)}
       data-planning-hash={planningHash ?? ''}
       data-access="blocked"
+      data-flow-step={String(step)}
+      data-gate={cta.kind}
     >
       <header className={styles.top}>
         <div className={styles.brand}>
           <Logo size="sm" markOnly hideTagline />
         </div>
-        <div className={styles.progressBlock}>
-          <p className={styles.progressLabel}>{progressLabel(step)}</p>
-          <div className={styles.progress} aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((index) => {
-              const current = index === currentIndex;
-              const doneStep =
-                index < currentIndex &&
-                stepWorkDone(
-                  index,
-                  state.activities,
-                  blockers,
-                  report.conflicts.length,
-                  overloadWarning(report) && !state.overloadAccepted,
-                );
-              const tone = `${styles.dot} ${current ? styles.dotCurrent : doneStep ? styles.dotOn : ''}`;
-              return <span key={index} className={tone} data-step={index} data-tone={current ? 'current' : doneStep ? 'done' : 'todo'} />;
-            })}
+        {step === 0 && revision === 0 && state.activities.length === 0 ? (
+          <div className={styles.progressBlock}>
+            <p className={styles.progressLabel}>Tu semana</p>
           </div>
-        </div>
-        <p className={styles.saveStatus} data-save={saveKind} aria-live="polite">
-          {headerSave}
-        </p>
+        ) : (
+          <div className={styles.progressBlock}>
+            <p className={styles.progressLabel}>{progressLabel(step)}</p>
+            <div className={styles.progress} aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((index) => {
+                const tone = stepTone(
+                  index,
+                  currentIndex,
+                  state.activities,
+                  report,
+                  state.overloadAccepted,
+                );
+                const className = `${styles.dot} ${tone === 'current' ? styles.dotCurrent : tone === 'complete' ? styles.dotOn : tone === 'needs_review' ? styles.dotReview : ''}`;
+                return <span key={index} className={className} data-step={index} data-tone={tone} />;
+              })}
+            </div>
+          </div>
+        )}
+        {step === 0 && revision === 0 && state.activities.length === 0 ? (
+          <span className={styles.saveStatus} />
+        ) : (
+          <p className={styles.saveStatus} data-save={saveKind} aria-live="polite">
+            {headerSave}
+          </p>
+        )}
       </header>
       {error ? (
         <div className={styles.alertBar}>
@@ -336,6 +344,11 @@ export function FoundationApp({
         </div>
       ) : null}
       <main className={styles.main} data-screen={step === 6 ? 'done' : String(step)}>
+        {recovery && step > 0 ? (
+          <div className={styles.recovery} role="status">
+            <p>{recovery}</p>
+          </div>
+        ) : null}
         {step === 0 ? <Intro recovered={revision > 0 || state.activities.length > 0} /> : null}
         {step === 1 ? (
           <InventoryScreen
@@ -354,6 +367,14 @@ export function FoundationApp({
               setEditingId(id);
             }}
             onIncorporate={(id) => dispatch({ type: 'patch', id, patch: { incorporation: 'INCORPORATED' } })}
+            onWish={(id) =>
+              dispatch({
+                type: 'patch',
+                id,
+                patch: { incorporation: 'ASPIRATIONAL', schedule: { kind: 'unset' }, configured: false },
+              })
+            }
+            onRemove={(id) => dispatch({ type: 'remove', id })}
             onAddRest={() => go(1)}
           />
         ) : null}
@@ -408,21 +429,32 @@ export function FoundationApp({
       </main>
       {step !== 6 ? (
         <div className={styles.dock}>
-          {state.step > 0 ? (
-            <Button variant="ghost" onClick={() => void go(state.step - 1)}>
-              Atrás
-            </Button>
+          {cta.hint ? (
+            <p className={styles.gateHint} id="foundation-gate">
+              {cta.hint}
+            </p>
           ) : null}
-          <Button
-            variant="secondary"
-            size="lg"
-            className={cta.kind === 'confirm' && sessionLocked.current ? undefined : styles.cta}
-            data-cta={cta.kind}
-            disabled={cta.kind === 'confirm' && sessionLocked.current}
-            onClick={() => void runDock()}
-          >
-            {cta.label}
-          </Button>
+          <div className={styles.dockActions}>
+            {state.step > 0 ? (
+              <Button variant="ghost" onClick={() => void go(state.step - 1)}>
+                Atrás
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="lg"
+              className={cta.kind === 'confirm' && sessionLocked.current ? undefined : styles.cta}
+              data-cta={cta.kind}
+              aria-describedby={cta.hint ? 'foundation-gate' : undefined}
+              disabled={
+                (cta.kind === 'blocked' && !cta.editId && cta.nextStep == null) ||
+                (cta.kind === 'confirm' && sessionLocked.current)
+              }
+              onClick={() => void runDock()}
+            >
+              {cta.label}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className={styles.dock}>
@@ -470,23 +502,18 @@ export function FoundationApp({
 function Intro({ recovered }: { recovered: boolean }) {
   return (
     <section>
-      <p className={styles.kicker}>Maximus Kratos</p>
-      <MiniWeek />
-      <p className={styles.caption}>Ejemplo de una semana organizada. No es tu semana todavía.</p>
       <h1 className={styles.title}>Todo cambio necesita un lugar en tu vida.</h1>
       <p className={styles.leadTight}>
-        Antes de comenzar tu proceso en Maximus Kratos, vamos a organizar cómo es una semana habitual para ti.
+        Antes de trabajar en tus objetivos, vamos a organizar una semana habitual de tu vida.
       </p>
-      <ul className={styles.notes}>
-        <li>Identificar las actividades que ya forman parte de tu vida.</li>
-        <li>Definir cuándo y cuánto tiempo les dedicas.</li>
-        <li>Comprender cómo se distribuye tu semana.</li>
-      </ul>
-      <p className={styles.okLine}>
-        Este paso es necesario para comenzar. No tienes que tener una rutina perfecta ni planificar cada hora. Podrás
-        modificarla después.
+      <p className={styles.leadTight}>
+        Es el punto de partida de tu proceso en Maximus Kratos. Podrás ajustarlo cuando tu vida cambie.
       </p>
-      {recovered ? <p className={styles.progressNote}>Recuperamos tu organización anterior. Puedes continuar donde la dejaste.</p> : null}
+      <MiniWeek />
+      <p className={styles.caption}>Ejemplo. No es tu semana todavía.</p>
+      {recovered ? (
+        <p className={styles.progressNote}>Recuperamos tu organización anterior. Puedes continuar donde la dejaste.</p>
+      ) : null}
     </section>
   );
 }

@@ -27,8 +27,8 @@ describe('foundation copy and sufficiency', () => {
   });
 
   it('asks to configure selected activities instead of treating them as organized', () => {
-    expect(organizeCopy(6)).toBe('Configurar mis 6 actividades');
-    expect(progressLabel(2)).toBe('Paso 2 de 5 · Tus horarios');
+    expect(organizeCopy(6)).toBe('Configurar mis actividades');
+    expect(progressLabel(2)).toBe('Paso 2 de 5 · Tus actividades');
   });
 
   it('blocks confirmation when rest is missing and counts remaining others correctly', () => {
@@ -73,7 +73,7 @@ describe('foundation copy and sufficiency', () => {
     expect(scheduleIsComplete(work)).toBe(false);
   });
 
-  it('lets the person open the week while some activities are still pending', () => {
+  it('does not open the week while selected habituals are still pending', () => {
     const action = dockAction({
       step: 2,
       confirmed: false,
@@ -83,9 +83,9 @@ describe('foundation copy and sufficiency', () => {
       selectedCount: 7,
       nextPendingId: 'a1',
       nextPendingName: 'Segundo trabajo',
+      activities: [fromCatalog('sleep'), fromCatalog('work'), fromCatalog('gym')],
     });
-    expect(action.kind).toBe('next');
-    expect(action.label).toBe('Ver mi semana');
-    expect(action.nextStep).toBe(3);
+    expect(action.kind).not.toBe('next');
+    expect(action.nextStep).not.toBe(3);
   });
 });

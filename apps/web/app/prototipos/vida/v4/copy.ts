@@ -129,8 +129,38 @@ export function selectionCopy(habitual: number, wishes: number): string {
 
 export function organizeCopy(count: number): string {
   if (count <= 0) return 'Elegir mis actividades';
-  if (count === 1) return 'Configurar 1 actividad';
-  return `Configurar mis ${count} actividades`;
+  return 'Configurar mis actividades';
+}
+
+export function openingQuestion(activity: Activity): string {
+  if (activity.role === 'rest') return '¿Tu horario de sueño suele ser parecido o cambia cada día?';
+  if (activity.role === 'metric') return '¿Qué dato quieres registrar?';
+  if (activity.type === 'work') return '¿Qué días trabajas y en qué horarios?';
+  if (activity.type === 'sport') return '¿Cuántas veces por semana sueles hacerlo?';
+  if (activity.type === 'social') return '¿Sueles juntarte en días específicos o depende de la semana?';
+  if (activity.type === 'learning') return '¿Cuánto tiempo le dedicas durante la semana?';
+  return '¿Cómo sueles organizar esta actividad?';
+}
+
+export function activityLineSummary(activity: Activity): string {
+  const schedule = activity.schedule;
+  if (activity.role === 'metric' && schedule.kind === 'metric') return metricCopy(schedule);
+  if (schedule.kind === 'duration') {
+    return `${formatMinutes(schedule.minutes)} al día`;
+  }
+  if (schedule.kind === 'weekly_hours') return `${formatMinutes(schedule.minutes)} por semana`;
+  if (schedule.kind === 'weekly_count') {
+    const sessions = schedule.times === 1 ? '1 sesión' : `${schedule.times} sesiones`;
+    return `${sessions} de ${formatMinutes(schedule.minutesEach)}`;
+  }
+  if (schedule.kind === 'clock' && schedule.ranges[0]) {
+    const first = schedule.ranges[0];
+    return `${dayListCopy(first.days)}, ${clockRangeCopy(first.start, first.end)}`;
+  }
+  if (schedule.kind === 'window') {
+    return `Entre ${schedule.windowStart} y ${schedule.windowEnd}, ${schedule.durationMin} min`;
+  }
+  return scheduleHeadline(activity);
 }
 
 export function chipStateLabel(state: 'off' | 'habitual' | 'wish'): string {

@@ -44,7 +44,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   });
   expect(skipped.status()).toBeGreaterThanOrEqual(400);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
   await waitSaved(page);
 
   await openGroup(page, 'Cuerpo y salud');
@@ -69,7 +69,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await page.screenshot({ path: `${EVIDENCE}/01-inventory.png`, fullPage: true });
 
   await reloadFoundation(page);
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
   const picked = page.getByRole('button', { name: /Tus actividades/ });
   if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
   await expect(page.getByText('Trabajo principal')).toBeVisible();
@@ -79,12 +79,14 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByText('Dormir')).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload-inventory.png`, fullPage: true });
 
-  await expect(page.getByRole('button', { name: /Configurar mis 6 actividades/ })).toBeVisible();
-  await page.getByRole('button', { name: /Configurar mis 6 actividades/ }).click();
-  await expect(page.getByText('Pendientes de configurar')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Configurar mis actividades/ })).toBeVisible();
+  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await expect(page.getByText('Por configurar')).toBeVisible();
 
   await openCard(page, 'Dormir');
   await chooseOrganizeMode(page, 'Mi horario cambia');
+  await page.getByLabel('Descanso cada día, horas').selectOption('7');
+  await page.getByLabel('Descanso cada día, minutos').selectOption('30');
   await expect(page.getByLabel('Descanso cada día, horas')).toHaveValue('7');
   await expect(page.getByLabel('Descanso cada día, minutos')).toHaveValue('30');
   await page.screenshot({ path: `${EVIDENCE}/03-editor-sleep.png`, fullPage: true });

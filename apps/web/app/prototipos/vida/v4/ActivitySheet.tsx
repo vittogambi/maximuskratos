@@ -8,7 +8,7 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import { clockLabel } from './blocks';
 import { ClockField, DurationParts } from './ClockField';
 import { COMMITMENT_COPY, TRACKING_COPY, TYPE_LABEL } from './catalog';
-import { looksLikeRestName, scheduleIsComplete } from './copy';
+import { looksLikeRestName, openingQuestion, scheduleIsComplete } from './copy';
 import styles from './Fundacion.module.css';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ClockRange, type Schedule } from './model';
 import { assignSessionDay, clearSessionClock, freeSessionCount, releaseSession, setSessionClock, spansNextDay } from './schedule-edit';
@@ -73,20 +73,14 @@ export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedu
       actions={
         activity ? (
           <Button variant="secondary" className={styles.cta} onClick={finish} disabled={!canSave}>
-            {continueTo ? 'Guardar y continuar' : 'Guardar'}
+            {continueTo ? 'Guardar y continuar' : 'Guardar actividad'}
           </Button>
         ) : null
       }
     >
       {activity ? (
         <div className={styles.sheetGrid}>
-          {activity.role === 'rest' ? (
-            <p className={styles.sheetQuestion}>¿Cómo sueles dormir?</p>
-          ) : activity.role !== 'metric' ? (
-            <p className={styles.sheetQuestion}>¿Cómo sueles organizar esta actividad?</p>
-          ) : (
-            <p className={styles.sheetQuestion}>¿Qué dato quieres registrar?</p>
-          )}
+          <p className={styles.sheetQuestion}>{openingQuestion(activity)}</p>
           {suggested ? (
             <p className={styles.searchHint}>Esto es una sugerencia. Confírmala o cámbiala antes de guardar.</p>
           ) : null}
@@ -284,23 +278,20 @@ function ScheduleFields({
   const mode = modeOf(schedule, role);
 
   function applyMode(next: ModeId) {
+    if (mode === next) return;
     if (next === 'clock') {
-      onSchedule(
-        role === 'rest'
-          ? emptyClock(activityId, '23:00', '07:00', true, [1, 2, 3, 4, 5, 6, 7])
-          : emptyClock(activityId),
-      );
+      onSchedule(emptyClock(activityId, '', '', false, []));
       return;
     }
     if (next === 'days') {
-      onSchedule({ kind: 'duration', days: [1, 2, 3, 4, 5, 6, 7], minutes: role === 'rest' ? 450 : 30 });
+      onSchedule({ kind: 'duration', days: role === 'rest' ? [1, 2, 3, 4, 5, 6, 7] : [], minutes: 0 });
       return;
     }
     if (next === 'count') {
-      onSchedule({ kind: 'weekly_count', times: 3, minutesEach: 60, daysAllowed: [1, 2, 3, 4, 5], moment: 'afternoon', anchors: [] });
+      onSchedule({ kind: 'weekly_count', times: 0, minutesEach: 0, daysAllowed: [], moment: null, anchors: [] });
       return;
     }
-    onSchedule(role === 'rest' ? { kind: 'duration', days: [1, 2, 3, 4, 5, 6, 7], minutes: 450 } : { kind: 'weekly_hours', minutes: 480 });
+    onSchedule({ kind: 'weekly_hours', minutes: 0 });
   }
 
   return (
@@ -576,8 +567,28 @@ function ClockRangeEditor({
         <p className={styles.muted}>{formatMinutes(duration)} cada día elegido.</p>
       ) : null}
       <p className={styles.fieldLabel}>Días habituales</p>
-      <DayPresets days={range.days} onChange={(days) => onChange({ ...range, days })} />
-      <DayPicker days={range.days} onChange={(days) => onChange({ ...range, days })} />
+      <DayPresets
+        days={range.days}
+        onChange={(days) =>
+          onChange({
+            ...range,
+            days,
+            start: range.start || '09:00',
+            end: range.end || '18:00',
+          })
+        }
+      />
+      <DayPicker
+        days={range.days}
+        onChange={(days) =>
+          onChange({
+            ...range,
+            days,
+            start: range.start || '09:00',
+            end: range.end || '18:00',
+          })
+        }
+      />
       {onRemove ? (
         <button type="button" className={styles.rename} onClick={onRemove}>
           Quitar este intervalo

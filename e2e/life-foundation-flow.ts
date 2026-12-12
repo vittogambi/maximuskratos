@@ -37,7 +37,7 @@ export async function waitSaved(page: Page) {
 
 export async function closeSheet(page: Page) {
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: /^Guardar( y continuar)?$/ }).click();
+  await dialog.getByRole('button', { name: /^Guardar( actividad| y continuar)?$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
 }
 
@@ -75,10 +75,23 @@ export async function renameActivity(page: Page, name: string) {
 }
 
 export async function skipPendingGroups(page: Page) {
-  const skip = page.getByRole('button', { name: 'No aplica' });
+  const fold = page.getByText('¿Quieres comprobar si olvidaste algo?');
+  if (await fold.isVisible().catch(() => false)) {
+    const details = page.locator('details').filter({ hasText: '¿Quieres comprobar si olvidaste algo?' });
+    if ((await details.getAttribute('open')) == null) await fold.click();
+  }
+  const skip = page.getByRole('button', { name: 'Revisado, sin añadir' });
   for (let i = 0; i < 6 && (await skip.count()) > 0; i += 1) {
     await skip.first().click();
   }
+}
+
+export async function configureRestFlexible(page: Page, hours = '7', minutes = '30') {
+  await openCard(page, 'Dormir');
+  await chooseOrganizeMode(page, 'Mi horario cambia');
+  await page.getByLabel('Descanso cada día, horas').selectOption(hours);
+  await page.getByLabel('Descanso cada día, minutos').selectOption(minutes);
+  await closeSheet(page);
 }
 
 export async function configureHours(page: Page, name: string, hours: string) {

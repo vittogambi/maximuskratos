@@ -8,6 +8,7 @@ import styles from './Fundacion.module.css';
 import type { Activity, ReviewGroup } from './model';
 import { formatMinutes, overloadWarning, reservedMinutes, type TimeReport } from './time';
 import type { Blocker, GroupStatus } from './sufficiency';
+import { restHabitual, setupReady } from './progression';
 
 export function ReviewScreen({
   activities,
@@ -40,52 +41,77 @@ export function ReviewScreen({
   const metrics = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric');
   const wishes = activities.filter((activity) => activity.incorporation === 'ASPIRATIONAL');
   const pendingActivities = habitual.filter(isPendingConfig);
+  const rest = restHabitual(activities);
+  const restOk = Boolean(rest && !isPendingConfig(rest));
   const ready = blockers.length === 0 && !(overload && !overloadAccepted);
 
   return (
     <section>
       <h1 className={styles.titleCompact}>
-        {ready ? 'Tu semana está lista para confirmar' : 'Terminemos de organizar tu semana'}
+        {ready ? 'Tu semana está lista para confirmar' : 'Hay algo pendiente antes de confirmar'}
       </h1>
       <p className={styles.leadTight}>
         {ready
           ? 'Revisa el resumen. Si algo no refleja tu vida actual, puedes editarlo antes de confirmar.'
-          : 'Resuelve lo que falta. Cada problema abre el editor o el paso correspondiente.'}
+          : 'Resuelve lo que falta. No es un paso más de configuración: es la revisión de lo ya organizado.'}
       </p>
-      <p className={styles.muted}>
-        {habitual.length === 1 ? '1 actividad habitual' : `${habitual.length} actividades habituales`}
-        {metrics.length ? `, ${metrics.length === 1 ? '1 indicador' : `${metrics.length} indicadores`}` : ''}
-        {wishes.length ? `, ${wishes.length === 1 ? '1 deseo' : `${wishes.length} deseos`}` : ''}.{' '}
-        {formatMinutes(reservedMinutes(report))} con horario, {formatMinutes(report.estimatedMinutes)} estimadas.
-      </p>
-      {blockers.map((blocker) => (
-        <div key={blocker.code} className={styles.warnCard}>
-          <strong>{blocker.text}</strong>
-          {blocker.action ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                if (blocker.activityId) onEdit(blocker.activityId);
-                else if (blocker.code === 'conflict') onBackToCalendar();
-                else onConfigureStep(blocker.step);
-              }}
-            >
-              {blocker.action}
-            </Button>
-          ) : null}
+      <dl className={styles.reviewSummary}>
+        <div>
+          <dt>Actividades habituales</dt>
+          <dd>{habitual.length}</dd>
         </div>
-      ))}
-      {pendingActivities.length > 0 ? (
-        <ul className={styles.overloadList}>
-          {pendingActivities.map((activity) => (
-            <li key={activity.id}>
-              <button type="button" className={styles.overloadItem} onClick={() => onEdit(activity.id)}>
-                <span>{activity.name}</span>
-                <span>Configurar</span>
-              </button>
-            </li>
+        <div>
+          <dt>Con horario</dt>
+          <dd>{formatMinutes(reservedMinutes(report))}</dd>
+        </div>
+        <div>
+          <dt>Flexibles estimadas</dt>
+          <dd>{formatMinutes(report.estimatedMinutes)}</dd>
+        </div>
+        <div>
+          <dt>Indicadores</dt>
+          <dd>{metrics.length}</dd>
+        </div>
+        <div>
+          <dt>Deseos</dt>
+          <dd>{wishes.length}</dd>
+        </div>
+      </dl>
+      <ul className={styles.checkList}>
+        <li data-ok={restOk ? '1' : '0'}>{restOk ? 'Descanso configurado' : 'Falta el descanso configurado'}</li>
+        <li data-ok={setupReady(activities) ? '1' : '0'}>
+          {setupReady(activities) ? 'Actividades suficientes' : 'Faltan actividades habituales configuradas'}
+        </li>
+        <li data-ok={report.conflictMinutes === 0 ? '1' : '0'}>
+          {report.conflictMinutes === 0 ? 'Sin conflictos exclusivos pendientes' : 'Hay conflictos exclusivos'}
+        </li>
+      </ul>
+      {blockers.length > 0 || pendingActivities.length > 0 ? (
+        <div className={styles.recovery} role="alert">
+          {blockers.map((blocker) => (
+            <div key={blocker.code}>
+              <p>{blocker.text}</p>
+              {blocker.action ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    if (blocker.activityId) onEdit(blocker.activityId);
+                    else if (blocker.code === 'conflict') onBackToCalendar();
+                    else onConfigureStep(blocker.step);
+                  }}
+                >
+                  {blocker.action}
+                </Button>
+              ) : null}
+            </div>
           ))}
-        </ul>
+          {pendingActivities.map((activity) => (
+            <button key={activity.id} type="button" className={styles.overloadItem} onClick={() => onEdit(activity.id)}>
+              <span>{activity.name}</span>
+              <span>Configurar</span>
+            </button>
+          ))}
+        </div>
       ) : null}
       {overload ? (
         <div className={styles.warnCard}>
@@ -98,50 +124,61 @@ export function ReviewScreen({
           />
         </div>
       ) : null}
-      <h2 className={styles.sectionTitle}>¿Falta algo de tu vida?</h2>
-      <p className={styles.muted}>{groupPendingCopy(pendingGroups.length)}</p>
-      {groups.map((group) => {
-        const members = activities.filter(
-          (activity) =>
-            activity.incorporation === 'INCORPORATED' &&
-            activity.reviewGroup === group.id &&
-            activity.role !== 'metric' &&
-            !isPendingConfig(activity),
-        );
-        return (
-          <div key={group.id} className={styles.groupRow}>
-            <div>
-              <strong>{group.label}</strong>
-              <p className={styles.muted}>
-                {group.status === 'represented'
-                  ? members.length
-                    ? `Incluido en tu semana: ${members.map((item) => item.name).join(', ')}`
-                    : 'Incluido en tu semana'
-                  : group.status === 'skipped'
-                    ? 'Revisado: no necesito añadir nada'
-                    : 'Todavía puedes añadir actividades'}
-              </p>
-            </div>
-            {group.status === 'pending' ? (
-              <div className={styles.groupActions}>
-                {group.id !== 'rest_care' ? (
-                  <Button variant="ghost" onClick={() => onSkip(group.id)}>
-                    No aplica
-                  </Button>
-                ) : null}
-                <Button variant="ghost" onClick={onBackToInventory}>
-                  {group.id === 'rest_care' ? 'Añadir descanso' : 'Añadir'}
-                </Button>
+      <details className={styles.details}>
+        <summary>¿Quieres comprobar si olvidaste algo?</summary>
+        <p className={styles.muted}>{groupPendingCopy(pendingGroups.length)}</p>
+        {groups.map((group) => {
+          const members = activities.filter(
+            (activity) =>
+              activity.incorporation === 'INCORPORATED' &&
+              activity.reviewGroup === group.id &&
+              activity.role !== 'metric' &&
+              !isPendingConfig(activity),
+          );
+          const selectedPending = activities.filter(
+            (activity) =>
+              activity.incorporation === 'INCORPORATED' &&
+              activity.reviewGroup === group.id &&
+              activity.role !== 'metric' &&
+              isPendingConfig(activity),
+          );
+          return (
+            <div key={group.id} className={styles.groupRow}>
+              <div>
+                <strong>{group.label}</strong>
+                <p className={styles.muted}>
+                  {group.status === 'represented'
+                    ? members.length
+                      ? `Incluido: ${members.map((item) => item.name).join(', ')}`
+                      : 'Incluido'
+                    : selectedPending.length > 0
+                      ? `Seleccionado, pendiente: ${selectedPending.map((item) => item.name).join(', ')}`
+                      : group.status === 'skipped'
+                        ? 'Revisado sin añadir'
+                        : 'No revisado'}
+                </p>
               </div>
-            ) : null}
-            {group.status === 'skipped' ? (
-              <Button variant="ghost" onClick={() => onSkip(group.id)}>
-                Deshacer
-              </Button>
-            ) : null}
-          </div>
-        );
-      })}
+              {group.status === 'pending' ? (
+                <div className={styles.groupActions}>
+                  {group.id !== 'rest_care' ? (
+                    <Button variant="ghost" onClick={() => onSkip(group.id)}>
+                      Revisado, sin añadir
+                    </Button>
+                  ) : null}
+                  <Button variant="ghost" onClick={onBackToInventory}>
+                    {group.id === 'rest_care' ? 'Añadir descanso' : 'Añadir'}
+                  </Button>
+                </div>
+              ) : null}
+              {group.status === 'skipped' ? (
+                <Button variant="ghost" onClick={() => onSkip(group.id)}>
+                  Deshacer
+                </Button>
+              ) : null}
+            </div>
+          );
+        })}
+      </details>
     </section>
   );
 }
@@ -165,7 +202,7 @@ export function DoneScreen({
       </div>
       <h1 className={styles.title}>Tu punto de partida está listo</h1>
       <p className={styles.lead}>
-        Ya conoces cómo se organiza tu semana. Ahora podrás trabajar en tus objetivos teniendo en cuenta tu vida real.
+        Ya tienes una rutina sobre la que podrás trabajar tus objetivos. Puedes ajustarla cuando tu vida cambie.
       </p>
       <div className={styles.doneStats}>
         <div className={styles.doneStat}>
@@ -189,7 +226,6 @@ export function DoneScreen({
           <span>Estimado sin hora fija</span>
         </div>
       </div>
-      <p className={styles.muted}>Podrás modificarla cuando tu vida cambie.</p>
     </section>
   );
 }

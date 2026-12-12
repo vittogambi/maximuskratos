@@ -51,7 +51,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--mk-gold);
+  color: var(--color-text-secondary);
 }
 
 .progress {
@@ -74,6 +74,11 @@
   background: var(--mk-gold);
   height: 6px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mk-gold) 55%, transparent);
+}
+
+.dotReview {
+  background: color-mix(in srgb, var(--mk-gold) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mk-gold) 70%, transparent);
 }
 
 .caption {
@@ -1156,10 +1161,8 @@
 .dock {
   position: sticky;
   bottom: 0;
-  display: flex;
+  display: grid;
   gap: 8px;
-  justify-content: flex-end;
-  align-items: stretch;
   padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--mk-canvas) 88%, transparent);
   backdrop-filter: blur(12px);
@@ -1168,17 +1171,177 @@
   margin: 0 auto;
 }
 
-.dock > :first-child {
+.dockActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.dockActions > :first-child {
   flex: 0 0 auto;
 }
 
-.dock > :last-child {
+.dockActions > :last-child {
   flex: 1 1 auto;
   min-width: 0;
 }
 
 .dock :global(button) {
   white-space: nowrap;
+}
+
+.gateHint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.recovery {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--mk-surface);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.recovery p,
+.recovery strong {
+  margin: 0;
+}
+
+.recovery p {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.restHero {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--mk-surface);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.restHero[data-rest='off'] {
+  border-color: color-mix(in srgb, var(--mk-gold) 32%, transparent);
+}
+
+.restHero p,
+.restHero strong {
+  margin: 0;
+}
+
+.restHero p {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.modeQuiet {
+  margin: 0 0 16px;
+  opacity: 0.92;
+}
+
+.compactRow {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compactRow + .compactRow {
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.compactRow small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.pendingRow {
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.pendingRow:first-child {
+  border-top: 0;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 0 8px;
+}
+
+.reviewSummary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0 0 18px;
+}
+
+.reviewSummary div {
+  display: grid;
+  gap: 2px;
+}
+
+.reviewSummary dt {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.reviewSummary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.checkList {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.checkList li {
+  position: relative;
+  padding-left: 22px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.checkList li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.checkList li[data-ok='1']::before {
+  background: var(--mk-gold);
 }
 
 .sheetGrid {

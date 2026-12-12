@@ -9,6 +9,8 @@ import {
   openPicked,
   pickWeekdays,
   renameActivity,
+  skipPendingGroups,
+  configureRestFlexible,
   waitSaved,
 } from './life-foundation-flow';
 
@@ -75,13 +77,6 @@ async function login(page: Page, email: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
-async function skipPendingGroups(page: Page) {
-  const skip = page.getByRole('button', { name: 'No aplica' });
-  for (let i = 0; i < 6 && (await skip.count()) > 0; i += 1) {
-    await skip.first().click();
-  }
-}
-
 async function confirmWeek(page: Page) {
   await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
   await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
@@ -92,17 +87,15 @@ async function confirmWeek(page: Page) {
 
 async function confirmMinimal(page: Page) {
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Dormir, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
   await createNamed(page, 'Trabajo principal', 'work');
-  await page.getByRole('button', { name: /Configurar mis 4 actividades/ }).click();
-  await openCard(page, 'Dormir');
-  await chooseOrganizeMode(page, 'Mi horario cambia');
-  await closeSheet(page);
+  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
   await pickWeekdays(page);
@@ -110,6 +103,8 @@ async function confirmMinimal(page: Page) {
   await closeSheet(page);
   await openCard(page, 'Cocinar');
   await page.getByLabel('Duración cada día elegido, minutos').selectOption('30');
+  await closeSheet(page);
+  await openCard(page, 'Gimnasio');
   await closeSheet(page);
   await waitSaved(page);
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
@@ -151,13 +146,11 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await page.screenshot({ path: `${EVIDENCE}/01-inventory.png`, fullPage: true });
 
   await reloadFoundation(page);
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload.png`, fullPage: true });
 
-  await page.getByRole('button', { name: /Configurar mis 6 actividades/ }).click();
-  await openCard(page, 'Dormir');
-  await chooseOrganizeMode(page, 'Mi horario cambia');
-  await closeSheet(page);
+  await page.getByRole('button', { name: /Configurar mis actividades/ }).click();
+  await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
   await pickWeekdays(page);

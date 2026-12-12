@@ -66,12 +66,16 @@ export function ClockField({
   onChange: (value: string) => void;
 }) {
   const parsed = parseClock(value);
-  const hours = parsed === null ? '09' : String(Math.floor(parsed / 60)).padStart(2, '0');
-  const minutes = parsed === null ? '00' : String(parsed % 60).padStart(2, '0');
-  const minuteOptions = STEPS.includes(minutes) ? STEPS : [...STEPS, minutes].sort();
+  const hours = parsed === null ? '' : String(Math.floor(parsed / 60)).padStart(2, '0');
+  const minutes = parsed === null ? '' : String(parsed % 60).padStart(2, '0');
+  const minuteOptions = minutes && STEPS.includes(minutes) ? STEPS : minutes ? [...STEPS, minutes].sort() : STEPS;
 
   function set(nextHours: string, nextMinutes: string) {
-    onChange(`${nextHours}:${nextMinutes}`);
+    if (!nextHours) {
+      onChange('');
+      return;
+    }
+    onChange(`${nextHours}:${nextMinutes || '00'}`);
   }
 
   return (
@@ -84,6 +88,7 @@ export function ClockField({
           value={hours}
           onChange={(event) => set(event.target.value, minutes)}
         >
+          <option value="">—</option>
           {HOURS.map((hour) => (
             <option key={hour} value={hour}>
               {hour}
@@ -97,6 +102,7 @@ export function ClockField({
           value={minutes}
           onChange={(event) => set(hours, event.target.value)}
         >
+          <option value="">—</option>
           {minuteOptions.map((step) => (
             <option key={step} value={step}>
               {step}

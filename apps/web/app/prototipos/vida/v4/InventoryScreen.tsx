@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { GROUPS, INDICATORS, SUGGESTIONS, TYPE_LABEL } from './catalog';
-import { chipStateLabel, isPendingConfig, looksLikeRestName, selectionCopy } from './copy';
+import { chipStateLabel, looksLikeRestName, selectionCopy } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity, ActivityType } from './model';
 
@@ -84,55 +84,27 @@ export function InventoryScreen({
 
   return (
     <section>
-      <h1 className={styles.titleCompact}>¿Qué haces en una semana normal?</h1>
-      <p className={styles.leadTight}>
-        Selecciona las actividades que ya forman parte de tu vida. Después podrás indicar sus horarios y cuánto tiempo
-        les dedicas.
-      </p>
-      <div className={styles.callout}>
-        <strong>El descanso es necesario para confirmar</strong>
-        <p>
-          {rest
-            ? isPendingConfig(rest)
-              ? 'Dormir ya está en tu lista. En el siguiente paso indicarás cómo sueles descansar.'
-              : 'Tu descanso ya forma parte de esta organización.'
-            : 'Tendrás que incorporar y configurar tu descanso. No hace falta un horario fijo: basta con saber cuánto duermes.'}
-        </p>
+      <h1 className={styles.titleCompact}>¿Cómo es una semana normal para ti?</h1>
+      <p className={styles.leadTight}>Elige las actividades que ya forman parte de tu vida.</p>
+      <div className={styles.restHero} data-rest={rest ? 'on' : 'off'}>
+        <div>
+          <strong>Descanso</strong>
+          <p>
+            {rest
+              ? `${rest.name} está incluido. En el siguiente paso indicarás cuánto duermes.`
+              : 'Esencial en una semana habitual. Inclúyelo aquí. Es la misma actividad que Dormir en Cuerpo y salud.'}
+          </p>
+        </div>
         {!rest ? (
           <Button variant="secondary" onClick={() => onIntent('sleep', 'INCORPORATED')}>
-            Añadir descanso
+            Incluir Dormir
           </Button>
         ) : (
-          <Button variant="ghost" onClick={() => onEdit(rest.id)}>
-            Ver descanso
+          <Button variant="ghost" onClick={() => onRemove(rest.id)}>
+            Quitar
           </Button>
         )}
       </div>
-      <div className={styles.tabs} role="tablist" aria-label="Tipo de selección">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'INCORPORATED'}
-          className={mode === 'INCORPORATED' ? styles.tabOn : styles.tab}
-          onClick={() => setMode('INCORPORATED')}
-        >
-          Ya lo hago
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'ASPIRATIONAL'}
-          className={mode === 'ASPIRATIONAL' ? styles.tabOn : styles.tab}
-          onClick={() => setMode('ASPIRATIONAL')}
-        >
-          Me gustaría hacerlo
-        </button>
-      </div>
-      <p className={styles.hint}>
-        {mode === 'INCORPORATED'
-          ? 'Habitual: forma parte de tu rutina actual. Después le asignarás tiempo.'
-          : 'Deseo: quieres incorporarlo en el futuro, pero todavía no forma parte de tu semana. No ocupa tiempo ni genera obligaciones.'}
-      </p>
       {selected.length > 0 ? (
         <div className={styles.pickedBox}>
           <button
@@ -210,6 +182,29 @@ export function InventoryScreen({
           </p>
         ) : null}
       </form>
+      <div className={`${styles.tabs} ${styles.modeQuiet}`} role="tablist" aria-label="Tipo de selección">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'INCORPORATED'}
+          className={mode === 'INCORPORATED' ? styles.tabOn : styles.tab}
+          onClick={() => setMode('INCORPORATED')}
+        >
+          Ya lo hago
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'ASPIRATIONAL'}
+          className={mode === 'ASPIRATIONAL' ? styles.tabOn : styles.tab}
+          onClick={() => setMode('ASPIRATIONAL')}
+        >
+          Me gustaría hacerlo
+        </button>
+      </div>
+      {mode === 'ASPIRATIONAL' ? (
+        <p className={styles.hint}>Esto se guarda como deseo. No ocupa tiempo ni cuenta para organizar tu semana.</p>
+      ) : null}
       {GROUPS.map((group) => {
         const catalog = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group);
         const items = needle ? filtered.filter((item) => item.group === group && item.role !== 'metric') : catalog;
@@ -278,8 +273,8 @@ export function InventoryScreen({
       })}
       {showIndicators ? (
         <div>
-          <h2 className={styles.sectionTitle}>Datos que quiero registrar</h2>
-          <p className={styles.hint}>Agua, pasos, cafeína o duración de sueño. No generan bloques horarios.</p>
+          <h2 className={styles.sectionTitle}>Datos que también quiero registrar</h2>
+          <p className={styles.hint}>Opcional. Agua, pasos, cafeína o duración de sueño. No ocupan tiempo en la semana.</p>
           <div className={styles.chips}>
             {INDICATORS.filter((item) => !needle || item.name.toLowerCase().includes(needle)).map((item) => {
               const current = activities.find((activity) => activity.catalogKey === item.key);

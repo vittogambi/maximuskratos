@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { blocksOnDay, clockLabel, conflictRange, type PlacedBlock } from './blocks';
 import { ClockField } from './ClockField';
 import { clockRangeCopy, hasClock, isFlexibleKnown, isPendingConfig, nextDay, prevDay, scheduleHeadline, weeklyHoursHint } from './copy';
+import { routineKind } from './progression';
 import styles from './Fundacion.module.css';
 import { assignLanes } from './lanes';
 import { DAY_LABEL, DAY_SHORT, type Activity, type Schedule, type WeekView } from './model';
@@ -43,7 +44,6 @@ export function WeekBoard({
   sessionEdit?: boolean;
 }) {
   const spanDays = surrounding(focusDay);
-  const clocked = activities.some((activity) => activity.incorporation === 'INCORPORATED' && hasClock(activity));
   const focusBlocks = blocksOnDay(activities, focusDay);
   const dayReport = report.days.find((day) => day.day === focusDay);
   const visibleConflicts = report.conflicts.filter((pair) => (view === 'week' ? true : pair.day === focusDay || (view === 'span' && spanDays.includes(pair.day))));
@@ -52,32 +52,27 @@ export function WeekBoard({
   const pending = activities.filter(isPendingConfig);
   const flexibleKnown = activities.filter(isFlexibleKnown);
   const live = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
+  const kind = routineKind(activities);
+  const showCalendar = kind === 'fixed' || kind === 'mixed';
   const [placing, setPlacing] = useState<{ activityId: string; slotId?: string; day: number } | null>(null);
   const [addingDay, setAddingDay] = useState<number | null>(null);
 
   return (
-    <section>
-      {!clocked ? (
-        <>
-          <p className={styles.kicker}>Semana habitual</p>
-          <h1 className={styles.titleCompact}>Tu rutina variable</h1>
-        </>
+    <section data-routine={kind}>
+      {kind === 'empty' ? (
+        <h1 className={styles.titleCompact}>Todavía no hay una rutina que mostrar</h1>
+      ) : kind === 'incomplete' ? (
+        <h1 className={styles.titleCompact}>Falta completar algunas actividades</h1>
+      ) : kind === 'variable' ? (
+        <h1 className={styles.titleCompact}>Tu rutina variable</h1>
       ) : view === 'day' ? (
-        <>
-          <p className={styles.kicker}>Mi semana habitual</p>
-          <h1 className={styles.titleCompact}>{DAY_LABEL[focusDay]}</h1>
-        </>
+        <h1 className={styles.titleCompact}>{DAY_LABEL[focusDay]}</h1>
       ) : view === 'span' ? (
-        <>
-          <p className={styles.kicker}>Editar horarios</p>
-          <h1 className={styles.titleCompact}>Tres días</h1>
-        </>
+        <h1 className={styles.titleCompact}>Tres días</h1>
       ) : (
-        <>
-          <p className={styles.kicker}>Semana habitual</p>
-          <h1 className={styles.titleCompact}>Tu distribución</h1>
-        </>
+        <h1 className={styles.titleCompact}>Tu distribución</h1>
       )}
+      {showCalendar ? (
       <div className={`${styles.segment} ${styles.views}`} role="tablist" aria-label="Forma de ver la semana">
         <button type="button" className={view === 'day' ? styles.segOn : styles.seg} onClick={() => onView('day')}>
           Día
@@ -89,7 +84,8 @@ export function WeekBoard({
           3 días
         </button>
       </div>
-      {view !== 'week' ? (
+      ) : null}
+      {showCalendar && view !== 'week' ? (
         <div className={styles.dayStrip} role="tablist" aria-label="Elegir día">
           {[1, 2, 3, 4, 5, 6, 7].map((day) => (
             <button
@@ -116,8 +112,21 @@ export function WeekBoard({
           </span>
         </button>
       ) : null}
-      {!clocked ? <VariableRoutine activities={live} report={report} onEdit={onEdit} /> : null}
-      {view === 'week' && clocked ? (
+      {kind === 'empty' ? (
+        <div className={styles.recovery} role="status">
+          <p>Sin actividades de tiempo no hay una rutina variable ni un calendario que revisar.</p>
+          <Button variant="secondary" onClick={onAdd}>
+            Identificar mi rutina
+          </Button>
+        </div>
+      ) : null}
+      {kind === 'incomplete' ? (
+        <div className={styles.recovery} role="status">
+          <p>Las actividades pendientes no se muestran como flexibles. Configúralas, retíralas o déjalas como deseo.</p>
+        </div>
+      ) : null}
+      {kind === 'variable' ? <VariableRoutine activities={live.filter((activity) => !isPendingConfig(activity))} report={report} onEdit={onEdit} /> : null}
+      {view === 'week' && showCalendar ? (
         <WeekGrid
           activities={activities}
           report={report}
@@ -126,7 +135,7 @@ export function WeekBoard({
           onEdit={onEdit}
         />
       ) : null}
-      {view === 'span' ? (
+      {view === 'span' && showCalendar ? (
         <EditGrid
           days={spanDays}
           activities={activities}
@@ -136,7 +145,7 @@ export function WeekBoard({
           onAddDay={setAddingDay}
         />
       ) : null}
-      {view === 'day' && clocked ? (
+      {view === 'day' && showCalendar ? (
         <DayAgenda
           day={focusDay}
           blocks={focusBlocks}
@@ -148,7 +157,7 @@ export function WeekBoard({
           onPlace={sessionEdit ? (activityId, slotId) => setPlacing({ activityId, slotId, day: focusDay }) : undefined}
         />
       ) : null}
-      {clocked && view === 'week' ? (
+      {showCalendar && view === 'week' ? (
         <DayDetail day={focusDay} activities={activities} onEdit={onEdit} onAdd={onAdd} />
       ) : null}
       <FlexTray

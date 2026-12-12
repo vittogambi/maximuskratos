@@ -37,7 +37,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${WEB}/prototipos/vida?phase=2a`, { waitUntil: 'load' });
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
 
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: 'Dormir, no seleccionada' }).click();
