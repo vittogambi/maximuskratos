@@ -28,7 +28,7 @@ describe('foundation save messages', () => {
     expect(foundationUserMessage(0)).toMatchObject({ kind: 'offline' });
     expect(foundationUserMessage(409)).toMatchObject({
       kind: 'conflict',
-      text: 'El borrador cambió en otra sesión. Recargamos la versión guardada.',
+      text: 'El borrador cambió en otra sesión. Revisa las diferencias antes de continuar.',
     });
     expect(foundationUserMessage(500, 'ECONNREFUSED jwt').kind).toBe('error');
     expect(foundationUserMessage(500, 'ECONNREFUSED jwt').text).not.toMatch(/jwt|token|ECONNREFUSED/i);

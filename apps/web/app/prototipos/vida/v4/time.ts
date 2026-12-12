@@ -1,4 +1,5 @@
 import type { Activity, Anchor, ClockRange, Schedule } from './model';
+import { inspectSchedule } from './schedule-contract';
 
 export const DAY_MINUTES = 1440;
 export const WEEK_MINUTES = 7 * DAY_MINUTES;
@@ -107,6 +108,8 @@ function anchorSpans(anchor: Anchor, activityId: string): { spans: Span[]; minut
 export function scheduleContribution(activity: Activity): { spans: Span[]; reserved: number; estimated: number } {
   const schedule = activity.schedule;
   if (activity.incorporation !== 'INCORPORATED') return { spans: [], reserved: 0, estimated: 0 };
+  if (!activity.configured) return { spans: [], reserved: 0, estimated: 0 };
+  if (inspectSchedule(schedule).status !== 'valid') return { spans: [], reserved: 0, estimated: 0 };
   return contributionOf(activity.id, schedule);
 }
 
@@ -163,7 +166,7 @@ export function positiveDuration(activity: Activity): boolean {
 type Owner = { id: string; exclusive: boolean; compatibleWith: string[] };
 
 function pairConflicts(a: Owner, b: Owner): boolean {
-  const compatible = a.compatibleWith.includes(b.id) || b.compatibleWith.includes(a.id);
+  const compatible = a.compatibleWith.includes(b.id) && b.compatibleWith.includes(a.id);
   return !compatible && a.exclusive && b.exclusive;
 }
 
@@ -231,11 +234,11 @@ export function analyzeWeek(activities: Activity[]): TimeReport {
     let dayShared = 0;
     let daySummed = 0;
     for (const activity of included) {
-      const part = contributionOf(activity.id, activity.schedule);
+      const part = scheduleContribution(activity);
       const onDay = part.spans
         .filter((span) => span.day === day)
         .reduce((sum, span) => sum + (span.end - span.start), 0);
-      daySummed += onDay + estimatedOnDay(activity.schedule, day);
+      daySummed += onDay + (activity.configured ? estimatedOnDay(activity.schedule, day) : 0);
     }
     for (let minute = 0; minute < DAY_MINUTES; minute += 1) {
       const owners: Owner[] = [];
@@ -289,7 +292,10 @@ export function analyzeWeek(activities: Activity[]): TimeReport {
       occupiedMinutes: dayOccupied,
       conflictMinutes: dayConflict,
       sharedMinutes: dayShared,
-      estimatedMinutes: included.reduce((sum, activity) => sum + estimatedOnDay(activity.schedule, day), 0),
+      estimatedMinutes: included.reduce(
+        (sum, activity) => sum + (activity.configured ? estimatedOnDay(activity.schedule, day) : 0),
+        0,
+      ),
       unassignedMinutes: DAY_MINUTES - dayOccupied,
     });
   }

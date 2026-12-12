@@ -100,6 +100,7 @@ export type Activity = {
   compatibleWith: string[];
   territory: 'MENTALIDAD' | 'FINANZAS' | 'RELACIONES' | 'SALUD_FISICA' | null;
   configured: boolean;
+  existingActivityId?: string | null;
 };
 
 export type WeekView = 'day' | 'week' | 'span';

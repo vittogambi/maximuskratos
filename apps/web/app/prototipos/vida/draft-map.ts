@@ -72,12 +72,8 @@ function metricActivity(row: DraftPayload['metrics'][number]): Activity {
   };
 }
 
-const existingIds = new Map<string, string>();
-
 export function payloadToState(payload: DraftPayload): PrototypeState {
-  existingIds.clear();
   const temporal: Activity[] = payload.activities.map((row) => {
-    if (row.existingActivityId) existingIds.set(row.id, row.existingActivityId);
     return {
       id: row.id,
       catalogKey: row.catalogKey,
@@ -94,6 +90,7 @@ export function payloadToState(payload: DraftPayload): PrototypeState {
       compatibleWith: row.compatibleWith,
       territory: row.territory as Activity['territory'],
       configured: row.configured,
+      existingActivityId: row.existingActivityId,
     };
   });
   return {
@@ -129,7 +126,7 @@ export function stateToPayload(state: PrototypeState, planningHash: string | nul
       compatibleWith: row.compatibleWith,
       territory: row.territory,
       configured: row.configured,
-      existingActivityId: existingIds.get(row.id) ?? null,
+      existingActivityId: row.existingActivityId ?? null,
       schedule: row.schedule,
     })),
     metrics: metrics.map((row) => {

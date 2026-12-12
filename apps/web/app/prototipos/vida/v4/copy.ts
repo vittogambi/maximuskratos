@@ -1,6 +1,7 @@
 import { COMMITMENT_COPY, TRACKING_COPY, TYPE_LABEL } from './catalog';
 import type { Activity, ActivityType, CommitmentLevel, Schedule, Tracking } from './model';
 import { DAY_LABEL, WEEKDAYS } from './model';
+import { inspectSchedule } from './schedule-contract';
 import { formatMinutes, scheduleContribution } from './time';
 
 export function clockRangeCopy(start: string, end: string): string {
@@ -190,22 +191,7 @@ export function hasClock(activity: Activity): boolean {
 }
 
 export function scheduleIsComplete(activity: Activity): boolean {
-  const schedule = activity.schedule;
-  if (activity.role === 'metric' || schedule.kind === 'metric') {
-    return schedule.kind === 'metric' && schedule.targetValue != null;
-  }
-  if (schedule.kind === 'unset') return false;
-  if (schedule.kind === 'clock') {
-    return (
-      schedule.ranges.length > 0 &&
-      schedule.ranges.every((range) => range.days.length > 0 && Boolean(range.start && range.end))
-    );
-  }
-  if (schedule.kind === 'duration') return schedule.minutes > 0 && schedule.days.length > 0;
-  if (schedule.kind === 'weekly_hours') return schedule.minutes > 0;
-  if (schedule.kind === 'weekly_count') return schedule.times > 0 && schedule.minutesEach > 0;
-  if (schedule.kind === 'window') return schedule.durationMin > 0 && schedule.days.length > 0;
-  return false;
+  return inspectSchedule(activity.schedule).status === 'valid';
 }
 
 export function isPendingConfig(activity: Activity): boolean {

@@ -73,6 +73,7 @@ export function prototypeReducer(state: PrototypeState, action: PrototypeAction)
         compatibleWith: [],
         territory: null,
         configured: false,
+        existingActivityId: null,
       };
       return { ...state, ...dirty(state), nextId: allocated.nextId, activities: [...state.activities, activity] };
     }

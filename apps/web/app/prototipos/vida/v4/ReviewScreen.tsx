@@ -16,6 +16,7 @@ export function ReviewScreen({
   groups,
   blockers,
   overloadAccepted,
+  persistBlocked = false,
   onSkip,
   onAcceptOverload,
   onBackToInventory,
@@ -28,6 +29,7 @@ export function ReviewScreen({
   groups: { id: ReviewGroup; label: string; status: GroupStatus }[];
   blockers: Blocker[];
   overloadAccepted: boolean;
+  persistBlocked?: boolean;
   onSkip: (group: ReviewGroup) => void;
   onAcceptOverload: (accepted: boolean) => void;
   onBackToInventory: () => void;
@@ -43,7 +45,7 @@ export function ReviewScreen({
   const pendingActivities = habitual.filter(isPendingConfig);
   const rest = restHabitual(activities);
   const restOk = Boolean(rest && !isPendingConfig(rest));
-  const ready = blockers.length === 0 && !(overload && !overloadAccepted);
+  const ready = !persistBlocked && blockers.length === 0 && !(overload && !overloadAccepted);
 
   return (
     <section>
@@ -77,6 +79,7 @@ export function ReviewScreen({
           <dd>{wishes.length}</dd>
         </div>
       </dl>
+      {persistBlocked ? null : (
       <ul className={styles.checkList}>
         <li data-ok={restOk ? '1' : '0'}>{restOk ? 'Descanso configurado' : 'Falta el descanso configurado'}</li>
         <li data-ok={setupReady(activities) ? '1' : '0'}>
@@ -86,6 +89,7 @@ export function ReviewScreen({
           {report.conflictMinutes === 0 ? 'Sin conflictos exclusivos pendientes' : 'Hay conflictos exclusivos'}
         </li>
       </ul>
+      )}
       {blockers.length > 0 || pendingActivities.length > 0 ? (
         <div className={styles.recovery} role="alert">
           {blockers.map((blocker) => (

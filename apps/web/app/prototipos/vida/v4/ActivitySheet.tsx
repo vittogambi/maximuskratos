@@ -8,54 +8,98 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import { clockLabel } from './blocks';
 import { ClockField, DurationParts } from './ClockField';
 import { COMMITMENT_COPY, TRACKING_COPY, TYPE_LABEL } from './catalog';
-import { looksLikeRestName, openingQuestion, scheduleIsComplete } from './copy';
+import { looksLikeRestName, openingQuestion } from './copy';
 import styles from './Fundacion.module.css';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ClockRange, type Schedule } from './model';
+import { activityFieldError, inspectCountTimes, inspectSchedule, parseHoursInput, parseIntegerInput, type FieldIssue } from './schedule-contract';
 import { assignSessionDay, clearSessionClock, freeSessionCount, releaseSession, setSessionClock, spansNextDay } from './schedule-edit';
 import { formatMinutes, isTimedAnchor, parseClock, scheduleContribution } from './time';
 
 type Props = {
   activity: Activity | null;
   continueTo?: string | null;
+  persistError?: string | null;
   onClose: () => void;
-  onPatch: (patch: Partial<Activity>) => void;
-  onSchedule: (schedule: Schedule) => void;
+  onCommit: (activity: Activity) => Promise<boolean>;
   onRemove: () => void;
   onSaved?: (id: string) => void;
 };
 
 type ModeId = 'clock' | 'count' | 'hours' | 'days';
 
-export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedule, onRemove, onSaved }: Props) {
+export function ActivitySheet({ activity, continueTo, persistError, onClose, onCommit, onRemove, onSaved }: Props) {
+  const [draft, setDraft] = useState<Activity | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const weekly = activity ? scheduleContribution(activity) : null;
+  const [fieldIssue, setFieldIssue] = useState<FieldIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [timesText, setTimesText] = useState('');
+  const inspected = draft ? inspectSchedule(draft.schedule) : null;
+  const weekly = draft ? contributionPreview(draft) : null;
   const weeklyTotal = weekly ? weekly.reserved + weekly.estimated : 0;
-  const commitment = COMMITMENT_COPY.find((item) => item.id === activity?.commitment);
-  const complete = activity ? scheduleIsComplete(activity) : false;
-  const restHint = activity && looksLikeRestName(activity.name) && activity.role !== 'rest' && activity.type !== 'sleep';
-  const suggested = Boolean(activity && !activity.configured && activity.schedule.kind !== 'unset');
-  const canSave = Boolean(activity && (activity.incorporation !== 'INCORPORATED' || activity.role === 'metric' || complete));
+  const commitment = COMMITMENT_COPY.find((item) => item.id === draft?.commitment);
+  const complete = inspected?.status === 'valid';
+  const restHint = draft && looksLikeRestName(draft.name) && draft.role !== 'rest' && draft.type !== 'sleep';
+  const suggested = Boolean(draft && !draft.configured && draft.schedule.kind !== 'unset');
+  const timesInspect = draft?.schedule.kind === 'weekly_count' ? inspectCountTimes(timesText) : null;
+  const invalid = inspected?.status === 'invalid' || timesInspect?.status === 'invalid';
+  const canSave = Boolean(draft && !invalid && !busy);
 
   useEffect(() => {
+    setDraft(activity ? structuredClone(activity) : null);
     setRenaming(false);
     setMoreOpen(false);
+    setFieldIssue(null);
+    setBusy(false);
+    setTimesText(
+      activity?.schedule.kind === 'weekly_count' && activity.schedule.times > 0 ? String(activity.schedule.times) : '',
+    );
   }, [activity?.id]);
 
-  function finish() {
-    if (!activity || !canSave) return;
-    if (activity.incorporation === 'INCORPORATED') onPatch({ configured: true });
+  function patchDraft(patch: Partial<Activity>) {
+    setDraft((current) => (current ? { ...current, ...patch, id: current.id } : current));
+    setFieldIssue(null);
+  }
+
+  function scheduleDraft(schedule: Schedule) {
+    setDraft((current) => (current ? { ...current, schedule } : current));
+    setFieldIssue(null);
+  }
+
+  async function finish() {
+    if (!draft || invalid || busy) return;
+    if (draft.schedule.kind === 'weekly_count') {
+      const times = inspectCountTimes(timesText);
+      if (times.status === 'invalid' && times.issue) {
+        setFieldIssue(times.issue);
+        return;
+      }
+    }
+    const status = inspectSchedule(draft.schedule).status;
+    if (status === 'invalid') {
+      setFieldIssue(inspectSchedule(draft.schedule).issues[0] ?? null);
+      return;
+    }
+    const next: Activity = {
+      ...draft,
+      configured: draft.incorporation === 'INCORPORATED' && (draft.role === 'metric' || status === 'valid'),
+    };
+    setBusy(true);
+    const ok = await onCommit(next);
+    setBusy(false);
+    if (!ok) return;
     setRenaming(false);
-    onSaved?.(activity.id);
+    onSaved?.(next.id);
     if (!continueTo) onClose();
   }
 
   const description =
-    activity?.role === 'rest' && !activity.configured
+    draft?.role === 'rest' && !draft.configured
       ? 'Empecemos por tu descanso'
-      : activity
-        ? TYPE_LABEL[activity.type]
+      : draft
+        ? TYPE_LABEL[draft.type]
         : undefined;
+  const issue = fieldIssue ?? inspected?.issues[0] ?? null;
 
   return (
     <BottomSheet
@@ -68,43 +112,57 @@ export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedu
           onClose();
         }
       }}
-      title={activity?.name ?? 'Actividad'}
+      title={draft?.name ?? 'Actividad'}
       description={description}
       actions={
-        activity ? (
-          <Button variant="secondary" className={styles.cta} onClick={finish} disabled={!canSave}>
-            {continueTo ? 'Guardar y continuar' : 'Guardar actividad'}
+        draft ? (
+          <Button variant="secondary" className={styles.cta} onClick={() => void finish()} disabled={!canSave}>
+            {busy ? 'Guardando' : continueTo ? 'Guardar y continuar' : 'Guardar actividad'}
           </Button>
         ) : null
       }
     >
-      {activity ? (
+      {draft ? (
         <div className={styles.sheetGrid}>
-          <p className={styles.sheetQuestion}>{openingQuestion(activity)}</p>
+          <p className={styles.sheetQuestion}>{openingQuestion(draft)}</p>
           {suggested ? (
             <p className={styles.searchHint}>Esto es una sugerencia. Confírmala o cámbiala antes de guardar.</p>
           ) : null}
           {restHint ? (
             <div className={styles.callout}>
               <p>Si este es tu descanso habitual, asígnalo al tipo Descanso. El requisito no se cumple solo por el nombre.</p>
-              <Button variant="secondary" onClick={() => onPatch({ type: 'sleep', role: 'rest', reviewGroup: 'rest_care' })}>
+              <Button variant="secondary" onClick={() => patchDraft({ type: 'sleep', role: 'rest', reviewGroup: 'rest_care' })}>
                 Registrar como descanso
               </Button>
             </div>
           ) : null}
           <ScheduleFields
-            schedule={activity.schedule}
-            activityId={activity.id}
-            role={activity.role}
-            catalogKey={activity.catalogKey}
-            onSchedule={onSchedule}
+            schedule={draft.schedule}
+            activityId={draft.id}
+            role={draft.role}
+            catalogKey={draft.catalogKey}
+            issue={issue}
+            timesText={timesText}
+            activityName={draft.name}
+            onTimesText={setTimesText}
+            onSchedule={scheduleDraft}
           />
-          {activity.role !== 'metric' ? (
+          {issue && issue.field !== 'times' ? (
+            <p className={styles.incomplete} role="alert" data-field-error={issue.field} id={`${draft.id}-field-error`}>
+              {activityFieldError(draft, issue)}
+            </p>
+          ) : null}
+          {persistError ? (
+            <p className={styles.incomplete} role="alert">
+              {persistError}
+            </p>
+          ) : null}
+          {draft.role !== 'metric' ? (
             <>
               <p className={styles.fieldLabel}>¿Qué importancia tiene esta actividad para ti?</p>
               <ChoiceGroup
-                value={activity.commitment}
-                onValueChange={(value) => onPatch({ commitment: value as Activity['commitment'] })}
+                value={draft.commitment}
+                onValueChange={(value) => patchDraft({ commitment: value as Activity['commitment'] })}
                 aria-label="Importancia"
               >
                 {COMMITMENT_COPY.map((item) => (
@@ -114,8 +172,8 @@ export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedu
               {commitment ? <p className={styles.hint}>{commitment.text}</p> : null}
               <p className={styles.fieldLabel}>¿Quieres registrar si realizas esta actividad?</p>
               <ChoiceGroup
-                value={activity.tracking}
-                onValueChange={(value) => onPatch({ tracking: value as Activity['tracking'] })}
+                value={draft.tracking}
+                onValueChange={(value) => patchDraft({ tracking: value as Activity['tracking'] })}
                 aria-label="Seguimiento"
               >
                 {TRACKING_COPY.map((item) => (
@@ -127,21 +185,21 @@ export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedu
           {weeklyTotal > 0 ? (
             <div className={styles.sheetTotal}>
               <span>Resumen de tu semana</span>
-              <strong>{summaryPhrase(activity, weeklyTotal, weekly)}</strong>
+              <strong>{summaryPhrase(draft, weeklyTotal, weekly)}</strong>
             </div>
           ) : null}
-          {!complete ? <p className={styles.incomplete}>Faltan datos para guardar esta configuración.</p> : null}
+          {!complete && !invalid ? <p className={styles.incomplete}>Faltan datos para guardar esta configuración.</p> : null}
           <button type="button" className={styles.rename} onClick={() => setMoreOpen((open) => !open)}>
             {moreOpen ? 'Ocultar opciones' : 'Opciones adicionales'}
           </button>
           {moreOpen ? (
             <>
-              {activity.role !== 'metric' ? (
+              {draft.role !== 'metric' ? (
                 <SelectField
                   label="Ámbito diagnóstico, opcional"
-                  value={activity.territory ?? ''}
+                  value={draft.territory ?? ''}
                   onChange={(event) =>
-                    onPatch({
+                    patchDraft({
                       territory: (event.target.value || null) as Activity['territory'],
                     })
                   }
@@ -155,12 +213,12 @@ export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedu
               ) : null}
               <SelectField
                 label="Clasificación"
-                value={activity.type}
+                value={draft.type}
                 onChange={(event) => {
                   const type = event.target.value as Activity['type'];
-                  onPatch({
+                  patchDraft({
                     type,
-                    role: type === 'sleep' ? 'rest' : activity.role === 'metric' ? 'metric' : 'life',
+                    role: type === 'sleep' ? 'rest' : draft.role === 'metric' ? 'metric' : 'life',
                     reviewGroup:
                       type === 'sleep'
                         ? 'rest_care'
@@ -183,21 +241,21 @@ export function ActivitySheet({ activity, continueTo, onClose, onPatch, onSchedu
                 ))}
               </SelectField>
               {renaming ? (
-                <TextField label="Nombre" value={activity.name} onChange={(event) => onPatch({ name: event.target.value })} />
+                <TextField label="Nombre" value={draft.name} onChange={(event) => patchDraft({ name: event.target.value })} />
               ) : (
                 <button type="button" className={styles.rename} onClick={() => setRenaming(true)}>
                   Cambiar nombre
                 </button>
               )}
-              {activity.incorporation === 'ASPIRATIONAL' ? (
-                <Button variant="secondary" onClick={() => onPatch({ incorporation: 'INCORPORATED' })}>
+              {draft.incorporation === 'ASPIRATIONAL' ? (
+                <Button variant="secondary" onClick={() => patchDraft({ incorporation: 'INCORPORATED' })}>
                   Incorporar a mi semana
                 </Button>
               ) : (
                 <button
                   type="button"
                   className={styles.rename}
-                  onClick={() => onPatch({ incorporation: 'ASPIRATIONAL', schedule: { kind: 'unset' }, configured: false })}
+                  onClick={() => patchDraft({ incorporation: 'ASPIRATIONAL', schedule: { kind: 'unset' }, configured: false })}
                 >
                   Dejarla como deseo
                 </button>
@@ -229,7 +287,18 @@ function summaryPhrase(
   return `Total semanal derivado: ${formatMinutes(total)}.`;
 }
 
-function emptyClock(id: string, start = '09:00', end = '18:00', spansNextDay = false, days: number[] = []): Schedule {
+function contributionPreview(activity: Activity): { reserved: number; estimated: number } {
+  const fake = { ...activity, configured: true };
+  const inspected = inspectSchedule(fake.schedule);
+  if (inspected.status === 'invalid') {
+    if (fake.schedule.kind === 'weekly_count') {
+      return { reserved: 0, estimated: Math.max(0, fake.schedule.times) * Math.max(0, fake.schedule.minutesEach) };
+    }
+  }
+  return scheduleContribution(fake);
+}
+
+function emptyClock(id: string, start = '', end = '', spansNextDay = false, days: number[] = []): Schedule {
   return { kind: 'clock', ranges: [{ id: `${id}-r`, days, start, end, spansNextDay }] };
 }
 
@@ -246,12 +315,13 @@ function nextClockRange(previous: ClockRange | undefined, id: string): ClockRang
   };
 }
 
-function modeOf(schedule: Schedule, role: Activity['role']): ModeId | 'unset' | 'metric' {
+function modeOf(schedule: Schedule, role: Activity['role']): ModeId | 'unset' | 'metric' | 'window' {
   if (role === 'metric' || schedule.kind === 'metric') return 'metric';
   if (schedule.kind === 'unset') return 'unset';
   if (schedule.kind === 'clock') return 'clock';
   if (schedule.kind === 'weekly_count') return 'count';
   if (schedule.kind === 'duration') return 'days';
+  if (schedule.kind === 'window') return 'window';
   return 'hours';
 }
 
@@ -260,12 +330,20 @@ function ScheduleFields({
   activityId,
   role,
   catalogKey,
+  issue,
+  timesText,
+  activityName,
+  onTimesText,
   onSchedule,
 }: {
   schedule: Schedule;
   activityId: string;
   role: Activity['role'];
   catalogKey: string | null;
+  issue: FieldIssue | null;
+  timesText: string;
+  activityName: string;
+  onTimesText: (value: string) => void;
   onSchedule: (schedule: Schedule) => void;
 }) {
   if (role === 'metric') {
@@ -297,11 +375,11 @@ function ScheduleFields({
   return (
     <div className={styles.sheetGrid}>
       {role === 'rest' ? (
-        <ChoiceGroup value={mode === 'unset' ? null : mode === 'clock' ? 'clock' : 'days'} onValueChange={(value) => applyMode(value as ModeId)} aria-label="Cómo sueles dormir">
+        <ChoiceGroup value={mode === 'clock' ? 'clock' : mode === 'days' ? 'days' : null} onValueChange={(value) => applyMode(value as ModeId)} aria-label="Cómo sueles dormir">
           <ChoiceOption value="clock" title="Tengo un horario parecido cada día" description="Indica desde y hasta, incluso si cruza medianoche." />
           <ChoiceOption value="days" title="Mi horario cambia, pero conozco aproximadamente cuánto duermo" description="Horas y minutos por día, sin una hora fija." />
         </ChoiceGroup>
-      ) : (
+      ) : mode === 'window' ? null : (
         <ChoiceGroup value={mode === 'unset' ? null : mode} onValueChange={(value) => applyMode(value as ModeId)} aria-label="Cómo organizas esta actividad">
           <ChoiceOption value="clock" title="Tengo días y horarios habituales" description="Por ejemplo, lunes a viernes de 09:00 a 17:00." />
           <ChoiceOption value="count" title="La hago varias veces por semana" description="Número de sesiones y duración de cada una." />
@@ -351,15 +429,21 @@ function ScheduleFields({
         </>
       ) : null}
       {schedule.kind === 'weekly_hours' ? (
-        <TextField
-          label="Horas por semana, sin distribución concreta"
-          inputMode="decimal"
-          value={String(schedule.minutes / 60)}
-          onChange={(event) => onSchedule({ ...schedule, minutes: Math.round(Number(event.target.value || 0) * 60) })}
+        <HoursField
+          minutes={schedule.minutes}
+          error={issue?.field === 'minutes' ? issue.message : undefined}
+          onMinutes={(minutes) => onSchedule({ ...schedule, minutes })}
         />
       ) : null}
       {schedule.kind === 'weekly_count' ? (
-        <CountFields schedule={schedule} activityId={activityId} onSchedule={onSchedule} />
+        <CountFields
+          schedule={schedule}
+          activityId={activityId}
+          timesText={timesText}
+          timesError={issue?.field === 'times' ? activityFieldError({ name: activityName } as Activity, issue) : undefined}
+          onTimesText={onTimesText}
+          onSchedule={onSchedule}
+        />
       ) : null}
       {schedule.kind === 'window' ? (
         <>
@@ -373,13 +457,49 @@ function ScheduleFields({
   );
 }
 
+function HoursField({
+  minutes,
+  error,
+  onMinutes,
+}: {
+  minutes: number;
+  error?: string;
+  onMinutes: (minutes: number) => void;
+}) {
+  const [raw, setRaw] = useState(minutes > 0 ? String(minutes / 60) : '');
+  useEffect(() => {
+    setRaw(minutes > 0 ? String(minutes / 60) : '');
+  }, [minutes]);
+  return (
+    <TextField
+      label="Horas por semana, sin distribución concreta"
+      inputMode="decimal"
+      value={raw}
+      error={error}
+      onChange={(event) => {
+        const next = event.target.value;
+        setRaw(next);
+        const parsed = parseHoursInput(next);
+        if (parsed.kind === 'empty') onMinutes(0);
+        if (parsed.kind === 'minutes') onMinutes(parsed.minutes);
+      }}
+    />
+  );
+}
+
 function CountFields({
   schedule,
   activityId,
+  timesText,
+  timesError,
+  onTimesText,
   onSchedule,
 }: {
   schedule: Extract<Schedule, { kind: 'weekly_count' }>;
   activityId: string;
+  timesText: string;
+  timesError?: string;
+  onTimesText: (value: string) => void;
   onSchedule: (schedule: Schedule) => void;
 }) {
   const free = freeSessionCount(schedule);
@@ -389,15 +509,29 @@ function CountFields({
       <TextField
         label="Sesiones por semana"
         inputMode="numeric"
-        value={String(schedule.times)}
-        onChange={(event) => onSchedule({ ...schedule, times: Number(event.target.value) || 0 })}
+        autoComplete="off"
+        value={timesText}
+        error={timesError}
+        aria-invalid={Boolean(timesError)}
+        onChange={(event) => {
+          const raw = event.target.value;
+          onTimesText(raw);
+          const parsed = parseIntegerInput(raw);
+          if (parsed.kind === 'empty') {
+            onSchedule({ ...schedule, times: 0 });
+            return;
+          }
+          if (parsed.kind === 'number') {
+            onSchedule({ ...schedule, times: parsed.value });
+          }
+        }}
       />
       <p className={styles.fieldLabel}>¿Cuánto dura cada sesión?</p>
       <DurationParts
         label="Duración de cada sesión"
         minutes={schedule.minutesEach}
         onChange={(minutesEach) => onSchedule({ ...schedule, minutesEach })}
-        maxHours={8}
+        maxHours={24}
       />
       <p className={styles.fieldLabel}>¿Qué días podrías hacerlo?</p>
       <p className={styles.hint}>Estos son días posibles, no días ya asignados.</p>
@@ -567,28 +701,8 @@ function ClockRangeEditor({
         <p className={styles.muted}>{formatMinutes(duration)} cada día elegido.</p>
       ) : null}
       <p className={styles.fieldLabel}>Días habituales</p>
-      <DayPresets
-        days={range.days}
-        onChange={(days) =>
-          onChange({
-            ...range,
-            days,
-            start: range.start || '09:00',
-            end: range.end || '18:00',
-          })
-        }
-      />
-      <DayPicker
-        days={range.days}
-        onChange={(days) =>
-          onChange({
-            ...range,
-            days,
-            start: range.start || '09:00',
-            end: range.end || '18:00',
-          })
-        }
-      />
+      <DayPresets days={range.days} onChange={(days) => onChange({ ...range, days })} />
+      <DayPicker days={range.days} onChange={(days) => onChange({ ...range, days })} />
       {onRemove ? (
         <button type="button" className={styles.rename} onClick={onRemove}>
           Quitar este intervalo

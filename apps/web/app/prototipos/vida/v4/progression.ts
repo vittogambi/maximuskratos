@@ -125,10 +125,10 @@ export function stepTone(
   overloadAccepted: boolean,
 ): StepTone {
   if (index === current) return 'current';
+  if (index > current) return 'pending';
   const complete = stepComplete(index, activities, report, overloadAccepted);
-  if (complete && index < current) return 'complete';
   if (complete) return 'complete';
-  if (!complete && current > index && stepHasData(index, activities, report)) return 'needs_review';
+  if (stepHasData(index, activities, report)) return 'needs_review';
   return 'pending';
 }
 

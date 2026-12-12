@@ -6,13 +6,13 @@ import styles from './Fundacion.module.css';
 const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'));
 const STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 
-const HOUR_OPTIONS = Array.from({ length: 17 }, (_, index) => index);
+const HOUR_OPTIONS = Array.from({ length: 25 }, (_, index) => index);
 
 export function DurationParts({
   label,
   minutes,
   onChange,
-  maxHours = 16,
+  maxHours = 24,
 }: {
   label: string;
   minutes: number;

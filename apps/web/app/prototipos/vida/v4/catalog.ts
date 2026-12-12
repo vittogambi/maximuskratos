@@ -243,6 +243,11 @@ export function suggestionByKey(key: string): Suggestion | undefined {
 
 export function activityFromSuggestion(suggestion: Suggestion, id: string, incorporation: Incorporation): Activity {
   const aspirational = incorporation === 'ASPIRATIONAL';
+  const schedule = aspirational ? ({ kind: 'unset' } as Schedule) : structuredClone(suggestion.schedule);
+  if (schedule.kind === 'metric') {
+    schedule.targetValue = null;
+    schedule.targetOp = null;
+  }
   return {
     id,
     catalogKey: suggestion.key,
@@ -254,10 +259,11 @@ export function activityFromSuggestion(suggestion: Suggestion, id: string, incor
     commitment: suggestion.commitment,
     tracking: aspirational ? 'NONE' : suggestion.tracking,
     incorporation,
-    schedule: aspirational ? { kind: 'unset' } : structuredClone(suggestion.schedule),
+    schedule,
     exclusive: suggestion.role !== 'metric',
     compatibleWith: [],
     territory: null,
     configured: false,
+    existingActivityId: null,
   };
 }

@@ -25,10 +25,18 @@ export type LifeErrorCode =
   | 'FOUNDATION_INSUFFICIENT'
   | 'OVERLOAD_UNACKED';
 
+export type LifeErrorDetails = {
+  activityId?: string;
+  path?: string;
+  field?: string;
+  value?: unknown;
+};
+
 export class LifeError extends Error {
   constructor(
     public readonly code: LifeErrorCode,
     message: string,
+    public readonly details?: LifeErrorDetails,
   ) {
     super(message);
     this.name = 'LifeError';

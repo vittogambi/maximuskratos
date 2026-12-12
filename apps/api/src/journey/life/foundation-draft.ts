@@ -3,6 +3,7 @@ import { analyzeFoundation, planningHash, type FoundationTimeReport, type Tempor
 import { confirmationBlockers, type FoundationBlocker } from './foundation-sufficiency';
 import { LifeError } from './errors';
 import { COMMITMENTS, INCORPORATIONS, TRACKINGS, TERRITORIES, TYPE_KEYS, parseSchedule, type ScheduleDoc } from './schedule';
+import { throwIfInvalidSchedule } from './v4-contract';
 
 export const DRAFT_SCHEMA_VERSION = 1;
 export const REVIEW_GROUPS = [
@@ -217,6 +218,7 @@ export function parseDraftPayload(raw: unknown): DraftPayload {
 }
 
 export function toTemporal(activity: DraftActivity): TemporalActivity {
+  throwIfInvalidSchedule(activity.id, activity.schedule);
   let schedule: ScheduleDoc = emptySchedule();
   if (activity.schedule.kind !== 'unset') {
     schedule = v4ScheduleToDoc(activity.schedule);

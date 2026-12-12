@@ -1,0 +1,169 @@
+{
+  "email": "inv.c1.freq32.1797108851199@fixtures.mk.invalid",
+  "traffic": [
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation/access",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation/access",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation/access",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation/access",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation/access",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/life/foundation",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200,
+      "times": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/life/foundation/confirm",
+      "status": 201
+    }
+  ],
+  "recover": {
+    "id": "cc230e78-3377-43bd-9943-4ce046f786b3",
+    "catalogKey": "recover",
+    "name": "Recuperación",
+    "typeKey": "sleep",
+    "reviewGroup": "rest_care",
+    "placement": "flex",
+    "role": "life",
+    "commitment": "DESIRED",
+    "tracking": "NONE",
+    "incorporation": "INCORPORATED",
+    "exclusive": true,
+    "compatibleWith": [],
+    "territory": null,
+    "configured": true,
+    "existingActivityId": null,
+    "schedule": {
+      "kind": "weekly_count",
+      "times": 3,
+      "moment": null,
+      "anchors": [],
+      "daysAllowed": [],
+      "minutesEach": 300
+    }
+  }
+}

@@ -43,7 +43,7 @@ export function foundationUserMessage(
   if (status === 409) {
     return {
       kind: 'conflict',
-      text: 'El borrador cambió en otra sesión. Recargamos la versión guardada.',
+      text: 'El borrador cambió en otra sesión. Revisa las diferencias antes de continuar.',
     };
   }
   if (status >= 500) {

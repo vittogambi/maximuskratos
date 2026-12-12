@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Logo } from '@/components/logo';
 import { isDraftPayload, payloadToState, stateToPayload } from './draft-map';
+import { FoundationDraftSaver, type FlushResult } from './foundation-draft-saver';
 import {
   foundationFetch,
   foundationUserMessage,
   saveStatusLabel,
   type FoundationSaveKind,
 } from './life-foundation-client';
+import { countRangeCopy } from './v4/schedule-contract';
 import { ActivitySheet } from './v4/ActivitySheet';
 import { ConflictSheet } from './v4/ConflictSheet';
 import { dockAction, progressIndex, progressLabel } from './v4/flow';
@@ -44,17 +46,29 @@ export function FoundationApp({
   const [saveKind, setSaveKind] = useState<FoundationSaveKind>('loading');
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorActivityId, setErrorActivityId] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [recovery, setRecovery] = useState<string | null>(null);
-  const queue = useRef(Promise.resolve());
-  const pending = useRef<PrototypeState | null>(null);
+  const [conflictChoice, setConflictChoice] = useState<{
+    remoteRevision: number;
+    remote: PrototypeState | null;
+  } | null>(null);
   const stateRef = useRef(state);
-  const revisionRef = useRef(0);
-  const hashRef = useRef<string | null>(null);
   const skipSave = useRef(true);
-  const sessionLocked = useRef(false);
+  const confirming = useRef(false);
   const onConfirmedRef = useRef(onConfirmed);
   onConfirmedRef.current = onConfirmed;
+  const saverRef = useRef(
+    new FoundationDraftSaver(
+      async ({ expectedRevision, payload }) =>
+        foundationFetch('/life/foundation/draft', {
+          method: 'PUT',
+          body: JSON.stringify({ expectedRevision, payload }),
+        }),
+      stateToPayload,
+    ),
+  );
 
   const report = useMemo(() => analyzeWeek(state.activities), [state.activities]);
   const blockers = confirmationBlockers(state.activities, report);
@@ -64,7 +78,9 @@ export function FoundationApp({
     (activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric',
   ).length;
   const nextPending = nextPendingActivity(state.activities);
-  const hasUnsaved = pending.current !== null;
+  const saver = saverRef.current;
+  const hasUnsaved = saver.hasUnsaved;
+  const sessionLocked = saver.sessionLocked;
   const cta = dockAction({
     step: done ? 6 : state.step,
     confirmed: done,
@@ -82,74 +98,68 @@ export function FoundationApp({
 
   stateRef.current = state;
 
-  const persist = useCallback((next: PrototypeState) => {
-    if (sessionLocked.current) {
-      setSaveKind('session');
-      setError('Tu sesión ha expirado. Inicia sesión nuevamente para seguir guardando tu semana.');
-      return Promise.resolve();
-    }
-    pending.current = next;
-    setSaveKind('pending');
-    queue.current = queue.current.then(async () => {
-      while (pending.current) {
-        if (sessionLocked.current) {
-          setSaveKind('session');
-          return;
-        }
-        const snapshot = pending.current;
-        pending.current = null;
-        setSaveKind('saving');
-        const payload = stateToPayload(snapshot, hashRef.current);
-        const result = await foundationFetch('/life/foundation/draft', {
-          method: 'PUT',
-          body: JSON.stringify({ expectedRevision: revisionRef.current, payload }),
-        });
-        if (result.status === 409) {
-          const latest = await foundationFetch('/life/foundation', { method: 'GET' });
-          revisionRef.current = Number(latest.body.revision ?? revisionRef.current);
-          setRevision(revisionRef.current);
-          hashRef.current = (latest.body.planningHash as string | null) ?? hashRef.current;
-          setPlanningHash(hashRef.current);
-          pending.current = null;
-          if (isDraftPayload(latest.body.payload)) {
-            skipSave.current = true;
-            dispatch({ type: 'load', state: payloadToState(latest.body.payload) });
-          }
-          const message = foundationUserMessage(409);
-          setSaveKind(message.kind);
-          setError(message.text);
-          return;
-        }
-        if (result.status === 401) {
-          sessionLocked.current = true;
-          pending.current = snapshot;
-          const message = foundationUserMessage(401, String(result.body.message ?? ''));
-          setSaveKind(message.kind);
-          setError(message.text);
-          return;
-        }
-        if (result.status >= 400 || result.status === 0) {
-          pending.current = snapshot;
-          const message = foundationUserMessage(result.status, String(result.body.message ?? ''));
-          setSaveKind(message.kind);
-          setError(message.text);
-          return;
-        }
-        revisionRef.current = Number(result.body.revision ?? revisionRef.current);
-        setRevision(revisionRef.current);
-        hashRef.current = (result.body.planningHash as string | null) ?? null;
-        setPlanningHash(hashRef.current);
+  const applyFlush = useCallback(
+    async (result: FlushResult, local: PrototypeState) => {
+      setRevision(saver.revision);
+      setPlanningHash(saver.planningHash);
+      if (result.ok) {
         setError(null);
-        setSaveKind(pending.current ? 'pending' : 'saved');
+        setErrorActivityId(null);
+        setErrorField(null);
+        setSaveKind(saver.hasUnsaved ? 'pending' : 'saved');
+        return result;
       }
-    });
-    return queue.current;
-  }, []);
+      setSaveKind(result.kind);
+      if (result.kind === 'conflict') {
+        const latest = await foundationFetch('/life/foundation', { method: 'GET' });
+        const remote = isDraftPayload(latest.body.payload) ? payloadToState(latest.body.payload) : null;
+        const remoteRevision = Number(latest.body.revision ?? saver.revision);
+        saver.revision = remoteRevision;
+        setRevision(remoteRevision);
+        setConflictChoice({ remoteRevision, remote });
+        setError(result.message);
+        return result;
+      }
+      const named =
+        result.details?.field === 'times' && result.details.activityId
+          ? countRangeCopy(
+              local.activities.find((row) => row.id === result.details?.activityId)?.name ?? 'Esta actividad',
+              String(result.details.value ?? ''),
+            )
+          : result.message;
+      setError(named);
+      setErrorActivityId(result.details?.activityId ?? null);
+      setErrorField(result.details?.field ?? null);
+      return result;
+    },
+    [saver],
+  );
+
+  const persist = useCallback(
+    async (next: PrototypeState) => {
+      if (saver.sessionLocked) {
+        setSaveKind('session');
+        setError('Tu sesión ha expirado. Inicia sesión nuevamente para seguir guardando tu semana.');
+        return {
+          ok: false as const,
+          kind: 'session' as const,
+          status: 401,
+          message: 'Tu sesión ha expirado. Inicia sesión nuevamente para seguir guardando tu semana.',
+          details: null,
+          seq: saver.seq,
+        };
+      }
+      setSaveKind('saving');
+      const result = await saver.enqueueAndFlush(next);
+      return applyFlush(result, next);
+    },
+    [applyFlush, saver],
+  );
 
   useEffect(() => {
     void foundationFetch('/life/foundation', { method: 'GET' }).then((result) => {
       if (result.status === 401) {
-        sessionLocked.current = true;
+        saver.sessionLocked = true;
         const message = foundationUserMessage(401, String(result.body.message ?? ''));
         setSaveKind(message.kind);
         setError(message.text);
@@ -166,39 +176,55 @@ export function FoundationApp({
         return;
       }
       skipSave.current = true;
+      let loaded = emptyState();
       if (isDraftPayload(result.body.payload)) {
-        const loaded = payloadToState(result.body.payload);
+        loaded = payloadToState(result.body.payload);
         const loadedReport = analyzeWeek(loaded.activities);
         const target = clampStep(loaded.step, loaded.activities, loadedReport);
         setRecovery(recoveryCopy(loaded.step, target));
         dispatch({ type: 'load', state: { ...loaded, step: target } });
       }
-      revisionRef.current = Number(result.body.revision ?? 0);
-      setRevision(revisionRef.current);
-      hashRef.current = (result.body.planningHash as string | null) ?? null;
-      setPlanningHash(hashRef.current);
+      saver.hydrate(Number(result.body.revision ?? 0), (result.body.planningHash as string | null) ?? null, loaded);
+      setRevision(saver.revision);
+      setPlanningHash(saver.planningHash);
       setReady(true);
       setSaveKind('saved');
     });
-  }, []);
+  }, [saver]);
 
   useEffect(() => {
-    if (!ready || done) return;
+    if (!ready || done || editingId) return;
     if (skipSave.current) {
       skipSave.current = false;
       return;
     }
+    if (saver.matchesSaved(state) && !saver.hasUnsaved) return;
     void persist(state);
-  }, [state, ready, persist, done]);
+  }, [state, ready, persist, done, editingId, saver]);
 
   useEffect(() => {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   }, [state.step, done]);
 
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (!saver.hasUnsaved && saveKind !== 'error' && saveKind !== 'offline') return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [saveKind, saver]);
+
   async function go(step: number) {
     const current = stateRef.current;
-    const requested = step < current.step ? Math.max(0, step) : clampStep(step, current.activities, analyzeWeek(current.activities));
+    if (step > current.step) {
+      const flushed = await persist(current);
+      if (!flushed.ok) return;
+    }
+    const requested =
+      step < current.step ? Math.max(0, step) : clampStep(step, current.activities, analyzeWeek(current.activities));
     const next = { ...current, step: requested };
     skipSave.current = true;
     dispatch({ type: 'step', step: requested });
@@ -206,29 +232,46 @@ export function FoundationApp({
   }
 
   async function runDock() {
-    if (sessionLocked.current && cta.kind === 'confirm') return;
+    if (saver.sessionLocked && cta.kind === 'confirm') return;
     if (cta.kind === 'configure' && cta.editId) {
       setContinueQueue(true);
       setEditingId(cta.editId);
       return;
     }
     if (cta.kind === 'confirm') {
-      if (sessionLocked.current) {
+      if (confirming.current) return;
+      if (saver.sessionLocked) {
         setSaveKind('session');
         setError('Tu sesión ha expirado. Inicia sesión nuevamente para seguir guardando tu semana.');
         return;
       }
-      await persist(state);
-      if (sessionLocked.current) return;
-      if (pending.current) await persist(stateRef.current);
-      if (sessionLocked.current) return;
+      if (editingId) {
+        setError('Cierra el editor antes de confirmar.');
+        return;
+      }
+      const flushed = await persist(stateRef.current);
+      if (!flushed.ok || saver.sessionLocked || !saver.canConfirm(stateRef.current)) {
+        if (flushed.ok && !saver.canConfirm(stateRef.current)) {
+          setSaveKind('error');
+          setError('Hay cambios sin guardar. No se confirma una versión anterior.');
+        }
+        return;
+      }
+      confirming.current = true;
       setSaveKind('saving');
+      const shownRevision = saver.revision;
       const result = await foundationFetch('/life/foundation/confirm', {
         method: 'POST',
-        body: JSON.stringify({ commandKey: `confirm-${revisionRef.current}`, expectedRevision: revisionRef.current }),
+        body: JSON.stringify({ commandKey: `confirm-${shownRevision}`, expectedRevision: shownRevision }),
       });
+      confirming.current = false;
+      if (result.status === 409) {
+        setSaveKind('conflict');
+        setError('El borrador cambió en otra sesión. La confirmación se canceló.');
+        return;
+      }
       if (result.status === 401) {
-        sessionLocked.current = true;
+        saver.sessionLocked = true;
         const message = foundationUserMessage(401, String(result.body.message ?? ''));
         setSaveKind(message.kind);
         setError(message.text);
@@ -288,6 +331,7 @@ export function FoundationApp({
       data-flow-step={String(step)}
       data-gate={cta.kind}
       data-sheet={editingId || conflict ? '1' : '0'}
+      data-confirm-blocked={cta.kind === 'confirm' && (saveKind === 'error' || saveKind === 'conflict' || hasUnsaved || sessionLocked) ? '1' : '0'}
     >
       <header className={styles.top}>
         <div className={styles.brand}>
@@ -319,7 +363,10 @@ export function FoundationApp({
           <span className={styles.saveStatus} />
         ) : (
           <p className={styles.saveStatus} data-save={saveKind} aria-live="polite">
-            {headerSave}
+            {error &&
+            (saveKind === 'error' || saveKind === 'offline' || saveKind === 'session' || saveKind === 'conflict')
+              ? ''
+              : headerSave}
           </p>
         )}
       </header>
@@ -340,6 +387,49 @@ export function FoundationApp({
               <ButtonLink variant="secondary" href={`/login?next=${encodeURIComponent('/fundacion')}`}>
                 Iniciar sesión
               </ButtonLink>
+            ) : null}
+            {saveKind === 'offline' || saveKind === 'error' && !errorActivityId ? (
+              <Button variant="secondary" onClick={() => void persist(stateRef.current)}>
+                Reintentar
+              </Button>
+            ) : null}
+            {errorActivityId ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setEditingId(errorActivityId);
+                  setContinueQueue(false);
+                }}
+              >
+                {errorField === 'times' ? 'Corregir sesiones' : 'Corregir'}
+              </Button>
+            ) : null}
+            {saveKind === 'conflict' && conflictChoice ? (
+              <div className={styles.dockActions}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    if (!conflictChoice.remote) return;
+                    skipSave.current = true;
+                    dispatch({ type: 'load', state: conflictChoice.remote });
+                    saver.hydrate(conflictChoice.remoteRevision, saver.planningHash, conflictChoice.remote);
+                    setConflictChoice(null);
+                    setError(null);
+                    setSaveKind('saved');
+                  }}
+                >
+                  Cargar la versión guardada
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setConflictChoice(null);
+                    void persist(stateRef.current);
+                  }}
+                >
+                  Seguir con lo mío
+                </Button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -409,6 +499,7 @@ export function FoundationApp({
             groups={groups}
             blockers={blockers}
             overloadAccepted={state.overloadAccepted}
+            persistBlocked={saveKind === 'error' || saveKind === 'conflict' || saveKind === 'session'}
             onSkip={(group) => dispatch({ type: 'skipGroup', group })}
             onAcceptOverload={(accepted) => dispatch({ type: 'overload', accepted })}
             onBackToInventory={() => go(1)}
@@ -444,12 +535,13 @@ export function FoundationApp({
             <Button
               variant="secondary"
               size="lg"
-              className={cta.kind === 'confirm' && sessionLocked.current ? undefined : styles.cta}
+              className={cta.kind === 'confirm' && sessionLocked ? undefined : styles.cta}
               data-cta={cta.kind}
               aria-describedby={cta.hint ? 'foundation-gate' : undefined}
               disabled={
                 (cta.kind === 'blocked' && !cta.editId && cta.nextStep == null) ||
-                (cta.kind === 'confirm' && sessionLocked.current)
+                (cta.kind === 'confirm' &&
+                  (sessionLocked || saveKind === 'error' || saveKind === 'conflict' || saveKind === 'saving' || hasUnsaved))
               }
               onClick={() => void runDock()}
             >
@@ -472,12 +564,18 @@ export function FoundationApp({
       <ActivitySheet
         activity={editing}
         continueTo={continueQueue ? nextPendingActivity(state.activities, editingId)?.id ?? null : null}
+        persistError={editing && errorActivityId === editing.id ? error : null}
         onClose={() => {
           setEditingId(null);
           setContinueQueue(false);
         }}
-        onPatch={(patch) => editing && dispatch({ type: 'patch', id: editing.id, patch })}
-        onSchedule={(schedule) => editing && dispatch({ type: 'schedule', id: editing.id, schedule })}
+        onCommit={async (activity) => {
+          const next = prototypeReducer(stateRef.current, { type: 'patch', id: activity.id, patch: activity });
+          skipSave.current = true;
+          dispatch({ type: 'patch', id: activity.id, patch: activity });
+          const result = await persist(next);
+          return result.ok;
+        }}
         onRemove={() => {
           if (!editing) return;
           dispatch({ type: 'remove', id: editing.id });

@@ -36,7 +36,10 @@ function wrap<T>(work: () => Promise<T>): Promise<T> {
   return work().catch((error: unknown) => {
     if (error instanceof LifeError) {
       if (error.code === 'NOT_IN_PHASE' || error.code === 'NOT_FOUND') throw new NotFoundException();
-      throw new HttpException({ code: error.code, message: error.message }, STATUS[error.code] ?? HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        { code: error.code, message: error.message, details: error.details ?? null },
+        STATUS[error.code] ?? HttpStatus.BAD_REQUEST,
+      );
     }
     throw error;
   });
