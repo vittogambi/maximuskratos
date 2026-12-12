@@ -1,0 +1,16 @@
+{
+  "persona": "A-profesional-3.5B",
+  "taps": 46,
+  "inputs": 7,
+  "obligatory": 3,
+  "optionalVisible": 4,
+  "modals": 7,
+  "screens": 7,
+  "repetitive": 5,
+  "scrolls": 0,
+  "inferred": 3,
+  "errors": 0,
+  "recoveries": 0,
+  "activities": 7,
+  "automatedMs": 7562
+}

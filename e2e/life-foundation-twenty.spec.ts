@@ -39,7 +39,8 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
 
   await openGroup(page, 'Cuerpo y salud');
-  for (const name of ['Dormir', 'Gimnasio', 'Fútbol', 'Caminar', 'Alimentarme', 'Cuidado personal']) {
+  await page.getByRole('button', { name: 'Agregar descanso' }).click();
+  for (const name of ['Gimnasio', 'Fútbol', 'Caminar', 'Alimentarme', 'Cuidado personal']) {
     await page.getByRole('button', { name: new RegExp(`${name}, no seleccionada`) }).click();
   }
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -119,6 +120,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.getByLabel(/Objetivo, litros/).fill('2.5');
   await closeSheet(page);
   await waitSaved(page);
+  await page.screenshot({ path: 'apps/web/app/prototipos/vida/phase-3.5b-evidence/08-twenty-setup-390.png', fullPage: true });
 
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
   const gymDays = page.getByRole('group', { name: 'Asignar Gimnasio a un día' });
@@ -132,10 +134,10 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await waitSaved(page);
   await expect(page.getByText('Actividades pendientes de configurar')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await expect(page.getByText(/Has configurado 1 de/)).toHaveCount(0);
   await page.screenshot({ path: `${EVIDENCE}/19-analysis-complete.png`, fullPage: false });
-  await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
+  await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await skipPendingGroups(page);
   const overload = page.getByRole('checkbox', { name: /Mantengo esta estimación/ }).or(
     page.getByRole('button', { name: /Mantengo esta estimación/ }),
@@ -153,7 +155,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: `${EVIDENCE}/21-review-valid-1280.png`, fullPage: false });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Confirmar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: `${EVIDENCE}/22-success.png`, fullPage: false });
 });

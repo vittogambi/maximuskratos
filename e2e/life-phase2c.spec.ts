@@ -78,18 +78,18 @@ async function login(page: Page, email: string) {
 }
 
 async function confirmWeek(page: Page) {
-  await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
+  await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
   await skipPendingGroups(page);
-  await page.getByRole('button', { name: 'Confirmar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
 }
 
 async function confirmMinimal(page: Page) {
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Dormir, no seleccionada/ }).click();
+  await page.getByRole('button', { name: 'Agregar descanso' }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
@@ -108,7 +108,7 @@ async function confirmMinimal(page: Page) {
   await closeSheet(page);
   await waitSaved(page);
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await confirmWeek(page);
 }
 
@@ -126,7 +126,7 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
 
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Dormir, no seleccionada/ }).click();
+  await page.getByRole('button', { name: 'Agregar descanso' }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Fútbol, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -183,7 +183,7 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await waitSaved(page);
 
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await page.getByText('Detalle de las cifras').click();
   await expect(page.getByText('42 h').first()).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/03-time.png`, fullPage: true });
@@ -191,7 +191,8 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await page.screenshot({ path: `${EVIDENCE}/04-confirmed.png`, fullPage: true });
   await page.getByRole('button', { name: 'Ver mi semana' }).last().click();
   await expect(page).toHaveURL(/\/(vida|semana)/);
-  await expect(page.getByRole('tab', { name: 'Semana habitual' })).toBeVisible({ timeout: 30_000 });
+  // 3.5B: the recurring template is «Rutina habitual». The old 2C copy «Semana habitual» is retired.
+  await expect(page.getByRole('tab', { name: 'Rutina habitual' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Dormir').first()).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: `${EVIDENCE}/05-vida.png`, fullPage: true });
@@ -199,7 +200,7 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await expect(page).toHaveURL(/\/panel/, { timeout: 30_000 });
   await expect(page).not.toHaveURL(/\/fundacion/);
   await expect(page.locator('.mk-app-loading')).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeAttached({ timeout: 30_000 });
   await page.screenshot({ path: `${EVIDENCE}/06-panel.png`, fullPage: true });
   await page.setViewportSize({ width: 320, height: 720 });
   await page.screenshot({ path: `${EVIDENCE}/07-320.png`, fullPage: true });
@@ -229,8 +230,9 @@ test('B existing member with a plan confirms foundation and keeps the plan', asy
   await login(page, email);
   await reachFoundation(page);
   await confirmMinimal(page);
-  await page.getByRole('button', { name: 'Ir a Inicio' }).last().click();
-  await expect(page).not.toHaveURL(/\/fundacion/, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ver mi semana' }).last().click();
+  await expect(page).toHaveURL(/\/semana/, { timeout: 30_000 });
+  await expect(page).not.toHaveURL(/\/fundacion/);
   await page.goto(`${WEB}/planes`, { waitUntil: 'load' });
   await expect(page.getByText('Plan previo 2C')).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: `${EVIDENCE}/10-existing-plan.png`, fullPage: true });

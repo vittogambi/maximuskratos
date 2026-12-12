@@ -40,7 +40,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   await expect(page.getByRole('heading', { name: '¿Cómo es una semana normal para ti?' })).toBeVisible();
 
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Dormir, no seleccionada' }).click();
+  await page.getByRole('button', { name: 'Agregar descanso' }).click();
   await expect(page.getByRole('button', { name: 'Guardar horario habitual' })).toBeVisible();
   await saveHabitual(page);
 
@@ -73,7 +73,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   await idle(page);
   await page.screenshot({ path: `${EVIDENCE}/inventory-created.png`, fullPage: true });
 
-  await page.getByRole('tab', { name: 'Semana habitual' }).click();
+  await page.getByRole('tab', { name: 'Rutina habitual' }).click();
   await expect(page.getByTestId('counts')).toHaveAttribute('data-incorporated', '3');
   await expect(page.getByTestId('counts')).toHaveAttribute('data-wishes', '1');
   await expect(page.getByTestId('reserved')).toHaveAttribute('data-minutes', String(97 * 60));
@@ -93,7 +93,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   expect(policiesBefore?.split(' ')).toHaveLength(4);
 
   await reloadVida(page);
-  await page.getByRole('tab', { name: 'Semana habitual' }).click();
+  await page.getByRole('tab', { name: 'Rutina habitual' }).click();
   await expect(page.getByTestId('ids')).toHaveAttribute('data-activity-ids', idsBefore ?? '');
   await expect(page.getByTestId('ids')).toHaveAttribute('data-policy-ids', policiesBefore ?? '');
   await expect(page.getByTestId('ids')).toHaveAttribute('data-line-keys', linesBefore ?? '');
@@ -178,7 +178,7 @@ test('habitual template and real week stay apart through reloads', async ({ page
   expect(movedAgain?.plannedDay).toBe('2026-12-08');
   await page.screenshot({ path: `${EVIDENCE}/real-reload.png`, fullPage: true });
 
-  await page.getByRole('tab', { name: 'Semana habitual' }).click();
+  await page.getByRole('tab', { name: 'Rutina habitual' }).click();
   await expect(page.getByTestId('habitual-clock-1-19:00')).toBeVisible();
   await expect(page.getByTestId('ids')).toHaveAttribute('data-activity-ids', idsBefore ?? '');
   await expect(page.getByTestId('ids')).toHaveAttribute('data-line-keys', linesBefore ?? '');

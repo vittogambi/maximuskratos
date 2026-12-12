@@ -104,17 +104,17 @@ async function login(page: Page, email: string) {
 }
 
 async function confirmWeek(page: Page) {
-  await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
+  await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
   await skipPendingGroups(page);
-  await page.getByRole('button', { name: 'Confirmar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
 }
 
 async function fillAcceptance(page: Page) {
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Dormir, no seleccionada/ }).click();
+  await page.getByRole('button', { name: 'Agregar descanso' }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Fútbol, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -171,7 +171,7 @@ async function fillAcceptance(page: Page) {
     await page.getByRole('button', { name: 'Guardar horario' }).click();
     await waitSaved(page);
   }
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await page.getByText('Detalle de las cifras').click();
 }
 

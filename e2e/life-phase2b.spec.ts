@@ -48,7 +48,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await waitSaved(page);
 
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Dormir, no seleccionada/ }).click();
+  await page.getByRole('button', { name: 'Agregar descanso' }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Fútbol, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -132,7 +132,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await waitSaved(page);
 
   await page.getByRole('button', { name: 'Ver mi semana' }).click();
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await page.getByText('Detalle de las cifras').click();
   await expect(page.getByText('42 h').first()).toBeVisible();
   await expect(page.getByText('67 h').first()).toBeVisible();
@@ -156,7 +156,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByRole('button', { name: /coinciden/ })).toHaveCount(0);
   await page.screenshot({ path: `${EVIDENCE}/06-resolved.png`, fullPage: true });
 
-  await page.getByRole('button', { name: 'Revisar mi tiempo' }).click();
+  await page.getByRole('button', { name: 'Ver mi tiempo' }).click();
   await page.getByText('Detalle de las cifras').click();
   await expect(page.getByText('43 h').first()).toBeVisible();
   await expect(page.getByText('66 h').first()).toBeVisible();
@@ -166,7 +166,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
 
   await waitSaved(page);
   await reloadFoundation(page);
-  await page.getByRole('button', { name: 'Revisar y confirmar' }).click();
+  await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: /Tu semana está lista para confirmar|Terminemos de organizar tu semana/ })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/08-review.png`, fullPage: true });
 
@@ -178,8 +178,8 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   expect(beforeBody.incorporatedCount).toBe(0);
   expect(beforeBody.realizationCount).toBe(0);
 
-  await page.getByRole('button', { name: 'Confirmar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: 'Tu punto de partida está listo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/09-confirmed.png`, fullPage: true });
 
   const after = await request.get(`${API}/api/v1/life/template`, {
@@ -197,7 +197,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   expect(afterBody.figures.reservedMinutes).toBe(43 * 60);
   expect(afterBody.figures.estimatedMinutes).toBe(66 * 60);
 
-  const habitualTab = page.getByRole('tab', { name: 'Semana habitual' });
+  const habitualTab = page.getByRole('tab', { name: 'Rutina habitual' });
   if (!(await habitualTab.isVisible().catch(() => false))) {
     await page.getByRole('button', { name: 'Ver mi semana' }).last().click({ force: true });
   }

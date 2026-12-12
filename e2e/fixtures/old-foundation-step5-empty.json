@@ -1,0 +1,75 @@
+{
+  "comment": "Borrador antiguo: paso 5 persistido, cero actividades temporales, indicadores y un deseo. No es un estado válido de confirmación.",
+  "step": 5,
+  "view": "week",
+  "focusDay": 1,
+  "activities": [
+    {
+      "id": "wish-learn-italian",
+      "catalogKey": "learn",
+      "name": "Aprender italiano",
+      "typeKey": "learning",
+      "reviewGroup": "sport_personal",
+      "placement": "flex",
+      "role": "life",
+      "commitment": "DESIRED",
+      "tracking": "NONE",
+      "incorporation": "ASPIRATIONAL",
+      "exclusive": false,
+      "compatibleWith": [],
+      "territory": null,
+      "configured": false,
+      "existingActivityId": null,
+      "schedule": { "kind": "unset" }
+    }
+  ],
+  "metrics": [
+    {
+      "id": "water",
+      "catalogKey": "water",
+      "title": "Consumo de agua",
+      "unit": "ml",
+      "aggregation": "sum",
+      "period": "daily",
+      "targetOp": "at_least",
+      "targetValue": 2500,
+      "tracking": "OPTIONAL"
+    },
+    {
+      "id": "steps",
+      "catalogKey": "steps",
+      "title": "Pasos",
+      "unit": "pasos",
+      "aggregation": "sum",
+      "period": "daily",
+      "targetOp": "at_least",
+      "targetValue": 8000,
+      "tracking": "OPTIONAL"
+    },
+    {
+      "id": "caffeine",
+      "catalogKey": "caffeine",
+      "title": "Cafeína",
+      "unit": "mg",
+      "aggregation": "sum",
+      "period": "daily",
+      "targetOp": "at_most",
+      "targetValue": 400,
+      "tracking": "OPTIONAL"
+    },
+    {
+      "id": "sleep-log",
+      "catalogKey": "sleep-log",
+      "title": "Duración de sueño",
+      "unit": "min",
+      "aggregation": "replace",
+      "period": "daily",
+      "targetOp": null,
+      "targetValue": null,
+      "tracking": "OPTIONAL"
+    }
+  ],
+  "skippedGroups": [],
+  "overloadAccepted": false,
+  "overloadPlanningHash": null
+}
