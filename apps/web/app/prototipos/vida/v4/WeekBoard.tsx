@@ -51,6 +51,7 @@ export function WeekBoard({
   const overlap = firstConflict ? conflictRange(activities, firstConflict) : null;
   const pending = activities.filter(isPendingConfig);
   const flexibleKnown = activities.filter(isFlexibleKnown);
+  const clocked = report.occupiedMinutes > 0;
   const live = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
   const kind = routineKind(activities);
   const showCalendar = kind === 'fixed' || kind === 'mixed';

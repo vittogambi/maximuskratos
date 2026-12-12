@@ -1,4 +1,5 @@
 import { scheduleDocToV4 } from '@/lib/life-schedule-map';
+import { reviewGroupForType } from './v4/catalog';
 import type { Activity, ActivityType, Incorporation } from './v4/model';
 import { clockPieces, parseClock } from './v4/time';
 import type { ScheduleDoc, ScheduleLine, TemplateActivity } from './life-types';
@@ -86,16 +87,27 @@ export function spansNextDay(start: string, end: string): boolean {
   return to <= from;
 }
 
+export function isCanonicalRest(row: {
+  catalogKey: string | null;
+  policy?: { typeKey?: string | null } | null;
+}): boolean {
+  if (row.catalogKey === 'sleep') return true;
+  if (row.catalogKey === 'recover') return false;
+  return row.policy?.typeKey === 'sleep';
+}
+
 export function toInventoryActivity(row: TemplateActivity): Activity {
   const policy = row.policy;
+  const type = (policy?.typeKey ?? 'other') as ActivityType;
+  const rest = isCanonicalRest(row);
   return {
     id: row.id,
     catalogKey: row.catalogKey,
     name: policy?.title ?? 'Actividad',
-    type: (policy?.typeKey ?? 'other') as ActivityType,
-    reviewGroup: 'transit_other',
-    placement: 'flex',
-    role: 'life',
+    type,
+    reviewGroup: rest ? 'rest_care' : reviewGroupForType(type),
+    placement: rest ? 'pillar' : 'flex',
+    role: rest ? 'rest' : 'life',
     commitment: (policy?.commitment ?? 'DESIRED') as Activity['commitment'],
     tracking: (policy?.tracking ?? 'NONE') as Activity['tracking'],
     incorporation: policy?.incorporation ?? 'INCORPORATED',
