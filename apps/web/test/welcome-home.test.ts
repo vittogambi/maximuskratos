@@ -2,10 +2,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MatrixRow } from '@/lib/journey-api';
 import {
+  applyLifeWeekEntry,
   freshAlternatives,
   freshPrimary,
   homePattern,
   homeToolAlternatives,
+  lifeHomeWeekAction,
   matrixAddsContext,
 } from '@/lib/home-composition';
 import {
@@ -48,6 +50,24 @@ describe('composición progresiva de Inicio', () => {
     expect(alts.some((item) => item.href === '/ikigai/empezar')).toBe(true);
     expect(alts.some((item) => item.href === '/proposito')).toBe(true);
     expect(alts.some((item) => item.href === '/semana/organizar')).toBe(false);
+  });
+
+  it('reemplaza Organizar por Ver mi semana solo con Life confirmado', () => {
+    expect(lifeHomeWeekAction({ lifeEnabled: false, loading: false, foundationConfirmed: true })).toEqual({
+      href: '/semana/organizar',
+      label: 'Organizar mi semana',
+    });
+    expect(lifeHomeWeekAction({ lifeEnabled: true, loading: true, foundationConfirmed: false })).toBeNull();
+    expect(lifeHomeWeekAction({ lifeEnabled: true, loading: false, foundationConfirmed: true })).toEqual({
+      href: '/semana',
+      label: 'Ver mi semana',
+    });
+    const mapped = applyLifeWeekEntry(freshPrimary('organize'), {
+      href: '/semana',
+      label: 'Ver mi semana',
+    });
+    expect(mapped?.href).toBe('/semana');
+    expect(mapped?.label).toBe('Ver mi semana');
   });
 
   it('semana en preparación, borrador único, diagnóstico parcial único, plan pausado o dirección única son inicio temprano sin matriz', () => {

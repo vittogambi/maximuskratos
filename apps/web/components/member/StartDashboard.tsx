@@ -25,12 +25,16 @@ import {
 } from '@/lib/journey-api';
 import { fetchWeekPlanEntry, fetchWeekPlanWeek, type WeekPlanEntryView, type WeekPlanWeekView } from '@/lib/week-plan-api';
 import {
+  applyLifeWeekEntry,
   freshAlternatives,
   freshPrimary,
   homePattern,
   homeToolAlternatives,
+  lifeHomeWeekAction,
   matrixAddsContext,
 } from '@/lib/home-composition';
+import { readFoundationAccess } from '@/lib/foundation-access';
+import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 import { readWelcomePass, territoryHref } from '@/lib/welcome';
 import { fetchDesign } from '@/lib/intervention-api';
 import { DESIGN_STEPS } from '@/lib/plan-design';
@@ -142,12 +146,14 @@ function NextStepCard({
   data,
   resuming,
   suppressDuplicateWeekCta = false,
+  weekAction,
   onResume,
 }: {
   next: DashboardNext;
   data: MemberDashboard;
   resuming: boolean;
   suppressDuplicateWeekCta?: boolean;
+  weekAction: { href: string; label: string } | null;
   onResume: () => void;
 }) {
   const presented = presentHomeNext(next);
@@ -168,7 +174,11 @@ function NextStepCard({
       {body ? <p className={styles.heroBody}>{body}</p> : null}
       {isEmptyStart ? (
         <nav className={styles.actions} aria-label="Por dónde empezar">
-          <ButtonLink variant="primary" href="/semana/organizar">Organizar mi semana</ButtonLink>
+          {weekAction ? (
+            <ButtonLink variant="primary" href={weekAction.href}>
+              {weekAction.label}
+            </ButtonLink>
+          ) : null}
           <ButtonLink variant="secondary" href="/disenar">Crear un plan</ButtonLink>
           <ButtonLink variant="secondary" href="/diagnostico?alcance=general">Explorar con preguntas</ButtonLink>
           <ButtonLink variant="ghost" href="/ikigai/empezar">Explorar mi IKIGAI</ButtonLink>
@@ -228,6 +238,7 @@ export function StartDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [secondaryReady, setSecondaryReady] = useState(false);
+  const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>('skip');
   const [resuming, setResuming] = useState(false);
   const [dismissedContinuityId, setDismissedContinuityId] = useState<string | null>(null);
   const [dismissingContinuity, setDismissingContinuity] = useState(false);
@@ -262,11 +273,24 @@ export function StartDashboard() {
       setError('Inicia sesión para ver tu recorrido.');
       setDashboardLoading(false);
       setSecondaryReady(true);
+      setLifeAccess('skip');
       return;
     }
     setDashboardLoading(true);
     setSecondaryReady(false);
     setError(null);
+    if (lifeSliceEnabled()) {
+      setLifeAccess('loading');
+      void readFoundationAccess(token)
+        .then((access) => {
+          const confirmed =
+            access.status === 'allowed' || access.status === 'admin' || (access.confirmed && access.status !== 'error' && access.status !== 'unauthenticated');
+          setLifeAccess(confirmed ? 'confirmed' : access.status === 'off' ? 'skip' : 'open');
+        })
+        .catch(() => setLifeAccess('open'));
+    } else {
+      setLifeAccess('skip');
+    }
 
     void fetchDashboard(token)
       .then((dashboard) => {
@@ -340,7 +364,7 @@ export function StartDashboard() {
     };
   }, [data]);
 
-  if (dashboardLoading || !secondaryReady) {
+  if (dashboardLoading || !secondaryReady || lifeAccess === 'loading') {
     return <MemberLoading label="Cargando tu inicio" />;
   }
 
@@ -361,6 +385,11 @@ export function StartDashboard() {
   const next = secondaryReady
     ? dashboardNextStep(data.matrix, retorno, { reviewAt: data.cycle?.reviewAt ?? null, weekStart: data.weekStart ?? null }, weekEntry)
     : null;
+  const weekAction = lifeHomeWeekAction({
+    lifeEnabled: lifeAccess !== 'skip',
+    loading: false,
+    foundationConfirmed: lifeAccess === 'confirmed',
+  });
   const focusPlan = next ? matrixPlanById(data.matrix, next.planId) : null;
   const weekFacts = next ? homeWeekStrip(focusPlan, data.weekStart) : null;
   const direction = data.cycle?.directionStatement?.trim() || null;
@@ -564,7 +593,7 @@ export function StartDashboard() {
   })();
 
   if ((pattern === 'fresh' && next?.kind === 'empty') || (pattern === 'early' && !showMatrix)) {
-    const primary = freshPrimary(welcomeIntent);
+    const primary = applyLifeWeekEntry(freshPrimary(welcomeIntent), weekAction) ?? freshPrimary(welcomeIntent);
     const isFresh = pattern === 'fresh' && next?.kind === 'empty';
     const explored = exploredMatrixRows(data.matrix);
     const focusExplore = resumeTerritory(data.matrix);
@@ -588,7 +617,9 @@ export function StartDashboard() {
     const directionLeads = Boolean(!isFresh && !isPlanDraft && !isExploration && direction && (!next || next.kind === 'empty'));
     const alternatives = (isFresh
       ? freshAlternatives(welcomeIntent)
-      : homeToolAlternatives(directionLeads ? '/disenar' : earlyLeadHref));
+      : homeToolAlternatives(directionLeads ? '/disenar' : earlyLeadHref))
+      .map((item) => applyLifeWeekEntry(item, weekAction))
+      .filter((item): item is NonNullable<typeof item> => item !== null);
 
     return (
       <div className={`mk-mx-wrap ${styles.wrap}`}>
@@ -664,6 +695,7 @@ export function StartDashboard() {
               next={next}
               data={data}
               resuming={resuming}
+              weekAction={weekAction}
               onResume={() => {
                 const token = getAccessToken();
                 const planId = next.planId;
@@ -798,6 +830,7 @@ export function StartDashboard() {
                 next={next}
                 data={data}
                 resuming={resuming}
+                weekAction={weekAction}
                 suppressDuplicateWeekCta={hasContinuityLeadingAction && next.kind === 'organized'}
                 onResume={() => {
                   const token = getAccessToken();

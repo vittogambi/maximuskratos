@@ -76,6 +76,16 @@ Evidencia: `c3/01-agenda-390.png`, `c3/02-session-assigned-390.png`, `c3/03-undo
 
 Pruebas: `life-schedule-map`, `frequency-32-regression` (firstBusyDay, assignSessionDay), `e2e/life-foundation-35c-c3-week.spec.ts` 1 passed contra 3072.
 
+## C4 | Tiempo, revisión e Inicio
+
+HEAD: se registra en el commit local de C4.
+
+La carga de la plantilla es unión con horario más estimación sin hora, sobre 10080 min. El remanente se llama «Tiempo sin describir según tu estimación». Un solape compatible cuenta una vez. Paso 4: «Así se reparte tu tiempo». Paso 5: «Revisa tu rutina». Inicio con Life confirmado ofrece «Ver mi semana» hacia `/semana`.
+
+Evidencia: `c4/01-insight-390.png`, `c4/02-review-390.png`.
+
+Pruebas: `analyze-week-load`, `welcome-home` (lifeHomeWeekAction), `e2e/life-foundation-35c-c4-time.spec.ts` y C1 frequency 2 passed.
+
 ### Limitaciones C1
 
 - El proceso API en 4072 puede ser anterior a `v4-contract` si no se reinició; el cliente ya bloquea 32.

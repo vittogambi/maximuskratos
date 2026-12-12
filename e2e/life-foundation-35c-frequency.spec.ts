@@ -148,7 +148,7 @@ test('C1: 32 cannot save, does not create 160 h, and correcting to 3 confirms', 
   await expect(page.getByText('81 h 30 min', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/supera la semana/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
-  await expect(page.getByRole('heading', { name: 'Tu semana está lista para confirmar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Revisa tu rutina' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirmar mi rutina' })).toBeEnabled();
   await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible({ timeout: 30_000 });

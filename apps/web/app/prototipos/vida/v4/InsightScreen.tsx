@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { CheckboxField } from '@/components/ui/Checkbox';
+import { Button } from '@/components/ui/Button';
 import { TYPE_LABEL } from './catalog';
 import { commitmentLabel, isPendingConfig } from './copy';
 import { routineKind } from './progression';
@@ -9,7 +10,13 @@ import styles from './Fundacion.module.css';
 import type { Activity, ActivityType, CommitmentLevel } from './model';
 import { DAY_LABEL } from './model';
 import { TYPE_COLOR } from './TypeMark';
-import { WEEK_MINUTES, formatMinutes, overloadWarning, reservedMinutes, type Slice, type TimeReport } from './time';
+import {
+  WEEK_MINUTES,
+  excessMinutes,
+  formatMinutes,
+  type Slice,
+  type TimeReport,
+} from './time';
 
 type Dim = 'type' | 'commitment' | 'activity' | 'territory';
 type Scope = 'week' | 'day';
@@ -35,31 +42,29 @@ export function InsightScreen({
   const day = report.days.find((item) => item.day === focusDay);
   const figures = scope === 'day' && day
     ? {
-        reserved: Math.max(0, day.summedMinutes - day.estimatedMinutes),
         occupied: day.occupiedMinutes,
         estimated: day.estimatedMinutes,
         shared: day.sharedMinutes,
         conflict: day.conflictMinutes,
-        unassigned: day.unassignedMinutes,
         summed: day.summedMinutes,
         label: DAY_LABEL[focusDay],
         cap: 24 * 60,
       }
     : {
-        reserved: reservedMinutes(report),
         occupied: report.occupiedMinutes,
         estimated: report.estimatedMinutes,
         shared: report.sharedMinutes,
         conflict: report.conflictMinutes,
-        unassigned: report.unassignedMinutes,
         summed: report.summedMinutes,
         label: 'la semana',
         cap: WEEK_MINUTES,
       };
-  const overload = overloadWarning(report);
+  const load = figures.occupied + figures.estimated;
+  const remaining = Math.max(0, figures.cap - load);
+  const excess = Math.max(0, load - figures.cap);
+  const overload = scope === 'week' && excessMinutes(report) > 0;
   const rows = useMemo(() => dimensionRows(dim, report, activities), [dim, report, activities]);
   const max = Math.max(1, ...rows.map((row) => row.minutes));
-  const load = figures.reserved + figures.estimated;
   const pending = activities.filter(isPendingConfig);
   const temporal = activities.filter(
     (activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric',
@@ -70,18 +75,25 @@ export function InsightScreen({
     .map((activity) => ({ activity, slice: report.byActivity[activity.id] }))
     .filter((row) => (row.slice?.reserved ?? 0) + (row.slice?.estimated ?? 0) > 0)
     .sort((a, b) => b.slice.reserved + b.slice.estimated - (a.slice.reserved + a.slice.estimated));
-
+  const top = contributors[0] ?? null;
   const kind = routineKind(activities);
   const emptyAnalysis = load <= 0;
+  const finding = emptyAnalysis
+    ? 'Todavía no hay tiempo configurado para analizar.'
+    : overload
+      ? `Tu estimación supera las 168 h en ${formatMinutes(excessMinutes(report))}.`
+      : top
+        ? `${top.activity.name} es lo que más tiempo describe: ${formatMinutes(top.slice.reserved + top.slice.estimated)}.`
+        : 'Revisa las actividades para entender este reparto.';
 
   return (
     <section data-analysis={kind}>
-      <h1 className={styles.titleCompact}>Cómo usas tu tiempo</h1>
+      <h1 className={styles.titleCompact}>Así se reparte tu tiempo</h1>
       <p className={styles.leadTight}>
         {emptyAnalysis
-          ? 'Todavía no hay tiempo configurado para analizar.'
+          ? 'Cuando indiques duraciones u horarios, aquí verás cómo se reparte la semana.'
           : clocked
-            ? 'El tiempo con horario y el estimado sin hora fija se leen por separado.'
+            ? 'El tiempo con horario se cuenta por la unión de intervalos. Lo que no tiene hora entra como estimación.'
             : 'Las duraciones y frecuencias ya describen tu semana, aunque no tengan una hora fija.'}
       </p>
       {kind === 'empty' || kind === 'incomplete' || pending.length > 0 ? (
@@ -117,12 +129,28 @@ export function InsightScreen({
         </div>
       ) : null}
       {!emptyAnalysis ? (
-        <WeekLimit reserved={figures.reserved} estimated={figures.estimated} cap={figures.cap} overload={scope === 'week' && overload} />
+        <WeekLimit occupied={figures.occupied} estimated={figures.estimated} cap={figures.cap} overload={overload} />
+      ) : null}
+      {!emptyAnalysis && remaining > 0 ? (
+        <p className={styles.muted}>Tiempo sin describir según tu estimación: {formatMinutes(remaining)}.</p>
+      ) : null}
+      {figures.shared > 0 ? (
+        <p className={styles.muted}>El tiempo que ocurre a la vez se cuenta una vez en el total. Cada actividad sigue mostrando su duración.</p>
+      ) : null}
+      {!emptyAnalysis ? (
+        <div className={styles.recovery} role="status">
+          <p>{finding}</p>
+          {top ? (
+            <Button variant="secondary" onClick={() => onEdit(top.activity.id)}>
+              Revisar {top.activity.name}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {scope === 'week' && overload ? (
         <div className={styles.warnCard}>
-          <strong>Tu estimación supera la semana en {formatMinutes(load - WEEK_MINUTES)}</strong>
-          <p className={styles.muted}>Revisa la duración de las actividades o si algunas pueden realizarse simultáneamente.</p>
+          <strong>Tu estimación supera la semana en {formatMinutes(excess)}</strong>
+          <p className={styles.muted}>Revisa la duración de las actividades. La aceptación no corrige un error ni un conflicto.</p>
           <ul className={styles.overloadList}>
             {contributors.slice(0, 8).map(({ activity, slice }) => (
               <li key={activity.id}>
@@ -141,19 +169,15 @@ export function InsightScreen({
         </div>
       ) : null}
       <details className={styles.details}>
-        <summary>Detalle de las cifras</summary>
+        <summary>Ver cálculo</summary>
         <dl className={styles.statsList}>
           <div>
-            <dt>Tiempo reservado</dt>
-            <dd>{formatMinutes(figures.reserved)}</dd>
-          </div>
-          <div>
-            <dt>Tiempo flexible estimado</dt>
-            <dd>{formatMinutes(figures.estimated)}</dd>
-          </div>
-          <div>
-            <dt>Tiempo ocupado</dt>
+            <dt>Unión con horario</dt>
             <dd>{formatMinutes(figures.occupied)}</dd>
+          </div>
+          <div>
+            <dt>Estimación sin hora fija</dt>
+            <dd>{formatMinutes(figures.estimated)}</dd>
           </div>
           <div>
             <dt>Tiempo compartido</dt>
@@ -164,14 +188,13 @@ export function InsightScreen({
             <dd>{formatMinutes(figures.conflict)}</dd>
           </div>
           <div>
-            <dt>Sin horario definido</dt>
-            <dd>{formatMinutes(figures.unassigned)}</dd>
+            <dt>Suma bruta de duraciones</dt>
+            <dd>{formatMinutes(figures.summed)}</dd>
           </div>
         </dl>
         <p className={styles.muted}>
-          Este tiempo no tiene un horario asignado. Parte de él puede corresponder a actividades flexibles, descanso u otras necesidades de tu vida. No es tiempo libre.
+          La plantilla habitual son 168 h. No equivale a ocio ni a la semana civil de America/Santiago.
         </p>
-        <p className={styles.muted}>Duración sumada en {figures.label}: {formatMinutes(figures.summed)}.</p>
       </details>
       {rows.length > 0 ? (
         <>
@@ -190,12 +213,6 @@ export function InsightScreen({
           Ámbito
         </button>
       </div>
-      {report.sharedMinutes > 0 ? (
-        <p className={styles.muted}>
-          Estas barras suman cada actividad por separado. Un solape compatible aparece en más de una barra, y no en el
-          tiempo ocupado.
-        </p>
-      ) : null}
       <div className={styles.bars}>
         {rows.map((row) => (
           <div key={row.id} className={styles.barRow}>
@@ -221,19 +238,19 @@ export function InsightScreen({
 }
 
 function WeekLimit({
-  reserved,
+  occupied,
   estimated,
   cap,
   overload,
 }: {
-  reserved: number;
+  occupied: number;
   estimated: number;
   cap: number;
   overload: boolean;
 }) {
-  const load = reserved + estimated;
+  const load = occupied + estimated;
   const scale = Math.max(cap, load);
-  const reservedPct = (reserved / scale) * 100;
+  const occupiedPct = (occupied / scale) * 100;
   const estimatedPct = (estimated / scale) * 100;
   const markerPct = (cap / scale) * 100;
   return (
@@ -241,7 +258,7 @@ function WeekLimit({
       <div className={styles.weekLimitHead}>
         <div>
           <b className={styles.meterValue}>{formatMinutes(load)}</b>
-          <span className={styles.muted}>Tiempo total estimado</span>
+          <span className={styles.muted}>Tiempo descrito</span>
         </div>
         <div className={styles.weekLimitCap}>
           <b>{formatMinutes(cap)}</b>
@@ -249,7 +266,7 @@ function WeekLimit({
         </div>
       </div>
       <div className={styles.weekLimitTrack} aria-hidden="true">
-        <i className={styles.weekLimitClock} style={{ width: `${reservedPct}%` }} />
+        <i className={styles.weekLimitClock} style={{ width: `${occupiedPct}%` }} />
         <i className={styles.weekLimitFlex} style={{ width: `${estimatedPct}%` }} />
         <i className={styles.weekLimitMark} style={{ left: `${markerPct}%` }} />
       </div>
@@ -261,12 +278,12 @@ function WeekLimit({
       <dl className={styles.legendInline}>
         <div>
           <i className={styles.swatch} style={{ background: '#4f7a9a' }} />
-          Reservado
-          <span>{formatMinutes(reserved)}</span>
+          Con horario
+          <span>{formatMinutes(occupied)}</span>
         </div>
         <div>
           <i className={styles.swatch} style={{ background: '#c4a574' }} />
-          Flexible
+          Sin hora fija
           <span>{formatMinutes(estimated)}</span>
         </div>
       </dl>

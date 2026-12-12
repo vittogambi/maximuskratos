@@ -176,13 +176,38 @@ export function freshAlternatives(intent: WelcomeIntent | null | undefined): Hom
   return ALL_HOME_TOOLS.filter((item) => item.href !== primary);
 }
 
+export type LifeHomeWeek = { href: string; label: string } | null;
+
+export function lifeHomeWeekAction(input: {
+  lifeEnabled: boolean;
+  loading: boolean;
+  foundationConfirmed: boolean;
+}): LifeHomeWeek {
+  if (!input.lifeEnabled) return { href: '/semana/organizar', label: 'Organizar mi semana' };
+  if (input.loading) return null;
+  if (input.foundationConfirmed) return { href: '/semana', label: 'Ver mi semana' };
+  return { href: '/fundacion', label: 'Organizar mi semana' };
+}
+
+export function applyLifeWeekEntry(option: HomeEntryOption, week: LifeHomeWeek): HomeEntryOption | null {
+  if (option.href !== '/semana/organizar' && option.href !== '/fundacion' && option.href !== '/semana') return option;
+  if (!week) return null;
+  return {
+    ...option,
+    href: week.href,
+    label: week.label,
+    title: week.href === '/semana' ? 'Ver mi semana' : option.title,
+    line: week.href === '/semana' ? 'Abre la rutina habitual que ya confirmaste.' : option.line,
+  };
+}
+
 export function homeToolAlternatives(excludeHref: string | null | undefined): HomeEntryOption[] {
   const basePath = excludeHref ? excludeHref.split('?')[0] : null;
   return ALL_HOME_TOOLS.filter((item) => {
     if (!basePath) return true;
     if (basePath === item.href) return false;
     if (basePath.startsWith('/disenar/') && item.href === '/disenar') return false;
-    if (basePath.startsWith('/semana') && item.href === '/semana/organizar') return false;
+    if (basePath.startsWith('/semana') && (item.href === '/semana/organizar' || item.href === '/semana')) return false;
     if (basePath.startsWith('/ambito/') && item.href === '/explorar') return false;
     return true;
   });

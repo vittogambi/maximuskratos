@@ -3,12 +3,13 @@
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { CheckboxField } from '@/components/ui/Checkbox';
-import { groupPendingCopy, isPendingConfig } from './copy';
+import { activityLineSummary, groupPendingCopy, isPendingConfig } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity, ReviewGroup } from './model';
-import { formatMinutes, overloadWarning, reservedMinutes, type TimeReport } from './time';
+import { excessMinutes, formatMinutes, remainingMinutes, reservedMinutes, weekLoadMinutes, type TimeReport } from './time';
 import type { Blocker, GroupStatus } from './sufficiency';
 import { restHabitual, setupReady } from './progression';
+import { TypeMark } from './TypeMark';
 
 export function ReviewScreen({
   activities,
@@ -38,7 +39,7 @@ export function ReviewScreen({
   onConfigureStep: (step: number) => void;
 }) {
   const pendingGroups = groups.filter((group) => group.status === 'pending');
-  const overload = overloadWarning(report);
+  const overload = excessMinutes(report) > 0;
   const habitual = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
   const metrics = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role === 'metric');
   const wishes = activities.filter((activity) => activity.incorporation === 'ASPIRATIONAL');
@@ -49,13 +50,11 @@ export function ReviewScreen({
 
   return (
     <section>
-      <h1 className={styles.titleCompact}>
-        {ready ? 'Tu semana está lista para confirmar' : 'Hay algo pendiente antes de confirmar'}
-      </h1>
+      <h1 className={styles.titleCompact}>Revisa tu rutina</h1>
       <p className={styles.leadTight}>
         {ready
-          ? 'Revisa el resumen. Si algo no refleja tu vida actual, puedes editarlo antes de confirmar.'
-          : 'Resuelve lo que falta. No es un paso más de configuración: es la revisión de lo ya organizado.'}
+          ? 'Si algo no refleja tu vida actual, edítalo antes de confirmar.'
+          : 'Resuelve lo que falta. No es un paso más de configuración.'}
       </p>
       <dl className={styles.reviewSummary}>
         <div>
@@ -67,28 +66,68 @@ export function ReviewScreen({
           <dd>{formatMinutes(reservedMinutes(report))}</dd>
         </div>
         <div>
-          <dt>Flexibles estimadas</dt>
+          <dt>Sin hora fija</dt>
           <dd>{formatMinutes(report.estimatedMinutes)}</dd>
         </div>
-        <div>
-          <dt>Indicadores</dt>
-          <dd>{metrics.length}</dd>
-        </div>
-        <div>
-          <dt>Deseos</dt>
-          <dd>{wishes.length}</dd>
-        </div>
+        {metrics.length > 0 ? (
+          <div>
+            <dt>{metrics.length === 1 ? 'Indicador' : 'Indicadores'}</dt>
+            <dd>{metrics.length}</dd>
+          </div>
+        ) : null}
+        {wishes.length > 0 ? (
+          <div>
+            <dt>{wishes.length === 1 ? 'Deseo' : 'Deseos'}</dt>
+            <dd>{wishes.length}</dd>
+          </div>
+        ) : null}
       </dl>
-      {persistBlocked ? null : (
-      <ul className={styles.checkList}>
-        <li data-ok={restOk ? '1' : '0'}>{restOk ? 'Descanso configurado' : 'Falta el descanso configurado'}</li>
-        <li data-ok={setupReady(activities) ? '1' : '0'}>
-          {setupReady(activities) ? 'Actividades suficientes' : 'Faltan actividades habituales configuradas'}
-        </li>
-        <li data-ok={report.conflictMinutes === 0 ? '1' : '0'}>
-          {report.conflictMinutes === 0 ? 'Sin conflictos exclusivos pendientes' : 'Hay conflictos exclusivos'}
-        </li>
+      <p className={styles.muted}>
+        Tiempo descrito: {formatMinutes(weekLoadMinutes(report))}. Tiempo sin describir según tu estimación:{' '}
+        {formatMinutes(remainingMinutes(report))}.
+      </p>
+      <ul className={styles.setupList}>
+        {habitual.map((activity) => (
+          <li key={activity.id}>
+            <button type="button" className={styles.compactRow} onClick={() => onEdit(activity.id)}>
+              <span className={styles.activityName}>
+                <TypeMark type={activity.type} catalogKey={activity.catalogKey} />
+                {activity.name}
+              </span>
+              <span className={styles.activityHours}>
+                {isPendingConfig(activity) ? 'Pendiente' : activityLineSummary(activity)}
+              </span>
+            </button>
+          </li>
+        ))}
+        {metrics.map((activity) => (
+          <li key={activity.id}>
+            <button type="button" className={styles.compactRow} onClick={() => onEdit(activity.id)}>
+              <span className={styles.activityName}>
+                <TypeMark type={activity.type} catalogKey={activity.catalogKey} />
+                {activity.name}
+              </span>
+              <span className={styles.activityHours}>{activityLineSummary(activity)}</span>
+            </button>
+          </li>
+        ))}
+        {wishes.map((activity) => (
+          <li key={activity.id}>
+            <button type="button" className={styles.compactRow} onClick={() => onEdit(activity.id)}>
+              <span className={styles.activityName}>{activity.name}</span>
+              <span className={styles.activityHours}>Deseo</span>
+            </button>
+          </li>
+        ))}
       </ul>
+      {persistBlocked ? null : restOk && setupReady(activities) && report.conflictMinutes === 0 ? null : (
+        <p className={styles.muted}>
+          {!restOk
+            ? 'Falta el descanso configurado.'
+            : !setupReady(activities)
+              ? 'Faltan actividades habituales configuradas.'
+              : 'Hay conflictos exclusivos.'}
+        </p>
       )}
       {blockers.length > 0 || pendingActivities.length > 0 ? (
         <div className={styles.recovery} role="alert">
@@ -117,7 +156,7 @@ export function ReviewScreen({
           ))}
         </div>
       ) : null}
-      {overload ? (
+      {overload && !overloadAccepted ? (
         <div className={styles.warnCard}>
           <strong>La estimación supera las 168 h</strong>
           <p className={styles.muted}>Puedes confirmarla si es así en tu vida, con una aceptación explícita.</p>
@@ -127,6 +166,9 @@ export function ReviewScreen({
             label="Mantengo esta estimación, aunque supere la semana"
           />
         </div>
+      ) : null}
+      {overload && overloadAccepted ? (
+        <p className={styles.okLine}>Mantienes esta estimación aunque supere la semana.</p>
       ) : null}
       <details className={styles.details}>
         <summary>¿Quieres comprobar si olvidaste algo?</summary>
@@ -211,14 +253,18 @@ export function DoneScreen({
           <b>{habitual}</b>
           <span>Actividades habituales</span>
         </div>
-        <div className={styles.doneStat}>
-          <b>{metrics}</b>
-          <span>{metrics === 1 ? 'Indicador' : 'Indicadores'}</span>
-        </div>
-        <div className={styles.doneStat}>
-          <b>{wishes}</b>
-          <span>{wishes === 1 ? 'Deseo' : 'Deseos'}</span>
-        </div>
+        {metrics > 0 ? (
+          <div className={styles.doneStat}>
+            <b>{metrics}</b>
+            <span>{metrics === 1 ? 'Indicador' : 'Indicadores'}</span>
+          </div>
+        ) : null}
+        {wishes > 0 ? (
+          <div className={styles.doneStat}>
+            <b>{wishes}</b>
+            <span>{wishes === 1 ? 'Deseo' : 'Deseos'}</span>
+          </div>
+        ) : null}
         <div className={styles.doneStat}>
           <b>{formatMinutes(reservedMinutes(report))}</b>
           <span>Con horario</span>

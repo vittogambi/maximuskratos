@@ -328,12 +328,24 @@ function estimatedOnDay(schedule: Schedule, day: number): number {
   return 0;
 }
 
+export function weekLoadMinutes(report: TimeReport): number {
+  return report.occupiedMinutes + report.estimatedMinutes;
+}
+
+export function remainingMinutes(report: TimeReport, cap = WEEK_MINUTES): number {
+  return Math.max(0, cap - weekLoadMinutes(report));
+}
+
+export function excessMinutes(report: TimeReport, cap = WEEK_MINUTES): number {
+  return Math.max(0, weekLoadMinutes(report) - cap);
+}
+
 export function overloadWarning(report: TimeReport): boolean {
-  return report.occupiedMinutes + report.estimatedMinutes > WEEK_MINUTES;
+  return excessMinutes(report) > 0;
 }
 
 export function reservedMinutes(report: TimeReport): number {
-  return Math.max(0, report.summedMinutes - report.estimatedMinutes);
+  return report.occupiedMinutes;
 }
 
 export function isTimedAnchor(anchor: { start: string; end: string }): boolean {

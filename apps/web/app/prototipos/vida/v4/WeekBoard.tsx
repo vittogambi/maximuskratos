@@ -738,7 +738,7 @@ function DayAgenda({
         </div>
         <div>
           <b>{formatMinutes(dayReport?.unassignedMinutes ?? 0)}</b>
-          <span>Sin bloque</span>
+          <span>Sin horario en este día</span>
         </div>
       </div>
       {dayReport && dayReport.sharedMinutes > 0 ? (
