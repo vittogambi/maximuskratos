@@ -4,11 +4,13 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Button } from '@/components/ui/Button';
-import { DayPicker, DayPresets, DurationParts } from './ClockField';
+import { ClockField, DayPicker, DayPresets, DurationParts } from './ClockField';
+import { openingShape } from './agenda';
 import { activityLineSummary, catalogProposal, isPendingConfig, programmingKind } from './copy';
 import styles from './Fundacion.module.css';
 import type { Activity, Schedule } from './model';
 import { activityFieldError, inspectCountTimes, inspectSchedule, parseHoursInput } from './schedule-contract';
+import { spansNextDay } from './schedule-edit';
 import { setupHint, setupReady } from './progression';
 import { formatMinutes, scheduleContribution } from './time';
 import { TypeMark } from './TypeMark';
@@ -47,6 +49,7 @@ export function SetupScreen({
   const empty = temporal.length === 0;
   const preview = timePreview(temporal);
   const openId = expandedId ?? pending[0]?.id ?? null;
+  const [hiddenProposal, setHiddenProposal] = useState<Record<string, boolean>>({});
 
   return (
     <section>
@@ -70,6 +73,7 @@ export function SetupScreen({
         {temporal.map((activity) => {
           const open = openId === activity.id;
           const proposal = catalogProposal(activity);
+          const showProposal = Boolean(proposal) && !hiddenProposal[activity.id];
           return (
             <article key={activity.id} className={open ? styles.setupRowOpen : styles.setupRow} data-activity={activity.catalogKey ?? activity.id}>
               <div className={styles.setupHead}>
@@ -99,7 +103,7 @@ export function SetupScreen({
               </div>
               {open ? (
                 <div className={styles.setupBody}>
-                  {proposal ? (
+                  {showProposal && proposal ? (
                     <div className={styles.proposalCard}>
                       <p>
                         <strong>{proposal.headline}</strong>
@@ -109,7 +113,7 @@ export function SetupScreen({
                         <Button variant="secondary" onClick={() => onAcceptProposal(activity.id, proposal.schedule)}>
                           Usar propuesta
                         </Button>
-                        <Button variant="ghost" onClick={() => onEdit(activity.id)}>
+                        <Button variant="ghost" onClick={() => setHiddenProposal((current) => ({ ...current, [activity.id]: true }))}>
                           Cambiar
                         </Button>
                       </div>
@@ -180,13 +184,17 @@ function InlineSchedule({
   onSchedule: (id: string, schedule: Schedule, configured: boolean) => void;
   onOpenSheet: () => void;
 }) {
-  if (activity.schedule.kind === 'weekly_count' || activity.schedule.kind === 'unset') {
+  const shape = openingShape(activity);
+  if (activity.schedule.kind === 'clock' || (activity.schedule.kind === 'unset' && shape === 'clock')) {
+    return <ClockInline activity={activity} onSchedule={onSchedule} onOpenSheet={onOpenSheet} />;
+  }
+  if (activity.schedule.kind === 'weekly_count' || (activity.schedule.kind === 'unset' && shape === 'count')) {
     return <CountInline activity={activity} onSchedule={onSchedule} onOpenSheet={onOpenSheet} />;
   }
-  if (activity.schedule.kind === 'duration') {
+  if (activity.schedule.kind === 'duration' || (activity.schedule.kind === 'unset' && shape === 'days')) {
     return <DurationInline activity={activity} onSchedule={onSchedule} />;
   }
-  if (activity.schedule.kind === 'weekly_hours') {
+  if (activity.schedule.kind === 'weekly_hours' || shape === 'hours') {
     return <HoursInline activity={activity} onSchedule={onSchedule} />;
   }
   return (
@@ -196,6 +204,47 @@ function InlineSchedule({
         Abrir editor
         <ChevronRight size={16} aria-hidden="true" />
       </Button>
+    </div>
+  );
+}
+
+function ClockInline({
+  activity,
+  onSchedule,
+  onOpenSheet,
+}: {
+  activity: Activity;
+  onSchedule: (id: string, schedule: Schedule, configured: boolean) => void;
+  onOpenSheet: () => void;
+}) {
+  const current = activity.schedule.kind === 'clock' ? activity.schedule.ranges[0] : null;
+  const [days, setDays] = useState<number[]>(current?.days ?? []);
+  const [start, setStart] = useState(current?.start ?? '');
+  const [end, setEnd] = useState(current?.end ?? '');
+  const draft: Schedule = {
+    kind: 'clock',
+    ranges: [{ id: current?.id ?? `${activity.id}-r`, days, start, end, spansNextDay: spansNextDay(start, end) }],
+  };
+  const valid = inspectSchedule(draft).status === 'valid';
+  return (
+    <div className={styles.sleepEditor}>
+      <p className={styles.fieldLabel}>¿Qué días y en qué horario?</p>
+      <DayPicker days={days} onChange={setDays} />
+      <div className={styles.clockRow}>
+        <ClockField label="Desde" value={start} onChange={setStart} />
+        <ClockField label="Hasta" value={end} onChange={setEnd} />
+      </div>
+      <div className={styles.dockActions}>
+        <Button variant="secondary" disabled={!valid} onClick={() => onSchedule(activity.id, draft, true)}>
+          Guardar horario
+        </Button>
+        <Button variant="ghost" onClick={() => onSchedule(activity.id, { kind: 'weekly_hours', minutes: 0 }, false)}>
+          Mi horario varía
+        </Button>
+        <Button variant="ghost" onClick={onOpenSheet}>
+          Más opciones
+        </Button>
+      </div>
     </div>
   );
 }
@@ -272,20 +321,12 @@ function CountInline({
       <DayPicker days={daysAllowed} onChange={setDaysAllowed} />
       <div className={styles.dockActions}>
         <Button variant="secondary" disabled={!valid} onClick={() => onSchedule(activity.id, draft, valid)}>
-          Guardar
+          Guardar actividad
         </Button>
         <Button variant="ghost" onClick={onOpenSheet}>
-          Horario fijo
+          Elegir días y horarios
         </Button>
       </div>
-      {activity.schedule.kind === 'unset' ? (
-        <Button
-          variant="ghost"
-          onClick={() => onSchedule(activity.id, { kind: 'weekly_hours', minutes: 0 }, false)}
-        >
-          Tiempo semanal aproximado
-        </Button>
-      ) : null}
     </div>
   );
 }

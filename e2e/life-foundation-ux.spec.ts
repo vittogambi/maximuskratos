@@ -51,7 +51,7 @@ test('metrics alone cannot advance through the main path', async ({ page }) => {
   await expect(page.getByText('Invalid access token')).toHaveCount(0);
   await expect(page.getByText('Sin guardar')).toHaveCount(0);
   await beginInventory(page);
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ })).toBeVisible();
   await openExtras(page);
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
@@ -60,7 +60,7 @@ test('metrics alone cannot advance through the main path', async ({ page }) => {
   await page.getByRole('button', { name: /Duración de sueño, no seleccionada/ }).click();
   await expect(page.getByText(/Indica cómo duermes|Los indicadores no ocupan tiempo|Descanso 0 de 1/).first()).toBeVisible();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toHaveCount(0);
   await expect(page.getByText('Tu rutina variable')).toHaveCount(0);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
@@ -69,7 +69,7 @@ test('metrics alone cannot advance through the main path', async ({ page }) => {
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await expect(page.locator('[data-cta="next"]')).toBeVisible();
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await expect(page.getByText(/de 3 actividades listas/)).toBeVisible();
 });
@@ -104,7 +104,7 @@ test('a fully variable routine can confirm without invented clock blocks', async
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
@@ -119,7 +119,7 @@ test('a fully variable routine can confirm without invented clock blocks', async
   await expect(page.getByRole('heading', { name: 'Tu rutina variable' })).toBeVisible();
   await expect(page.getByText('Tiempo flexible de hoy')).toHaveCount(0);
   await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
-  await expect(page.getByText('Tope de la plantilla habitual')).toBeVisible();
+  await expect(page.getByText('Aún sin describir')).toBeVisible();
   await expect(page.getByText(/Has configurado 1 de/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar/ })).toBeVisible();
@@ -153,9 +153,9 @@ test('two tabs do not overwrite a newer draft silently', async ({ page, context 
   await register(page, email);
   await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }).click();
   await page.getByLabel('Duración promedio, horas').selectOption('8');
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await waitSaved(page);
   const other = await context.newPage();
   await other.goto(`${WEB}/fundacion`, { waitUntil: 'load' });
@@ -187,7 +187,7 @@ test('confirm with an expired session never prints a technical error', async ({ 
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
@@ -223,7 +223,7 @@ test('confirm waits for the pending autosave before asking the server', async ({
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
@@ -276,7 +276,7 @@ test('an expired access token still opens fundacion after refresh', async ({ pag
   });
   await page.reload({ waitUntil: 'load' });
   await waitReady(page);
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await expect(page.getByText('Invalid access token')).toHaveCount(0);
 });
 
@@ -325,9 +325,9 @@ test('queued autosaves keep the latest snapshot after a slow first PUT', async (
     if (puts === 1) await held;
     await route.continue();
   });
-  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }).click();
   await page.getByLabel('Duración promedio, horas').selectOption('8');
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await expect.poll(() => puts).toBe(1);
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   release();

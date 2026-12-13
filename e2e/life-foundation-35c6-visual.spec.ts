@@ -54,13 +54,13 @@ test('390 captures 01-30 plus home gold vs red CTA', async ({ page }) => {
   await page.getByLabel('Me levanto, hora').selectOption('07');
   await page.getByRole('button', { name: 'Todos los días' }).click();
   await shot(page, DIR, '03-sleep-fixed', true);
-  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }).click();
   await shot(page, DIR, '04-sleep-variable', true);
   await page.getByRole('button', { name: 'Tengo un horario' }).click();
   await page.getByLabel('Me acuesto, hora').selectOption('23');
   await page.getByLabel('Me levanto, hora').selectOption('07');
   await page.getByRole('button', { name: 'Todos los días' }).click();
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await waitSaved(page);
   await pickQuick(page, 'Trabajo');
   await pickQuick(page, 'Traslados');
@@ -330,9 +330,9 @@ test('390 variable week and 176h overload', async ({ page }) => {
   mkdirSync(DIR, { recursive: true });
   await register(page, `c6.vis.var.${Date.now()}@fixtures.mk.invalid`);
   await beginInventory(page);
-  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }).click();
   await page.getByLabel('Duración promedio, horas').selectOption('8');
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await waitSaved(page);
   await pickQuick(page, 'Trabajo');
   await pickQuick(page, 'Entrenamiento');

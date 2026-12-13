@@ -102,20 +102,20 @@ test('C1: 32 cannot save, does not create 160 h, and correcting to 3 confirms', 
   await expect(page.getByLabel('Me acuesto, hora')).toHaveValue('09');
   await expect(page.getByLabel('Me levanto, hora')).toHaveValue('18');
   await shot(page, '01-sleep-explicit-clock-390', true);
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Recuperación, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cuidado personal, no seleccionada/ }).click();
   await openExtras(page);
   const water = page.getByRole('button', { name: /Consumo de agua, no seleccionada/ });
   if (await water.isVisible().catch(() => false)) await water.click();
-  await page.getByRole('button', { name: 'Definir horarios y duración' }).click();
+  await page.getByRole('button', { name: /Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   const sessions = page.getByLabel('Sesiones por semana');
   await sessions.fill('32');
   await page.getByLabel('Duración de cada sesión, horas').selectOption('5');
   await page.getByLabel('Duración de cada sesión, minutos').selectOption('0');
-  await expect(page.getByText('Escribiste 32')).toBeVisible();
+  await expect(page.getByText('Elige entre 1 y 21 sesiones por semana')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Guardar$/ })).toBeDisabled();
   await shot(page, '02-recover-32-blocked-390', true);
 
@@ -166,14 +166,14 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
   await register(page, email, traffic);
 
   await beginInventory(page);
-  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }).click();
   await page.getByLabel('Duración promedio, horas').selectOption('8');
   await page.getByLabel('Duración promedio, minutos').selectOption('0');
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Recuperación, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cuidado personal, no seleccionada/ }).click();
-  await page.getByRole('button', { name: 'Definir horarios y duración' }).click();
+  await page.getByRole('button', { name: /Definir horarios/ }).click();
   await page.getByLabel('Sesiones por semana').fill('3');
   await page.getByLabel('Duración de cada sesión, horas').selectOption('1');
   await page.getByLabel('Duración de cada sesión, minutos').selectOption('0');

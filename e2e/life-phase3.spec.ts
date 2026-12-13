@@ -131,7 +131,7 @@ async function fillAcceptance(page: Page) {
   await renameActivity(page, 'Aprender italiano');
   await closeSheet(page);
   await waitSaved(page);
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');

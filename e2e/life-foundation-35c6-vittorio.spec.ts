@@ -24,7 +24,7 @@ test('Vittorio-like routine: football Sunday and Monday, work pause, distinct re
   await page.getByRole('button', { name: 'Tengo un horario' }).click();
   await page.getByLabel('Me acuesto, hora').selectOption('23');
   await page.getByLabel('Me levanto, hora').selectOption('07');
-  await page.getByRole('button', { name: 'Otro horario el fin de semana' }).click();
+  await page.getByRole('button', { name: 'Agregar otro horario' }).click();
   const nights = page.getByRole('group', { name: 'Días' }).nth(0);
   const weekend = page.getByRole('group', { name: 'Días' }).nth(1);
   try {
@@ -37,7 +37,7 @@ test('Vittorio-like routine: football Sunday and Monday, work pause, distinct re
   }
   await page.getByLabel('Me acuesto, hora').nth(1).selectOption('00');
   await page.getByLabel('Me levanto, hora').nth(1).selectOption('09');
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await waitSaved(page);
 
   await pickQuick(page, 'Trabajo');

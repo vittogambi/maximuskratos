@@ -78,7 +78,7 @@ test('old step-5 JSON with zero temporal activities recovers without losing metr
   await expect(
     page.getByText('Esta organización todavía no tiene las actividades necesarias. Empecemos por identificar tu rutina.'),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Tus actividades.*1 deseo.*4 indicadores/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aprender italiano', exact: true })).toBeVisible();
   await expect(page.getByText('Deseo').first()).toBeVisible();
@@ -87,7 +87,7 @@ test('old step-5 JSON with zero temporal activities recovers without losing metr
   await expect(page.getByRole('button', { name: 'Cafeína', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Duración de sueño', exact: true })).toBeVisible();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
   await page.screenshot({ path: `${EVIDENCE}/recovery-01-clamped.png`, fullPage: true });
 
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
@@ -96,7 +96,7 @@ test('old step-5 JSON with zero temporal activities recovers without losing metr
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await waitSaved(page);
-  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeEnabled();
   await page.screenshot({ path: `${EVIDENCE}/recovery-02-preserved.png`, fullPage: true });
 
   const token = await page.evaluate(() => localStorage.getItem('mk_access_token'));

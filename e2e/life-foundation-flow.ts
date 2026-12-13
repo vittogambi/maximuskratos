@@ -15,7 +15,7 @@ export async function openExtras(page: Page) {
 export async function beginInventory(page: Page) {
   const intro = page.getByRole('button', { name: 'Organizar mi semana' });
   if (await intro.isVisible().catch(() => false)) await intro.click();
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
 }
 
 export async function addSleep(page: Page) {
@@ -58,7 +58,7 @@ export async function openCard(page: Page, name: string) {
   await page.getByRole('button', { name: new RegExp(name) }).first().click();
   const horario = page.getByRole('button', { name: 'Horario fijo' });
   const cambiar = page.getByRole('button', { name: 'Cambiar' });
-  const abrir = page.getByRole('button', { name: 'Abrir editor' });
+  const abrir = page.getByRole('button', { name: /Abrir editor|Más opciones|Elegir días y horarios/ });
   if (await horario.isVisible().catch(() => false)) await horario.click();
   else if (await cambiar.isVisible().catch(() => false)) await cambiar.click();
   else if (await abrir.isVisible().catch(() => false)) await abrir.click();
@@ -77,8 +77,21 @@ export async function closeSheet(page: Page) {
 }
 
 export async function chooseOrganizeMode(page: Page, pattern: string) {
+  const mapped = pattern.includes('horarios habituales')
+    ? 'Días y horario'
+    : /varias veces/i.test(pattern)
+      ? 'Varias veces por semana'
+      : pattern.includes('cantidad de tiempo')
+        ? 'Tiempo semanal'
+        : /hora fija|días la hago/i.test(pattern)
+          ? 'Días sin hora fija'
+          : pattern;
   const dialog = page.getByRole('dialog');
-  const radio = dialog.getByRole('radio', { name: new RegExp(pattern) });
+  const radio = dialog.getByRole('radio', { name: new RegExp(mapped) });
+  if (!(await radio.isVisible().catch(() => false))) {
+    const summary = dialog.getByText(/Cambiar forma de organizar/);
+    if (await summary.isVisible().catch(() => false)) await summary.click();
+  }
   await expect(radio).toBeVisible();
   await radio.click();
 }
@@ -96,7 +109,7 @@ export async function chooseTracking(page: Page, title: string) {
 }
 
 export async function openPicked(page: Page) {
-  const picked = page.getByRole('button', { name: /Tus actividades/ });
+  const picked = page.getByRole('button', { name: /Tus actividades|Elegiste/ });
   await expect(picked).toBeVisible();
   if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
   await expect(picked).toHaveAttribute('aria-expanded', 'true');

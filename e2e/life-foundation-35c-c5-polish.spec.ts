@@ -77,8 +77,8 @@ test('C5 first viewport holds title and options from 320 to 1440', async ({ page
   mkdirSync(EVIDENCE, { recursive: true });
   await register(page, `inv.c5.view.${Date.now()}@fixtures.mk.invalid`);
   await beginInventory(page);
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
-  const titleSize = await page.getByRole('heading', { name: '¿Qué haces en una semana normal?' }).evaluate((node) => {
+  await expect(page.getByRole('heading', { name: '¿Cómo es tu semana?' })).toBeVisible();
+  const titleSize = await page.getByRole('heading', { name: '¿Cómo es tu semana?' }).evaluate((node) => {
     const style = getComputedStyle(node);
     return { fontSize: style.fontSize, transform: style.textTransform };
   });
@@ -94,7 +94,7 @@ test('C5 first viewport holds title and options from 320 to 1440', async ({ page
     { width: 1440, height: 900, name: '07-step1-1440' },
   ] as const) {
     await page.setViewportSize({ width: size.width, height: size.height });
-    await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible({ timeout: 20_000 });
     await page.screenshot({ path: `${EVIDENCE}/${size.name}.png` });
   }
 });
@@ -109,13 +109,13 @@ test('C5 seven-activity quick path measures taps and confirms', async ({ page })
   });
   await register(page, `inv.c5.effort.${Date.now()}@fixtures.mk.invalid`);
   await beginInventory(page);
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es tu semana?' })).toBeVisible();
   await tap(effort, page.getByRole('button', { name: 'Tengo un horario' }), 'Tengo un horario');
   await select(effort, page.getByLabel('Me acuesto, hora'), '23', 'me acuesto');
   await select(effort, page.getByLabel('Me levanto, hora'), '07', 'me levanto');
   await tap(effort, page.getByRole('button', { name: 'Todos los días' }), 'Todos los días');
   await page.screenshot({ path: `${EVIDENCE}/08-sleep-editor-390.png`, fullPage: true });
-  await tap(effort, page.getByRole('button', { name: 'Guardar sueño' }), 'Guardar sueño');
+  await tap(effort, page.getByRole('button', { name: /Guardar horario|Guardar duración/ }), 'Guardar sueño');
   await waitSaved(page);
   await tap(effort, page.getByRole('button', { name: 'Trabajo' }), 'Trabajo');
   await tap(effort, page.getByRole('button', { name: 'Traslados' }), 'Traslados');
@@ -136,7 +136,7 @@ test('C5 seven-activity quick path measures taps and confirms', async ({ page })
   await page.setViewportSize({ width: 320, height: 568 });
   await page.screenshot({ path: `${EVIDENCE}/09-inventory-320-long.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await tap(effort, page.getByRole('button', { name: 'Definir horarios y duración' }), 'Definir horarios');
+  await tap(effort, page.getByRole('button', { name: /Definir horarios/ }), 'Definir horarios');
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/10-step2-390.png`, fullPage: true });
   const hourQueue = ['40', '8', '6'];
@@ -211,11 +211,11 @@ test('C5 overload 176h shows excess without calling it free time', async ({ page
   await page.getByLabel('Me acuesto, hora').selectOption('00');
   await page.getByLabel('Me levanto, hora').selectOption('08');
   await page.getByRole('button', { name: 'Todos los días' }).click();
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await waitSaved(page);
   await page.getByRole('button', { name: 'Trabajo' }).click();
   await page.getByRole('button', { name: 'Tareas del hogar' }).click();
-  await page.getByRole('button', { name: 'Definir horarios y duración' }).click();
+  await page.getByRole('button', { name: /Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await page.getByRole('button', { name: 'Tiempo semanal aproximado' }).click();
   await page.getByLabel('Horas en toda la semana').fill('40');

@@ -54,8 +54,8 @@ export function parseHoursInput(raw: string): { kind: 'empty' } | { kind: 'inval
   return { kind: 'minutes', minutes };
 }
 
-export function countRangeCopy(name: string, written: string | number): string {
-  return `${name} admite de ${COUNT_MIN} a ${COUNT_MAX} sesiones por semana. Escribiste ${written}.`;
+export function countRangeCopy(_name: string, _written: string | number): string {
+  return `Elige entre ${COUNT_MIN} y ${COUNT_MAX} sesiones por semana.`;
 }
 
 export function inspectCountTimes(raw: string): { status: ScheduleStatus; value: number | null; issue: FieldIssue | null } {

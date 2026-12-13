@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
@@ -9,6 +9,7 @@ import { clockLabel } from './blocks';
 import { ClockField, DayPicker, DayPresets, DurationParts } from './ClockField';
 import { COMMITMENT_COPY, TRACKING_COPY, TYPE_LABEL } from './catalog';
 import { looksLikeRestName, openingQuestion } from './copy';
+import { openingShape } from './agenda';
 import styles from './Fundacion.module.css';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ClockRange, type Schedule } from './model';
 import { activityFieldError, inspectCountTimes, inspectSchedule, parseHoursInput, parseIntegerInput, type FieldIssue } from './schedule-contract';
@@ -46,14 +47,20 @@ export function ActivitySheet({ activity, continueTo, persistError, onClose, onC
   const canSave = Boolean(draft && !invalid && !busy);
 
   useEffect(() => {
-    setDraft(activity ? structuredClone(activity) : null);
+    const next = activity ? structuredClone(activity) : null;
+    if (next && next.schedule.kind === 'unset' && next.role !== 'metric') {
+      const shape = openingShape(next);
+      if (shape === 'clock') next.schedule = { kind: 'clock', ranges: [{ id: `${next.id}-r`, days: [], start: '', end: '', spansNextDay: false }] };
+      if (shape === 'count') next.schedule = { kind: 'weekly_count', times: 0, minutesEach: 60, daysAllowed: [], moment: null, anchors: [] };
+      if (shape === 'days') next.schedule = { kind: 'duration', days: [], minutes: 0 };
+      if (shape === 'hours') next.schedule = { kind: 'weekly_hours', minutes: 0 };
+    }
+    setDraft(next);
     setRenaming(false);
     setMoreOpen(false);
     setFieldIssue(null);
     setBusy(false);
-    setTimesText(
-      activity?.schedule.kind === 'weekly_count' && activity.schedule.times > 0 ? String(activity.schedule.times) : '',
-    );
+    setTimesText(next?.schedule.kind === 'weekly_count' && next.schedule.times > 0 ? String(next.schedule.times) : '');
   }, [activity?.id]);
 
   function patchDraft(patch: Partial<Activity>) {
@@ -119,7 +126,7 @@ export function ActivitySheet({ activity, continueTo, persistError, onClose, onC
       actions={
         draft ? (
           <Button variant="secondary" className={styles.cta} onClick={() => void finish()} disabled={!canSave}>
-            {busy ? 'Guardando' : continueTo ? 'Guardar y continuar' : 'Guardar actividad'}
+            {busy ? 'Guardando' : draft.schedule.kind === 'clock' ? (draft.schedule.ranges.length > 1 ? 'Guardar horarios' : 'Guardar horario') : 'Guardar actividad'}
           </Button>
         ) : null
       }
@@ -356,9 +363,16 @@ function ScheduleFields({
   }
 
   const mode = modeOf(schedule, role);
+  const stash = useRef<Partial<Record<ModeId, Schedule>>>({});
 
   function applyMode(next: ModeId) {
     if (mode === next) return;
+    if (mode === 'clock' || mode === 'count' || mode === 'hours' || mode === 'days') stash.current[mode] = schedule;
+    const saved = stash.current[next];
+    if (saved) {
+      onSchedule(saved);
+      return;
+    }
     if (next === 'clock') {
       onSchedule(emptyClock(activityId, '', '', false, []));
       return;
@@ -374,6 +388,9 @@ function ScheduleFields({
     onSchedule({ kind: 'weekly_hours', minutes: 0 });
   }
 
+  const modeLabel =
+    mode === 'clock' ? 'Días y horario' : mode === 'count' ? 'Varias veces por semana' : mode === 'hours' ? 'Tiempo semanal' : mode === 'days' ? 'Días sin hora fija' : 'Sin definir';
+
   return (
     <div className={styles.sheetGrid}>
       {role === 'rest' ? (
@@ -382,12 +399,15 @@ function ScheduleFields({
           <ChoiceOption value="days" title="Mi horario cambia, pero conozco aproximadamente cuánto duermo" description="Horas y minutos por día, sin una hora fija." />
         </ChoiceGroup>
       ) : mode === 'window' ? null : (
-        <ChoiceGroup value={mode === 'unset' ? null : mode} onValueChange={(value) => applyMode(value as ModeId)} aria-label="Cómo organizas esta actividad">
-          <ChoiceOption value="clock" title="Tengo días y horarios habituales" description="Por ejemplo, lunes a viernes de 09:00 a 17:00." />
-          <ChoiceOption value="count" title="La hago varias veces por semana" description="Número de sesiones y duración de cada una." />
-          <ChoiceOption value="hours" title="Le dedico cierta cantidad de tiempo" description="Un total semanal, sin hora fija." />
-          <ChoiceOption value="days" title="Sé qué días la hago, pero no tengo hora fija" description="Duración cada día elegido." />
-        </ChoiceGroup>
+        <details className={styles.details}>
+          <summary>Cambiar forma de organizar. Ahora: {modeLabel}</summary>
+          <ChoiceGroup value={mode === 'unset' ? null : mode} onValueChange={(value) => applyMode(value as ModeId)} aria-label="Cómo organizas esta actividad">
+            <ChoiceOption value="clock" title="Días y horario" description="Elige los días y la hora de inicio y de fin." />
+            <ChoiceOption value="count" title="Varias veces por semana" description="Cuántas sesiones y cuánto dura cada una." />
+            <ChoiceOption value="hours" title="Tiempo semanal" description="Un total de la semana, sin día ni hora." />
+            <ChoiceOption value="days" title="Días sin hora fija" description="Una duración en los días que elijas." />
+          </ChoiceGroup>
+        </details>
       )}
       {schedule.kind === 'clock' ? (
         <>
@@ -532,9 +552,8 @@ function CountFields({
   const free = freeSessionCount(schedule);
   return (
     <>
-      <p className={styles.fieldLabel}>¿Cuántas veces por semana?</p>
       <TextField
-        label="Sesiones por semana"
+        label="¿Cuántas veces por semana?"
         inputMode="numeric"
         autoComplete="off"
         value={timesText}
@@ -553,7 +572,6 @@ function CountFields({
           }
         }}
       />
-      <p className={styles.fieldLabel}>¿Cuánto dura cada sesión?</p>
       <DurationParts
         label="Duración de cada sesión"
         minutes={schedule.minutesEach}

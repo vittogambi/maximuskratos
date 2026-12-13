@@ -58,6 +58,7 @@ export function catalogProposal(activity: Activity): { headline: string; constra
   if (!activity.catalogKey || activity.configured) return null;
   const suggestion = suggestionByKey(activity.catalogKey);
   if (!suggestion) return null;
+  if (activity.schedule.kind !== 'unset' && JSON.stringify(activity.schedule) !== JSON.stringify(suggestion.schedule)) return null;
   const status = inspectSchedule(suggestion.schedule).status;
   if (status !== 'valid') return null;
   const headline = proposalHeadline(suggestion.schedule);

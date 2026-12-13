@@ -234,30 +234,28 @@ export function dockAction(input: {
   }
   if (step === 1) {
     if (!inventoryReady(activities)) {
-      const rest = restHabitual(activities);
       return {
         kind: 'blocked',
-        label: 'Definir horarios y duración',
+        label: inventoryHint(activities) || 'Elige al menos dos actividades habituales',
         variant: 'secondary',
-        hint: rest ? inventoryHint(activities) || undefined : undefined,
       };
     }
     return {
       kind: 'next',
-      label: 'Definir horarios y duración',
+      label: 'Definir horarios',
       variant: 'secondary',
       nextStep: 2,
     };
   }
   if (step === 2) {
     if (!setupReady(activities)) {
-      const rest = restHabitual(activities);
       const pending = pendingTemporal(activities);
       return {
         kind: pending[0] ? 'configure' : 'blocked',
-        label: rest && isPendingConfig(rest) ? 'Configurar descanso' : pending[0] ? `Configurar ${pending[0].name}` : 'Completar lo que falta',
+        label: 'Continuar',
         variant: 'secondary',
-        editId: rest && isPendingConfig(rest) ? rest.id : pending[0]?.id ?? nextPendingId ?? undefined,
+        editId: pending[0]?.id ?? nextPendingId ?? undefined,
+        hint: setupHint(activities),
       };
     }
     return { kind: 'next', label: 'Ver mi semana', variant: 'secondary', nextStep: 3 };

@@ -76,7 +76,7 @@ test('VIDEO 2 frequency 32 then correct to 3', async ({ page }) => {
   await goSetup(page);
   await pause(page);
   await page.getByLabel('Sesiones por semana').fill('32');
-  await expect(page.getByText('Escribiste 32')).toBeVisible();
+  await expect(page.getByText('Elige entre 1 y 21 sesiones por semana')).toBeVisible();
   await pause(page, 1200);
   await page.getByLabel('Sesiones por semana').fill('3');
   await page.getByLabel('Duración de cada sesión, horas').selectOption('1');

@@ -112,7 +112,7 @@ test('persona A professional completes foundation and reaches Semana', async ({ 
   m.taps += 1;
   m.screens += 1;
   m.obligatory += 1;
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await shotFirst(page, 'a-01-inventory-first');
   await shot(page, 'a-01-inventory');
 
@@ -147,7 +147,7 @@ test('persona A professional completes foundation and reaches Semana', async ({ 
   m.activities += 1;
   m.optionalVisible += 4;
   await shot(page, 'a-01-inventory-picked');
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   m.taps += 1;
   m.screens += 1;
   await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
@@ -280,7 +280,7 @@ test('persona C overnight work is counted once and labeled as next day', async (
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page, '6', '0');
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -340,7 +340,7 @@ test('persona F football variants and custom names stay distinct', async ({ page
   m.inputs += 1;
   m.taps += 8;
   m.activities = 5;
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -404,7 +404,7 @@ test('foundation screens at required viewports', async ({ page }) => {
     await shotFirst(page, `vp-${vp.name}-inventory-first`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');

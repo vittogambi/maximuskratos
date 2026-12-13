@@ -239,7 +239,7 @@ test('UI frequency 32, decimal and duration 24h selector', async ({ page }) => {
   }
   const sessions = page.getByLabel('Sesiones por semana');
   await sessions.fill('32');
-  await expect(page.getByText('Escribiste 32')).toBeVisible();
+  await expect(page.getByText('Elige entre 1 y 21 sesiones por semana')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Guardar$/ })).toBeDisabled();
   await sessions.fill('');
   await expect(page.getByRole('button', { name: /^Guardar$/ })).toBeDisabled();

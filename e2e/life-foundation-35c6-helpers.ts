@@ -53,16 +53,17 @@ export async function sleepClockAllDays(page: Page, start = '23', end = '07') {
   await page.getByLabel('Me acuesto, minutos').selectOption('00');
   await page.getByLabel('Me levanto, hora').selectOption(end);
   await page.getByLabel('Me levanto, minutos').selectOption('00');
-  await page.getByRole('button', { name: 'Todos los días' }).click();
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  const allDays = page.getByRole('button', { name: 'Todos los días' });
+  if (await allDays.isVisible().catch(() => false)) await allDays.click();
+  await page.getByRole('button', { name: 'Guardar horario' }).click();
   await waitSaved(page);
 }
 
 export async function sleepFlexibleHours(page: Page, hours = '8') {
-  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }).click();
   await page.getByLabel('Duración promedio, horas').selectOption(hours);
   await page.getByLabel('Duración promedio, minutos').selectOption('0');
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: 'Guardar duración' }).click();
   await waitSaved(page);
 }
 
@@ -76,7 +77,7 @@ export async function pickCatalog(page: Page, group: string, name: string) {
 }
 
 export async function goSetup(page: Page) {
-  const next = page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ });
+  const next = page.getByRole('button', { name: /Definir horarios|Continuar/ });
   await expect(next).toBeEnabled({ timeout: 20_000 });
   await next.click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();

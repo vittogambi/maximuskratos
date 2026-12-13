@@ -44,7 +44,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   });
   expect(skipped.status()).toBeGreaterThanOrEqual(400);
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await waitSaved(page);
 
   await openGroup(page, 'Cuerpo y salud');
@@ -69,7 +69,7 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await page.screenshot({ path: `${EVIDENCE}/01-inventory.png`, fullPage: true });
 
   await reloadFoundation(page);
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   const picked = page.getByRole('button', { name: /Tus actividades/ });
   if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
   await expect(page.getByText('Trabajo principal')).toBeVisible();
@@ -79,8 +79,8 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByText('Dormir')).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload-inventory.png`, fullPage: true });
 
-  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeVisible();
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeVisible();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await expect(page.getByText('Por configurar')).toBeVisible();
 
   await openCard(page, 'Dormir');

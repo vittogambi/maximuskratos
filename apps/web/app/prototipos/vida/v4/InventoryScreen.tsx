@@ -17,11 +17,11 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { GROUPS, INDICATORS, QUICK_PICKS, SUGGESTIONS, TYPE_LABEL } from './catalog';
+import { sleepNightIssues, sleepRangeSummary } from './agenda';
 import { ClockField, DayPicker, DayPresets, DurationParts } from './ClockField';
 import {
   activityLineSummary,
   chipStateLabel,
-  inventoryProgressCopy,
   looksLikeRestName,
   restDurationLabel,
 } from './copy';
@@ -115,11 +115,8 @@ export function InventoryScreen({
 
   return (
     <section>
-      <h1 className={styles.titleCompact}>¿Qué haces en una semana normal?</h1>
-      <p className={styles.leadTight}>Empieza por tu sueño y elige al menos dos actividades. Después podrás ajustar los horarios.</p>
-      <p className={styles.progressNote} data-inventory-count="1">
-        {inventoryProgressCopy(Boolean(rest), others.length)}
-      </p>
+      <h1 className={styles.titleCompact}>¿Cómo es tu semana?</h1>
+      <p className={styles.leadTight}>Cuéntanos cómo duermes y elige al menos dos actividades habituales.</p>
       <SleepRow
         rest={rest}
         onSleepMode={onSleepMode ?? (() => undefined)}
@@ -154,10 +151,9 @@ export function InventoryScreen({
             onClick={() => setPickedOpen((open) => !open)}
           >
             <span className={styles.pickedFoldText}>
-              <strong>Tus actividades</strong>
+              <strong>Elegiste {others.length === 1 ? '1 actividad' : `${others.length} actividades`}</strong>
               <span className={styles.pickedMeta}>
-                {inventoryProgressCopy(Boolean(rest), others.length)}
-                {wishes.length ? `, ${wishes.length === 1 ? '1 deseo' : `${wishes.length} deseos`}` : ''}
+                {wishes.length ? (wishes.length === 1 ? '1 deseo' : `${wishes.length} deseos`) : 'Incluye el sueño si ya lo indicaste'}
                 {metrics.length ? `, ${metrics.length === 1 ? '1 indicador' : `${metrics.length} indicadores`}` : ''}
               </span>
             </span>
@@ -384,7 +380,7 @@ function SleepRow({
           <p>
             {ready && rest
               ? restDurationLabel(rest) ?? activityLineSummary(rest)
-              : 'Pendiente. No cuenta como configurado hasta que indiques un horario o una duración.'}
+              : 'Elige si tienes un horario o si prefieres indicar cuánto duermes.'}
           </p>
         </div>
       </div>
@@ -409,7 +405,7 @@ function SleepRow({
               aria-pressed={rest?.schedule.kind === 'duration'}
               onClick={() => onSleepMode('duration')}
             >
-              Varía según el día
+              Prefiero indicar cuánto duermo
             </button>
           </div>
           {rest && rest.schedule.kind === 'clock' ? (
@@ -436,8 +432,9 @@ function SleepClockEditor({
       ? activity.schedule
       : { kind: 'clock', ranges: [{ id: `${activity.id}-r`, days: [1, 2, 3, 4, 5, 6, 7], start: '', end: '', spansNextDay: false }] },
   );
-  const first = schedule.ranges[0];
-  const valid = inspectSchedule(schedule).status === 'valid';
+  const nights = sleepNightIssues(schedule.ranges);
+  const valid = inspectSchedule(schedule).status === 'valid' && nights.overlap.length === 0;
+  const [pickNights, setPickNights] = useState(schedule.ranges.length > 1);
 
   function updateRange(index: number, range: ClockRange) {
     setSchedule({
@@ -448,11 +445,13 @@ function SleepClockEditor({
 
   return (
     <div className={styles.sleepEditor}>
+      <p className={styles.fieldLabel}>Elige el día en que te acuestas</p>
       {schedule.ranges.map((range, index) => {
         const duration = clockDuration(range);
+        const missingEnd = nights.partial.find((item) => item.id === range.id && item.field === 'end');
+        const missingStart = nights.partial.find((item) => item.id === range.id && item.field === 'start');
         return (
           <div key={range.id} className={styles.sheetGrid}>
-            <p className={styles.fieldLabel}>{index === 0 ? 'Noches habituales' : 'Fin de semana'}</p>
             <div className={styles.clockRow}>
               <ClockField
                 label="Me acuesto"
@@ -465,42 +464,51 @@ function SleepClockEditor({
                 onChange={(next) => updateRange(index, { ...range, end: next, spansNextDay: spansNextDay(range.start, next) })}
               />
             </div>
+            {missingStart ? <p className={styles.incomplete}>Falta la hora de acostarte.</p> : null}
+            {missingEnd ? <p className={styles.incomplete}>Falta la hora de levantarte.</p> : null}
             {duration > 0 ? (
               <p className={styles.okLine}>
-                {formatMinutes(duration)}
+                {formatMinutes(duration)} por noche
                 {range.spansNextDay ? ', hasta el día siguiente' : ''}
               </p>
             ) : null}
-            <DayPresets days={range.days} onChange={(days) => updateRange(index, { ...range, days })} />
-            <DayPicker days={range.days} onChange={(days) => updateRange(index, { ...range, days })} />
+            <p className={styles.hint}>{sleepRangeSummary(range)}</p>
+            {pickNights || schedule.ranges.length > 1 ? (
+              <DayPicker
+                days={range.days}
+                onChange={(days) => {
+                  const taken = new Set(schedule.ranges.flatMap((item, current) => (current === index ? [] : item.days)));
+                  updateRange(index, { ...range, days: days.filter((day) => !taken.has(day)) });
+                }}
+              />
+            ) : null}
           </div>
         );
       })}
-      {schedule.ranges.length === 1 ? (
-        <button
-          type="button"
-          className={styles.rename}
-          onClick={() => {
-            const current = schedule.ranges[0];
-            const weekdays = current.days.filter((day) => day <= 5);
-            setSchedule({
-              ...schedule,
-              ranges: [
-                { ...current, days: weekdays.length ? weekdays : [1, 2, 3, 4, 5] },
-                { id: `${activity.id}-weekend`, days: [6, 7], start: '', end: '', spansNextDay: false },
-              ],
-            });
-          }}
-        >
-          Otro horario el fin de semana
-        </button>
+      {nights.overlap.length > 0 ? <p className={styles.incomplete}>Hay noches repetidas. Cada noche pertenece a un solo horario.</p> : null}
+      {nights.missing.length > 0 ? (
+        <p className={styles.hint}>
+          Faltan las noches de {nights.missing.map((day) => ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][day - 1]).join(', ')}. No las relleno solas.
+        </p>
       ) : null}
-      <Button
-        variant="secondary"
-        disabled={!valid}
-        onClick={() => onSleepSchedule(activity.id, schedule, valid)}
+      <button
+        type="button"
+        className={styles.rename}
+        onClick={() => {
+          setPickNights(true);
+          setSchedule({
+            ...schedule,
+            ranges: [
+              ...schedule.ranges,
+              { id: `${activity.id}-n${schedule.ranges.length + 1}`, days: [], start: '', end: '', spansNextDay: false },
+            ],
+          });
+        }}
       >
-        Guardar sueño
+        Agregar otro horario
+      </button>
+      <Button variant="secondary" disabled={!valid} onClick={() => onSleepSchedule(activity.id, schedule, valid)}>
+        Guardar horario
       </Button>
     </div>
   );
@@ -535,7 +543,7 @@ function SleepDurationEditor({
           : 'Acepta también sueño diurno: indica solo la duración, sin hora de acostarte.'}
       </p>
       <Button variant="secondary" disabled={!valid} onClick={() => onSleepSchedule(activity.id, schedule, valid)}>
-        Guardar sueño
+        Guardar duración
       </Button>
     </div>
   );

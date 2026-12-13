@@ -108,7 +108,7 @@ test('recorrido A: reproduce the 27-tap quick path', async ({ page }) => {
   await select(effort, page.getByLabel('Me acuesto, hora'), '23', 'me acuesto');
   await select(effort, page.getByLabel('Me levanto, hora'), '07', 'me levanto');
   await tap(effort, page.getByRole('button', { name: 'Todos los días' }), 'Todos los días');
-  await tap(effort, page.getByRole('button', { name: 'Guardar sueño' }), 'Guardar sueño');
+  await tap(effort, page.getByRole('button', { name: /Guardar horario|Guardar duración/ }), 'Guardar sueño');
   await waitSaved(page);
   await tap(effort, page.getByRole('button', { name: /Trabajo, no seleccionada/ }), 'Trabajo');
   await tap(effort, page.getByRole('button', { name: /Traslados, no seleccionada/ }), 'Traslados');
@@ -126,7 +126,7 @@ test('recorrido A: reproduce the 27-tap quick path', async ({ page }) => {
   effort.taps += 1;
   effort.log.push('tap:Relaciones');
   await tap(effort, page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }), 'Tiempo en familia');
-  await tap(effort, page.getByRole('button', { name: 'Definir horarios y duración' }), 'Definir horarios');
+  await tap(effort, page.getByRole('button', { name: /Definir horarios/ }), 'Definir horarios');
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Usar propuesta|Tiempo semanal aproximado/ }).first()).toBeVisible();
   const hourQueue = ['40', '8', '6'];
@@ -169,10 +169,10 @@ test('recorrido B: 3.5B historical CLOCK recipe on current product', async ({ pa
   await beginInventory(page);
   effort.taps += 1;
   effort.log.push('tap:Organizar mi semana');
-  await tap(effort, page.getByRole('button', { name: 'Varía según el día' }), 'Varía según el día');
+  await tap(effort, page.getByRole('button', { name: 'Prefiero indicar cuánto duermo' }), 'Varía según el día');
   await select(effort, page.getByLabel('Duración promedio, horas'), '7', 'descanso horas');
   await select(effort, page.getByLabel('Duración promedio, minutos'), '30', 'descanso minutos');
-  await tap(effort, page.getByRole('button', { name: 'Guardar sueño' }), 'Guardar sueño');
+  await tap(effort, page.getByRole('button', { name: /Guardar horario|Guardar duración/ }), 'Guardar sueño');
   await waitSaved(page);
   await openGroup(page, 'Trabajo y dinero');
   effort.taps += 1;
@@ -188,7 +188,7 @@ test('recorrido B: 3.5B historical CLOCK recipe on current product', async ({ pa
   await openGroup(page, 'Relaciones');
   effort.taps += 1;
   await tap(effort, page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }), 'Tiempo en familia');
-  await tap(effort, page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }), 'Definir horarios');
+  await tap(effort, page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }), 'Definir horarios');
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await openEditor(page, 'work');
   effort.taps += 2;
@@ -282,7 +282,7 @@ test('recorrido C: mixed CLOCK and flexible realistic week', async ({ page }) =>
   await select(effort, page.getByLabel('Me acuesto, hora'), '23', 'me acuesto');
   await select(effort, page.getByLabel('Me levanto, hora'), '07', 'me levanto');
   await tap(effort, page.getByRole('button', { name: 'Todos los días' }), 'Todos los días');
-  await tap(effort, page.getByRole('button', { name: 'Guardar sueño' }), 'Guardar sueño');
+  await tap(effort, page.getByRole('button', { name: /Guardar horario|Guardar duración/ }), 'Guardar sueño');
   await waitSaved(page);
   await tap(effort, page.getByRole('button', { name: /Trabajo, no seleccionada/ }), 'Trabajo');
   await tap(effort, page.getByRole('button', { name: /Traslados, no seleccionada/ }), 'Traslados');
@@ -297,7 +297,7 @@ test('recorrido C: mixed CLOCK and flexible realistic week', async ({ page }) =>
   await openGroup(page, 'Relaciones');
   effort.taps += 1;
   await tap(effort, page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }), 'familia');
-  await tap(effort, page.getByRole('button', { name: 'Definir horarios y duración' }), 'setup');
+  await tap(effort, page.getByRole('button', { name: /Definir horarios/ }), 'setup');
   await page.locator('[data-activity="work"] button').first().click();
   effort.taps += 1;
   await tap(effort, page.getByRole('button', { name: 'Horario fijo' }), 'Horario fijo');

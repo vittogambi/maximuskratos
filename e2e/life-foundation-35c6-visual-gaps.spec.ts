@@ -51,7 +51,7 @@ test('missing first sleep setup home week at 320 360 430 768 1280 1440', async (
   await page.getByLabel('Me levanto, minutos').selectOption('00');
   await shotSizes(page, 'sleep');
   await page.getByRole('button', { name: 'Todos los días' }).click();
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await waitSaved(page);
 
   await pickQuick(page, 'Trabajo');

@@ -87,14 +87,14 @@ async function confirmWeek(page: Page) {
 
 async function confirmMinimal(page: Page) {
   await page.getByRole('button', { name: 'Organizar mi semana' }).click();
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
   await createNamed(page, 'Trabajo principal', 'work');
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -146,10 +146,10 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await page.screenshot({ path: `${EVIDENCE}/01-inventory.png`, fullPage: true });
 
   await reloadFoundation(page);
-  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload.png`, fullPage: true });
 
-  await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
+  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');

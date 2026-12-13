@@ -53,7 +53,7 @@ test('A: two real tabs produce a 409 and the person controls discard', async ({ 
   const intro = other.getByRole('button', { name: /Organizar mi semana|Continúa organizando tu semana/ });
   if (await intro.isVisible().catch(() => false)) await intro.click();
   const onSetup = other.getByRole('heading', { name: '¿Cuándo haces estas actividades?' });
-  const onInventory = other.getByRole('heading', { name: /semana normal/ });
+  const onInventory = other.getByRole('heading', { name: /Cómo es tu semana|semana normal/ });
   await expect(onSetup.or(onInventory)).toBeVisible({ timeout: 20_000 });
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();

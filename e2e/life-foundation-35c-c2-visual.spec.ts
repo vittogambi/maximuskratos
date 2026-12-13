@@ -33,7 +33,7 @@ test('C2 first viewport shows sleep and real options at 390', async ({ page }) =
   mkdirSync(EVIDENCE, { recursive: true });
   await register(page, `inv.c2.view.${Date.now()}@fixtures.mk.invalid`);
   await beginInventory(page);
-  await expect(page.getByRole('heading', { name: '¿Qué haces en una semana normal?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo es tu semana?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tengo un horario' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Trabajo' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/01-step1-first-viewport-390.png` });
@@ -42,11 +42,11 @@ test('C2 first viewport shows sleep and real options at 390', async ({ page }) =
   await page.getByLabel('Me levanto, hora').selectOption('07');
   await expect(page.getByText(/hasta el día siguiente/)).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-sleep-inline-390.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await page.getByRole('button', { name: /Guardar horario|Guardar duración/ }).click();
   await page.getByRole('button', { name: 'Entrenamiento' }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
-  await page.getByRole('button', { name: 'Definir horarios y duración' }).click();
+  await page.getByRole('button', { name: /Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Usar propuesta' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/03-setup-proposal-390.png`, fullPage: true });
