@@ -66,8 +66,8 @@ export function InventoryScreen({
   onCustom: (name: string, activityType: ActivityType, incorporation?: Mode) => void;
   onEdit: (id: string) => void;
   onRemove: (id: string) => void;
-  onSleepMode: (mode: 'clock' | 'duration') => void;
-  onSleepSchedule: (id: string, schedule: Schedule, configured: boolean) => void;
+  onSleepMode?: (mode: 'clock' | 'duration') => void;
+  onSleepSchedule?: (id: string, schedule: Schedule, configured: boolean) => void;
   showIndicators?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>('INCORPORATED');
@@ -120,7 +120,12 @@ export function InventoryScreen({
       <p className={styles.progressNote} data-inventory-count="1">
         {inventoryProgressCopy(Boolean(rest), others.length)}
       </p>
-      <SleepRow rest={rest} onSleepMode={onSleepMode} onSleepSchedule={onSleepSchedule} onEdit={onEdit} />
+      <SleepRow
+        rest={rest}
+        onSleepMode={onSleepMode ?? (() => undefined)}
+        onSleepSchedule={onSleepSchedule ?? ((_id, _schedule, _configured) => undefined)}
+        onEdit={onEdit}
+      />
       <div className={styles.quickGrid} role="group" aria-label="Actividades frecuentes">
         {QUICK_PICKS.map((item) => {
           const current = activities.find((activity) => activity.catalogKey === item.key);

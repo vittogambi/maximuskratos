@@ -22,7 +22,13 @@ export function DurationParts({
 }) {
   const hours = Math.floor(Math.max(0, minutes) / 60);
   const mins = Math.max(0, minutes) % 60;
-  const minuteOptions = STEPS.includes(String(mins).padStart(2, '0')) ? STEPS : [...STEPS, String(mins).padStart(2, '0')].sort();
+  const cappedHours = Math.min(hours, maxHours);
+  const minuteOptions =
+    cappedHours >= maxHours
+      ? ['00']
+      : STEPS.includes(String(mins).padStart(2, '0'))
+        ? STEPS
+        : [...STEPS, String(mins).padStart(2, '0')].sort();
 
   return (
     <div className={styles.clockField}>
@@ -31,8 +37,12 @@ export function DurationParts({
         <select
           aria-label={`${label}, horas`}
           className={styles.clockSelect}
-          value={String(hours)}
-          onChange={(event) => onChange(Number(event.target.value) * 60 + mins)}
+          value={String(cappedHours)}
+          onChange={(event) => {
+            const nextHours = Number(event.target.value);
+            const nextMins = nextHours >= maxHours ? 0 : mins;
+            onChange(nextHours * 60 + nextMins);
+          }}
         >
           {HOUR_OPTIONS.filter((hour) => hour <= maxHours).map((hour) => (
             <option key={hour} value={hour}>
@@ -43,8 +53,8 @@ export function DurationParts({
         <select
           aria-label={`${label}, minutos`}
           className={styles.clockSelect}
-          value={String(mins)}
-          onChange={(event) => onChange(hours * 60 + Number(event.target.value))}
+          value={cappedHours >= maxHours ? '0' : String(mins)}
+          onChange={(event) => onChange(cappedHours * 60 + Number(event.target.value))}
         >
           {minuteOptions.map((step) => (
             <option key={step} value={Number(step)}>

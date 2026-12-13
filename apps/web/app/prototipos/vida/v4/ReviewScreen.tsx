@@ -162,7 +162,7 @@ export function ReviewScreen({
           <p className={styles.muted}>Puedes confirmarla si es así en tu vida, con una aceptación explícita.</p>
           <CheckboxField
             checked={overloadAccepted}
-            onCheckedChange={onAcceptOverload}
+            onCheckedChange={(next) => onAcceptOverload(next === true)}
             label="Mantengo esta estimación, aunque supere la semana"
           />
         </div>

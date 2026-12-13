@@ -63,4 +63,30 @@ describe('v4 contract on the API', () => {
     expect(() => evaluateDraft(parsed)).not.toThrow();
     expect(inspectV4Schedule(parsed.activities[0].schedule).status).toBe('incomplete');
   });
+
+  it('rejects CLOCK start 24:00 and duration 1441', () => {
+    expect(
+      inspectV4Schedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [1], start: '24:00', end: '07:00', spansNextDay: true }],
+      }).status,
+    ).toBe('invalid');
+    expect(inspectV4Schedule({ kind: 'duration', days: [1], minutes: 1441 }).status).toBe('invalid');
+    expect(inspectV4Schedule({ kind: 'duration', days: [1], minutes: 1440 }).status).toBe('valid');
+  });
+
+  it('accepts overnight 22:00–06:00 and 00:00–23:59', () => {
+    expect(
+      inspectV4Schedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [7, 1], start: '22:00', end: '06:00', spansNextDay: true }],
+      }).status,
+    ).toBe('valid');
+    expect(
+      inspectV4Schedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [1], start: '00:00', end: '23:59', spansNextDay: false }],
+      }).status,
+    ).toBe('valid');
+  });
 });

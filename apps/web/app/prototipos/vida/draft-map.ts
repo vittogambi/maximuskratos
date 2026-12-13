@@ -1,5 +1,5 @@
 import { activityFromSuggestion, suggestionByKey } from './v4/catalog';
-import { emptyState, type Activity, type PrototypeState, type ReviewGroup } from './v4/model';
+import { emptyState, type Activity, type PrototypeState, type ReviewGroup, type Schedule } from './v4/model';
 import { inspectSchedule } from './v4/schedule-contract';
 
 export function isDraftPayload(value: unknown): value is DraftPayload {

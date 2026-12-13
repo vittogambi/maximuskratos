@@ -538,6 +538,11 @@ export function SemanaApp() {
             }}
             onEdit={(id) => setEditingId(id)}
             showIndicators={false}
+            onSleepMode={() => {
+              const rest = inventory.find((row) => row.role === 'rest');
+              if (rest) setEditingId(rest.id);
+            }}
+            onSleepSchedule={(id) => setEditingId(id)}
             onRemove={(id) => {
               const row = activities.find((item) => item.id === id);
               if (!row) return;

@@ -141,8 +141,8 @@ export function InsightScreen({
         <div className={styles.recovery} role="status">
           <p>{finding}</p>
           {top ? (
-            <Button variant="secondary" onClick={() => onEdit(top.activity.id)}>
-              Revisar {top.activity.name}
+            <Button variant="secondary" block onClick={() => onEdit(top.activity.id)}>
+              Revisar esta actividad
             </Button>
           ) : null}
         </div>

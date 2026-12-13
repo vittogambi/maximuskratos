@@ -411,7 +411,7 @@ export function FoundationApp({
                 Iniciar sesión
               </ButtonLink>
             ) : null}
-            {saveKind === 'offline' || saveKind === 'error' && !errorActivityId ? (
+            {saveKind === 'offline' || (saveKind === 'error' && !errorActivityId) ? (
               <Button variant="secondary" onClick={() => void persist(stateRef.current)}>
                 Reintentar
               </Button>

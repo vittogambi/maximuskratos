@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {
+  beginInventory,
   chooseOrganizeMode,
   closeSheet,
   configureHours,
@@ -57,7 +58,17 @@ async function register(page: Page, email: string) {
 async function confirmFromReview(page: Page) {
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await skipPendingGroups(page);
-  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
+  const overload = page.getByRole('checkbox', { name: /Mantengo esta estimación, aunque supere la semana/ });
+  const confirm = page.getByRole('button', { name: 'Confirmar mi rutina' });
+  await expect(overload.or(confirm)).toBeVisible({ timeout: 20_000 });
+  if (await overload.isVisible()) {
+    await overload.click({ force: true });
+    await expect(page.getByText('Mantienes esta estimación aunque supere la semana')).toBeVisible({
+      timeout: 20_000,
+    });
+  }
+  await expect(confirm).toBeEnabled({ timeout: 20_000 });
+  await confirm.click();
   await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
   await page.getByRole('button', { name: 'Ver mi semana' }).last().click();
   await expect(page).toHaveURL(/\/semana/, { timeout: 30_000 });
@@ -76,7 +87,7 @@ async function assertRecognizedWeek(page: Page) {
 test('route 1: new account confirms and keeps continuity through Inicio', async ({ page }) => {
   const email = `cont.r1.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await shot(page, '01-inventory-390-first', false);
   const dock = page.locator('[data-dock="1"]');
   await expect(dock).toBeVisible();
@@ -85,9 +96,9 @@ test('route 1: new account confirms and keeps continuity through Inicio', async 
   expect((dockBox?.y ?? 0) + (dockBox?.height ?? 0)).toBeLessThanOrEqual(844 + 8);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).first().click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '40');
@@ -117,10 +128,10 @@ test('route 1: new account confirms and keeps continuity through Inicio', async 
 test('route 2: seven-activity professional routine is recognized after confirm', async ({ page }) => {
   const email = `cont.r2.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Trasladarme, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
@@ -134,6 +145,7 @@ test('route 2: seven-activity professional routine is recognized after confirm',
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
   await pickWeekdays(page);
+  await page.getByLabel('Desde, hora').selectOption('09');
   await page.getByLabel('Hasta, hora').selectOption('17');
   await closeSheet(page);
   await openCard(page, 'Trasladarme');
@@ -162,10 +174,10 @@ test('route 2: seven-activity professional routine is recognized after confirm',
 test('route 3: fully flexible routine stays variable', async ({ page }) => {
   const email = `cont.r3.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
@@ -185,11 +197,11 @@ test('route 3: fully flexible routine stays variable', async ({ page }) => {
 test('route 5: overnight work from 22:00 to 06:00 is recognized once', async ({ page }) => {
   const email = `cont.r5.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await createNamed(page, 'Turno nocturno', 'work');
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).first().click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Turno nocturno');
@@ -236,10 +248,10 @@ test('route 6: old JSON at step 5 without temporal activities recovers', async (
 test('route 7: confirmed user can leave, return, and open Inicio without welcome', async ({ page }) => {
   const email = `cont.r7.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
@@ -274,10 +286,10 @@ test('route 7: confirmed user can leave, return, and open Inicio without welcome
 test('route 8: explicit welcome review remains available', async ({ page }) => {
   const email = `cont.r8.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
@@ -315,21 +327,22 @@ test('route 9: admin is exempt from foundation', async ({ page, request }) => {
 test('route 10: a really incomplete routine stays incomplete', async ({ page }) => {
   const email = `cont.r10.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
-  await expect(page.getByText(/Falta el descanso/)).toBeVisible();
+  await expect(page.getByText(/Descanso 0 de 1/).first()).toBeVisible();
   await page.reload({ waitUntil: 'load' });
   await waitReady(page);
-  await expect(page.locator('#foundation-gate')).toContainText('Falta el descanso');
+  await expect(page.getByText(/Descanso 0 de 1/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Confirmar mi rutina' })).toHaveCount(0);
 });
 
 test('visual: rest and dock remain readable at 320, 390 and 430', async ({ page }) => {
   const email = `cont.visual.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   for (const size of [
     { name: '320', width: 320, height: 568 },
     { name: '360', width: 360, height: 800 },
@@ -353,7 +366,10 @@ test('visual: rest and dock remain readable at 320, 390 and 430', async ({ page 
     await shot(page, `inventory-dock-${size.name}`, false);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
+  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByLabel('Duración promedio, horas').selectOption('8');
+  await page.getByRole('button', { name: 'Guardar sueño' }).click();
+  await waitSaved(page);
   await expect(page.locator('[data-rest="on"]')).toBeVisible();
   await shot(page, '02-rest-on-390', false);
 });
@@ -361,12 +377,12 @@ test('visual: rest and dock remain readable at 320, 390 and 430', async ({ page 
 test('semana shows a retry when the template cannot be recovered', async ({ page }) => {
   const email = `cont.retry.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).first().click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '40');

@@ -230,6 +230,11 @@
   scroll-margin-bottom: calc(var(--mk-tabbar-h, 56px) + 24px);
 }
 
+.cta:disabled,
+.cta[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
 .notes {
   display: grid;
   gap: 8px;
@@ -1233,9 +1238,18 @@
   gap: 10px;
   margin: 0 0 18px;
   padding: 14px 16px;
+  min-width: 0;
   border-radius: var(--radius-panel);
   background: var(--mk-surface);
   border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.recovery :global(button) {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .recovery p,

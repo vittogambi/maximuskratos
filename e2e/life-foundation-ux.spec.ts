@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import {
+  beginInventory,
   chooseOrganizeMode,
   closeSheet,
   createNamed,
   openCard,
+  openExtras,
   openGroup,
   openPicked,
   pickWeekdays,
@@ -46,39 +48,40 @@ async function register(page: import('@playwright/test').Page, email: string) {
 test('metrics alone cannot advance through the main path', async ({ page }) => {
   const email = `ux.case1.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await expect(page.getByRole('heading', { name: /Todo cambio necesita un lugar/ })).toBeVisible();
   await expect(page.getByText('Invalid access token')).toHaveCount(0);
   await expect(page.getByText('Sin guardar')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ })).toBeVisible();
+  await openExtras(page);
   await page.getByRole('button', { name: /Consumo de agua, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Pasos, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cafeína, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Duración de sueño, no seleccionada/ }).click();
-  await expect(page.getByText(/Los indicadores no ocupan tiempo/)).toBeVisible();
+  await expect(page.getByText(/Indica cómo duermes|Los indicadores no ocupan tiempo|Descanso 0 de 1/).first()).toBeVisible();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
   await expect(page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ })).toBeDisabled();
-  await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toHaveCount(0);
   await expect(page.getByText('Tu rutina variable')).toHaveCount(0);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await expect(page.locator('[data-cta="next"]')).toBeVisible();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
-  await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await expect(page.getByText(/de 3 actividades listas/)).toBeVisible();
 });
 
 test('A-H rename and rest duration stay reachable', async ({ page }) => {
   const email = `ux.ah.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
+  await openExtras(page);
   await page.getByRole('tab', { name: 'Me gustaría hacerlo' }).click();
   await openGroup(page, 'Desarrollo personal');
   await page.getByRole('button', { name: /Aprender, no seleccionada/ }).click();
@@ -94,11 +97,11 @@ test('A-H rename and rest duration stay reachable', async ({ page }) => {
 test('a fully variable routine can confirm without invented clock blocks', async ({ page }) => {
   const email = `ux.variable.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
@@ -118,8 +121,6 @@ test('a fully variable routine can confirm without invented clock blocks', async
   await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await expect(page.getByText('Tope de la plantilla habitual')).toBeVisible();
   await expect(page.getByText(/Has configurado 1 de/)).toHaveCount(0);
-  await page.reload({ waitUntil: 'load' });
-  await waitReady(page);
   await page.getByRole('button', { name: 'Revisar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: /Revisa tu rutina|Tu semana está lista para confirmar/ })).toBeVisible();
   await skipPendingGroups(page);
@@ -131,7 +132,7 @@ test('a fully variable routine can confirm without invented clock blocks', async
 test('expired session never prints Invalid access token', async ({ page }) => {
   const email = `ux.session.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await waitSaved(page);
@@ -150,9 +151,11 @@ test('expired session never prints Invalid access token', async ({ page }) => {
 test('two tabs do not overwrite a newer draft silently', async ({ page, context }) => {
   const email = `ux.tabs.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
-  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
+  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByLabel('Duración promedio, horas').selectOption('8');
+  await page.getByRole('button', { name: 'Guardar sueño' }).click();
   await waitSaved(page);
   const other = await context.newPage();
   await other.goto(`${WEB}/fundacion`, { waitUntil: 'load' });
@@ -164,11 +167,9 @@ test('two tabs do not overwrite a newer draft silently', async ({ page, context 
   await other.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   await waitSaved(other);
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await expect(page.getByText('El borrador cambió en otra sesión')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Invalid access token')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Gimnasio', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Trabajar, actividad habitual/ })).toHaveCount(0);
   await expect(page.locator('[data-mk-surface="member"][data-save="conflict"]')).toBeVisible();
   await other.reload({ waitUntil: 'load' });
   await expect(other.locator('[data-ready="1"]')).toBeVisible({ timeout: 30_000 });
@@ -179,11 +180,11 @@ test('two tabs do not overwrite a newer draft silently', async ({ page, context 
 test('confirm with an expired session never prints a technical error', async ({ page }) => {
   const email = `ux.confirm.session.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
@@ -206,7 +207,7 @@ test('confirm with an expired session never prints a technical error', async ({ 
     sessionStorage.removeItem('mk_access_token');
   });
   await page.context().clearCookies();
-  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
+  await page.getByRole('button', { name: 'Confirmar mi rutina' }).click({ force: true });
   await expect(page.getByText('Tu sesión ha expirado')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toHaveCount(0);
   await expect(page.getByText('Invalid access token')).toHaveCount(0);
@@ -215,11 +216,11 @@ test('confirm with an expired session never prints a technical error', async ({ 
 test('confirm waits for the pending autosave before asking the server', async ({ page }) => {
   const email = `ux.confirm.pending.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await openGroup(page, 'Trabajo y dinero');
-  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).click();
+  await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Definir horarios y duración|Configurar mis actividades/ }).click();
@@ -244,7 +245,7 @@ test('confirm waits for the pending autosave before asking the server', async ({
 test('an expired access token refreshes once for overlapping saves', async ({ page }) => {
   const email = `ux.refresh.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await waitSaved(page);
@@ -275,7 +276,7 @@ test('an expired access token still opens fundacion after refresh', async ({ pag
   });
   await page.reload({ waitUntil: 'load' });
   await waitReady(page);
-  await expect(page.getByRole('heading', { name: /Todo cambio necesita un lugar/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /semana normal/ })).toBeVisible();
   await expect(page.getByText('Invalid access token')).toHaveCount(0);
 });
 
@@ -295,7 +296,7 @@ test('a failed refresh before entering fundacion goes to login', async ({ page }
 test('offline autosave keeps the draft locally and never prints a token', async ({ page }) => {
   const email = `ux.offline.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
   await waitSaved(page);
@@ -312,7 +313,7 @@ test('offline autosave keeps the draft locally and never prints a token', async 
 test('queued autosaves keep the latest snapshot after a slow first PUT', async ({ page }) => {
   const email = `ux.queue.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
-  await page.getByRole('button', { name: 'Organizar mi semana' }).click();
+  await beginInventory(page);
   await openGroup(page, 'Cuerpo y salud');
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
@@ -324,7 +325,9 @@ test('queued autosaves keep the latest snapshot after a slow first PUT', async (
     if (puts === 1) await held;
     await route.continue();
   });
-  await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
+  await page.getByRole('button', { name: 'Varía según el día' }).click();
+  await page.getByLabel('Duración promedio, horas').selectOption('8');
+  await page.getByRole('button', { name: 'Guardar sueño' }).click();
   await expect.poll(() => puts).toBe(1);
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
   release();

@@ -64,6 +64,34 @@ describe('analyzeWeek load vs 10080', () => {
     expect(report.byActivity.gym.reserved).toBe(60);
   });
 
+  it('counts 10:00-12:00 with 11:00-13:00 as 4 h gross, 3 h occupied and 1 h shared', () => {
+    const work = fromCatalog('work', {
+      id: 'work',
+      configured: true,
+      exclusive: true,
+      compatibleWith: ['gym'],
+      schedule: {
+        kind: 'clock',
+        ranges: [{ id: 'w', days: [1], start: '10:00', end: '12:00', spansNextDay: false }],
+      },
+    });
+    const gym = fromCatalog('gym', {
+      id: 'gym',
+      configured: true,
+      exclusive: true,
+      compatibleWith: ['work'],
+      schedule: {
+        kind: 'clock',
+        ranges: [{ id: 'g', days: [1], start: '11:00', end: '13:00', spansNextDay: false }],
+      },
+    });
+    const report = analyzeWeek([work, gym]);
+    expect(report.summedMinutes).toBe(4 * 60);
+    expect(report.occupiedMinutes).toBe(3 * 60);
+    expect(report.sharedMinutes).toBe(60);
+    expect(report.conflictMinutes).toBe(0);
+  });
+
   it('marks 8 h of excess for 56 h sleep, 40 h work and 80 h flexible', () => {
     const activities = [
       fromCatalog('sleep', {

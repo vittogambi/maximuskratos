@@ -56,7 +56,13 @@ export async function openCard(page: Page, name: string) {
   if (await dialog.getByRole('heading', { name, exact: true }).isVisible().catch(() => false)) return;
   if (await dialog.isVisible().catch(() => false)) await dismissSheet(page);
   await page.getByRole('button', { name: new RegExp(name) }).first().click();
-  await expect(page.getByRole('heading', { name })).toBeVisible();
+  const horario = page.getByRole('button', { name: 'Horario fijo' });
+  const cambiar = page.getByRole('button', { name: 'Cambiar' });
+  const abrir = page.getByRole('button', { name: 'Abrir editor' });
+  if (await horario.isVisible().catch(() => false)) await horario.click();
+  else if (await cambiar.isVisible().catch(() => false)) await cambiar.click();
+  else if (await abrir.isVisible().catch(() => false)) await abrir.click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name })).toBeVisible();
 }
 
 export async function waitSaved(page: Page) {

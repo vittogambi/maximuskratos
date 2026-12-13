@@ -113,4 +113,77 @@ describe('schedule contract inputs', () => {
     });
     expect(inspected.status).toBe('valid');
   });
+
+  it('accepts duration 1, 300, 720 and 1440 minutes and rejects 1441', () => {
+    const days = [1, 2, 3];
+    for (const minutes of [1, 300, 720, 1440]) {
+      expect(inspectSchedule({ kind: 'duration', days, minutes }).status).toBe('valid');
+    }
+    expect(inspectSchedule({ kind: 'duration', days, minutes: 1441 }).status).toBe('invalid');
+  });
+
+  it('rejects CLOCK 24:00 and equal start and end, and accepts 00:00–23:59 and overnight', () => {
+    expect(
+      inspectSchedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [1], start: '24:00', end: '07:00', spansNextDay: true }],
+      }).status,
+    ).toBe('invalid');
+    expect(
+      inspectSchedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [1], start: '09:00', end: '09:00', spansNextDay: false }],
+      }).status,
+    ).toBe('invalid');
+    expect(
+      inspectSchedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [1], start: '00:00', end: '23:59', spansNextDay: false }],
+      }).status,
+    ).toBe('valid');
+    expect(
+      inspectSchedule({
+        kind: 'clock',
+        ranges: [{ id: 'r', days: [7], start: '22:00', end: '06:00', spansNextDay: true }],
+      }).status,
+    ).toBe('valid');
+  });
+
+  it('treats metric without a target as incomplete and with a target as valid', () => {
+    expect(
+      inspectSchedule({
+        kind: 'metric',
+        unit: 'ml',
+        aggregation: 'sum',
+        targetOp: null,
+        targetValue: null,
+      }).status,
+    ).toBe('incomplete');
+    expect(
+      inspectSchedule({
+        kind: 'metric',
+        unit: 'ml',
+        aggregation: 'sum',
+        targetOp: 'at_least',
+        targetValue: 2000,
+      }).status,
+    ).toBe('valid');
+  });
+
+  it('rejects more COUNT anchors than the declared frequency', () => {
+    const inspected = inspectSchedule({
+      kind: 'weekly_count',
+      times: 2,
+      minutesEach: 60,
+      daysAllowed: [],
+      moment: null,
+      anchors: [
+        { id: 'a', day: 1, start: '08:00', end: '09:00', spansNextDay: false },
+        { id: 'b', day: 2, start: '08:00', end: '09:00', spansNextDay: false },
+        { id: 'c', day: 3, start: '', end: '', spansNextDay: false },
+      ],
+    });
+    expect(inspected.status).toBe('invalid');
+    expect(inspected.issues.some((issue) => issue.code === 'COUNT_ANCHORS')).toBe(true);
+  });
 });
