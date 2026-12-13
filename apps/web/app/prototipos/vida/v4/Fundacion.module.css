@@ -223,8 +223,8 @@
 }
 
 .cta {
-  --btn-bg: var(--mk-gold) !important;
-  --btn-ink: #1a1610 !important;
+  --btn-bg: var(--color-action) !important;
+  --btn-ink: #fff !important;
   --btn-border: transparent !important;
   font-weight: 650;
   scroll-margin-bottom: calc(var(--mk-tabbar-h, 56px) + 24px);
@@ -2134,7 +2134,17 @@
 
 .weekMiniOn {
   color: var(--color-text);
-  font-weight: 650;
+  font-weight: 700;
+  background: var(--mk-gold-subtle);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px var(--mk-gold);
+}
+
+.weekMiniMark {
+  font-size: 10px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .weekMiniBar {
@@ -2291,5 +2301,27 @@
   .quickGrid,
   .sleepChoices {
     grid-template-columns: 1fr;
+  }
+}
+
+.dayStats b,
+.meterValue,
+.activityHours,
+.weekMiniMark {
+  font-variant-numeric: tabular-nums;
+}
+
+.shell input,
+.shell select,
+.shell textarea {
+  scroll-margin-bottom: calc(var(--mk-tabbar-h, 56px) + 28px);
+}
+
+@media (min-width: 900px) {
+  .dayLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.8fr);
+    gap: 24px;
+    align-items: start;
   }
 }
