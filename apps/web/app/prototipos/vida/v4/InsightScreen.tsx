@@ -3,12 +3,13 @@
 import { useMemo, useState } from 'react';
 import { CheckboxField } from '@/components/ui/Checkbox';
 import { Button } from '@/components/ui/Button';
+import { distributeFinding, projectAgenda } from './agenda';
 import { TYPE_LABEL } from './catalog';
 import { commitmentLabel, isPendingConfig } from './copy';
 import { routineKind } from './progression';
 import styles from './Fundacion.module.css';
 import type { Activity, ActivityType, CommitmentLevel } from './model';
-import { DAY_LABEL } from './model';
+import { DAY_LABEL, DAY_SHORT } from './model';
 import { TYPE_COLOR } from './TypeMark';
 import {
   WEEK_MINUTES,
@@ -28,6 +29,8 @@ export function InsightScreen({
   overloadAccepted,
   onAcceptOverload,
   onEdit,
+  onOrganize,
+  onFocusDay,
 }: {
   activities: Activity[];
   report: TimeReport;
@@ -35,6 +38,8 @@ export function InsightScreen({
   overloadAccepted: boolean;
   onAcceptOverload: (accepted: boolean) => void;
   onEdit: (id: string) => void;
+  onOrganize?: () => void;
+  onFocusDay?: (day: number) => void;
 }) {
   const clocked = report.occupiedMinutes > 0;
   const [scope, setScope] = useState<Scope>('week');
@@ -75,27 +80,29 @@ export function InsightScreen({
     .map((activity) => ({ activity, slice: report.byActivity[activity.id] }))
     .filter((row) => (row.slice?.reserved ?? 0) + (row.slice?.estimated ?? 0) > 0)
     .sort((a, b) => b.slice.reserved + b.slice.estimated - (a.slice.reserved + a.slice.estimated));
-  const top = contributors[0] ?? null;
   const kind = routineKind(activities);
+  const projection = projectAgenda(activities, report);
+  const sessions = distributeFinding(projection);
+  const relevant = activities
+    .filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'rest' && activity.role !== 'metric')
+    .map((activity) => ({
+      activity,
+      minutes: (report.byActivity[activity.id]?.reserved ?? 0) + (report.byActivity[activity.id]?.estimated ?? 0),
+    }))
+    .filter((row) => row.minutes > 0)
+    .sort((a, b) => b.minutes - a.minutes)[0];
   const emptyAnalysis = load <= 0;
-  const finding = emptyAnalysis
-    ? 'Todavía no hay tiempo configurado para analizar.'
-    : overload
-      ? `Tu estimación supera las 168 h en ${formatMinutes(excessMinutes(report))}.`
-      : top
-        ? `${top.activity.name} es lo que más tiempo describe: ${formatMinutes(top.slice.reserved + top.slice.estimated)}.`
-        : 'Revisa las actividades para entender este reparto.';
 
   return (
     <section data-analysis={kind}>
-      <h1 className={styles.titleCompact}>Así se reparte tu tiempo</h1>
-      <p className={styles.leadTight}>
-        {emptyAnalysis
-          ? 'Cuando indiques duraciones u horarios, aquí verás cómo se reparte la semana.'
-          : clocked
-            ? 'El tiempo con horario se cuenta por la unión de intervalos. Lo que no tiene hora entra como estimación.'
-            : 'Las duraciones y frecuencias ya describen tu semana, aunque no tengan una hora fija.'}
-      </p>
+      <h1 className={styles.titleCompact}>¿Cómo se reparte tu semana?</h1>
+      {!emptyAnalysis ? (
+        <p className={styles.meterValue}>
+          {formatMinutes(load)} de {formatMinutes(figures.cap)}
+        </p>
+      ) : (
+        <p className={styles.leadTight}>Cuando indiques duraciones u horarios, aquí verás cómo se reparte la semana.</p>
+      )}
       {kind === 'empty' || kind === 'incomplete' || pending.length > 0 ? (
         <div className={styles.recovery} role="status">
           <strong>Vista parcial</strong>
@@ -118,18 +125,33 @@ export function InsightScreen({
           ) : null}
         </div>
       ) : null}
-      {clocked ? (
+      {clocked && onFocusDay ? (
         <div className={styles.segment} role="tablist" aria-label="Alcance del análisis">
           <button type="button" className={scope === 'week' ? styles.segOn : styles.seg} onClick={() => setScope('week')}>
             Semana
           </button>
           <button type="button" className={scope === 'day' ? styles.segOn : styles.seg} onClick={() => setScope('day')}>
-            {DAY_LABEL[focusDay]}
+            Un día
           </button>
         </div>
       ) : null}
+      {scope === 'day' && onFocusDay ? (
+        <div className={styles.weekdays} role="group" aria-label="Día del análisis">
+          {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+            <button
+              key={day}
+              type="button"
+              className={day === focusDay ? styles.dayOn : styles.day}
+              aria-pressed={day === focusDay}
+              onClick={() => onFocusDay(day)}
+            >
+              {DAY_SHORT[day]}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {!emptyAnalysis ? (
-        <WeekLimit occupied={figures.occupied} estimated={figures.estimated} cap={figures.cap} overload={overload} />
+        <WeekLimit occupied={figures.occupied} estimated={figures.estimated} cap={figures.cap} />
       ) : null}
       {!emptyAnalysis && remaining > 0 ? (
         <p className={styles.muted}>Tiempo sin describir según tu estimación: {formatMinutes(remaining)}.</p>
@@ -137,20 +159,30 @@ export function InsightScreen({
       {figures.shared > 0 ? (
         <p className={styles.muted}>El tiempo que ocurre a la vez se cuenta una vez en el total. Cada actividad sigue mostrando su duración.</p>
       ) : null}
-      {!emptyAnalysis ? (
+      {!emptyAnalysis && sessions ? (
         <div className={styles.recovery} role="status">
-          <p>{finding}</p>
-          {top ? (
-            <Button variant="secondary" block onClick={() => onEdit(top.activity.id)}>
-              Revisar esta actividad
-            </Button>
-          ) : null}
+          <p>{sessions.text}</p>
+          <Button variant="secondary" block onClick={() => (onOrganize ? onOrganize() : onEdit(sessions.activityIds[0]))}>
+            Elegir días
+          </Button>
+        </div>
+      ) : !emptyAnalysis && !overload && projection.pendingCounts.length === 0 && projection.weeklyHours.length > 0 && relevant ? (
+        <div className={styles.recovery} role="status">
+          <p>Puedes precisar {relevant.activity.name}, {formatMinutes(relevant.minutes)} sin un día fijo.</p>
+          <Button variant="secondary" block onClick={() => onEdit(relevant.activity.id)}>
+            Revisar esta actividad
+          </Button>
         </div>
       ) : null}
       {scope === 'week' && overload ? (
         <div className={styles.warnCard}>
           <strong>Tu estimación supera la semana en {formatMinutes(excess)}</strong>
-          <p className={styles.muted}>Revisa la duración de las actividades. La aceptación no corrige un error ni un conflicto.</p>
+          <p className={styles.muted}>El resto no es tiempo libre. La aceptación no corrige un error ni un conflicto.</p>
+          {relevant ? (
+            <Button variant="secondary" block onClick={() => onEdit(relevant.activity.id)}>
+              Revisar {relevant.activity.name}
+            </Button>
+          ) : null}
           <ul className={styles.overloadList}>
             {contributors.slice(0, 8).map(({ activity, slice }) => (
               <li key={activity.id}>
@@ -192,14 +224,14 @@ export function InsightScreen({
             <dd>{formatMinutes(figures.summed)}</dd>
           </div>
         </dl>
-        <p className={styles.muted}>
-          La plantilla habitual son 168 h. No equivale a ocio ni a la semana civil de America/Santiago.
-        </p>
+        <p className={styles.muted}>Si dos actividades coinciden, ese rato se cuenta una vez en el total. Cada actividad sigue mostrando su duración. El resto no es tiempo libre.</p>
       </details>
       {rows.length > 0 ? (
         <>
-      <h2 className={styles.sectionTitle}>¿En qué utilizas tu tiempo?</h2>
-      <div className={styles.segment} role="tablist" aria-label="Dimensión">
+      <h2 className={styles.sectionTitle}>Tus actividades</h2>
+      <details className={styles.details}>
+        <summary>Otros cortes</summary>
+        <div className={styles.segment} role="tablist" aria-label="Dimensión">
         <button type="button" className={dim === 'activity' ? styles.segOn : styles.seg} onClick={() => setDim('activity')}>
           Actividad
         </button>
@@ -212,7 +244,8 @@ export function InsightScreen({
         <button type="button" className={dim === 'territory' ? styles.segOn : styles.seg} onClick={() => setDim('territory')}>
           Ámbito
         </button>
-      </div>
+        </div>
+      </details>
       <div className={styles.bars}>
         {rows.map((row) => (
           <div key={row.id} className={styles.barRow}>
@@ -241,12 +274,10 @@ function WeekLimit({
   occupied,
   estimated,
   cap,
-  overload,
 }: {
   occupied: number;
   estimated: number;
   cap: number;
-  overload: boolean;
 }) {
   const load = occupied + estimated;
   const scale = Math.max(cap, load);
@@ -255,26 +286,11 @@ function WeekLimit({
   const markerPct = (cap / scale) * 100;
   return (
     <div className={styles.weekLimit}>
-      <div className={styles.weekLimitHead}>
-        <div>
-          <b className={styles.meterValue}>{formatMinutes(load)}</b>
-          <span className={styles.muted}>Tiempo descrito</span>
-        </div>
-        <div className={styles.weekLimitCap}>
-          <b>{formatMinutes(cap)}</b>
-          <span className={styles.muted}>{cap === WEEK_MINUTES ? 'Tope de la plantilla habitual' : 'Tope del día'}</span>
-        </div>
-      </div>
       <div className={styles.weekLimitTrack} aria-hidden="true">
         <i className={styles.weekLimitClock} style={{ width: `${occupiedPct}%` }} />
         <i className={styles.weekLimitFlex} style={{ width: `${estimatedPct}%` }} />
         <i className={styles.weekLimitMark} style={{ left: `${markerPct}%` }} />
       </div>
-      <div className={styles.weekLimitScale}>
-        <span>0 h</span>
-        <span>{formatMinutes(cap)}</span>
-      </div>
-      {overload ? <p className={styles.overloadMark}>El exceso queda a la derecha de las 168 h.</p> : null}
       <dl className={styles.legendInline}>
         <div>
           <i className={styles.swatch} style={{ background: '#4f7a9a' }} />
@@ -285,6 +301,11 @@ function WeekLimit({
           <i className={styles.swatch} style={{ background: '#c4a574' }} />
           Sin hora fija
           <span>{formatMinutes(estimated)}</span>
+        </div>
+        <div>
+          <i className={styles.swatch} style={{ background: '#6d717c' }} />
+          Aún sin describir
+          <span>{formatMinutes(Math.max(0, cap - load))}</span>
         </div>
       </dl>
     </div>
