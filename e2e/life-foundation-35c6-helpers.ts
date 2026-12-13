@@ -113,7 +113,7 @@ export async function goWeek(page: Page) {
 
 export async function goInsight(page: Page) {
   await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
-  await expect(page.getByRole('heading', { name: 'Así se reparte tu tiempo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /¿Cómo se reparte tu semana\?|Así se reparte tu tiempo/ })).toBeVisible();
 }
 
 export async function goReview(page: Page) {

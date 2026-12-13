@@ -404,7 +404,11 @@ export function FoundationApp({
                     ? 'Conflicto de edición'
                     : 'No se pudo guardar'}
             </strong>
-            <p>{error}</p>
+            <p>
+              {saveKind === 'conflict'
+                ? 'El borrador cambió en otra sesión. Cargar la versión guardada descarta lo que todavía no se guardó aquí. Seguir con lo mío reemplaza la versión guardada y no conserva lo que agregó la otra sesión.'
+                : error}
+            </p>
             {saveKind === 'session' ? (
               <ButtonLink variant="secondary" href={`/login?next=${encodeURIComponent('/fundacion')}`}>
                 Iniciar sesión
