@@ -116,9 +116,7 @@ export function FoundationApp({
       if (result.kind === 'conflict') {
         const latest = await foundationFetch('/life/foundation', { method: 'GET' });
         const remote = isDraftPayload(latest.body.payload) ? payloadToState(latest.body.payload) : null;
-        const remoteRevision = Number(latest.body.revision ?? saver.revision);
-        saver.revision = remoteRevision;
-        setRevision(remoteRevision);
+        const remoteRevision = Number(latest.body.revision ?? result.remoteRevision ?? saver.revision);
         setConflictChoice({ remoteRevision, remote });
         setError(result.message);
         return result;
@@ -206,6 +204,7 @@ export function FoundationApp({
       skipSave.current = false;
       return;
     }
+    if (saver.error?.kind === 'conflict') return;
     if (saver.matchesSaved(state) && !saver.hasUnsaved) return;
     void persist(state);
   }, [state, ready, persist, done, editingId, saver]);
@@ -433,6 +432,7 @@ export function FoundationApp({
                   variant="secondary"
                   onClick={() => {
                     if (!conflictChoice.remote) return;
+                    saver.adoptRevision(conflictChoice.remoteRevision);
                     skipSave.current = true;
                     dispatch({ type: 'load', state: conflictChoice.remote });
                     saver.hydrate(conflictChoice.remoteRevision, saver.planningHash, conflictChoice.remote);
@@ -446,7 +446,10 @@ export function FoundationApp({
                 <Button
                   variant="ghost"
                   onClick={() => {
+                    if (!conflictChoice) return;
+                    saver.adoptRevision(conflictChoice.remoteRevision);
                     setConflictChoice(null);
+                    setError(null);
                     void persist(stateRef.current);
                   }}
                 >
@@ -557,6 +560,11 @@ export function FoundationApp({
             overloadAccepted={state.overloadAccepted}
             onAcceptOverload={(accepted) => dispatch({ type: 'overload', accepted })}
             onEdit={setEditingId}
+            onOrganize={() => {
+              dispatch({ type: 'view', view: 'day', day: state.focusDay });
+              void go(3);
+            }}
+            onFocusDay={(day) => dispatch({ type: 'view', view: state.view, day })}
           />
         ) : null}
         {step === 5 ? (
@@ -594,7 +602,7 @@ export function FoundationApp({
             </p>
           ) : null}
           <div className={styles.dockActions}>
-            {state.step > 0 ? (
+            {state.step > 1 ? (
               <Button variant="ghost" onClick={() => void go(state.step - 1)}>
                 Atrás
               </Button>
@@ -623,7 +631,7 @@ export function FoundationApp({
           </Button>
           {onContinue ? (
             <Button variant="ghost" onClick={onContinue}>
-              Continuar
+              Ir a Inicio
             </Button>
           ) : null}
         </div>

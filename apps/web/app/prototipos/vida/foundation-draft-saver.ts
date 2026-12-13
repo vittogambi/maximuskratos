@@ -87,6 +87,12 @@ export class FoundationDraftSaver {
     this.error = null;
   }
 
+  adoptRevision(revision: number) {
+    this.revision = revision;
+    this.pending = null;
+    this.error = null;
+  }
+
   enqueue(state: PrototypeState): number {
     this.seq += 1;
     this.pending = { seq: this.seq, state };
@@ -119,6 +125,7 @@ export class FoundationDraftSaver {
   }
 
   private async drain(): Promise<FlushResult> {
+    if (!this.pending && this.error?.kind === 'conflict') return this.error;
     let last: FlushResult = {
       ok: true,
       revision: this.revision,
@@ -180,7 +187,7 @@ export class FoundationDraftSaver {
           remotePayload: result.body.payload,
           remoteRevision: Number(result.body.revision ?? this.revision),
         };
-        this.pending = this.pending ?? job;
+        this.pending = null;
         this.error = last;
         return last;
       }

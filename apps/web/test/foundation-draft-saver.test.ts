@@ -100,5 +100,29 @@ describe('FoundationDraftSaver', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.kind).toBe('conflict');
     expect(saver.canConfirm(sample(3))).toBe(false);
+    expect(saver.revision).toBe(4);
+  });
+
+  it('keeps the accepted revision until the person explicitly reapplies the rejected edit', async () => {
+    const calls: number[] = [];
+    const saver = new FoundationDraftSaver(async ({ expectedRevision }) => {
+      calls.push(expectedRevision);
+      if (expectedRevision === 1) {
+        return { status: 409, body: { code: 'CONFLICT_REVISION', revision: 2, message: 'Ese borrador cambió en otra sesión.' } };
+      }
+      return { status: 200, body: { revision: expectedRevision + 1, planningHash: 'h' } };
+    }, stateToPayload);
+    saver.hydrate(1, 'h', sample(1));
+    const rejected = await saver.enqueueAndFlush(sample(3));
+    expect(rejected.ok).toBe(false);
+    expect(saver.revision).toBe(1);
+    expect(saver.pending).toBeNull();
+    const again = await saver.flush();
+    expect(again.ok).toBe(false);
+    expect(calls).toEqual([1]);
+    saver.adoptRevision(2);
+    const kept = await saver.enqueueAndFlush(sample(3));
+    expect(kept.ok).toBe(true);
+    expect(calls).toEqual([1, 2]);
   });
 });
