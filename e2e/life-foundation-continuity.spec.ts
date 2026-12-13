@@ -99,7 +99,7 @@ test('route 1: new account confirms and keeps continuity through Inicio', async 
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).first().click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '40');
   await configureHours(page, 'Entrenamiento', '3');
@@ -140,7 +140,7 @@ test('route 2: seven-activity professional routine is recognized after confirm',
   await page.getByRole('button', { name: /Alimentarme, no seleccionada/ }).click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -180,7 +180,7 @@ test('route 3: fully flexible routine stays variable', async ({ page }) => {
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '30');
   await configureHours(page, 'Tiempo en familia', '6');
@@ -202,7 +202,7 @@ test('route 5: overnight work from 22:00 to 06:00 is recognized once', async ({ 
   await createNamed(page, 'Turno nocturno', 'work');
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).first().click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Turno nocturno');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -254,7 +254,7 @@ test('route 7: confirmed user can leave, return, and open Inicio without welcome
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '20');
   await configureHours(page, 'Tiempo en familia', '4');
@@ -292,7 +292,7 @@ test('route 8: explicit welcome review remains available', async ({ page }) => {
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '16');
   await configureHours(page, 'Tiempo en familia', '4');
@@ -330,12 +330,12 @@ test('route 10: a really incomplete routine stays incomplete', async ({ page }) 
   await beginInventory(page);
   await openGroup(page, 'Trabajo y dinero');
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
-  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
   await expect(page.getByText(/Cuéntanos cómo duermes|Indica cómo duermes/).first()).toBeVisible();
   await page.reload({ waitUntil: 'load' });
   await waitReady(page);
   await expect(page.getByText(/Cuéntanos cómo duermes|Indica cómo duermes/).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Confirmar mi rutina' })).toHaveCount(0);
 });
 
@@ -383,7 +383,7 @@ test('semana shows a retry when the template cannot be recovered', async ({ page
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Entrenamiento, no seleccionada/ }).first().click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await configureHours(page, 'Trabajar', '40');
   await configureHours(page, 'Entrenamiento', '3');

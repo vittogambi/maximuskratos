@@ -16,7 +16,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
-import { GROUPS, INDICATORS, QUICK_PICKS, SUGGESTIONS, TYPE_LABEL } from './catalog';
+import { GROUPS, INDICATORS, QUICK_PICKS, SUGGESTIONS, TYPE_LABEL, foldSearch, suggestionMatchesQuery, suggestionSearchNames } from './catalog';
 import { sleepNightIssues, sleepRangeSummary } from './agenda';
 import { ClockField, DayPicker, DayPresets, DurationParts } from './ClockField';
 import {
@@ -87,10 +87,10 @@ export function InventoryScreen({
   const pool = useMemo(() => (showIndicators ? [...SUGGESTIONS, ...INDICATORS] : SUGGESTIONS), [showIndicators]);
   const filtered = useMemo(() => {
     if (!needle) return SUGGESTIONS;
-    return pool.filter((item) => item.name.toLowerCase().includes(needle));
+    return pool.filter((item) => suggestionMatchesQuery(item, needle));
   }, [needle, pool]);
-  const exact = pool.some((item) => item.name.toLowerCase() === needle);
-  const exactItem = pool.find((item) => item.name.toLowerCase() === needle);
+  const exactItem = pool.find((item) => suggestionSearchNames(item).some((name) => foldSearch(name) === foldSearch(needle)));
+  const exact = Boolean(exactItem);
   const exactTaken = exactItem ? activities.some((activity) => activity.catalogKey === exactItem.key) : false;
   const restNameHint = looksLikeRestName(query) && customType !== 'sleep';
   const matchingCustom = activities.filter(
@@ -151,8 +151,9 @@ export function InventoryScreen({
             onClick={() => setPickedOpen((open) => !open)}
           >
             <span className={styles.pickedFoldText}>
-              <strong>Elegiste {others.length === 1 ? '1 actividad' : `${others.length} actividades`}</strong>
+              <strong>Ver elegidas ({others.length})</strong>
               <span className={styles.pickedMeta}>
+                {rest ? 'Sin contar el sueño. ' : ''}
                 {wishes.length ? (wishes.length === 1 ? '1 deseo' : `${wishes.length} deseos`) : 'Incluye el sueño si ya lo indicaste'}
                 {metrics.length ? `, ${metrics.length === 1 ? '1 indicador' : `${metrics.length} indicadores`}` : ''}
               </span>
@@ -197,8 +198,31 @@ export function InventoryScreen({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar o crear una actividad"
         />
-        {needle && exact && !exactTaken ? (
-          <p className={styles.searchHint}>Hay una sugerencia con ese nombre. Tócala para seleccionarla.</p>
+        {needle && filtered.some((item) => item.role !== 'metric' && item.key !== 'sleep') ? (
+          <div className={styles.chips}>
+            {filtered
+              .filter((item) => item.role !== 'metric' && item.key !== 'sleep')
+              .map((item) => {
+                const current = activities.find((activity) => activity.catalogKey === item.key);
+                const state: ChipState = !current ? 'off' : current.incorporation === 'INCORPORATED' ? 'habitual' : 'wish';
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    data-state={state}
+                    className={state === 'habitual' ? styles.chipOn : state === 'wish' ? styles.chipWish : styles.chip}
+                    aria-pressed={state !== 'off'}
+                    aria-label={`${item.name}, ${chipStateLabel(state)}`}
+                    onClick={() => (current?.configured ? onEdit(current.id) : onIntent(item.key, mode))}
+                  >
+                    {state === 'habitual' ? <Check size={14} strokeWidth={2.4} /> : null}
+                    {state === 'wish' ? <Sparkles size={14} strokeWidth={2.4} /> : null}
+                    {state === 'off' ? <Plus size={14} strokeWidth={2.4} /> : null}
+                    {item.name}
+                  </button>
+                );
+              })}
+          </div>
         ) : null}
         {needle && matchingCustom.length > 0 ? (
           <p className={styles.searchHint}>
@@ -228,13 +252,13 @@ export function InventoryScreen({
       <button
         type="button"
         className={styles.catRow}
-        aria-expanded={catalogOpen || Boolean(needle)}
+        aria-expanded={catalogOpen}
         onClick={() => setCatalogOpen((open) => !open)}
       >
         <span className={styles.catName}>Todas las actividades</span>
-        <ChevronDown size={18} className={catalogOpen || needle ? styles.chevOpen : styles.chev} />
+        <ChevronDown size={18} className={catalogOpen ? styles.chevOpen : styles.chev} />
       </button>
-      {catalogOpen || needle ? (
+      {catalogOpen ? (
         GROUPS.map((group) => {
           const catalog = (needle ? filtered : SUGGESTIONS).filter((item) => item.group === group && item.key !== 'sleep');
           const items = needle

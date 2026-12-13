@@ -109,7 +109,7 @@ test('C1: 32 cannot save, does not create 160 h, and correcting to 3 confirms', 
   await openExtras(page);
   const water = page.getByRole('button', { name: /Consumo de agua, no seleccionada/ });
   if (await water.isVisible().catch(() => false)) await water.click();
-  await page.getByRole('button', { name: /Definir horarios/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   const sessions = page.getByLabel('Sesiones por semana');
   await sessions.fill('32');
@@ -173,7 +173,7 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Recuperación, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Cuidado personal, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios/ }).click();
   await page.getByLabel('Sesiones por semana').fill('3');
   await page.getByLabel('Duración de cada sesión, horas').selectOption('1');
   await page.getByLabel('Duración de cada sesión, minutos').selectOption('0');

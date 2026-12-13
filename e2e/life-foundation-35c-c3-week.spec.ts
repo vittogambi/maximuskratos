@@ -42,7 +42,7 @@ test('C3 mobile agenda opens a busy day, assigns one session and undoes it', asy
   await page.getByRole('button', { name: 'Entrenamiento' }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   const proposals = page.getByRole('button', { name: 'Usar propuesta' });
   while ((await proposals.count()) > 0) {

@@ -80,7 +80,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.screenshot({ path: `${EVIDENCE}/14-twenty-1280.png`, fullPage: false });
   await page.setViewportSize({ width: 390, height: 844 });
 
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
 
   await openCard(page, 'Trabajar');

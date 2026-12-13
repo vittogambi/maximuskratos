@@ -90,21 +90,15 @@ export function WeekBoard({
         </button>
       </div>
       ) : null}
-      {onUndo ? (
-        <div className={styles.undoBar}>
-          <Button variant="ghost" onClick={onUndo}>
-            Deshacer
-          </Button>
+      {onUndo || notice ? (
+        <div className={styles.undoBar} role="status">
+          {notice ? <span>{notice}</span> : null}
+          {onUndo ? (
+            <Button variant="ghost" onClick={onUndo}>
+              Deshacer
+            </Button>
+          ) : null}
         </div>
-      ) : null}
-      {notice ? <p className={styles.okLine}>{notice}</p> : null}
-      {showCalendar ? (
-        <details className={styles.details}>
-          <summary>Esta semana, {formatMinutes(agenda.describedMinutes)} de 168 h</summary>
-          <p className={styles.muted}>
-            Con horario {formatMinutes(agenda.clockedMinutes)}. Sin hora fija {formatMinutes(agenda.unscheduledMinutes)}. Aún sin describir {formatMinutes(agenda.undescribedMinutes)}. Las {formatMinutes(agenda.outsideClockMinutes)} fuera de los bloques de reloj incluyen el tiempo flexible y no son ese resto.
-          </p>
-        </details>
       ) : null}
       {showCalendar && view === 'day' ? (
         <WeekMini report={report} focusDay={openedDay} onFocus={(day) => onView('day', day)} />
@@ -175,6 +169,7 @@ export function WeekBoard({
           blocks={blocksOnDay(activities, openedDay)}
           report={report}
           activities={activities}
+          pendingSessions={agenda.pendingCounts.reduce((sum, row) => sum + (row.sessionCount ?? 0), 0)}
           onEdit={onEdit}
           onAdd={onAdd}
           onPlace={sessionEdit ? (activityId, slotId) => setPlacing({ activityId, slotId, day: openedDay }) : undefined}
@@ -198,6 +193,14 @@ export function WeekBoard({
         />
       ) : null}
       </div>
+      {showCalendar ? (
+        <details className={styles.details}>
+          <summary>Esta semana, {formatMinutes(agenda.describedMinutes)} de 168 h</summary>
+          <p className={styles.muted}>
+            Con horario {formatMinutes(agenda.clockedMinutes)}. Sin hora fija {formatMinutes(agenda.unscheduledMinutes)}. Aún sin describir {formatMinutes(agenda.undescribedMinutes)}. Las {formatMinutes(agenda.outsideClockMinutes)} fuera de los bloques de reloj incluyen el tiempo flexible y no son ese resto.
+          </p>
+        </details>
+      ) : null}
       {pending.length > 0 ? (
         <div className={styles.unplaced}>
           <h2 className={styles.sectionTitle}>Actividades pendientes de configurar</h2>
@@ -260,7 +263,7 @@ function PendingWeek({
   const [editing, setEditing] = useState<string | null>(null);
   if (agenda.pendingCounts.length === 0 && agenda.weeklyHours.length === 0) return null;
   return (
-    <div className={styles.flexTray} data-pending="week">
+    <div className={styles.flexTray} id="por-distribuir" data-pending="week">
       {agenda.pendingCounts.length > 0 ? (
         <>
           <h2 className={styles.sectionTitle}>Por distribuir esta semana</h2>
@@ -739,6 +742,7 @@ function DayAgenda({
   blocks,
   report,
   activities,
+  pendingSessions = 0,
   onEdit,
   onAdd,
   onPlace,
@@ -747,6 +751,7 @@ function DayAgenda({
   blocks: PlacedBlock[];
   report: TimeReport;
   activities: Activity[];
+  pendingSessions?: number;
   onEdit: (id: string) => void;
   onAdd: () => void;
   onPlace?: (activityId: string, slotId?: string) => void;
@@ -756,21 +761,30 @@ function DayAgenda({
   const hits = report.conflicts.filter((pair) => pair.day === day);
   return (
     <>
-      <div className={styles.dayStats}>
+      <div className={styles.dayStats} data-testid="day-metrics">
         <div>
           <b>{formatMinutes(slice.clockedMinutes)}</b>
           <span>Con horario</span>
         </div>
         <div>
           <b>{formatMinutes(slice.openMinutes)}</b>
-          <span>Sin hora en este día</span>
+          <span>Sin hora</span>
+        </div>
+        <div>
+          <b>{formatMinutes(slice.undescribedMinutes)}</b>
+          <span>Sin describir</span>
         </div>
       </div>
-      <p className={styles.muted}>
-        {formatMinutes(slice.outsideClockMinutes)} fuera de los bloques de reloj.
-        {slice.undescribedMinutes > 0 ? ` ${formatMinutes(slice.undescribedMinutes)} de este día siguen sin describir.` : ''}
-        {' '}Eso no es tiempo libre.
-      </p>
+      {pendingSessions > 0 ? (
+        <button
+          type="button"
+          className={styles.pendingJump}
+          onClick={() => document.getElementById('por-distribuir')?.scrollIntoView({ block: 'start' })}
+        >
+          <b>Por distribuir · {pendingSessions === 1 ? '1 sesión' : `${pendingSessions} sesiones`}</b>
+          <span>Esta semana, no solo este día</span>
+        </button>
+      ) : null}
       {report.days.find((row) => row.day === day)?.sharedMinutes ? (
         <p className={styles.okLine}>Comparten una misma hora. Las actividades suman más que el tiempo ocupado.</p>
       ) : null}

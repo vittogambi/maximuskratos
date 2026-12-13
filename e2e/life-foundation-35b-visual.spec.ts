@@ -96,7 +96,7 @@ test('recording and effort: seven-activity routine on production', async ({ page
   meter.taps += 1;
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   meter.taps += 1;
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   meter.taps += 1;
   await configureRestFlexible(page);
   meter.taps += 6;

@@ -87,7 +87,7 @@ test('evidence: guided foundation walkthrough', async ({ page }) => {
   await expect(page.getByText('Trabajo principal')).toBeVisible();
   await shot(page, '23-draft-recovered');
 
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await openCard(page, 'Dormir');
   await chooseOrganizeMode(page, 'Tengo un horario parecido cada día');
   await shot(page, '06-rest-clock');
@@ -199,10 +199,10 @@ test('evidence: incomplete case 1 and twenty activities', async ({ page }) => {
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await page.getByRole('button', { name: /Amigos, no seleccionada/ }).click();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
   await shot(page, '15-pending-separated');
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await expect(page.getByRole('heading', { name: 'Dale un lugar a cada actividad' })).toBeVisible();
   await openCard(page, 'Realizar trámites');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');

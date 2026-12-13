@@ -94,7 +94,7 @@ async function confirmMinimal(page: Page) {
   await openGroup(page, 'Vida cotidiana');
   await page.getByRole('button', { name: /Cocinar, no seleccionada/ }).click();
   await createNamed(page, 'Trabajo principal', 'work');
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');
@@ -149,7 +149,7 @@ test('A new member registers, recovers the draft and confirms on /fundacion', as
   await expect(page.getByRole('heading', { name: /Cómo es tu semana|semana normal/ })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload.png`, fullPage: true });
 
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajo principal');
   await chooseOrganizeMode(page, 'Tengo días y horarios habituales');

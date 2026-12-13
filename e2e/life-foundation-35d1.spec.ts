@@ -72,7 +72,7 @@ test('reference routine on the current production build', async ({ page }, info)
   await waitSaved(page);
   await shot(page, '05-activities-selected');
 
-  await page.getByRole('button', { name: 'Definir horarios' }).click();
+  await page.getByRole('button', { name: 'Configurar actividades' }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
 
   const work = await row(page, 'work');
@@ -122,7 +122,11 @@ test('reference routine on the current production build', async ({ page }, info)
   await expect(mondayOpen).not.toContainText('5 h 15 min');
   await expect(page.getByText('Hasta las 07:00')).toBeVisible();
   await expect(page.getByText('Desde las 23:00')).toBeVisible();
-  await expect(page.getByText('7 h fuera de los bloques de reloj. 4 h 15 min de este día siguen sin describir. Eso no es tiempo libre.')).toBeVisible();
+  const mondayMetrics = page.getByTestId('day-metrics');
+  await expect(mondayMetrics).toContainText('17 h');
+  await expect(mondayMetrics).toContainText('2 h 45 min');
+  await expect(mondayMetrics).toContainText('4 h 15 min');
+  await expect(mondayMetrics).toContainText('Sin describir');
 
   await page.getByRole('tablist', { name: 'Elegir día' }).getByRole('button', { name: /Martes/ }).click();
   await expect(page.getByRole('heading', { name: 'Martes' })).toBeVisible();

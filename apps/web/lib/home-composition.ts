@@ -196,8 +196,8 @@ export function applyLifeWeekEntry(option: HomeEntryOption, week: LifeHomeWeek):
     ...option,
     href: week.href,
     label: week.label,
-    title: week.href === '/semana' ? 'Tu semana ya está organizada.' : option.title,
-    line: week.href === '/semana' ? 'Abre la rutina que confirmaste y ajústala cuando quieras.' : option.line,
+    title: week.href === '/semana' ? 'Tu rutina habitual' : option.title,
+    line: week.href === '/semana' ? 'Abre la semana que confirmaste.' : option.line,
     kicker: week.href === '/semana' ? 'Tu rutina habitual' : option.kicker,
   };
 }

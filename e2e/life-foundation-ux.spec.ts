@@ -60,7 +60,7 @@ test('metrics alone cannot advance through the main path', async ({ page }) => {
   await page.getByRole('button', { name: /Duración de sueño, no seleccionada/ }).click();
   await expect(page.getByText(/Indica cómo duermes|Los indicadores no ocupan tiempo|Descanso 0 de 1/).first()).toBeVisible();
   await expect(page.locator('[data-cta="blocked"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeDisabled();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toHaveCount(0);
   await expect(page.getByText('Tu rutina variable')).toHaveCount(0);
   await page.getByRole('button', { name: /Agregar descanso|Tengo un horario/ }).click();
@@ -69,7 +69,7 @@ test('metrics alone cannot advance through the main path', async ({ page }) => {
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
   await expect(page.locator('[data-cta="next"]')).toBeVisible();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await expect(page.getByText(/de 3 actividades listas/)).toBeVisible();
 });
@@ -104,7 +104,7 @@ test('a fully variable routine can confirm without invented clock blocks', async
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
@@ -187,7 +187,7 @@ test('confirm with an expired session never prints a technical error', async ({ 
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');
@@ -223,7 +223,7 @@ test('confirm waits for the pending autosave before asking the server', async ({
   await page.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
   await openGroup(page, 'Relaciones');
   await page.getByRole('button', { name: /Tiempo en familia, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await configureRestFlexible(page);
   await openCard(page, 'Trabajar');
   await chooseOrganizeMode(page, 'Le dedico cierta cantidad de tiempo');

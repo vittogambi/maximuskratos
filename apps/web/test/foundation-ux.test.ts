@@ -31,7 +31,7 @@ describe('foundation copy and sufficiency', () => {
 
   it('asks to configure selected activities instead of treating them as organized', () => {
     expect(organizeCopy(6)).toBe('Definir horarios y duración');
-    expect(progressLabel(2)).toBe('Paso 2 de 5: Horarios y duración');
+    expect(progressLabel(2)).toBe('2 de 5 · Tus horarios');
   });
 
   it('blocks confirmation when rest is missing and counts remaining others correctly', () => {

@@ -260,7 +260,7 @@ test('Fundación gold CTA vs Inicio crimson documented from computed styles', as
   await pickQuick(page, 'Traslados');
   const fundacion = await page
     .locator('[data-dock="1"] button')
-    .filter({ hasText: /Definir horarios|Ver mi semana|Configurar/ })
+    .filter({ hasText: /Configurar actividades|Definir horarios|Ver mi semana|Configurar/ })
     .first()
     .evaluate((node) => {
     const style = getComputedStyle(node);

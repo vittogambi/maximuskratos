@@ -79,8 +79,8 @@ test('foundation A-H persists, confirms and opens the real week', async ({ page,
   await expect(page.getByText('Dormir')).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-reload-inventory.png`, fullPage: true });
 
-  await expect(page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeVisible();
-  await page.getByRole('button', { name: /Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
+  await expect(page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ })).toBeVisible();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar|Indica cómo duermes|Elige al menos/ }).click();
   await expect(page.getByText('Por configurar')).toBeVisible();
 
   await openCard(page, 'Dormir');

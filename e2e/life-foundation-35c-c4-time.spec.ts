@@ -42,7 +42,7 @@ test('C4 time review shows load, remainder and confirmable rows', async ({ page 
   await page.getByRole('button', { name: 'Entrenamiento' }).click();
   await openGroup(page, 'Cuerpo y salud');
   await page.getByRole('button', { name: /Gimnasio, no seleccionada/ }).click();
-  await page.getByRole('button', { name: /Definir horarios/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   for (let i = 0; i < 4; i += 1) {
     if (await page.getByRole('button', { name: 'Ver mi semana' }).isVisible().catch(() => false)) break;

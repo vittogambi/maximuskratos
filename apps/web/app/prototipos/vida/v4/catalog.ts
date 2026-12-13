@@ -105,6 +105,32 @@ function item(
   return { key, name, group, type, reviewGroup, placement, role, commitment, tracking, schedule };
 }
 
+const SEARCH_ALIASES: Record<string, string[]> = {
+  work: ['trabajo'],
+  study: ['estudios', 'estudio'],
+  commute: ['traslados', 'traslado'],
+  eat: ['comidas', 'comida'],
+  cook: ['cocina'],
+  family: ['familia'],
+  gym: ['gimnasio'],
+  train: ['entrenamiento'],
+  football: ['futbol'],
+};
+
+export function foldSearch(value: string): string {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+}
+
+export function suggestionSearchNames(item: { key: string; name: string }): string[] {
+  return [item.name, ...(SEARCH_ALIASES[item.key] ?? [])];
+}
+
+export function suggestionMatchesQuery(item: { key: string; name: string }, query: string): boolean {
+  const needle = foldSearch(query);
+  if (!needle) return true;
+  return suggestionSearchNames(item).some((name) => foldSearch(name).includes(needle));
+}
+
 export const SUGGESTIONS: Suggestion[] = [
   item('sleep', 'Dormir', 'Cuerpo y salud', 'sleep', 'rest_care', 'pillar', 'rest', 'NON_NEGOTIABLE', 'NONE'),
   item('train', 'Entrenamiento', 'Cuerpo y salud', 'sport', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {

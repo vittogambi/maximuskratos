@@ -408,6 +408,35 @@
   color: var(--color-text, #f3f1ed);
 }
 
+.habitLine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.habitLine span {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.habitPending {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.habitPending p {
+  margin: 0;
+}
+
+.habitNote {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
 .primaryStartCard {
   display: flex;
   flex-direction: column;

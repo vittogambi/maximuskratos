@@ -109,7 +109,7 @@ export async function chooseTracking(page: Page, title: string) {
 }
 
 export async function openPicked(page: Page) {
-  const picked = page.getByRole('button', { name: /Tus actividades|Elegiste/ });
+  const picked = page.getByRole('button', { name: /Tus actividades|Elegiste|Ver elegidas/ });
   await expect(picked).toBeVisible();
   if ((await picked.getAttribute('aria-expanded')) !== 'true') await picked.click();
   await expect(picked).toHaveAttribute('aria-expanded', 'true');

@@ -236,13 +236,14 @@ export function dockAction(input: {
     if (!inventoryReady(activities)) {
       return {
         kind: 'blocked',
-        label: inventoryHint(activities) || 'Elige al menos dos actividades habituales',
+        label: 'Configurar actividades',
         variant: 'secondary',
+        hint: inventoryHint(activities) || 'Elige al menos dos actividades habituales',
       };
     }
     return {
       kind: 'next',
-      label: 'Definir horarios',
+      label: 'Configurar actividades',
       variant: 'secondary',
       nextStep: 2,
     };

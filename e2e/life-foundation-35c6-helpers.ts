@@ -77,7 +77,7 @@ export async function pickCatalog(page: Page, group: string, name: string) {
 }
 
 export async function goSetup(page: Page) {
-  const next = page.getByRole('button', { name: /Definir horarios|Continuar/ });
+  const next = page.getByRole('button', { name: /Configurar actividades|Definir horarios|Continuar/ });
   await expect(next).toBeEnabled({ timeout: 20_000 });
   await next.click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();

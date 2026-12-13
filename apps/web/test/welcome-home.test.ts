@@ -68,7 +68,7 @@ describe('composición progresiva de Inicio', () => {
     });
     expect(mapped?.href).toBe('/semana');
     expect(mapped?.label).toBe('Ver mi semana');
-    expect(mapped?.title).toBe('Tu semana ya está organizada.');
+    expect(mapped?.title).toBe('Tu rutina habitual');
     expect(mapped?.kicker).toBe('Tu rutina habitual');
   });
 

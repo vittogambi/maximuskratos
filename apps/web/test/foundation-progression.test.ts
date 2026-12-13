@@ -54,7 +54,8 @@ describe('foundation progression gates', () => {
     });
     expect(action.kind).toBe('blocked');
     expect(action.nextStep).toBeUndefined();
-    expect(action.hint).toBeUndefined();
+    expect(action.label).toBe('Configurar actividades');
+    expect(action.hint).toMatch(/duermes|descanso/i);
     expect(inventoryHint(activities)).toMatch(/duermes|descanso/i);
     expect(clampStep(5, activities, report)).toBe(1);
     expect(recoveryCopy(5, 1)).toMatch(/actividades necesarias/);

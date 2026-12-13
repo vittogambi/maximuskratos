@@ -34,6 +34,10 @@ import {
   matrixAddsContext,
 } from '@/lib/home-composition';
 import { readFoundationAccess } from '@/lib/foundation-access';
+import { fetchAuthed } from '@/lib/api';
+import { habitualHomeSummary, pendingSessionPhrase, type HabitualHomeSummary } from '@/lib/habitual-home';
+import { formatMinutes } from '@/app/prototipos/vida/v4/time';
+import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 import { readWelcomePass, territoryHref } from '@/lib/welcome';
 import { fetchDesign } from '@/lib/intervention-api';
@@ -239,6 +243,8 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [secondaryReady, setSecondaryReady] = useState(false);
   const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>('skip');
+  const [habit, setHabit] = useState<HabitualHomeSummary | null>(null);
+  const [habitError, setHabitError] = useState(false);
   const [resuming, setResuming] = useState(false);
   const [dismissedContinuityId, setDismissedContinuityId] = useState<string | null>(null);
   const [dismissingContinuity, setDismissingContinuity] = useState(false);
@@ -274,6 +280,8 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       setDashboardLoading(false);
       setSecondaryReady(true);
       setLifeAccess('skip');
+      setHabit(null);
+      setHabitError(false);
       return;
     }
     setDashboardLoading(true);
@@ -285,20 +293,38 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       // Life is off in this environment: keep WeekPlan entry points.
     } else {
       void readFoundationAccess(token)
-        .then((access) => {
+        .then(async (access) => {
           if (access.status === 'unauthenticated') {
             setLifeAccess('skip');
+            setHabit(null);
             return;
           }
           if (access.status === 'off' || access.status === 'error') {
             setLifeAccess('open');
+            setHabit(null);
             return;
           }
           const confirmed =
             access.status === 'allowed' || access.status === 'admin' || Boolean(access.confirmed);
           setLifeAccess(confirmed ? 'confirmed' : 'open');
+          if (!confirmed) {
+            setHabit(null);
+            setHabitError(false);
+            return;
+          }
+          const response = await fetchAuthed(token, '/api/v1/life/template');
+          if (!response.ok) {
+            setHabit(null);
+            setHabitError(true);
+            return;
+          }
+          setHabitError(false);
+          setHabit(habitualHomeSummary((await response.json()) as TemplateResponse));
         })
-        .catch(() => setLifeAccess('open'));
+        .catch(() => {
+          setLifeAccess('open');
+          setHabit(null);
+        });
     }
 
     void fetchDashboard(token)
@@ -730,6 +756,31 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
                 <ButtonLink variant="ghost" href="/proposito">Ver mi dirección</ButtonLink>
               </div>
             </section>
+          ) : habit ? (
+            <section className={styles.primaryStartCard} aria-label="Tu rutina habitual">
+              <p className={styles.eyebrow}>Tu rutina habitual</p>
+              <h2 className={styles.primaryStartTitle}>
+                {habit.activities === 1 ? '1 actividad' : `${habit.activities} actividades`}
+              </h2>
+              <p className={styles.habitLine}>
+                <span>{formatMinutes(habit.reservedMinutes)} con horario</span>
+                <span>{formatMinutes(habit.estimatedMinutes)} sin hora fija</span>
+                <span>{formatMinutes(habit.undescribedMinutes)} sin describir</span>
+              </p>
+              <div className={styles.actions}>
+                <ButtonLink variant="primary" href="/semana">Ver mi semana</ButtonLink>
+              </div>
+              {pendingSessionPhrase(habit.pendingSessions) ? (
+                <div className={styles.habitPending}>
+                  <p className={styles.eyebrow}>Por distribuir</p>
+                  <p>{pendingSessionPhrase(habit.pendingSessions)}</p>
+                  {habit.weeklyBudgets.length > 0 ? (
+                    <p className={styles.habitNote}>También hay tiempos semanales sin un día fijo.</p>
+                  ) : null}
+                  <ButtonLink variant="ghost" href="/semana#por-distribuir">Ver lo que falta</ButtonLink>
+                </div>
+              ) : null}
+            </section>
           ) : (
             <section className={styles.primaryStartCard} aria-label="Acción recomendada">
               <p className={styles.eyebrow}>{primary.kicker ?? 'Tu primer paso'}</p>
@@ -742,6 +793,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
                   <p className={styles.primaryStartLine}>{primary.line}</p>
                 </div>
               </div>
+              {habitError ? <p className={styles.habitNote}>No pudimos leer el detalle de tu rutina.</p> : null}
               <div className={styles.actions}>
                 <ButtonLink variant="primary" href={primary.href}>{primary.label}</ButtonLink>
               </div>

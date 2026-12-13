@@ -136,7 +136,7 @@ test('C5 seven-activity quick path measures taps and confirms', async ({ page })
   await page.setViewportSize({ width: 320, height: 568 });
   await page.screenshot({ path: `${EVIDENCE}/09-inventory-320-long.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await tap(effort, page.getByRole('button', { name: /Definir horarios/ }), 'Definir horarios');
+  await tap(effort, page.getByRole('button', { name: /Configurar actividades|Definir horarios/ }), 'Definir horarios');
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/10-step2-390.png`, fullPage: true });
   const hourQueue = ['40', '8', '6'];
@@ -215,7 +215,7 @@ test('C5 overload 176h shows excess without calling it free time', async ({ page
   await waitSaved(page);
   await page.getByRole('button', { name: 'Trabajo' }).click();
   await page.getByRole('button', { name: 'Tareas del hogar' }).click();
-  await page.getByRole('button', { name: /Definir horarios/ }).click();
+  await page.getByRole('button', { name: /Configurar actividades|Definir horarios/ }).click();
   await expect(page.getByRole('heading', { name: '¿Cuándo haces estas actividades?' })).toBeVisible();
   await page.getByRole('button', { name: 'Tiempo semanal aproximado' }).click();
   await page.getByLabel('Horas en toda la semana').fill('40');

@@ -1763,9 +1763,57 @@
 
 .dayStats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 0 0 10px;
+}
+
+@media (max-width: 359px) {
+  .dayStats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dayStats > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+.pendingJump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 16px;
+  background: var(--mk-surface);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.pendingJump b {
+  display: block;
+  font-size: 15px;
+}
+
+.pendingJump span {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.conflictChoices {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.conflictChoices :global(button) {
+  width: 100%;
+  min-height: 48px;
+  white-space: normal;
 }
 
 .dayStats b {

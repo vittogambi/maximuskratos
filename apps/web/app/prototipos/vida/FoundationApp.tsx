@@ -401,7 +401,7 @@ export function FoundationApp({
                 : saveKind === 'offline'
                   ? 'Sin conexión'
                   : saveKind === 'conflict'
-                    ? 'Conflicto de edición'
+                    ? 'Tu rutina cambió en otra sesión'
                     : 'No se pudo guardar'}
             </strong>
             <p>
@@ -431,7 +431,7 @@ export function FoundationApp({
               </Button>
             ) : null}
             {saveKind === 'conflict' && conflictChoice ? (
-              <div className={styles.dockActions}>
+              <div className={styles.conflictChoices}>
                 <Button
                   variant="secondary"
                   onClick={() => {
