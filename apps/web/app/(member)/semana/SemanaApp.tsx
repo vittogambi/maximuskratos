@@ -389,6 +389,7 @@ export function SemanaApp() {
             onEdit={setEditingId}
             onOpenConflict={setConflict}
             onAdd={() => setSurface('inventory')}
+            onOrganizeWeek={() => goWeek(currentMonday, 'dated')}
             onSchedule={(id, schedule: Schedule) => {
               const row = activities.find((item) => item.id === id);
               if (!row?.policy || schedule.kind === 'weekly_count') return;
@@ -430,7 +431,7 @@ export function SemanaApp() {
         ) : null}
         {surface === 'habitual' && template ? (
           <p data-testid="counts" data-incorporated={template.incorporatedCount} data-wishes={template.wishCount} className={styles.muted}>
-            {template.incorporatedCount} incorporadas, {template.wishCount === 1 ? '1 deseo' : `${template.wishCount} deseos`}. Consultar esta plantilla no materializa una semana.
+            {template.incorporatedCount} incorporadas, {template.wishCount === 1 ? '1 deseo' : `${template.wishCount} deseos`}. La rutina habitual es el patrón. Las sesiones sin día se asignan en esta semana.
           </p>
         ) : null}
         {surface === 'habitual' && metrics.length > 0 ? (
@@ -518,6 +519,8 @@ export function SemanaApp() {
             overloadAccepted
             onAcceptOverload={() => undefined}
             onEdit={setEditingId}
+            onOrganize={() => goWeek(currentMonday, 'dated')}
+            onFocusDay={setFocusDay}
           />
         ) : null}
         {surface === 'inventory' ? (

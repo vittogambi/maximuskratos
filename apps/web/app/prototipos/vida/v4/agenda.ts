@@ -1,0 +1,344 @@
+import type { Activity, ClockRange, Schedule } from './model';
+import { DAY_LABEL } from './model';
+import { isPendingConfig } from './copy';
+import { clockLabel } from './blocks';
+import {
+  DAY_MINUTES,
+  WEEK_MINUTES,
+  analyzeWeek,
+  clockLength,
+  clockPieces,
+  formatMinutes,
+  isTimedAnchor,
+  parseClock,
+  remainingMinutes,
+  weekLoadMinutes,
+  type TimeReport,
+} from './time';
+
+export type AgendaBucket = 'clock' | 'day-open' | 'week-count' | 'week-hours';
+
+export type AgendaRow = {
+  key: string;
+  activityId: string;
+  name: string;
+  sourceId: string;
+  bucket: AgendaBucket;
+  minutes: number;
+  label: string;
+  detail: string;
+  day: number | null;
+  piece: 'whole' | 'until' | 'from';
+  order: number;
+  canSetClock: boolean;
+  sessionCount?: number;
+  minutesEach?: number;
+  daysAllowed?: number[];
+};
+
+export type DayAgenda = {
+  day: number;
+  clock: AgendaRow[];
+  clockedMinutes: number;
+  open: AgendaRow[];
+  openMinutes: number;
+  outsideClockMinutes: number;
+  undescribedMinutes: number;
+};
+
+export type AgendaProjection = {
+  days: DayAgenda[];
+  pendingCounts: AgendaRow[];
+  weeklyHours: AgendaRow[];
+  pendingMinutes: number;
+  clockedMinutes: number;
+  unscheduledMinutes: number;
+  describedMinutes: number;
+  undescribedMinutes: number;
+  outsideClockMinutes: number;
+};
+
+function prevDay(day: number): number {
+  return day === 1 ? 7 : day - 1;
+}
+
+function nextDay(day: number): number {
+  return day === 7 ? 1 : day + 1;
+}
+
+function live(activity: Activity): boolean {
+  return activity.incorporation === 'INCORPORATED' && activity.role !== 'metric' && !isPendingConfig(activity);
+}
+
+function clockRow(
+  activity: Activity,
+  sourceId: string,
+  day: number,
+  start: number,
+  end: number,
+  spansNextDay: boolean,
+): AgendaRow {
+  const minutes = end - start;
+  const until = spansNextDay && start === 0;
+  const from = spansNextDay && end === DAY_MINUTES;
+  const piece = until ? 'until' : from ? 'from' : 'whole';
+  const label = until
+    ? `Hasta las ${clockLabel(end)}`
+    : from
+      ? `Desde las ${clockLabel(start)}`
+      : `${clockLabel(start)} a ${clockLabel(end)}`;
+  const detail = until
+    ? `Noche que empezó el ${DAY_LABEL[prevDay(day)].toLowerCase()}`
+    : from
+      ? `Sigue en la madrugada del ${DAY_LABEL[nextDay(day)].toLowerCase()}`
+      : formatMinutes(minutes);
+  return {
+    key: `${activity.id}:${sourceId}:${day}:${start}`,
+    activityId: activity.id,
+    name: activity.name,
+    sourceId,
+    bucket: 'clock',
+    minutes,
+    label,
+    detail,
+    day,
+    piece,
+    order: start,
+    canSetClock: false,
+  };
+}
+
+function pushClock(
+  rows: AgendaRow[],
+  activity: Activity,
+  sourceId: string,
+  day: number,
+  start: string,
+  end: string,
+  spansNextDay: boolean,
+) {
+  const from = parseClock(start);
+  const to = parseClock(end);
+  if (from === null || to === null) return;
+  if (clockLength(from, to, spansNextDay) <= 0) return;
+  for (const piece of clockPieces(day, from, to, spansNextDay, activity.id)) {
+    rows.push(clockRow(activity, sourceId, piece.day, piece.start, piece.end, spansNextDay));
+  }
+}
+
+function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; pending: AgendaRow[]; weekly: AgendaRow[] } {
+  const clock: AgendaRow[] = [];
+  const open: AgendaRow[] = [];
+  const pending: AgendaRow[] = [];
+  const weekly: AgendaRow[] = [];
+  const schedule = activity.schedule;
+  if (schedule.kind === 'clock') {
+    for (const range of schedule.ranges) {
+      for (const day of range.days) pushClock(clock, activity, range.id, day, range.start, range.end, range.spansNextDay);
+    }
+  } else if (schedule.kind === 'duration') {
+    for (const day of schedule.days) {
+      open.push({
+        key: `${activity.id}:duration:${day}`,
+        activityId: activity.id,
+        name: activity.name,
+        sourceId: 'duration',
+        bucket: 'day-open',
+        minutes: Math.max(0, schedule.minutes),
+        label: formatMinutes(schedule.minutes),
+        detail: 'Sin hora en este día',
+        day,
+        piece: 'whole',
+        order: 0,
+        canSetClock: false,
+      });
+    }
+  } else if (schedule.kind === 'weekly_hours') {
+    weekly.push({
+      key: `${activity.id}:weekly`,
+      activityId: activity.id,
+      name: activity.name,
+      sourceId: 'weekly',
+      bucket: 'week-hours',
+      minutes: Math.max(0, schedule.minutes),
+      label: `${formatMinutes(schedule.minutes)} semanales`,
+      detail: 'Sin día fijo',
+      day: null,
+      piece: 'whole',
+      order: 0,
+      canSetClock: false,
+    });
+  } else if (schedule.kind === 'weekly_count') {
+    for (const anchor of schedule.anchors) {
+      if (isTimedAnchor(anchor)) {
+        pushClock(clock, activity, anchor.id, anchor.day, anchor.start, anchor.end, anchor.spansNextDay);
+      } else {
+        open.push({
+          key: `${activity.id}:${anchor.id}`,
+          activityId: activity.id,
+          name: activity.name,
+          sourceId: anchor.id,
+          bucket: 'day-open',
+          minutes: Math.max(0, schedule.minutesEach),
+          label: formatMinutes(schedule.minutesEach),
+          detail: 'Sesión de este día, sin hora',
+          day: anchor.day,
+          piece: 'whole',
+          order: 0,
+          canSetClock: true,
+        });
+      }
+    }
+    const free = Math.max(0, schedule.times - schedule.anchors.length);
+    if (free > 0) {
+      pending.push({
+        key: `${activity.id}:free`,
+        activityId: activity.id,
+        name: activity.name,
+        sourceId: 'free',
+        bucket: 'week-count',
+        minutes: free * Math.max(0, schedule.minutesEach),
+        label: free === 1 ? `1 sesión de ${formatMinutes(schedule.minutesEach)}` : `${free} sesiones de ${formatMinutes(schedule.minutesEach)}`,
+        detail: 'Sin día',
+        day: null,
+        piece: 'whole',
+        order: 0,
+        canSetClock: false,
+        sessionCount: free,
+        minutesEach: schedule.minutesEach,
+        daysAllowed: schedule.daysAllowed,
+      });
+    }
+  } else if (schedule.kind === 'window') {
+    if (schedule.anchor && isTimedAnchor(schedule.anchor)) {
+      pushClock(clock, activity, schedule.anchor.id, schedule.anchor.day, schedule.anchor.start, schedule.anchor.end, schedule.anchor.spansNextDay);
+    }
+    for (const day of schedule.days) {
+      if (schedule.anchor?.day === day && isTimedAnchor(schedule.anchor)) continue;
+      open.push({
+        key: `${activity.id}:window:${day}`,
+        activityId: activity.id,
+        name: activity.name,
+        sourceId: 'window',
+        bucket: 'day-open',
+        minutes: Math.max(0, schedule.durationMin),
+        label: formatMinutes(schedule.durationMin),
+        detail: 'Sin hora en este día',
+        day,
+        piece: 'whole',
+        order: 0,
+        canSetClock: false,
+      });
+    }
+  }
+  return { clock, open, pending, weekly };
+}
+
+export function projectAgenda(activities: Activity[], report: TimeReport = analyzeWeek(activities)): AgendaProjection {
+  const clock: AgendaRow[] = [];
+  const open: AgendaRow[] = [];
+  const pendingCounts: AgendaRow[] = [];
+  const weeklyHours: AgendaRow[] = [];
+  for (const activity of activities) {
+    if (!live(activity)) continue;
+    const part = rowsFor(activity);
+    clock.push(...part.clock);
+    open.push(...part.open);
+    pendingCounts.push(...part.pending);
+    weeklyHours.push(...part.weekly);
+  }
+  const days: DayAgenda[] = [];
+  for (let day = 1; day <= 7; day += 1) {
+    const figures = report.days.find((row) => row.day === day);
+    const dayClock = clock
+      .filter((row) => row.day === day)
+      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'));
+    const dayOpen = open.filter((row) => row.day === day);
+    const openMinutes = dayOpen.reduce((sum, row) => sum + row.minutes, 0);
+    const outside = figures?.unassignedMinutes ?? DAY_MINUTES;
+    days.push({
+      day,
+      clock: dayClock,
+      clockedMinutes: figures?.occupiedMinutes ?? 0,
+      open: dayOpen,
+      openMinutes,
+      outsideClockMinutes: outside,
+      undescribedMinutes: Math.max(0, outside - openMinutes),
+    });
+  }
+  const pendingMinutes = [...pendingCounts, ...weeklyHours].reduce((sum, row) => sum + row.minutes, 0);
+  const described = weekLoadMinutes(report);
+  return {
+    days,
+    pendingCounts,
+    weeklyHours,
+    pendingMinutes,
+    clockedMinutes: report.occupiedMinutes,
+    unscheduledMinutes: report.estimatedMinutes,
+    describedMinutes: described,
+    undescribedMinutes: remainingMinutes(report),
+    outsideClockMinutes: WEEK_MINUTES - report.occupiedMinutes,
+  };
+}
+
+export function distributeFinding(projection: AgendaProjection): { text: string; activityIds: string[] } | null {
+  const rows = projection.pendingCounts.filter((row) => (row.sessionCount ?? 0) > 0);
+  if (rows.length === 0) return null;
+  const phrases = rows.map((row, index) => {
+    const count = row.sessionCount ?? 1;
+    if (index === 0) return count === 1 ? `1 sesión de ${row.name}` : `${count} sesiones de ${row.name}`;
+    return count === 1 ? `1 de ${row.name}` : `${count} de ${row.name}`;
+  });
+  const joined = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} y ${phrases.at(-1)}`;
+  const verb = rows.length === 1 && (rows[0]?.sessionCount ?? 0) === 1 ? 'Te queda' : 'Te quedan';
+  return { text: `${verb} ${joined} sin día.`, activityIds: rows.map((row) => row.activityId) };
+}
+
+export function dayListLabel(days: number[]): string {
+  if (days.length === 0 || days.length === 7) return 'cualquier día';
+  return [...days]
+    .sort((a, b) => a - b)
+    .map((day) => DAY_LABEL[day].toLowerCase())
+    .join(', ');
+}
+
+export type SleepNightIssue = {
+  missing: number[];
+  overlap: number[];
+  partial: { id: string; field: 'start' | 'end' }[];
+};
+
+export function sleepNightIssues(ranges: ClockRange[]): SleepNightIssue {
+  const seen = new Map<number, number>();
+  const overlap: number[] = [];
+  const partial: SleepNightIssue['partial'] = [];
+  for (const range of ranges) {
+    if (range.start && !range.end) partial.push({ id: range.id, field: 'end' });
+    if (!range.start && range.end) partial.push({ id: range.id, field: 'start' });
+    for (const day of range.days) {
+      const count = (seen.get(day) ?? 0) + 1;
+      seen.set(day, count);
+      if (count === 2) overlap.push(day);
+    }
+  }
+  const missing = [1, 2, 3, 4, 5, 6, 7].filter((day) => !seen.has(day));
+  return { missing, overlap, partial };
+}
+
+export function sleepRangeSummary(range: ClockRange): string {
+  const nights = dayListLabel(range.days);
+  if (!range.start || !range.end) return `Noches de ${nights}: falta una hora.`;
+  return `${nights}: te acuestas a las ${range.start} y te levantas a las ${range.end}.`;
+}
+
+export function openingShape(activity: Activity): 'clock' | 'count' | 'hours' | 'days' {
+  const schedule: Schedule = activity.schedule;
+  if (schedule.kind === 'clock') return 'clock';
+  if (schedule.kind === 'weekly_count') return 'count';
+  if (schedule.kind === 'duration') return 'days';
+  if (schedule.kind === 'weekly_hours') return 'hours';
+  if (activity.role === 'rest' || activity.type === 'work') return 'clock';
+  if (activity.type === 'sport') return 'count';
+  if (activity.type === 'food' || activity.type === 'home') return 'days';
+  return 'hours';
+}

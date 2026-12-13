@@ -5,16 +5,17 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { blocksOnDay, clockLabel, conflictRange, type PlacedBlock } from './blocks';
-import { ClockField } from './ClockField';
-import { clockRangeCopy, hasClock, isFlexibleKnown, isPendingConfig, nextDay, prevDay, scheduleHeadline, weeklyHoursHint } from './copy';
+import { ClockField, DayPicker } from './ClockField';
+import { dayListLabel, projectAgenda, type AgendaProjection } from './agenda';
+import { clockRangeCopy, hasClock, isPendingConfig, nextDay, prevDay, scheduleHeadline } from './copy';
 import { routineKind } from './progression';
 import styles from './Fundacion.module.css';
 import { assignLanes } from './lanes';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type Schedule, type WeekView } from './model';
 import { TYPE_LABEL } from './catalog';
-import { assignSessionClock, assignSessionDay, clearSessionClock, freeSessionCount, moveClockOnDay, moveSessionDay, releaseSession, removeClockDay, setSessionClock } from './schedule-edit';
+import { assignSessionClock, assignSessionDay, moveClockOnDay, moveSessionDay, releaseSession, removeClockDay, setSessionClock } from './schedule-edit';
 import { typeColor, TypeMark } from './TypeMark';
-import { formatMinutes, isTimedAnchor, parseClock, WEEK_MINUTES, type ConflictPair, type TimeReport } from './time';
+import { formatMinutes, isTimedAnchor, WEEK_MINUTES, type ConflictPair, type TimeReport } from './time';
 
 const WEEK_HOURS = [0, 6, 12, 18, 24];
 const SPAN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -32,6 +33,7 @@ export function WeekBoard({
   onSchedule,
   sessionEdit = true,
   onUndo,
+  onOrganizeWeek,
 }: {
   view: WeekView;
   focusDay: number;
@@ -44,14 +46,15 @@ export function WeekBoard({
   onSchedule: (id: string, schedule: Schedule) => void;
   sessionEdit?: boolean;
   onUndo?: () => void;
+  onOrganizeWeek?: () => void;
 }) {
   const spanDays = surrounding(focusDay);
   const visibleConflicts = report.conflicts.filter((pair) => (view === 'week' ? true : pair.day === focusDay || (view === 'span' && spanDays.includes(pair.day))));
   const firstConflict = visibleConflicts[0] ?? report.conflicts[0] ?? null;
   const overlap = firstConflict ? conflictRange(activities, firstConflict) : null;
   const pending = activities.filter(isPendingConfig);
-  const flexibleKnown = activities.filter(isFlexibleKnown);
-  const clocked = report.occupiedMinutes > 0;
+  const agenda = projectAgenda(activities, report);
+  const [notice, setNotice] = useState<string | null>(null);
   const live = activities.filter((activity) => activity.incorporation === 'INCORPORATED' && activity.role !== 'metric');
   const kind = routineKind(activities);
   const showCalendar = kind === 'fixed' || kind === 'mixed';
@@ -79,11 +82,11 @@ export function WeekBoard({
         <button type="button" className={view === 'day' ? styles.segOn : styles.seg} onClick={() => onView('day')}>
           Día
         </button>
-        <button type="button" className={view === 'week' ? styles.segOn : styles.seg} onClick={() => onView('week')}>
-          Semana
-        </button>
         <button type="button" className={view === 'span' ? styles.segOn : styles.seg} onClick={() => onView('span')}>
           3 días
+        </button>
+        <button type="button" className={view === 'week' ? styles.segOn : styles.seg} onClick={() => onView('week')}>
+          Semana
         </button>
       </div>
       ) : null}
@@ -94,8 +97,17 @@ export function WeekBoard({
           </Button>
         </div>
       ) : null}
-      {showCalendar && view !== 'week' ? (
-        <WeekMini report={report} focusDay={openedDay} onFocus={(day) => onView(view, day)} />
+      {notice ? <p className={styles.okLine}>{notice}</p> : null}
+      {showCalendar ? (
+        <details className={styles.details}>
+          <summary>Esta semana, {formatMinutes(agenda.describedMinutes)} de 168 h</summary>
+          <p className={styles.muted}>
+            Con horario {formatMinutes(agenda.clockedMinutes)}. Sin hora fija {formatMinutes(agenda.unscheduledMinutes)}. Aún sin describir {formatMinutes(agenda.undescribedMinutes)}. Las {formatMinutes(agenda.outsideClockMinutes)} fuera de los bloques de reloj incluyen el tiempo flexible y no son ese resto.
+          </p>
+        </details>
+      ) : null}
+      {showCalendar && view === 'day' ? (
+        <WeekMini report={report} focusDay={openedDay} onFocus={(day) => onView('day', day)} />
       ) : null}
       {firstConflict ? (
         <button type="button" className={styles.banner} onClick={() => onOpenConflict(firstConflict)}>
@@ -120,13 +132,26 @@ export function WeekBoard({
           <p>Las actividades pendientes no se muestran como flexibles. Configúralas, retíralas o déjalas como deseo.</p>
         </div>
       ) : null}
-      {kind === 'variable' ? <VariableRoutine activities={live.filter((activity) => !isPendingConfig(activity))} report={report} onEdit={onEdit} /> : null}
+      {kind === 'variable' ? (
+        <VariableRoutine
+          activities={live.filter((activity) => !isPendingConfig(activity))}
+          report={report}
+          agenda={agenda}
+          sessionEdit={sessionEdit}
+          onEdit={onEdit}
+          onAssignDay={(activity, day) => {
+            onSchedule(activity.id, assignSessionDay(activity.schedule, activity.id, day));
+            setNotice(`${activity.name} quedó el ${DAY_LABEL[day].toLowerCase()}.`);
+          }}
+          onOrganizeWeek={onOrganizeWeek}
+        />
+      ) : null}
       {view === 'week' && showCalendar ? (
         <WeekGrid
           activities={activities}
           report={report}
           focusDay={focusDay}
-          onFocus={(day) => onView('week', day)}
+          onFocus={(day) => onView('day', day)}
           onEdit={onEdit}
         />
       ) : null}
@@ -140,32 +165,39 @@ export function WeekBoard({
           onAddDay={setAddingDay}
         />
       ) : null}
+      {showCalendar && view === 'week' ? (
+        <DayDetail day={focusDay} activities={activities} onEdit={onEdit} onAdd={onAdd} />
+      ) : null}
+      <div className={view === 'day' && showCalendar ? styles.dayLayout : undefined}>
       {view === 'day' && showCalendar ? (
         <DayAgenda
-          day={openedDay}
+          slice={agenda.days[openedDay - 1]}
           blocks={blocksOnDay(activities, openedDay)}
           report={report}
-          dayReport={report.days.find((day) => day.day === openedDay)}
           activities={activities}
           onEdit={onEdit}
           onAdd={onAdd}
           onPlace={sessionEdit ? (activityId, slotId) => setPlacing({ activityId, slotId, day: openedDay }) : undefined}
         />
       ) : null}
-      {showCalendar && view === 'week' ? (
-        <DayDetail day={focusDay} activities={activities} onEdit={onEdit} onAdd={onAdd} />
+      {kind !== 'variable' ? (
+        <PendingWeek
+          agenda={agenda}
+          activities={activities}
+          sessionEdit={sessionEdit}
+          onEdit={onEdit}
+          onOrganizeWeek={onOrganizeWeek}
+          onAssignDay={(activity, day) => {
+            onSchedule(activity.id, assignSessionDay(activity.schedule, activity.id, day));
+            setNotice(`${activity.name} quedó el ${DAY_LABEL[day].toLowerCase()}.`);
+          }}
+          onAllowDays={(activity, days) => {
+            if (activity.schedule.kind !== 'weekly_count') return;
+            onSchedule(activity.id, { ...activity.schedule, daysAllowed: days });
+          }}
+        />
       ) : null}
-      <FlexTray
-        day={focusDay}
-        activities={activities}
-        onEdit={onEdit}
-        sessionEdit={sessionEdit}
-        onAssignDay={(activity, day) => onSchedule(activity.id, assignSessionDay(activity.schedule, activity.id, day))}
-        onPlace={(activity, slotId, day) => setPlacing({ activityId: activity.id, slotId, day })}
-        onRelease={(activity, slotId) => onSchedule(activity.id, releaseSession(activity.schedule, slotId))}
-        onClearClock={(activity, slotId) => onSchedule(activity.id, clearSessionClock(activity.schedule, slotId))}
-        onMoveDay={(activity, slotId, day) => onSchedule(activity.id, moveSessionDay(activity.schedule, slotId, day))}
-      />
+      </div>
       {pending.length > 0 ? (
         <div className={styles.unplaced}>
           <h2 className={styles.sectionTitle}>Actividades pendientes de configurar</h2>
@@ -176,20 +208,6 @@ export function WeekBoard({
                 <small>Falta indicar cuánto tiempo le dedicas.</small>
               </span>
               <span className={styles.activityHours}>Configurar</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {flexibleKnown.length > 0 && view === 'day' && clocked ? (
-        <div className={styles.unplaced}>
-          <h2 className={styles.sectionTitle}>Actividades flexibles del {DAY_LABEL[focusDay]}</h2>
-          {flexibleKnown.map((activity) => (
-            <button key={activity.id} type="button" className={styles.unplacedRow} onClick={() => onEdit(activity.id)}>
-              <span>
-                {activity.name}
-                <small>{scheduleHeadline(activity)}</small>
-              </span>
-              <span className={styles.activityHours}>{weeklyHoursHint(activity)}</span>
             </button>
           ))}
         </div>
@@ -222,103 +240,97 @@ export function WeekBoard({
   );
 }
 
-function FlexTray({
-  day,
+function PendingWeek({
+  agenda,
   activities,
   onEdit,
   onAssignDay,
-  onPlace,
-  onRelease,
-  onClearClock,
-  onMoveDay,
+  onAllowDays,
   sessionEdit = true,
+  onOrganizeWeek,
 }: {
-  day: number;
+  agenda: AgendaProjection;
   activities: Activity[];
   onEdit: (id: string) => void;
   onAssignDay: (activity: Activity, day: number) => void;
-  onPlace: (activity: Activity, slotId: string | undefined, day: number) => void;
-  onRelease: (activity: Activity, slotId: string) => void;
-  onClearClock: (activity: Activity, slotId: string) => void;
-  onMoveDay: (activity: Activity, slotId: string, day: number) => void;
+  onAllowDays: (activity: Activity, days: number[]) => void;
   sessionEdit?: boolean;
+  onOrganizeWeek?: () => void;
 }) {
-  const counts = activities.filter(
-    (activity) =>
-      activity.incorporation === 'INCORPORATED' &&
-      activity.schedule.kind === 'weekly_count' &&
-      !isPendingConfig(activity),
-  );
-  if (counts.length === 0) return null;
+  const [editing, setEditing] = useState<string | null>(null);
+  if (agenda.pendingCounts.length === 0 && agenda.weeklyHours.length === 0) return null;
   return (
-    <div className={styles.flexTray}>
-      <h2 className={styles.sectionTitle}>Sesiones pendientes de distribuir</h2>
-      {counts.map((activity) => {
-        if (activity.schedule.kind !== 'weekly_count') return null;
-        const free = freeSessionCount(activity.schedule);
-        const part = activity.schedule;
-        return (
-          <div key={activity.id} className={styles.flexCard}>
-            <button type="button" className={styles.flexHead} onClick={() => onEdit(activity.id)}>
-              <span className={styles.activityName}>
-                <TypeMark type={activity.type} size={16} />
-                {activity.name}
-              </span>
-              <span className={styles.activityHours}>{weeklyHoursHint(activity)}</span>
-            </button>
-            <p className={styles.activityMeta}>
-              {part.times === 1 ? '1 sesión' : `${part.times} sesiones`}, {part.minutesEach} min. {free > 0 ? `${free} sin día.` : 'Todas tienen un día.'}
-            </p>
-            {!sessionEdit ? (
-              <p className={styles.activityMeta}>Distribuye estas sesiones en la semana real. Aquí solo se ve la rutina habitual.</p>
-            ) : null}
-            {sessionEdit && free > 0 ? (
-              <div className={styles.weekdays} role="group" aria-label={`Asignar ${activity.name} a un día`}>
-                {(part.daysAllowed.length > 0 ? part.daysAllowed : WEEKDAYS).map((allowed) => (
-                  <button
-                    key={allowed}
-                    type="button"
-                    className={allowed === day ? styles.dayOn : styles.day}
-                    aria-label={DAY_LABEL[allowed]}
-                    onClick={() => onAssignDay(activity, allowed)}
-                  >
-                    {DAY_SHORT[allowed]}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {sessionEdit
-              ? part.anchors.map((anchor) => (
-              <div key={anchor.id} className={styles.sessionRow}>
-                <p>
-                  {DAY_LABEL[anchor.day]}
-                  {isTimedAnchor(anchor) ? `, ${anchor.start} a ${anchor.end}` : ', sin hora'}
+    <div className={styles.flexTray} data-pending="week">
+      {agenda.pendingCounts.length > 0 ? (
+        <>
+          <h2 className={styles.sectionTitle}>Por distribuir esta semana</h2>
+          {agenda.pendingCounts.map((row) => {
+            const activity = activities.find((item) => item.id === row.activityId);
+            if (!activity || activity.schedule.kind !== 'weekly_count') return null;
+            const suggested = dayListLabel(row.daysAllowed ?? []);
+            return (
+              <div key={row.key} className={styles.flexCard}>
+                <button type="button" className={styles.flexHead} onClick={() => onEdit(activity.id)}>
+                  <span className={styles.activityName}>
+                    <TypeMark type={activity.type} size={16} />
+                    {activity.name}
+                  </span>
+                  <span className={styles.activityHours}>{row.label}</span>
+                </button>
+                <p className={styles.activityMeta}>
+                  {suggested === 'cualquier día'
+                    ? 'Puedes asignarla cualquier día.'
+                    : `El catálogo sugiere ${suggested}. Puedes elegir otro día.`}
                 </p>
-                <div className={styles.sessionActions}>
-                  {isTimedAnchor(anchor) ? (
-                    <button type="button" className={styles.rename} onClick={() => onClearClock(activity, anchor.id)}>
-                      Quitar hora
-                    </button>
-                  ) : (
-                    <button type="button" className={styles.rename} onClick={() => onPlace(activity, anchor.id, anchor.day)}>
-                      Poner hora
-                    </button>
-                  )}
-                  {anchor.day !== day ? (
-                    <button type="button" className={styles.rename} onClick={() => onMoveDay(activity, anchor.id, day)}>
-                      Mover a {DAY_SHORT[day]}
-                    </button>
-                  ) : null}
-                  <button type="button" className={styles.rename} onClick={() => onRelease(activity, anchor.id)}>
-                    Dejar flexible
+                {sessionEdit ? (
+                  <div className={styles.weekdays} role="group" aria-label={`Asignar ${activity.name} a un día`}>
+                    {WEEKDAYS.map((allowed) => (
+                      <button
+                        key={allowed}
+                        type="button"
+                        className={styles.day}
+                        aria-label={DAY_LABEL[allowed]}
+                        onClick={() => onAssignDay(activity, allowed)}
+                      >
+                        {DAY_SHORT[allowed]}
+                      </button>
+                    ))}
+                  </div>
+                ) : onOrganizeWeek ? (
+                  <Button variant="secondary" onClick={onOrganizeWeek}>
+                    Organizar esta semana
+                  </Button>
+                ) : (
+                  <p className={styles.activityMeta}>Estas sesiones se asignan en esta semana, no en la rutina habitual.</p>
+                )}
+                {sessionEdit ? (
+                  <button type="button" className={styles.rename} onClick={() => setEditing(editing === activity.id ? null : activity.id)}>
+                    Editar días posibles
                   </button>
-                </div>
+                ) : null}
+                {editing === activity.id ? (
+                  <DayPicker days={activity.schedule.daysAllowed} onChange={(days) => onAllowDays(activity, days)} />
+                ) : null}
               </div>
-            ))
-              : null}
-          </div>
-        );
-      })}
+            );
+          })}
+        </>
+      ) : null}
+      {agenda.weeklyHours.length > 0 ? (
+        <>
+          <h2 className={styles.sectionTitle}>Sin día fijo</h2>
+          {agenda.weeklyHours.map((row) => (
+            <button key={row.key} type="button" className={styles.unplacedRow} onClick={() => onEdit(row.activityId)}>
+              <span>
+                {row.name}
+                <small>{row.detail}</small>
+              </span>
+              <span className={styles.activityHours}>{row.label}</span>
+            </button>
+          ))}
+        </>
+      ) : null}
+      <p className={styles.activityMeta}>Total semanal sin día: {formatMinutes(agenda.pendingMinutes)}.</p>
     </div>
   );
 }
@@ -492,23 +504,25 @@ function WeekMini({
   focusDay: number;
   onFocus: (day: number) => void;
 }) {
+  const today = new Date().getDay() === 0 ? 7 : new Date().getDay();
   return (
     <div className={styles.weekMini} role="tablist" aria-label="Elegir día">
       {[1, 2, 3, 4, 5, 6, 7].map((day) => {
         const minutes = report.days.find((row) => row.day === day)?.occupiedMinutes ?? 0;
+        const selected = day === focusDay;
+        const isToday = day === today;
         return (
           <button
             key={day}
             type="button"
-            className={day === focusDay ? styles.weekMiniOn : styles.weekMiniDay}
-            aria-pressed={day === focusDay}
-            aria-label={`${DAY_LABEL[day]}, ${formatMinutes(minutes)} con horario`}
+            className={selected ? styles.weekMiniOn : styles.weekMiniDay}
+            aria-pressed={selected}
+            aria-current={isToday ? 'date' : undefined}
+            aria-label={`${DAY_LABEL[day]}${isToday ? ', hoy' : ''}${selected ? ', elegido' : ''}, ${formatMinutes(minutes)} con horario`}
             onClick={() => onFocus(day)}
           >
             <span>{DAY_SHORT[day]}</span>
-            <span className={styles.weekMiniBar} aria-hidden="true">
-              <i style={{ height: `${Math.min(100, (minutes / 1440) * 100)}%` }} />
-            </span>
+            <span className={styles.weekMiniMark}>{selected ? 'Elegido' : isToday ? 'Hoy' : formatMinutes(minutes)}</span>
           </button>
         );
       })}
@@ -519,11 +533,19 @@ function WeekMini({
 function VariableRoutine({
   activities,
   report,
+  agenda,
+  sessionEdit,
   onEdit,
+  onAssignDay,
+  onOrganizeWeek,
 }: {
   activities: Activity[];
   report: TimeReport;
+  agenda: AgendaProjection;
+  sessionEdit: boolean;
   onEdit: (id: string) => void;
+  onAssignDay: (activity: Activity, day: number) => void;
+  onOrganizeWeek?: () => void;
 }) {
   const rows = activities
     .map((activity) => {
@@ -551,7 +573,8 @@ function VariableRoutine({
       </div>
       <div className={styles.panel}>
         {rows.map((row) => (
-          <button key={row.activity.id} type="button" className={styles.activityCard} onClick={() => onEdit(row.activity.id)}>
+          <article key={row.activity.id} className={styles.activityCard}>
+            <button type="button" className={styles.flexHead} onClick={() => onEdit(row.activity.id)}>
             <div className={styles.activityHead}>
               <span className={styles.activityName}>
                 <TypeMark type={row.activity.type} />
@@ -560,7 +583,29 @@ function VariableRoutine({
               <span className={styles.activityHours}>{formatMinutes(row.minutes)}</span>
             </div>
             <p className={styles.activityMeta}>{scheduleHeadline(row.activity)}</p>
-          </button>
+            </button>
+            {row.activity.schedule.kind === 'weekly_count' && (agenda.pendingCounts.find((item) => item.activityId === row.activity.id)?.sessionCount ?? 0) > 0 ? (
+              sessionEdit ? (
+                <div className={styles.weekdays} role="group" aria-label={`Asignar ${row.activity.name} a un día`}>
+                  {WEEKDAYS.map((allowed) => (
+                    <button
+                      key={allowed}
+                      type="button"
+                      className={styles.day}
+                      aria-label={DAY_LABEL[allowed]}
+                      onClick={() => onAssignDay(row.activity, allowed)}
+                    >
+                      {DAY_SHORT[allowed]}
+                    </button>
+                  ))}
+                </div>
+              ) : onOrganizeWeek ? (
+                <Button variant="secondary" onClick={onOrganizeWeek}>
+                  Elegir días
+                </Button>
+              ) : null
+            ) : null}
+          </article>
         ))}
       </div>
     </div>
@@ -690,58 +735,43 @@ function EditGrid({
 }
 
 function DayAgenda({
-  day,
+  slice,
   blocks,
   report,
-  dayReport,
   activities,
   onEdit,
   onAdd,
   onPlace,
 }: {
-  day: number;
+  slice: AgendaProjection['days'][number];
   blocks: PlacedBlock[];
   report: TimeReport;
-  dayReport: TimeReport['days'][number] | undefined;
   activities: Activity[];
   onEdit: (id: string) => void;
   onAdd: () => void;
   onPlace?: (activityId: string, slotId?: string) => void;
 }) {
+  const day = slice.day;
   const laid = layout(blocks);
   const hits = report.conflicts.filter((pair) => pair.day === day);
-  const durationToday = activities.filter(
-    (activity) =>
-      activity.incorporation === 'INCORPORATED' &&
-      !isPendingConfig(activity) &&
-      activity.schedule.kind === 'duration' &&
-      activity.schedule.days.includes(day),
-  );
-  const weeklyOnly = activities.filter(
-    (activity) =>
-      activity.incorporation === 'INCORPORATED' &&
-      !isPendingConfig(activity) &&
-      activity.schedule.kind === 'weekly_hours',
-  );
-  const daySlots = activities.flatMap((activity) => {
-    if (activity.incorporation !== 'INCORPORATED' || activity.schedule.kind !== 'weekly_count') return [];
-    return activity.schedule.anchors
-      .filter((anchor) => anchor.day === day && !isTimedAnchor(anchor))
-      .map((anchor) => ({ activity, anchor }));
-  });
   return (
     <>
       <div className={styles.dayStats}>
         <div>
-          <b>{formatMinutes(dayReport?.occupiedMinutes ?? 0)}</b>
-          <span>Con horario definido</span>
+          <b>{formatMinutes(slice.clockedMinutes)}</b>
+          <span>Con horario</span>
         </div>
         <div>
-          <b>{formatMinutes(dayReport?.unassignedMinutes ?? 0)}</b>
-          <span>Sin horario en este día</span>
+          <b>{formatMinutes(slice.openMinutes)}</b>
+          <span>Sin hora en este día</span>
         </div>
       </div>
-      {dayReport && dayReport.sharedMinutes > 0 ? (
+      <p className={styles.muted}>
+        {formatMinutes(slice.outsideClockMinutes)} fuera de los bloques de reloj.
+        {slice.undescribedMinutes > 0 ? ` ${formatMinutes(slice.undescribedMinutes)} de este día siguen sin describir.` : ''}
+        {' '}Eso no es tiempo libre.
+      </p>
+      {report.days.find((row) => row.day === day)?.sharedMinutes ? (
         <p className={styles.okLine}>Comparten una misma hora. Las actividades suman más que el tiempo ocupado.</p>
       ) : null}
       <div className={styles.dayRibbon} aria-hidden="true">
@@ -776,93 +806,53 @@ function DayAgenda({
           <span key={hour}>{String(hour).padStart(2, '0')}</span>
         ))}
       </div>
-      <h2 className={styles.sectionTitle}>Actividades del {DAY_LABEL[day]}</h2>
+      <h2 className={styles.sectionTitle}>Con horario</h2>
       <div className={styles.agenda}>
-        {laid.map((block) => (
-          <button
-            key={`list-${block.activity.id}-${block.span.start}`}
-            type="button"
-            className={styles.agendaItem}
-            data-type={block.activity.type}
-            onClick={() => {
-              if (!onPlace) {
-                onEdit(block.activity.id);
-                return;
-              }
-              const slotId = slotForBlock(block.activity, day, block.span.start);
-              if (
-                slotId ||
-                block.activity.schedule.kind === 'weekly_count' ||
-                block.activity.schedule.kind === 'clock'
-              ) {
-                onPlace(block.activity.id, slotId);
-                return;
-              }
-              onEdit(block.activity.id);
-            }}
-          >
-            <span className={styles.when}>
-              <b>{clockLabel(block.span.start)}</b>
-              <span>{block.span.end === 1440 ? '24:00' : clockLabel(block.span.end)}</span>
-            </span>
-            <span className={styles.agendaBody}>
-              <span className={styles.agendaName}>
-                <TypeMark type={block.activity.type} size={16} />
-                {block.activity.name}
+        {slice.clock.map((row) => {
+          const activity = activities.find((item) => item.id === row.activityId);
+          if (!activity) return null;
+          return (
+            <button
+              key={row.key}
+              type="button"
+              className={styles.agendaItem}
+              data-type={activity.type}
+              data-source={row.sourceId}
+              onClick={() => onEdit(activity.id)}
+            >
+              <span className={styles.when}>
+                <b>{row.label}</b>
               </span>
-              <span className={styles.activityMeta}>
-                {formatMinutes(block.span.end - block.span.start)}
-                {block.span.start === 0 ? `, continúa desde el ${DAY_LABEL[prevDay(day)]}` : ''}
-                {block.span.end === 1440 ? `, continúa hasta el ${DAY_LABEL[nextDay(day)]}` : ''}
-                {block.activity.tracking === 'REQUIRED' ? ', seguimiento requerido' : ''}
+              <span className={styles.agendaBody}>
+                <span className={styles.agendaName}>
+                  <TypeMark type={activity.type} size={16} />
+                  {activity.name}
+                </span>
+                <span className={styles.activityMeta}>{row.detail}</span>
               </span>
-            </span>
-            <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-          </button>
-        ))}
+              <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+            </button>
+          );
+        })}
       </div>
-      {durationToday.length > 0 ? (
+      {slice.open.length > 0 ? (
         <div className={styles.unplaced}>
-          <h2 className={styles.sectionTitle}>Sin hora para este día</h2>
-          {durationToday.map((activity) => (
-            <button key={activity.id} type="button" className={styles.unplacedRow} onClick={() => onEdit(activity.id)}>
+          <h2 className={styles.sectionTitle}>Sin hora para hoy</h2>
+          {slice.open.map((row) => (
+            <div key={row.key} className={styles.sessionRow}>
               <span>
-                {activity.name}
-                <small>
-                  {activity.schedule.kind === 'duration' ? `${formatMinutes(activity.schedule.minutes)} este día` : ''}
-                </small>
+                {row.name}
+                <small> {row.label}</small>
               </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {weeklyOnly.length > 0 ? (
-        <div className={styles.unplaced}>
-          <h2 className={styles.sectionTitle}>Tiempo semanal sin día fijo</h2>
-          {weeklyOnly.map((activity) => (
-            <button key={activity.id} type="button" className={styles.unplacedRow} onClick={() => onEdit(activity.id)}>
-              <span>
-                {activity.name}
-                <small>{scheduleHeadline(activity)}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {daySlots.length > 0 ? (
-        <div className={styles.unplaced}>
-          <h2 className={styles.sectionTitle}>Sesiones de este día, sin hora</h2>
-          {daySlots.map(({ activity, anchor }) => (
-            <div key={anchor.id} className={styles.sessionRow}>
-              <span>
-                {activity.name}
-                <small> {activity.schedule.kind === 'weekly_count' ? `${activity.schedule.minutesEach} min` : ''}</small>
-              </span>
-              {onPlace ? (
-                <button type="button" className={styles.rename} onClick={() => onPlace(activity.id, anchor.id)}>
+              {row.canSetClock && onPlace ? (
+                <button type="button" className={styles.rename} onClick={() => onPlace(row.activityId, row.sourceId)}>
                   Poner hora
                 </button>
-              ) : null}
+              ) : (
+                <button type="button" className={styles.rename} onClick={() => onEdit(row.activityId)}>
+                  Editar
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -912,7 +902,11 @@ function DayDetail({
             <i className={styles.swatch} data-type={block.activity.type} />
             <span>{block.activity.name}</span>
             <span className={styles.when}>
-              {clockLabel(block.span.start)} a {block.span.end === 1440 ? '24:00' : clockLabel(block.span.end)}
+              {block.span.start === 0
+                ? `Hasta las ${clockLabel(block.span.end)}`
+                : block.span.end === 1440
+                  ? `Desde las ${clockLabel(block.span.start)}`
+                  : `${clockLabel(block.span.start)} a ${clockLabel(block.span.end)}`}
             </span>
           </button>
         ))}
@@ -989,19 +983,14 @@ function presentTypes(activities: Activity[]): Activity['type'][] {
   return seen;
 }
 
-function slotForBlock(activity: Activity, day: number, start: number): string | undefined {
-  if (activity.schedule.kind !== 'weekly_count') return undefined;
-  return activity.schedule.anchors.find(
-    (anchor) => anchor.day === day && isTimedAnchor(anchor) && parseClock(anchor.start) === start,
-  )?.id;
-}
-
 function nameOf(activities: Activity[], id: string): string {
   return activities.find((activity) => activity.id === id)?.name ?? 'Actividad';
 }
 
 function rangeCopy(block: PlacedBlock): string {
-  return clockRangeCopy(clockLabel(block.span.start), block.span.end === 1440 ? '24:00' : clockLabel(block.span.end));
+  if (block.span.start === 0) return `Hasta las ${clockLabel(block.span.end)}`;
+  if (block.span.end === 1440) return `Desde las ${clockLabel(block.span.start)}`;
+  return clockRangeCopy(clockLabel(block.span.start), clockLabel(block.span.end));
 }
 
 function surrounding(day: number): number[] {
