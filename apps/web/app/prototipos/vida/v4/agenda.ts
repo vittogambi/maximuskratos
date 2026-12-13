@@ -83,9 +83,9 @@ function clockRow(
   const from = spansNextDay && end === DAY_MINUTES;
   const piece = until ? 'until' : from ? 'from' : 'whole';
   const label = until
-    ? `Hasta las ${clockLabel(end)}`
+    ? clockLabel(end)
     : from
-      ? `Desde las ${clockLabel(start)}`
+      ? clockLabel(start)
       : `${clockLabel(start)} a ${clockLabel(end)}`;
   const detail = until
     ? `Noche que empezó el ${DAY_LABEL[prevDay(day)].toLowerCase()}`

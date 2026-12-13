@@ -52,22 +52,22 @@ describe('composición progresiva de Inicio', () => {
     expect(alts.some((item) => item.href === '/semana/organizar')).toBe(false);
   });
 
-  it('reemplaza Organizar por Ver mi semana solo con Life confirmado', () => {
+  it('abre la rutina confirmada como Ver mi rutina', () => {
     expect(lifeHomeWeekAction({ lifeEnabled: false, loading: false, foundationConfirmed: true })).toEqual({
       href: '/semana/organizar',
       label: 'Organizar mi semana',
     });
     expect(lifeHomeWeekAction({ lifeEnabled: true, loading: true, foundationConfirmed: false })).toBeNull();
     expect(lifeHomeWeekAction({ lifeEnabled: true, loading: false, foundationConfirmed: true })).toEqual({
-      href: '/semana',
-      label: 'Ver mi semana',
+      href: '/semana?vista=habitual',
+      label: 'Ver mi rutina',
     });
     const mapped = applyLifeWeekEntry(freshPrimary('organize'), {
       href: '/semana',
-      label: 'Ver mi semana',
+      label: 'Ver mi rutina',
     });
     expect(mapped?.href).toBe('/semana');
-    expect(mapped?.label).toBe('Ver mi semana');
+    expect(mapped?.label).toBe('Ver mi rutina');
     expect(mapped?.title).toBe('Tu rutina habitual');
     expect(mapped?.kicker).toBe('Tu rutina habitual');
   });

@@ -138,8 +138,9 @@ export function RealWeek({
               key={day}
               type="button"
               className={day === focusDay ? styles.dayOn : styles.day}
-              aria-label={DAY_LABEL[day]}
+              aria-label={isoFromWeekday(snapshot.weekStart, day) === snapshot.today ? `${DAY_LABEL[day]}, hoy` : DAY_LABEL[day]}
               aria-pressed={day === focusDay}
+              aria-current={isoFromWeekday(snapshot.weekStart, day) === snapshot.today ? 'date' : undefined}
               onClick={() => setFocusDay(day)}
             >
               {DAY_SHORT[day]}
@@ -432,7 +433,7 @@ function SessionSheet({
         if (!open) onClose();
       }}
       title="Esta sesión"
-      description="Cambia solo la ocurrencia de esta semana."
+      description={occ?.plannedDay ? `Solo el ${occ.plannedDay}. La rutina habitual no cambia.` : 'Solo esta semana. La rutina habitual no cambia.'}
       actions={
         occ ? (
           <Button

@@ -97,7 +97,7 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
   if (profile?.state === 'NEW' && !hasDeclaredDirection && !hasWeek && !hasPlans && !hasPurpose && !pause) {
     headline = 'Tu punto de partida';
     support = 'Puedes organizar tu semana, explorar un ámbito o escribir tu dirección. Ninguno exige completar los otros.';
-    primary = { label: 'Organizar mi semana', href: '/semana/organizar', kind: 'navigate' };
+    primary = { label: 'Planificar acciones', href: '/semana/organizar', kind: 'navigate' };
     secondary = { label: 'Explorar un ámbito', href: '/diagnostico' };
   } else if (pause && !hasAnswers && profile?.state !== 'RECENT_CHANGE') {
     headline = `Tu historial sigue aquí desde el ${formatDay(pause.weekStart)}.`;

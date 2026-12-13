@@ -114,14 +114,14 @@ test('reference routine on the current production build', async ({ page }, info)
   });
   await shot(page, '13-monday-reference');
 
-  const mondayOpen = page.getByRole('heading', { name: 'Sin hora para hoy' }).locator('..');
+  const mondayOpen = page.getByRole('heading', { name: 'Sin hora del lunes' }).locator('..');
   await expect(mondayOpen).toContainText('Alimentarme');
   await expect(mondayOpen).toContainText('Cocinar');
   await expect(mondayOpen).toContainText('Gimnasio');
   await expect(mondayOpen).not.toContainText('7 h');
   await expect(mondayOpen).not.toContainText('5 h 15 min');
-  await expect(page.getByText('Hasta las 07:00')).toBeVisible();
-  await expect(page.getByText('Desde las 23:00')).toBeVisible();
+  await expect(page.getByText('07:00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('23:00', { exact: true }).first()).toBeVisible();
   const mondayMetrics = page.getByTestId('day-metrics');
   await expect(mondayMetrics).toContainText('17 h');
   await expect(mondayMetrics).toContainText('2 h 45 min');
@@ -134,7 +134,7 @@ test('reference routine on the current production build', async ({ page }, info)
     node.scrollTop = 0;
   });
   await shot(page, '14-tuesday-reference');
-  const tuesdayOpen = page.getByRole('heading', { name: 'Sin hora para hoy' }).locator('..');
+  const tuesdayOpen = page.getByRole('heading', { name: 'Sin hora del martes' }).locator('..');
   await expect(tuesdayOpen).not.toContainText('Gimnasio');
 
   await page.getByRole('tablist', { name: 'Elegir día' }).getByRole('button', { name: /Lunes/ }).click();

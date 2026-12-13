@@ -185,7 +185,7 @@ export function lifeHomeWeekAction(input: {
 }): LifeHomeWeek {
   if (!input.lifeEnabled) return { href: '/semana/organizar', label: 'Organizar mi semana' };
   if (input.loading) return null;
-  if (input.foundationConfirmed) return { href: '/semana', label: 'Ver mi semana' };
+  if (input.foundationConfirmed) return { href: '/semana?vista=habitual', label: 'Ver mi rutina' };
   return { href: '/fundacion', label: 'Organizar mi semana' };
 }
 

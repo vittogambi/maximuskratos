@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { fetchAuthed, refreshAccessOnce } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
-import { MemberError, MemberLoading, MemberNote } from '@/components/member/MemberState';
+import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { foundationPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
 import { addIsoDays, lifeErrorCopy, mondayOf } from '@/lib/life-week';
@@ -321,29 +321,22 @@ export function SemanaApp() {
   return (
     <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface}>
       <header className={styles.top}>
-        <p className={styles.progressLabel}>MK · SEMANA</p>
-        <ButtonLink variant="ghost" href="/semana/acciones">
-          Ver acciones de planes
-        </ButtonLink>
-      </header>
-      <main className={styles.main}>
-        <div className={styles.tabs} role="tablist" aria-label="Semana personal">
+        <div className={styles.tabs} role="tablist" aria-label="Alcance de la semana">
           <button type="button" role="tab" aria-selected={surface === 'habitual'} className={surface === 'habitual' ? styles.tabOn : styles.tab} onClick={() => goWeek(null, 'habitual')}>
             Rutina habitual
           </button>
           <button type="button" role="tab" aria-selected={surface === 'dated'} className={surface === 'dated' ? styles.tabOn : styles.tab} onClick={() => goWeek(currentMonday, 'dated')}>
             Esta semana
           </button>
-          <button type="button" role="tab" aria-selected={surface === 'analysis'} className={surface === 'analysis' ? styles.tabOn : styles.tab} onClick={() => setSurface('analysis')}>
-            Tiempo
-          </button>
-          <button type="button" role="tab" aria-selected={surface === 'inventory'} className={surface === 'inventory' ? styles.tabOn : styles.tab} onClick={() => setSurface('inventory')}>
-            Actividades
-          </button>
         </div>
-        <MemberNote tone="info">
-          <p>Las acciones de planes siguen en su calendario. No se mezclan con estas actividades personales.</p>
-        </MemberNote>
+        <details className={styles.weekMore}>
+          <summary>Más</summary>
+          <ButtonLink variant="ghost" href="/semana/acciones">Acciones de planes</ButtonLink>
+          <button type="button" className={styles.rename} onClick={() => setSurface('analysis')}>Tiempo</button>
+          <button type="button" className={styles.rename} onClick={() => setSurface('inventory')}>Actividades</button>
+        </details>
+      </header>
+      <main className={styles.main}>
         {surface === 'dated' ? (
           <nav className={styles.segment} aria-label="Navegación temporal">
             <button
@@ -354,7 +347,7 @@ export function SemanaApp() {
               Anterior
             </button>
             <button type="button" className={viewingCurrent ? styles.segOn : styles.seg} onClick={() => goWeek(currentMonday, 'dated')}>
-              Esta semana
+              Semana del {currentMonday}
             </button>
             <button
               type="button"

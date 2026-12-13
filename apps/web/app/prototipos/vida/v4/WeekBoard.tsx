@@ -19,8 +19,6 @@ import { formatMinutes, isTimedAnchor, WEEK_MINUTES, type ConflictPair, type Tim
 
 const WEEK_HOURS = [0, 6, 12, 18, 24];
 const SPAN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
-const RIBBON_HOURS = [0, 6, 12, 18, 24];
-
 export function WeekBoard({
   view,
   focusDay,
@@ -34,6 +32,7 @@ export function WeekBoard({
   sessionEdit = true,
   onUndo,
   onOrganizeWeek,
+  civilToday = null,
 }: {
   view: WeekView;
   focusDay: number;
@@ -47,6 +46,7 @@ export function WeekBoard({
   sessionEdit?: boolean;
   onUndo?: () => void;
   onOrganizeWeek?: () => void;
+  civilToday?: number | null;
 }) {
   const spanDays = surrounding(focusDay);
   const visibleConflicts = report.conflicts.filter((pair) => (view === 'week' ? true : pair.day === focusDay || (view === 'span' && spanDays.includes(pair.day))));
@@ -61,9 +61,13 @@ export function WeekBoard({
   const [placing, setPlacing] = useState<{ activityId: string; slotId?: string; day: number } | null>(null);
   const [addingDay, setAddingDay] = useState<number | null>(null);
   const openedDay = focusDay;
+  useEffect(() => {
+    setNotice(null);
+  }, [focusDay]);
 
   return (
     <section data-routine={kind}>
+      <div className={styles.dayHead}>
       {kind === 'empty' ? (
         <h1 className={styles.titleCompact}>Todavía no hay una rutina que mostrar</h1>
       ) : kind === 'incomplete' ? (
@@ -78,7 +82,7 @@ export function WeekBoard({
         <h1 className={styles.titleCompact}>Tu distribución</h1>
       )}
       {showCalendar ? (
-      <div className={`${styles.segment} ${styles.views}`} role="tablist" aria-label="Forma de ver la semana">
+      <div className={`${styles.segment} ${styles.views} ${styles.viewsInline}`} role="tablist" aria-label="Forma de ver la semana">
         <button type="button" className={view === 'day' ? styles.segOn : styles.seg} onClick={() => onView('day')}>
           Día
         </button>
@@ -90,6 +94,7 @@ export function WeekBoard({
         </button>
       </div>
       ) : null}
+      </div>
       {onUndo || notice ? (
         <div className={styles.undoBar} role="status">
           {notice ? <span>{notice}</span> : null}
@@ -101,7 +106,7 @@ export function WeekBoard({
         </div>
       ) : null}
       {showCalendar && view === 'day' ? (
-        <WeekMini report={report} focusDay={openedDay} onFocus={(day) => onView('day', day)} />
+        <WeekMini report={report} focusDay={openedDay} civilToday={civilToday} onFocus={(day) => onView('day', day)} />
       ) : null}
       {firstConflict ? (
         <button type="button" className={styles.banner} onClick={() => onOpenConflict(firstConflict)}>
@@ -386,7 +391,7 @@ function PlaceSheet({
         if (!open) onClose();
       }}
       title={activity ? `Horario de ${activity.name}` : 'Horario'}
-      description={placing ? `${DAY_LABEL[day]}. Elige el día y la hora de esta sesión.` : undefined}
+      description={placing ? `Todos los ${DAY_LABEL[day].toLowerCase()}. Esto cambia la rutina habitual, no una sola fecha.` : undefined}
       actions={
         activity && placing ? (
           <Button
@@ -502,12 +507,14 @@ function WeekMini({
   report,
   focusDay,
   onFocus,
+  civilToday = null,
 }: {
   report: TimeReport;
   focusDay: number;
   onFocus: (day: number) => void;
+  civilToday?: number | null;
 }) {
-  const today = new Date().getDay() === 0 ? 7 : new Date().getDay();
+  const today = civilToday;
   return (
     <div className={styles.weekMini} role="tablist" aria-label="Elegir día">
       {[1, 2, 3, 4, 5, 6, 7].map((day) => {
@@ -525,7 +532,7 @@ function WeekMini({
             onClick={() => onFocus(day)}
           >
             <span>{DAY_SHORT[day]}</span>
-            <span className={styles.weekMiniMark}>{selected ? 'Elegido' : isToday ? 'Hoy' : formatMinutes(minutes)}</span>
+            <span className={styles.srOnly}>{selected ? 'Elegido' : isToday ? 'Hoy' : formatMinutes(minutes)}</span>
           </button>
         );
       })}
@@ -757,8 +764,7 @@ function DayAgenda({
   onPlace?: (activityId: string, slotId?: string) => void;
 }) {
   const day = slice.day;
-  const laid = layout(blocks);
-  const hits = report.conflicts.filter((pair) => pair.day === day);
+  void blocks;
   return (
     <>
       <div className={styles.dayStats} data-testid="day-metrics">
@@ -781,46 +787,13 @@ function DayAgenda({
           className={styles.pendingJump}
           onClick={() => document.getElementById('por-distribuir')?.scrollIntoView({ block: 'start' })}
         >
-          <b>Por distribuir · {pendingSessions === 1 ? '1 sesión' : `${pendingSessions} sesiones`}</b>
-          <span>Esta semana, no solo este día</span>
+          <b>{pendingSessions === 1 ? '1 sesión sin día' : `${pendingSessions} sesiones sin día`}</b>
         </button>
       ) : null}
       {report.days.find((row) => row.day === day)?.sharedMinutes ? (
         <p className={styles.okLine}>Comparten una misma hora. Las actividades suman más que el tiempo ocupado.</p>
       ) : null}
-      <div className={styles.dayRibbon} aria-hidden="true">
-        {laid.map((block) => (
-          <i
-            key={`${block.activity.id}-${block.span.start}`}
-            className={styles.ribbonSeg}
-            style={{
-              left: `${(block.span.start / 1440) * 100}%`,
-              width: `${((block.span.end - block.span.start) / 1440) * 100}%`,
-              background: typeColor(block.activity.type),
-            }}
-          />
-        ))}
-        {hits.map((pair) => {
-          const range = conflictRange(activities, pair);
-          if (!range) return null;
-          return (
-            <i
-              key={`${pair.a}-${pair.b}`}
-              className={styles.ribbonHit}
-              style={{
-                left: `${(range.start / 1440) * 100}%`,
-                width: `${((range.end - range.start) / 1440) * 100}%`,
-              }}
-            />
-          );
-        })}
-      </div>
-      <div className={styles.ribbonHours} aria-hidden="true">
-        {RIBBON_HOURS.map((hour) => (
-          <span key={hour}>{String(hour).padStart(2, '0')}</span>
-        ))}
-      </div>
-      <h2 className={styles.sectionTitle}>Con horario</h2>
+      <h2 className={styles.srOnly}>Con horario</h2>
       <div className={styles.agenda}>
         {slice.clock.map((row) => {
           const activity = activities.find((item) => item.id === row.activityId);
@@ -851,7 +824,7 @@ function DayAgenda({
       </div>
       {slice.open.length > 0 ? (
         <div className={styles.unplaced}>
-          <h2 className={styles.sectionTitle}>Sin hora para hoy</h2>
+          <h2 className={styles.sectionTitle}>Sin hora del {DAY_LABEL[day].toLowerCase()}</h2>
           {slice.open.map((row) => (
             <div key={row.key} className={styles.sessionRow}>
               <span>

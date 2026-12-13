@@ -37,7 +37,7 @@ import { readFoundationAccess } from '@/lib/foundation-access';
 import { fetchAuthed } from '@/lib/api';
 import { habitualHomeSummary, pendingSessionPhrase, type HabitualHomeSummary } from '@/lib/habitual-home';
 import { formatMinutes } from '@/app/prototipos/vida/v4/time';
-import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
+import type { SnapshotResponse, TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 import { readWelcomePass, territoryHref } from '@/lib/welcome';
 import { fetchDesign } from '@/lib/intervention-api';
@@ -245,6 +245,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>('skip');
   const [habit, setHabit] = useState<HabitualHomeSummary | null>(null);
   const [habitError, setHabitError] = useState(false);
+  const [todayOpen, setTodayOpen] = useState<{ day: string; name: string; minutes: number } | null>(null);
   const [resuming, setResuming] = useState(false);
   const [dismissedContinuityId, setDismissedContinuityId] = useState<string | null>(null);
   const [dismissingContinuity, setDismissingContinuity] = useState(false);
@@ -320,6 +321,22 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
           }
           setHabitError(false);
           setHabit(habitualHomeSummary((await response.json()) as TemplateResponse));
+          const week = await fetchAuthed(token, '/api/v1/life/snapshot');
+          if (!week.ok) {
+            setTodayOpen(null);
+            return;
+          }
+          const snapshot = (await week.json()) as SnapshotResponse;
+          if (snapshot.mode !== 'REALIZED') {
+            setTodayOpen(null);
+            return;
+          }
+          const open = snapshot.activities.flatMap((activity) =>
+            (activity.occurrences ?? []).map((occ) => ({ activity, occ })),
+          ).find((row) => row.occ.plannedDay === snapshot.today && !row.occ.plannedStart && row.occ.status !== 'CANCELLED');
+          setTodayOpen(open
+            ? { day: snapshot.today, name: open.activity.policy?.title ?? 'Sesión', minutes: open.occ.nominalMinutes ?? 0 }
+            : null);
         })
         .catch(() => {
           setLifeAccess('open');
@@ -756,30 +773,46 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
                 <ButtonLink variant="ghost" href="/proposito">Ver mi dirección</ButtonLink>
               </div>
             </section>
+          ) : habit && todayOpen ? (
+            <section className={styles.primaryStartCard} aria-label="Sesión de hoy sin hora">
+              <p className={styles.eyebrow}>{todayOpen.day}</p>
+              <h2 className={styles.primaryStartTitle}>{todayOpen.name}</h2>
+              <p>{formatMinutes(todayOpen.minutes)} para hoy, todavía sin horario.</p>
+              <p className={styles.habitNote}>Solo cambiará esta fecha. La rutina habitual sigue igual.</p>
+              <div className={styles.actions}>
+                <ButtonLink variant="primary" href="/semana?vista=reloj">Poner hora</ButtonLink>
+              </div>
+            </section>
           ) : habit ? (
-            <section className={styles.primaryStartCard} aria-label="Tu rutina habitual">
-              <p className={styles.eyebrow}>Tu rutina habitual</p>
-              <h2 className={styles.primaryStartTitle}>
-                {habit.activities === 1 ? '1 actividad' : `${habit.activities} actividades`}
-              </h2>
+            <section className={styles.primaryStartCard} aria-label="Tu semana habitual">
+              <p className={styles.eyebrow}>Tu semana habitual</p>
+              <p className={styles.heroMinutes}>{formatMinutes(habit.describedMinutes)}</p>
+              <p className={styles.habitNote}>de 168 h semanales · {habit.activities === 1 ? '1 actividad' : `${habit.activities} actividades`}</p>
               <p className={styles.habitLine}>
                 <span>{formatMinutes(habit.reservedMinutes)} con horario</span>
                 <span>{formatMinutes(habit.estimatedMinutes)} sin hora fija</span>
                 <span>{formatMinutes(habit.undescribedMinutes)} sin describir</span>
               </p>
-              <div className={styles.actions}>
-                <ButtonLink variant="primary" href="/semana">Ver mi semana</ButtonLink>
-              </div>
-              {pendingSessionPhrase(habit.pendingSessions) ? (
+              {habit.pendingSessions.length > 0 ? (
                 <div className={styles.habitPending}>
-                  <p className={styles.eyebrow}>Por distribuir</p>
-                  <p>{pendingSessionPhrase(habit.pendingSessions)}</p>
-                  {habit.weeklyBudgets.length > 0 ? (
-                    <p className={styles.habitNote}>También hay tiempos semanales sin un día fijo.</p>
-                  ) : null}
-                  <ButtonLink variant="ghost" href="/semana#por-distribuir">Ver lo que falta</ButtonLink>
+                  <p className={styles.eyebrow}>Sin día asignado</p>
+                  <ul className={styles.habitSessions}>
+                    {habit.pendingSessions.map((row) => (
+                      <li key={row.title}>
+                        <Link href="/semana?vista=habitual#por-distribuir">
+                          {row.title}
+                          <span>{row.count === 1 ? '1 sesión' : `${row.count} sesiones`} de {formatMinutes(row.minutesEach)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={styles.habitNote}>Estas sesiones ya cuentan en el total. Elegir el día cambia la rutina habitual.</p>
                 </div>
               ) : null}
+              <div className={styles.actions}>
+                <ButtonLink variant="primary" href="/semana?vista=habitual">Ver mi rutina</ButtonLink>
+                <ButtonLink variant="ghost" href="/semana?vista=reloj">Esta semana</ButtonLink>
+              </div>
             </section>
           ) : (
             <section className={styles.primaryStartCard} aria-label="Acción recomendada">

@@ -71,7 +71,7 @@ describe('projectAgenda reference routine', () => {
     expect(monday.openMinutes).toBe(2 * 60 + 45);
     expect(monday.outsideClockMinutes).toBe(7 * 60);
     expect(monday.undescribedMinutes).toBe(4 * 60 + 15);
-    expect(monday.clock.map((row) => row.label)).toEqual(['Hasta las 07:00', '09:00 a 18:00', 'Desde las 23:00']);
+    expect(monday.clock.map((row) => row.label)).toEqual(['07:00', '09:00 a 18:00', '23:00']);
     expect(monday.clock.filter((row) => row.activityId === 'sleep').map((row) => row.sourceId)).toEqual(['sleep-r', 'sleep-r']);
     expect(monday.clock.some((row) => row.label.includes('24:00'))).toBe(false);
     expect(monday.open.map((row) => row.activityId)).toEqual(['eat', 'gym', 'cook']);

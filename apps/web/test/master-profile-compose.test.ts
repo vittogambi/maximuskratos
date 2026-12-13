@@ -50,7 +50,7 @@ describe('composeMasterProfile (M10.2)', () => {
     const composed = composeMasterProfile(view());
     expect(composed.headline).toBe('Tu punto de partida');
     expect(composed.headlineVariant).toBe('personal');
-    expect(composed.primary).toMatchObject({ label: 'Organizar mi semana', href: '/semana/organizar', kind: 'navigate' });
+    expect(composed.primary).toMatchObject({ label: 'Planificar acciones', href: '/semana/organizar', kind: 'navigate' });
     expect(composed.secondary?.href).toBe('/diagnostico');
     expect(composed.showExplorationWidget).toBe(false);
     expect(composed.showKnowing).toBe(false);
