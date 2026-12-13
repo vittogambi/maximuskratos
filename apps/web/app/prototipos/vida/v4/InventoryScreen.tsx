@@ -477,8 +477,12 @@ function SleepClockEditor({
               <DayPicker
                 days={range.days}
                 onChange={(days) => {
-                  const taken = new Set(schedule.ranges.flatMap((item, current) => (current === index ? [] : item.days)));
-                  updateRange(index, { ...range, days: days.filter((day) => !taken.has(day)) });
+                  setSchedule((current) => ({
+                    ...current,
+                    ranges: current.ranges.map((item, currentIndex) =>
+                      currentIndex === index ? { ...item, days } : { ...item, days: item.days.filter((day) => !days.includes(day)) },
+                    ),
+                  }));
                 }}
               />
             ) : null}
