@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { GROUPS, INDICATORS, QUICK_PICKS, SUGGESTIONS, TYPE_LABEL, foldSearch, suggestionMatchesQuery, suggestionSearchNames } from './catalog';
-import { sleepNightIssues, sleepRangeSummary } from './agenda';
+import { sleepClockOverlap, sleepNightIssues, sleepRangeSummary } from './agenda';
 import { ClockField, DayPicker, DayPresets, DurationParts } from './ClockField';
 import {
   activityLineSummary,
@@ -457,8 +457,19 @@ function SleepClockEditor({
       : { kind: 'clock', ranges: [{ id: `${activity.id}-r`, days: [1, 2, 3, 4, 5, 6, 7], start: '', end: '', spansNextDay: false }] },
   );
   const nights = sleepNightIssues(schedule.ranges);
-  const valid = inspectSchedule(schedule).status === 'valid' && nights.overlap.length === 0;
+  const clockOverlap = sleepClockOverlap(schedule.ranges);
+  const valid = inspectSchedule(schedule).status === 'valid' && nights.overlap.length === 0 && !clockOverlap;
   const [pickNights, setPickNights] = useState(schedule.ranges.length > 1);
+
+  function applyNights(index: number, days: number[]) {
+    setPickNights(true);
+    setSchedule((current) => ({
+      ...current,
+      ranges: current.ranges.map((item, currentIndex) =>
+        currentIndex === index ? { ...item, days } : { ...item, days: item.days.filter((day) => !days.includes(day)) },
+      ),
+    }));
+  }
 
   function updateRange(index: number, range: ClockRange) {
     setSchedule({
@@ -497,6 +508,25 @@ function SleepClockEditor({
               </p>
             ) : null}
             <p className={styles.hint}>{sleepRangeSummary(range)}</p>
+            <div className={styles.presets} role="group" aria-label="Atajos de noches">
+              <button type="button" className={range.days.length === 7 ? styles.modeOn : styles.mode} onClick={() => applyNights(index, [1, 2, 3, 4, 5, 6, 7])}>
+                Todas las noches
+              </button>
+              <button
+                type="button"
+                className={range.days.length === 5 && [7, 1, 2, 3, 4].every((day) => range.days.includes(day)) ? styles.modeOn : styles.mode}
+                onClick={() => applyNights(index, [7, 1, 2, 3, 4])}
+              >
+                Domingo a jueves
+              </button>
+              <button
+                type="button"
+                className={range.days.length === 2 && range.days.includes(5) && range.days.includes(6) ? styles.modeOn : styles.mode}
+                onClick={() => applyNights(index, [5, 6])}
+              >
+                Viernes y sábado
+              </button>
+            </div>
             {pickNights || schedule.ranges.length > 1 ? (
               <DayPicker
                 days={range.days}
@@ -514,6 +544,7 @@ function SleepClockEditor({
         );
       })}
       {nights.overlap.length > 0 ? <p className={styles.incomplete}>Hay noches repetidas. Cada noche pertenece a un solo horario.</p> : null}
+      {clockOverlap ? <p className={styles.incomplete}>{clockOverlap}</p> : null}
       {nights.missing.length > 0 ? (
         <p className={styles.hint}>
           Faltan las noches de {nights.missing.map((day) => ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][day - 1]).join(', ')}. No las relleno solas.

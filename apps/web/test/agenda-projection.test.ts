@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
 import type { Activity } from '../app/prototipos/vida/v4/model';
-import { distributeFinding, projectAgenda, sleepNightIssues, sleepRangeSummary } from '../app/prototipos/vida/v4/agenda';
+import { distributeFinding, projectAgenda, sleepClockOverlap, sleepNightIssues, sleepRangeSummary } from '../app/prototipos/vida/v4/agenda';
 import { setSessionClock } from '../app/prototipos/vida/v4/schedule-edit';
 import { analyzeWeek } from '../app/prototipos/vida/v4/time';
 
@@ -145,5 +145,13 @@ describe('sleep nights', () => {
       { id: 'd', days: [1], start: '23:00', end: '07:00', spansNextDay: true },
       { id: 'e', days: [1], start: '22:00', end: '06:00', spansNextDay: true },
     ]).overlap).toEqual([1]);
+    expect(sleepClockOverlap([
+      { id: 'thu', days: [4], start: '23:00', end: '07:00', spansNextDay: true },
+      { id: 'fri', days: [5], start: '01:00', end: '09:00', spansNextDay: false },
+    ])).toBe('El viernes coincide de 01:00 a 07:00.');
+    expect(sleepClockOverlap([
+      { id: 'thu', days: [4], start: '23:00', end: '07:00', spansNextDay: true },
+      { id: 'fri', days: [5], start: '23:00', end: '08:30', spansNextDay: true },
+    ])).toBeNull();
   });
 });

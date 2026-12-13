@@ -325,6 +325,54 @@ export function sleepNightIssues(ranges: ClockRange[]): SleepNightIssue {
   return { missing, overlap, partial };
 }
 
+function clockMinute(value: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return hour * 60 + minute;
+}
+
+function clockText(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+function nextCivilDay(day: number): number {
+  return day === 7 ? 1 : day + 1;
+}
+
+export function sleepClockOverlap(ranges: ClockRange[]): string | null {
+  const spans = ranges.flatMap((range) => {
+    const start = clockMinute(range.start);
+    const end = clockMinute(range.end);
+    if (start === null || end === null || start === end) return [];
+    const overnight = range.spansNextDay || end < start;
+    return range.days.flatMap((day) =>
+      overnight
+        ? [
+            { day, start, end: 1440 },
+            { day: nextCivilDay(day), start: 0, end },
+          ]
+        : [{ day, start, end }],
+    );
+  });
+  let hit: { day: number; start: number; end: number } | null = null;
+  for (let left = 0; left < spans.length; left += 1) {
+    for (let right = left + 1; right < spans.length; right += 1) {
+      const a = spans[left];
+      const b = spans[right];
+      if (!a || !b || a.day !== b.day) continue;
+      const start = Math.max(a.start, b.start);
+      const end = Math.min(a.end, b.end);
+      if (end > start && (!hit || end - start > hit.end - hit.start)) hit = { day: a.day, start, end };
+    }
+  }
+  if (!hit) return null;
+  const day = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][hit.day - 1];
+  return `El ${day} coincide de ${clockText(hit.start)} a ${clockText(hit.end)}.`;
+}
+
 export function sleepRangeSummary(range: ClockRange): string {
   const nights = dayListLabel(range.days);
   if (!range.start || !range.end) return `Noches de ${nights}: falta una hora.`;
