@@ -284,7 +284,9 @@ test('two tabs: load the saved version and keep mine is explicit', async ({ page
 
   await openGroup(other, 'Trabajo y dinero');
   await other.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
-  await expect(other.getByText(/Seguir con lo mío reemplaza la versión guardada/)).toBeVisible({ timeout: 20_000 });
+  await expect(other.getByRole('heading', { name: 'Tu rutina cambió en otra sesión' })).toBeVisible({ timeout: 20_000 });
+  await expect(other.getByText(/Versión guardada\. Incluye Gimnasio/)).toBeVisible();
+  await expect(other.getByText(/Esta pestaña\. Incluye Trabajar/)).toBeVisible();
   expect(puts.some((item) => item.status === 409)).toBe(true);
   await expect(other.getByRole('button', { name: 'Confirmar mi rutina' })).toHaveCount(0);
   await shot(other, '20-conflict-open');
@@ -319,9 +321,13 @@ test('two tabs: load the saved version and keep mine is explicit', async ({ page
   await waitSaved(third);
   await openGroup(rival, 'Trabajo y dinero');
   await rival.getByRole('button', { name: /Trabajar, no seleccionada/ }).first().click();
-  await expect(rival.getByText(/El borrador cambió en otra sesión/)).toBeVisible({ timeout: 20_000 });
+  await expect(rival.getByRole('heading', { name: 'Tu rutina cambió en otra sesión' })).toBeVisible({ timeout: 20_000 });
   const before = puts.length;
-  await rival.getByRole('button', { name: 'Seguir con lo mío' }).click();
+  await rival.getByRole('button', { name: 'Reemplazar con mi versión' }).click();
+  await rival.getByRole('button', { name: 'Volver a mi borrador' }).click();
+  expect(puts.slice(before).some((item) => item.status === 200)).toBe(false);
+  await rival.getByRole('button', { name: 'Reemplazar con mi versión' }).click();
+  await rival.getByRole('button', { name: 'Reemplazar la versión guardada' }).click();
   await waitSaved(rival);
   const kept = puts.slice(before).find((item) => item.status === 200);
   const after = await foundationGet(rival);

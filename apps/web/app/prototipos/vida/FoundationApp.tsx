@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Logo } from '@/components/logo';
 import { isDraftPayload, payloadToState, stateToPayload } from './draft-map';
 import { FoundationDraftSaver, type FlushResult } from './foundation-draft-saver';
@@ -12,6 +13,7 @@ import {
   type FoundationSaveKind,
 } from './life-foundation-client';
 import { countRangeCopy } from './v4/schedule-contract';
+import { incorporatedSides, versionContrast } from './v4/draft-versions';
 import { ActivitySheet } from './v4/ActivitySheet';
 import { ConflictSheet } from './v4/ConflictSheet';
 import { dockAction, progressIndex, progressLabel } from './v4/flow';
@@ -57,6 +59,8 @@ export function FoundationApp({
     remoteRevision: number;
     remote: PrototypeState | null;
   } | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const [replaceAsk, setReplaceAsk] = useState(false);
   const stateRef = useRef(state);
   const skipSave = useRef(true);
   const confirming = useRef(false);
@@ -72,6 +76,15 @@ export function FoundationApp({
       stateToPayload,
     ),
   );
+
+  useEffect(() => {
+    if (!conflictChoice) {
+      setConflictOpen(false);
+      setReplaceAsk(false);
+      return;
+    }
+    setConflictOpen(true);
+  }, [conflictChoice]);
 
   const report = useMemo(() => analyzeWeek(state.activities), [state.activities]);
   const blockers = confirmationBlockers(state.activities, report);
@@ -322,6 +335,29 @@ export function FoundationApp({
     if (cta.nextStep != null) await go(cta.nextStep);
   }
 
+  function loadSavedVersion() {
+    if (!conflictChoice?.remote) return;
+    saver.adoptRevision(conflictChoice.remoteRevision);
+    skipSave.current = true;
+    dispatch({ type: 'load', state: conflictChoice.remote });
+    saver.hydrate(conflictChoice.remoteRevision, saver.planningHash, conflictChoice.remote);
+    setConflictChoice(null);
+    setError(null);
+    setSaveKind('saved');
+  }
+
+  function replaceWithMine() {
+    if (!conflictChoice) return;
+    saver.adoptRevision(conflictChoice.remoteRevision);
+    setConflictChoice(null);
+    setReplaceAsk(false);
+    setError(null);
+    void persist(stateRef.current);
+  }
+
+  const versionNames = conflictChoice?.remote
+    ? versionContrast(incorporatedSides(state.activities), incorporatedSides(conflictChoice.remote.activities))
+    : null;
   const step = done ? 6 : state.step;
   const currentIndex = progressIndex(step);
 
@@ -406,7 +442,7 @@ export function FoundationApp({
             </strong>
             <p>
               {saveKind === 'conflict'
-                ? 'El borrador cambió en otra sesión. Cargar la versión guardada descarta lo que todavía no se guardó aquí. Seguir con lo mío reemplaza la versión guardada y no conserva lo que agregó la otra sesión.'
+                ? 'Elige qué versión conservar. Los cambios no se combinan.'
                 : error}
             </p>
             {saveKind === 'session' ? (
@@ -430,40 +466,70 @@ export function FoundationApp({
                 {errorField === 'times' ? 'Corregir sesiones' : 'Corregir'}
               </Button>
             ) : null}
-            {saveKind === 'conflict' && conflictChoice ? (
-              <div className={styles.conflictChoices}>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    if (!conflictChoice.remote) return;
-                    saver.adoptRevision(conflictChoice.remoteRevision);
-                    skipSave.current = true;
-                    dispatch({ type: 'load', state: conflictChoice.remote });
-                    saver.hydrate(conflictChoice.remoteRevision, saver.planningHash, conflictChoice.remote);
-                    setConflictChoice(null);
-                    setError(null);
-                    setSaveKind('saved');
-                  }}
-                >
-                  Cargar la versión guardada
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    if (!conflictChoice) return;
-                    saver.adoptRevision(conflictChoice.remoteRevision);
-                    setConflictChoice(null);
-                    setError(null);
-                    void persist(stateRef.current);
-                  }}
-                >
-                  Seguir con lo mío
-                </Button>
-              </div>
+            {saveKind === 'conflict' && conflictChoice && !conflictOpen ? (
+              <Button variant="secondary" onClick={() => setConflictOpen(true)}>
+                Revisar el cambio
+              </Button>
             ) : null}
           </div>
         </div>
       ) : null}
+      <BottomSheet
+        open={Boolean(conflictChoice && conflictOpen)}
+        onOpenChange={(open) => {
+          if (open) {
+            setConflictOpen(true);
+            return;
+          }
+          if (replaceAsk) {
+            setReplaceAsk(false);
+            return;
+          }
+          setConflictOpen(false);
+        }}
+        title="Tu rutina cambió en otra sesión"
+        description={
+          replaceAsk
+            ? 'Reemplazar la versión guardada descarta lo que agregó la otra sesión.'
+            : 'Elige qué versión conservar. Los cambios no se combinan.'
+        }
+      >
+        {replaceAsk ? (
+          <div className={styles.conflictChoices}>
+            <p>
+              {versionNames?.remoteOnly.length
+                ? `Se perderá ${versionNames.remoteOnly.join(', ')}.`
+                : 'Se sustituirá el borrador completo, sin una lista parcial.'}
+              {versionNames?.localOnly.length ? ` Quedará ${versionNames.localOnly.join(', ')}.` : ''}
+            </p>
+            <Button variant="danger" block onClick={replaceWithMine}>
+              Reemplazar la versión guardada
+            </Button>
+            <Button variant="ghost" block onClick={() => setReplaceAsk(false)}>
+              Volver a mi borrador
+            </Button>
+          </div>
+        ) : (
+          <div className={styles.conflictChoices}>
+            <p>
+              {versionNames?.remoteOnly.length
+                ? `Versión guardada. Incluye ${versionNames.remoteOnly.join(', ')}.`
+                : 'Versión guardada. No se puede enumerar una diferencia parcial.'}
+            </p>
+            <Button variant="secondary" block onClick={loadSavedVersion}>
+              Cargar la versión guardada
+            </Button>
+            <p>
+              {versionNames?.localOnly.length
+                ? `Esta pestaña. Incluye ${versionNames.localOnly.join(', ')}.`
+                : 'Esta pestaña. Reemplazar sustituye el borrador completo.'}
+            </p>
+            <Button variant="ghost" block onClick={() => setReplaceAsk(true)}>
+              Reemplazar con mi versión
+            </Button>
+          </div>
+        )}
+      </BottomSheet>
       <main className={styles.main} data-screen={step === 6 ? 'done' : String(step)}>
         {recovery && step > 0 ? (
           <div className={styles.recovery} role="status">
