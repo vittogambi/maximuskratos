@@ -207,13 +207,17 @@ export function LifeHome({
   const allRecords = useMemo(() => {
     const map = new Map<string, LocalActionRecord>();
     for (const r of calendar?.records ?? []) {
-      map.set(`${r.actionId}|${r.day}`, {
-        actionId: r.actionId,
-        day: r.day,
-        status: r.status as ActionRecordStatus,
-        note: r.note,
-        revision: r.revision,
-      });
+      const occKey = (r as { occurrenceKey?: string }).occurrenceKey ?? 'default';
+      const key = `${r.actionId}|${r.day}`;
+      if (occKey === 'default' || !map.has(key)) {
+        map.set(key, {
+          actionId: r.actionId,
+          day: r.day,
+          status: r.status as ActionRecordStatus,
+          note: r.note,
+          revision: r.revision,
+        });
+      }
     }
     for (const [k, r] of localRecords.entries()) {
       map.set(k, r);
