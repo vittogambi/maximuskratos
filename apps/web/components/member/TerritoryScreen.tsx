@@ -6,7 +6,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { fetchTerritory } from '@/lib/journey-api';
 import { fetchDesignContext, type Reading } from '@/lib/intervention-api';
-import { apiDiagnosticStartTerritory } from '@/lib/api';
+import { apiDiagnosticDeclaredResponses, apiDiagnosticStartTerritory, type DeclaredResponseModule } from '@/lib/api';
+import { getLife } from '@/lib/life-client';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
+import type { ActivityDto, TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import { preparingPlanHref } from '@/lib/design-resume';
 import { ArrowRight, Brain, ChevronRight, HeartPulse, Target, Users, Wallet } from 'lucide-react';
@@ -123,6 +126,9 @@ export function TerritoryScreen({ territory }: Props) {
   const [payload, setPayload] = useState<TerritoryPayload | null>(null);
   const [readings, setReadings] = useState<Reading[] | null>(null);
   const [hasAnswers, setHasAnswers] = useState(false);
+  const [linkedActivities, setLinkedActivities] = useState<ActivityDto[]>([]);
+  const [linkedReflections, setLinkedReflections] = useState<DailyReflectionDto[]>([]);
+  const [declaredModules, setDeclaredModules] = useState<DeclaredResponseModule[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const left = useRef(false);
@@ -149,6 +155,7 @@ export function TerritoryScreen({ territory }: Props) {
       setError('Inicia sesión para ver este ámbito.');
       return;
     }
+    const normalized = normalizeTerritory(territory);
     fetchTerritory(token, territory)
       .then((raw) => setPayload(raw as TerritoryPayload))
       .catch(() => setError('No pudimos cargar este ámbito. Inténtalo nuevamente.'));
@@ -158,6 +165,24 @@ export function TerritoryScreen({ territory }: Props) {
         setHasAnswers(context.hasAnswers);
       })
       .catch(() => setReadings([]));
+    getLife<TemplateResponse>('/template', token)
+      .then((res) => {
+        if (!res.ok || !res.body?.activities) return;
+        // Strict canonical/explicit territory association only (never infer by activity name)
+        const matching = res.body.activities.filter(
+          (act) => act.archivedAt == null && act.territory === normalized,
+        );
+        setLinkedActivities(matching);
+      })
+      .catch(() => setLinkedActivities([]));
+    fetchDailyReflections(token)
+      .then((rows) => {
+        setLinkedReflections(rows.filter((r) => r.linkedTerritory === normalized && Boolean(r.note?.trim())));
+      })
+      .catch(() => setLinkedReflections([]));
+    apiDiagnosticDeclaredResponses(token, normalized)
+      .then((res) => setDeclaredModules(res.modules ?? []))
+      .catch(() => setDeclaredModules([]));
   }, [territory]);
 
   const plans = useMemo(
@@ -272,120 +297,102 @@ export function TerritoryScreen({ territory }: Props) {
         </RevealBlock>
 
         <div className={styles.contentColumns}>
-          {/* 2. Explora tu realidad — Real Diagnostic Entry & Coverage */}
-          <RevealBlock delay={0.06} className={styles.sectionBlock}>
-            <h2 className={styles.sectionHeading}>Explora tu realidad</h2>
-            <div className={styles.actionCard}>
-              <div className={styles.actionCardTop}>
-                <span className={styles.iconPill} style={{ background: meta.bgGlow, color: meta.accent }}>
-                  <TerritoryIcon size={18} aria-hidden="true" />
-                </span>
-                <div style={{ minWidth: 0 }}>
-                  <h3 className={styles.cardHeading}>Diagnósticos y herramientas</h3>
-                  <p className={styles.cardSub}>
-                    {required > 0 && settled > 0
-                      ? `${stateLabel}: ${settled} de ${required} respuestas registradas (${percent}%).`
-                      : 'Conoce las preguntas reales disponibles en este ámbito.'}
-                  </p>
-                </div>
-              </div>
-
-              {required > 0 && settled > 0 ? (
-                <div className={styles.coverageTrack} aria-hidden="true">
-                  <i className={styles.coverageFill} style={{ width: `${percent}%`, background: meta.accent }} />
-                </div>
-              ) : null}
-
-              <Button
-                variant="primary"
-                size="lg"
-                block
-                disabled={starting}
-                onClick={() => {
-                  left.current = true;
-                  openQuestionnaire();
-                }}
-              >
-                <span>{explored ? 'Revisar o actualizar diagnóstico' : settled > 0 ? 'Continuar diagnóstico' : 'Explorar herramientas'}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Button>
-
-              {exceptions.length > 0 ? (
-                <Link href={exceptionsHref} className={styles.goldInlineLink}>
-                  {showExceptions ? 'Ocultar excepciones guardadas' : `Ver ${exceptions.length} ${exceptions.length === 1 ? 'excepción guardada' : 'excepciones guardadas'}`}
-                </Link>
-              ) : null}
-            </div>
-
-            {showExceptions ? (
-              <div className={styles.exceptionsBox} aria-labelledby="mk-ambito-exceptions">
-                <h3 id="mk-ambito-exceptions" className={styles.cardHeading}>Excepciones guardadas</h3>
-                <p className={styles.cardSub}>Una excepción no cuenta como un sí ni como un no.</p>
-                {exceptions.length > 0 ? (
-                  <ul className={styles.exceptionsList}>
-                    {exceptions.map((row) => (
-                      <li key={row.sourceRef} className={styles.exceptionItem}>
-                        <p className={styles.exceptionPrompt}>{row.prompt}</p>
-                        <span className={styles.exceptionChip}>{EXCEPTION_LABEL[row.kind]}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className={styles.cardSub}>No hay excepciones guardadas en este ámbito.</p>
-                )}
-              </div>
-            ) : null}
-          </RevealBlock>
-
-          {/* 3. Lo que conoces sobre ti + De comprender a transformar */}
+          {/* 2. Left Column: Lo que forma parte de tu vida + Compréndete mejor */}
           <div className={styles.rightStack}>
-            <RevealBlock delay={0.12} className={styles.sectionBlock}>
-              <h2 className={styles.sectionHeading}>Lo que conoces sobre ti</h2>
-              <div className={styles.discoveryCard}>
-                {shownReadings.length > 0 ? (
-                  <>
-                    <h3 className={styles.cardHeading}>Lecturas basadas en tus respuestas</h3>
-                    <p className={styles.cardSub}>
-                      Observaciones derivadas de lo que respondiste. Al diseñar un cambio tú decides si te representan.
-                    </p>
-                    <ul className={styles.readingsGrid}>
-                      {shownReadings.map((reading) => {
-                        const known = recognitionLine(reading);
-                        const evidence = reading.declared.map((line) => ({
-                          raw: line,
-                          ...declaredParts(line),
-                        }));
-                        return (
-                          <li key={reading.id}>
-                            <PersonalReadingWidget
-                              interpretation={reading.interpretation}
-                              evidence={evidence}
-                              recognition={known}
-                              defaultOpen={false}
-                            />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </>
-                ) : (
-                  <>
-                    <h3 className={styles.cardHeading}>Tus descubrimientos</h3>
-                    <p className={styles.cardSub}>
-                      {hasAnswers || settled > 0
-                        ? 'Tus respuestas de este ámbito quedan disponibles en tu Perfil Maestro para consultarlas cuando quieras.'
-                        : 'Consulta aquí las respuestas y resultados reales que registres en este ámbito.'}
-                    </p>
-                  </>
-                )}
-                <Link href="/perfil" className={styles.goldInlineLink}>
-                  Consultar Perfil Maestro →
-                </Link>
-              </div>
-            </RevealBlock>
+            {linkedActivities.length > 0 ? (
+              <RevealBlock delay={0.04} className={styles.sectionBlock}>
+                <h2 className={styles.sectionHeading}>Lo que forma parte de tu vida</h2>
+                <ul className={styles.planList}>
+                  {linkedActivities.map((act) => (
+                    <li key={act.id}>
+                      <Link href="/semana?vista=rutina" className={styles.planCard}>
+                        <div>
+                          <span className={styles.planTitle} style={{ display: 'block' }}>{act.title}</span>
+                          <span className={styles.planMeta}>Actividad habitual relacionada</span>
+                        </div>
+                        <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </RevealBlock>
+            ) : null}
 
-            <RevealBlock delay={0.16} className={styles.sectionBlock}>
-              <h2 className={styles.sectionHeading}>De comprender a transformar</h2>
+            <RevealBlock delay={0.06} className={styles.sectionBlock}>
+              <h2 className={styles.sectionHeading}>Compréndete mejor</h2>
+              <div className={styles.actionCard}>
+                <div className={styles.actionCardTop}>
+                  <span className={styles.iconPill} style={{ background: meta.bgGlow, color: meta.accent }}>
+                    <TerritoryIcon size={18} aria-hidden="true" />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <h3 className={styles.cardHeading}>Explora tu {label.toLowerCase()}</h3>
+                    <p className={styles.cardSub}>
+                      {required > 0 && settled > 0
+                        ? `${stateLabel}: ${settled} de ${required} respuestas registradas (${percent}%).`
+                        : 'Preguntas para reconocer aspectos de este ámbito, a tu ritmo.'}
+                    </p>
+                  </div>
+                </div>
+
+                {required > 0 && settled > 0 ? (
+                  <div className={styles.coverageTrack} aria-hidden="true">
+                    <i className={styles.coverageFill} style={{ width: `${percent}%`, background: meta.accent }} />
+                  </div>
+                ) : null}
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  block
+                  disabled={starting}
+                  onClick={() => {
+                    left.current = true;
+                    openQuestionnaire();
+                  }}
+                >
+                  <span>{explored ? 'Revisar o actualizar exploración' : settled > 0 ? 'Continuar exploración' : 'Comenzar exploración'}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Button>
+
+                {declaredModules.length > 0 ? (
+                  <Link href="/diagnostico/resultado" className={styles.goldInlineLink}>
+                    Consultar tus respuestas declaradas →
+                  </Link>
+                ) : null}
+
+                {exceptions.length > 0 ? (
+                  <Link href={exceptionsHref} className={styles.goldInlineLink}>
+                    {showExceptions ? 'Ocultar excepciones guardadas' : `Ver ${exceptions.length} ${exceptions.length === 1 ? 'excepción guardada' : 'excepciones guardadas'}`}
+                  </Link>
+                ) : null}
+              </div>
+
+              {showExceptions ? (
+                <div className={styles.exceptionsBox} aria-labelledby="mk-ambito-exceptions">
+                  <h3 id="mk-ambito-exceptions" className={styles.cardHeading}>Excepciones guardadas</h3>
+                  <p className={styles.cardSub}>Una excepción no cuenta como un sí ni como un no.</p>
+                  {exceptions.length > 0 ? (
+                    <ul className={styles.exceptionsList}>
+                      {exceptions.map((row) => (
+                        <li key={row.sourceRef} className={styles.exceptionItem}>
+                          <p className={styles.exceptionPrompt}>{row.prompt}</p>
+                          <span className={styles.exceptionChip}>{EXCEPTION_LABEL[row.kind]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={styles.cardSub}>No hay excepciones guardadas en este ámbito.</p>
+                  )}
+                </div>
+              ) : null}
+            </RevealBlock>
+          </div>
+
+          {/* 3. Right Column: Lo que estás construyendo + Lo que has compartido */}
+          <div className={styles.rightStack}>
+            <RevealBlock delay={0.1} className={styles.sectionBlock}>
+              <h2 className={styles.sectionHeading}>Lo que estás construyendo</h2>
               {focus ? (
                 <div className={styles.nextCard}>
                   <div className={styles.nextHeader}>
@@ -433,6 +440,84 @@ export function TerritoryScreen({ territory }: Props) {
                   ))}
                 </ul>
               ) : null}
+            </RevealBlock>
+
+            <RevealBlock delay={0.14} className={styles.sectionBlock}>
+              <h2 className={styles.sectionHeading}>Lo que has compartido</h2>
+              <div className={styles.discoveryCard}>
+                {linkedReflections.length > 0 ? (
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    {linkedReflections.slice(0, 2).map((ref) => (
+                      <blockquote
+                        key={ref.id}
+                        style={{
+                          margin: 0,
+                          padding: '12px 14px',
+                          borderRadius: 12,
+                          border: '1px solid rgba(221, 184, 120, 0.24)',
+                          background: 'rgba(221, 184, 120, 0.04)',
+                        }}
+                      >
+                        <p
+                          style={{
+                            margin: '0 0 6px',
+                            fontFamily: 'var(--font-display, Georgia, serif)',
+                            fontSize: 15,
+                            lineHeight: 1.45,
+                            color: '#f3f1ed',
+                          }}
+                        >
+                          «{ref.note}»
+                        </p>
+                        <footer className={styles.cardSub}>
+                          Escrito por ti, {ref.day}
+                        </footer>
+                      </blockquote>
+                    ))}
+                  </div>
+                ) : null}
+
+                {shownReadings.length > 0 ? (
+                  <>
+                    <h3 className={styles.cardHeading}>Observaciones sobre tus respuestas</h3>
+                    <p className={styles.cardSub}>
+                      Al diseñar un cambio tú decides si te representan.
+                    </p>
+                    <ul className={styles.readingsGrid}>
+                      {shownReadings.map((reading) => {
+                        const known = recognitionLine(reading);
+                        const evidence = reading.declared.map((line) => ({
+                          raw: line,
+                          ...declaredParts(line),
+                        }));
+                        return (
+                          <li key={reading.id}>
+                            <PersonalReadingWidget
+                              interpretation={reading.interpretation}
+                              evidence={evidence}
+                              recognition={known}
+                              defaultOpen={false}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                ) : linkedReflections.length === 0 ? (
+                  <>
+                    <h3 className={styles.cardHeading}>Respuestas y notas</h3>
+                    <p className={styles.cardSub}>
+                      {hasAnswers || settled > 0
+                        ? `Tienes ${settled} ${settled === 1 ? 'respuesta registrada' : 'respuestas registradas'} en este ámbito.`
+                        : 'Aquí aparecerán tus respuestas y reflexiones vinculadas a este ámbito.'}
+                    </p>
+                  </>
+                ) : null}
+
+                <Link href={declaredModules.length > 0 ? '/diagnostico/resultado' : '/perfil'} className={styles.goldInlineLink}>
+                  {declaredModules.length > 0 ? 'Ver todas tus respuestas →' : 'Consultar Perfil Maestro →'}
+                </Link>
+              </div>
             </RevealBlock>
           </div>
         </div>

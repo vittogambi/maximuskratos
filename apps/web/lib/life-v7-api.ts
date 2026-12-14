@@ -252,3 +252,43 @@ export async function saveLifeWeekReview(
     review: (res.body.review as LifeWeekReviewDto) ?? null,
   };
 }
+
+export type RoutineSnapshotActivityEntry = {
+  activityId: string;
+  title: string;
+  typeKey: string;
+  territory: string | null;
+  incorporation: string;
+  commitment: string;
+  scheduleKind: 'FIXED' | 'FLEXIBLE' | 'UNQUANTIFIED' | 'MIXED';
+  days: number[];
+  weeklyCount: number | null;
+  weeklyMinutes: number | null;
+  unknownDuration: boolean;
+  summary: string;
+};
+
+export type RoutineSnapshotDto = {
+  id: string;
+  source: 'FOUNDATION_CONFIRMED' | 'TEMPLATE_CHANGED';
+  capturedAt: string;
+  activityCount: number;
+  quantifiedMinutes: number;
+  unknownDurationCount: number;
+  payload: {
+    version: 1;
+    activities: RoutineSnapshotActivityEntry[];
+  };
+};
+
+export async function fetchRoutineSnapshots(token: string, limit = 20): Promise<RoutineSnapshotDto[]> {
+  const res = await getLife<{ snapshots?: RoutineSnapshotDto[] }>(`/routine-snapshots?limit=${limit}`, token);
+  if (!res.ok || !Array.isArray(res.body?.snapshots)) return [];
+  return res.body.snapshots;
+}
+
+export async function fetchRoutineSnapshotById(token: string, id: string): Promise<RoutineSnapshotDto | null> {
+  const res = await getLife<{ snapshot?: RoutineSnapshotDto }>(`/routine-snapshots/${encodeURIComponent(id)}`, token);
+  if (!res.ok || !res.body?.snapshot) return null;
+  return res.body.snapshot;
+}

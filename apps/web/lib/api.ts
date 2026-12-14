@@ -744,6 +744,46 @@ export async function apiDiagnosticProgress(accessToken: string): Promise<Diagno
   return res.json();
 }
 
+export type DeclaredResponseItem = {
+  questionId: string;
+  sourceRef: string | null;
+  territory: string | null;
+  promptEs: string;
+  type: string;
+  scaleType: string | null;
+  options: Array<{ id: string; value: string; label: string; order: number }>;
+  selectedValues: string[];
+  selectedLabels: string[];
+  freeText: string | null;
+  exceptionKind: string | null;
+  skipped: boolean;
+  revision: number;
+  answeredAt: string;
+};
+
+export type DeclaredResponseModule = {
+  moduleSlug: string;
+  moduleTitle: string;
+  moduleOrder: number;
+  items: DeclaredResponseItem[];
+};
+
+export type DeclaredResponsesPayload = {
+  sessionId: string | null;
+  totalAnswered: number;
+  modules: DeclaredResponseModule[];
+};
+
+export async function apiDiagnosticDeclaredResponses(
+  accessToken: string,
+  territory?: string,
+): Promise<DeclaredResponsesPayload> {
+  const qs = territory ? `?territory=${encodeURIComponent(territory)}` : '';
+  const res = await fetchAuthed(accessToken, `/api/v1/diagnostic/responses${qs}`);
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
 export async function apiDiagnosticWelcomeSeen(
   accessToken: string,
 ): Promise<{ success: boolean }> {
