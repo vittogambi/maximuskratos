@@ -329,8 +329,8 @@ export function SleepModeScene({
           <SelectionCard
             on={false}
             showArrow
-            title="Mi descanso varía (sin duración indicada)"
-            text="Queda reconocido en tu punto de partida sin fijar horas. Podrás organizarlo cuando quieras."
+            title="Mi descanso es irregular"
+            text="Queda reconocido sin fijar horario ni duración. Podrás organizarlo cuando quieras."
             onClick={onUnquantified}
           />
         ) : null}

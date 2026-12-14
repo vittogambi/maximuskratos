@@ -128,6 +128,7 @@ export function LifeHome({
   absent,
   projection,
   agenda,
+  unquantifiedActivities = [],
   pending,
   directionStatement,
   calendar,
@@ -142,6 +143,7 @@ export function LifeHome({
   projection: AgendaProjection;
   next: { href: string; title: string; detail: string } | null;
   agenda: AgendaRow[];
+  unquantifiedActivities?: { id: string; name: string; type: ActivityType }[];
   pending: { id: string; name: string; minutes: number; type: ActivityType; href: string }[];
   directionStatement?: string | null;
   calendar?: CalendarPayload | null;
@@ -230,21 +232,24 @@ export function LifeHome({
     [allRecords],
   );
 
-  // Active plans from calendar (with their real actions)
-  const activeCalendarPlans = useMemo(
-    () =>
-      (calendar?.plans ?? []).filter((p) => {
-        const s = p.stage ?? p.status;
-        return s === 'ACTIVE' || s === 'MAINTENANCE';
-      }),
-    [calendar?.plans],
-  );
+  // Active plans from calendar (with fallback to fetched activePlans so Hero never falsely drops to planless)
+  const activeCalendarPlans = useMemo(() => {
+    const isActivePlan = (p: { status?: string | null; stage?: string | null }) => {
+      if (p.status === 'PAUSED' || p.status === 'ARCHIVED' || p.stage === 'PAUSED' || p.stage === 'CLOSED') {
+        return false;
+      }
+      return p.status === 'ACTIVE' || p.stage === 'ACTIVE' || p.stage === 'MAINTENANCE';
+    };
+    const fromCal = (calendar?.plans ?? []).filter(isActivePlan);
+    if (fromCal.length > 0) return fromCal;
+    return activePlans.filter(isActivePlan);
+  }, [calendar?.plans, activePlans]);
 
   const allActivePlanActions = useMemo<FlatPlanAction[]>(
     () =>
       activeCalendarPlans.flatMap((p) =>
         (p.actions ?? [])
-          .filter((a) => a.active)
+          .filter((a) => a.active !== false)
           .map((a) => ({
             ...a,
             planId: p.id,
@@ -271,17 +276,25 @@ export function LifeHome({
     );
   }, [leadPlanActions]);
 
-  // Weekly done count for the lead multi-session action (real ActionRecord rows in [weekStart..weekEnd])
-  const leadMultiDoneDays = useMemo(() => {
-    if (!leadMultiAction) return [] as string[];
-    const days: string[] = [];
+  // Real weekly records for the lead multi-session action (separating DONE vs PARTIAL)
+  const leadMultiWeekRecords = useMemo(() => {
+    if (!leadMultiAction) return [] as LocalActionRecord[];
+    const rows: LocalActionRecord[] = [];
     for (const r of allRecords.values()) {
-      if (r.actionId === leadMultiAction.id && r.status === 'DONE' && r.day >= weekStart && r.day <= weekEnd) {
-        days.push(r.day);
+      if (
+        r.actionId === leadMultiAction.id &&
+        (r.status === 'DONE' || r.status === 'PARTIAL') &&
+        r.day >= weekStart &&
+        r.day <= weekEnd
+      ) {
+        rows.push(r);
       }
     }
-    return days.sort();
+    return rows.sort((a, b) => a.day.localeCompare(b.day));
   }, [allRecords, leadMultiAction, weekStart, weekEnd]);
+
+  const leadMultiDoneCount = leadMultiWeekRecords.filter((r) => r.status === 'DONE').length;
+  const leadMultiPartialCount = leadMultiWeekRecords.filter((r) => r.status === 'PARTIAL').length;
 
   const leadPlannedSessions = Math.max(1, Math.min(7, leadMultiAction?.occasionsPerWeek ?? 1));
 
@@ -590,81 +603,10 @@ export function LifeHome({
         ) : null}
 
         <div className={styles.desktopCols}>
-          {/* LEFT COLUMN: Active change + Mi día + Por organizar hoy */}
+          {/* LEFT COLUMN: Quick Capture + Active Change + Mi día + Unquantified + Por organizar hoy */}
           <div className={styles.colStack}>
-            {/* 1. Primary Hero Card: Active Change OR Prepare Week OR Routine Ready */}
-            <RevealBlock delay={0.04}>
-              {absent && onPrepare ? (
-                <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
-                  <div className={styles.heroTop}>
-                    <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Tu rutina está lista</span>
-                    <span className={styles.sectionCount}>Semana del {shortWeekRange(weekStart)}</span>
-                  </div>
-                  <p className={styles.sub}>
-                    Prepara esta semana concreta desde tu rutina habitual para ubicar horas y sesiones sin modificar tu plantilla.
-                  </p>
-                  <Button variant="primary" size="lg" block loading={preparing} onClick={onPrepare}>
-                    {`Usar mi rutina del ${shortWeekRange(weekStart)}`}
-                  </Button>
-                </div>
-              ) : leadPlan ? (
-                <div className={styles.heroCard}>
-                  <div className={styles.heroTop}>
-                    <span className={styles.heroEyebrow}>Tu cambio en marcha</span>
-                    <Target size={16} color="#8fd4ab" aria-hidden="true" />
-                  </div>
-                  <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
-                  {leadMultiAction ? (
-                    <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
-                      {Array.from({ length: leadPlannedSessions }, (_, idx) => {
-                        const completed = idx < leadMultiDoneDays.length;
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
-                            onClick={() => openRecordSheetFor(leadMultiAction.id)}
-                          >
-                            {completed ? (
-                              <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-                            ) : (
-                              <Dumbbell size={15} aria-hidden="true" />
-                            )}
-                            <span>{`Sesión ${idx + 1}`}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                  <div className={styles.heroFoot}>
-                    <span className={styles.heroMeta}>
-                      {leadMultiDoneDays.length > 0
-                        ? `${leadMultiDoneDays.length} de ${leadPlannedSessions} sesiones registradas esta semana`
-                        : `${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana`}
-                    </span>
-                    <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
-                      Ver plan
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
-                  <div className={styles.heroTop}>
-                    <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Tu punto de partida</span>
-                  </div>
-                  <h3 className={styles.heroTitle}>Empieza con lo que ya haces.</h3>
-                  <p className={styles.sub}>
-                    Tu rutina está disponible. No necesitas tener un plan para organizar tu día.
-                  </p>
-                  <ButtonLink variant="secondary" block href="/semana?vista=reloj">
-                    Consultar mi semana
-                  </ButtonLink>
-                </div>
-              )}
-            </RevealBlock>
-
-            {/* 1b. Quick Capture Bar: + Registrar algo & Reflexionar */}
-            <RevealBlock delay={0.07}>
+            {/* 1. Quick Capture Bar: accessible in first mobile viewport */}
+            <RevealBlock delay={0.03}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <Button variant="primary" size="lg" block onClick={() => setCaptureOpen(true)}>
                   <Plus size={16} aria-hidden="true" />
@@ -676,15 +618,88 @@ export function LifeHome({
               </div>
             </RevealBlock>
 
-            {/* 2. Mi día — Unified Habitual Agenda + Plan Actions + Logged Activities */}
+            {/* 2. Primary Hero Card: Active Change (if active) OR Contextual Adapt Week (if absent) */}
+            {leadPlan ? (
+              <RevealBlock delay={0.05}>
+                <div className={styles.heroCard}>
+                  <div className={styles.heroTop}>
+                    <span className={styles.heroEyebrow}>Tu cambio en marcha</span>
+                    <Target size={16} color="#8fd4ab" aria-hidden="true" />
+                  </div>
+                  <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
+                  {leadMultiAction ? (
+                    <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
+                      {Array.from({ length: leadPlannedSessions }, (_, idx) => {
+                        const rec = leadMultiWeekRecords[idx];
+                        const completed = rec?.status === 'DONE';
+                        const partial = rec?.status === 'PARTIAL';
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
+                            style={partial ? { borderColor: 'rgba(221, 184, 120, 0.5)', color: '#ddb878' } : undefined}
+                            onClick={() => openRecordSheetFor(leadMultiAction.id)}
+                          >
+                            {completed ? (
+                              <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                            ) : (
+                              <Dumbbell size={15} aria-hidden="true" />
+                            )}
+                            <span>{completed ? 'Realizada' : partial ? 'Parcial' : `Sesión ${idx + 1}`}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                  <div className={styles.heroFoot}>
+                    <span className={styles.heroMeta}>
+                      {leadMultiDoneCount > 0 || leadMultiPartialCount > 0
+                        ? [
+                            leadMultiDoneCount > 0 ? `${leadMultiDoneCount} ${leadMultiDoneCount === 1 ? 'realizada' : 'realizadas'}` : null,
+                            leadMultiPartialCount > 0 ? `${leadMultiPartialCount} ${leadMultiPartialCount === 1 ? 'parcial' : 'parciales'}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : `${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana`}
+                    </span>
+                    <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
+                      Ver plan
+                    </Link>
+                  </div>
+                </div>
+              </RevealBlock>
+            ) : absent && onPrepare ? (
+              <RevealBlock delay={0.05}>
+                <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
+                  <div className={styles.heroTop}>
+                    <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Adapta tu semana</span>
+                    <span className={styles.sectionCount}>Semana del {shortWeekRange(weekStart)}</span>
+                  </div>
+                  <p className={styles.sub}>
+                    Vista previa desde tu rutina habitual. Prepara esta semana solo cuando quieras ajustar días u horas.
+                  </p>
+                  <Button variant="secondary" block loading={preparing} onClick={onPrepare}>
+                    {`Organizar mi semana (${shortWeekRange(weekStart)})`}
+                  </Button>
+                </div>
+              </RevealBlock>
+            ) : null}
+
+            {/* 3. Mi día — Unified Habitual Agenda + Plan Actions + Logged Activities */}
             {agenda.length > 0 || unlinkedTodayPlanActions.length > 0 || todayLogs.length > 0 ? (
               <RevealBlock delay={0.09} className={styles.openSection}>
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>Mi día</h3>
+                  <h3 className={styles.sectionTitle}>{absent ? 'Tu día habitual' : 'Mi día'}</h3>
                   <Link href="/semana?vista=reloj" className={styles.goldLink}>
                     Ver agenda
                   </Link>
                 </div>
+                {absent && agenda.length > 0 ? (
+                  <p className={styles.rowMeta} style={{ marginTop: -4 }}>
+                    Vista previa · Tu semana aún no está preparada.
+                  </p>
+                ) : null}
 
                 {earlierRows.length > 0 ? (
                   <div>
@@ -891,32 +906,63 @@ export function LifeHome({
                 </ul>
               </RevealBlock>
             ) : null}
+            {/* 3b. También forma parte de tu vida (Unquantified recognized activities) */}
+            {unquantifiedActivities.length > 0 ? (
+              <RevealBlock delay={0.14} className={styles.card}>
+                <div className={styles.sectionHead}>
+                  <h3 className={styles.sectionTitle}>También forma parte de tu vida</h3>
+                  <Link href="/semana?vista=rutina" className={styles.goldLink}>
+                    Rutina
+                  </Link>
+                </div>
+                <ul className={styles.actionList}>
+                  {unquantifiedActivities.map((act) => {
+                    const color = typeColor(act.type);
+                    return (
+                      <li key={act.id}>
+                        <div className={styles.actionRow}>
+                          <div className={styles.actionLeft}>
+                            <span
+                              className={styles.iconPill}
+                              style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}
+                            >
+                              <TypeMark type={act.type} size={16} />
+                            </span>
+                            <div style={{ minWidth: 0 }}>
+                              <span className={styles.rowTitle}>{cleanName(act.name)}</span>
+                              <span className={styles.rowMeta}>Sin duración definida · Habitual</span>
+                            </div>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </RevealBlock>
+            ) : null}
           </div>
 
-          {/* RIGHT COLUMN: Daily Reflection + Esta semana strip + Tu dirección */}
+          {/* RIGHT COLUMN: Saved Reflection (only when present) + Esta semana strip + Tu dirección */}
           <div className={styles.colStack}>
-            {/* 4. Un momento para ti (Optional daily reflection) */}
-            <RevealBlock delay={0.14} className={`${styles.card} ${styles.reflectionCard}`}>
-              <div className={styles.reflectionTop}>
-                <span className={styles.reflectionIcon} aria-hidden="true">
-                  <Sun size={18} />
-                </span>
-                <div>
-                  <h3 className={styles.sectionTitle}>Un momento para ti</h3>
-                  <p className={styles.rowMeta}>
-                    {todayReflection ? 'Reflexión de hoy guardada' : '¿Qué quieres recordar de hoy?'}
-                  </p>
+            {todayReflection ? (
+              <RevealBlock delay={0.14} className={`${styles.card} ${styles.reflectionCard}`}>
+                <div className={styles.reflectionTop}>
+                  <span className={styles.reflectionIcon} aria-hidden="true">
+                    <Sun size={18} />
+                  </span>
+                  <div>
+                    <h3 className={styles.sectionTitle}>Tu reflexión de hoy</h3>
+                    <p className={styles.rowMeta}>Guardada por ti</p>
+                  </div>
                 </div>
-              </div>
-              {todayReflection?.note ? (
-                <p className={styles.reflectionPreview}>“{todayReflection.note}”</p>
-              ) : (
-                <p className={styles.sub}>Una reflexión breve, cuando tengas ganas.</p>
-              )}
-              <Button variant="secondary" block onClick={() => setReflectionOpen(true)}>
-                {todayReflection ? 'Editar mi reflexión de hoy' : 'Reflexionar sobre mi día'}
-              </Button>
-            </RevealBlock>
+                {todayReflection.note ? (
+                  <p className={styles.reflectionPreview}>“{todayReflection.note}”</p>
+                ) : null}
+                <Button variant="secondary" block onClick={() => setReflectionOpen(true)}>
+                  Revisar mi reflexión
+                </Button>
+              </RevealBlock>
+            ) : null}
 
             {/* 5. Esta semana (7-day calm selector + Revisar + Abrir semana, NO 168h bar) */}
             <RevealBlock delay={0.18} className={styles.card}>

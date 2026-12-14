@@ -717,7 +717,10 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             absent={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT'}
             projection={lifeProjection}
             next={lifeNext}
-            agenda={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT' ? [] : lifeAgenda}
+            agenda={lifeAgenda}
+            unquantifiedActivities={lifeActivities
+              .filter((act) => act.schedule.kind === 'unquantified')
+              .map((act) => ({ id: act.id, name: act.name, type: act.type }))}
             pending={lifeSessions.filter((row) => row.day === null).map((row) => ({
               id: row.id,
               name: row.name,
