@@ -10,7 +10,16 @@ import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
 import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
-import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
+import {
+  fetchDailyReflections,
+  fetchLifeActivityLogs,
+  fetchLifeWeekReviews,
+  saveLifeWeekReview,
+  type DailyReflectionDto,
+  type LifeActivityLogDto,
+  type LifeWeekReviewDecision,
+  type LifeWeekReviewDto,
+} from '@/lib/life-v7-api';
 import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';
@@ -43,6 +52,12 @@ export function WeekReviewScreen() {
   const [organizationHref, setOrganizationHref] = useState<string | null>(null);
   const [openOccasions, setOpenOccasions] = useState(0);
   const [weekReflections, setWeekReflections] = useState<DailyReflectionDto[]>([]);
+  const [weekLogs, setWeekLogs] = useState<LifeActivityLogDto[]>([]);
+  const [lifeReview, setLifeReview] = useState<LifeWeekReviewDto | null>(null);
+  const [reviewNote, setReviewNote] = useState('');
+  const [reviewDecision, setReviewDecision] = useState<LifeWeekReviewDecision | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewSavedMsg, setReviewSavedMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -159,17 +174,71 @@ export function WeekReviewScreen() {
     const token = getAccessToken();
     if (!token || !viewedWeek || !weekEnd) return;
     let cancelled = false;
-    fetchDailyReflections(token, { from: viewedWeek, to: weekEnd })
-      .then((rows) => {
-        if (!cancelled) setWeekReflections(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setWeekReflections([]);
-      });
+    Promise.all([
+      fetchDailyReflections(token, { from: viewedWeek, to: weekEnd }).catch(() => [] as DailyReflectionDto[]),
+      fetchLifeActivityLogs(token, { from: viewedWeek, to: weekEnd }).catch(() => [] as LifeActivityLogDto[]),
+      fetchLifeWeekReviews(token, viewedWeek).catch(() => [] as LifeWeekReviewDto[]),
+    ]).then(([refs, logs, reviews]) => {
+      if (cancelled) return;
+      setWeekReflections(refs);
+      setWeekLogs(logs);
+      const found = reviews.find((r) => r.weekStart === viewedWeek) ?? null;
+      setLifeReview(found);
+      setReviewNote(found?.note ?? '');
+      setReviewDecision(found?.decision ?? null);
+    });
     return () => {
       cancelled = true;
     };
   }, [viewedWeek, weekEnd, refreshToken]);
+
+  const generalLogCounts = useMemo(() => {
+    let done = 0;
+    let partial = 0;
+    let skipped = 0;
+    for (const log of weekLogs) {
+      if (log.status === 'DONE') done += 1;
+      else if (log.status === 'PARTIAL') partial += 1;
+      else if (log.status === 'SKIPPED') skipped += 1;
+    }
+    return { done, partial, skipped, total: weekLogs.length };
+  }, [weekLogs]);
+
+  async function handleSaveGeneralReview() {
+    const token = getAccessToken();
+    if (!token || !viewedWeek || reviewBusy) return;
+    if (!reviewNote.trim() && !reviewDecision) return;
+    setReviewBusy(true);
+    setReviewSavedMsg(null);
+    const appliedScope =
+      reviewDecision === 'ADJUST_NEXT_WEEK'
+        ? 'NEXT_WEEK'
+        : reviewDecision === 'ADJUST_ROUTINE'
+          ? 'ROUTINE'
+          : 'NONE';
+    const adjustmentSummary =
+      reviewDecision === 'ADJUST_NEXT_WEEK'
+        ? 'Ajuste previsto solo para la próxima semana. Tu rutina habitual y el pasado no cambian.'
+        : reviewDecision === 'ADJUST_ROUTINE'
+          ? 'Ajuste consciente de tu rutina habitual para las próximas semanas.'
+          : reviewDecision === 'KEEP'
+            ? 'Mantener la organización que está funcionando.'
+            : null;
+    const res = await saveLifeWeekReview(token, {
+      weekStart: viewedWeek,
+      note: reviewNote.trim() || null,
+      decision: reviewDecision,
+      adjustmentSummary,
+      appliedScope,
+    });
+    setReviewBusy(false);
+    if (res.ok && res.review) {
+      setLifeReview(res.review);
+      setReviewSavedMsg('Revisión semanal guardada. Tus semanas anteriores permanecen intactas.');
+    } else {
+      setReviewSavedMsg(res.message ?? 'No se pudo guardar la revisión.');
+    }
+  }
 
   const weekSummaryCounts = useMemo(() => {
     if (!data || !viewedWeek || !weekEnd) return null;
@@ -316,9 +385,153 @@ export function WeekReviewScreen() {
         </MemberNote>
       ) : null}
       {!hasReview ? (
-        <section className={styles.empty}>
-          <h2 className={styles.emptyTitle}>Sin plan en marcha en esta vista</h2>
-          <p className={styles.prose}>Activa un plan o elige otro desde Inicio.</p>
+        <section
+          aria-label="Revisión de tu semana"
+          style={{
+            display: 'grid',
+            gap: '16px',
+            padding: '18px',
+            borderRadius: '18px',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: '#14161a',
+          }}
+        >
+          <div style={{ display: 'grid', gap: '4px' }}>
+            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
+              Mi semana
+            </span>
+            <h2 style={{ margin: 0, fontSize: '22px', color: '#f3f1ed' }}>Una semana vivida.</h2>
+            <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-secondary)' }}>
+              Reconoce lo ocurrido y decide cómo quieres seguir, sin necesidad de tener un plan activo.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '10px',
+              padding: '14px',
+              borderRadius: '14px',
+              background: '#0c0d10',
+              border: '1px solid rgba(255, 255, 255, 0.06)',
+            }}
+          >
+            <div style={{ display: 'grid', gap: '2px' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#8ec8aa' }}>
+                {generalLogCounts.done}
+              </strong>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
+            </div>
+            <div style={{ display: 'grid', gap: '2px' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#ddb878' }}>
+                {generalLogCounts.partial}
+              </strong>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Parciales</span>
+            </div>
+            <div style={{ display: 'grid', gap: '2px' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#a6a9b2' }}>
+                {generalLogCounts.skipped}
+              </strong>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
+            </div>
+          </div>
+
+          <label style={{ display: 'grid', gap: '6px' }}>
+            <span style={{ fontSize: '14px', fontWeight: 600, color: '#f3f1ed' }}>¿Qué aprendiste esta semana?</span>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              placeholder="Algo que funcionó bien, algo que quieres ajustar…"
+              value={reviewNote}
+              onChange={(event) => setReviewNote(event.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                borderRadius: '14px',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: '#0c0d10',
+                color: '#f3f1ed',
+                padding: '12px 14px',
+                fontSize: '16px',
+                fontFamily: 'inherit',
+              }}
+            />
+          </label>
+
+          <div style={{ display: 'grid', gap: '8px' }} role="radiogroup" aria-label="Cómo quieres seguir">
+            <span style={{ fontSize: '14px', fontWeight: 600, color: '#f3f1ed' }}>¿Cómo quieres seguir?</span>
+            {(
+              [
+                { value: 'KEEP', label: 'Mantener lo que funciona', desc: 'Conservar tu organización actual.' },
+                {
+                  value: 'ADJUST_NEXT_WEEK',
+                  label: 'Ajustar algo para la próxima semana',
+                  desc: 'Alcance: solo la próxima semana. No altera tu rutina habitual ni el pasado.',
+                },
+                {
+                  value: 'ADJUST_ROUTINE',
+                  label: 'Cambiar mi rutina habitual',
+                  desc: 'Alcance: futuras semanas desde tu plantilla. El historial queda intacto.',
+                },
+                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: 'Guardar la reflexión sin modificar actividades.' },
+              ] as const
+            ).map((opt) => {
+              const active = reviewDecision === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setReviewDecision(opt.value)}
+                  style={{
+                    textAlign: 'left',
+                    padding: '12px 14px',
+                    borderRadius: '14px',
+                    border: active ? '1px solid #ddb878' : '1px solid rgba(255, 255, 255, 0.08)',
+                    background: active ? 'rgba(221, 184, 120, 0.08)' : '#0c0d10',
+                    color: '#f3f1ed',
+                    display: 'grid',
+                    gap: '3px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <strong style={{ fontSize: '14px' }}>{opt.label}</strong>
+                  <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{opt.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {reviewSavedMsg ? (
+            <p style={{ margin: 0, fontSize: '13px', color: '#8ec8aa' }} role="status">
+              {reviewSavedMsg}
+            </p>
+          ) : null}
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              disabled={!reviewNote.trim() && !reviewDecision}
+              loading={reviewBusy}
+              loadingLabel="Guardando…"
+              onClick={() => void handleSaveGeneralReview()}
+            >
+              Guardar revisión semanal
+            </Button>
+            {lifeReview?.decision === 'ADJUST_NEXT_WEEK' ? (
+              <ButtonLink variant="secondary" block href={`/semana?semana=${encodeURIComponent(addDays(viewedWeek, 7))}`}>
+                Preparar la próxima semana
+              </ButtonLink>
+            ) : lifeReview?.decision === 'ADJUST_ROUTINE' ? (
+              <ButtonLink variant="secondary" block href="/semana?vista=rutina">
+                Ajustar mi rutina habitual
+              </ButtonLink>
+            ) : null}
+          </div>
         </section>
       ) : null}
       <div className={styles.flow}>
