@@ -15,6 +15,7 @@ type PlanOption = { id: string; title: string };
 type Props = {
   open: boolean;
   initialMode?: 'menu' | 'spontaneous';
+  initialActivity?: ActivityOption | null;
   todayIso: string;
   activities?: ActivityOption[];
   plans?: PlanOption[];
@@ -26,6 +27,7 @@ type Props = {
 export function QuickCaptureSheet({
   open,
   initialMode = 'menu',
+  initialActivity = null,
   todayIso,
   activities = [],
   plans = [],
@@ -47,9 +49,15 @@ export function QuickCaptureSheet({
 
   useEffect(() => {
     if (!open) return;
-    setMode(initialMode);
-    setTitle('');
-    setSelectedActivityId(null);
+    if (initialActivity) {
+      setMode('spontaneous');
+      setSelectedActivityId(initialActivity.id);
+      setTitle(initialActivity.name);
+    } else {
+      setMode(initialMode);
+      setSelectedActivityId(null);
+      setTitle('');
+    }
     setDay(todayIso);
     setStatus('DONE');
     setMinutesText('');
@@ -57,7 +65,7 @@ export function QuickCaptureSheet({
     setNote('');
     setError(null);
     setBusy(false);
-  }, [open, initialMode, todayIso]);
+  }, [open, initialMode, initialActivity, todayIso]);
 
   function pickHabitual(act: ActivityOption) {
     if (selectedActivityId === act.id) {

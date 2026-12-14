@@ -7,7 +7,9 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  Dumbbell,
+  Circle,
+  Clock,
+  Minus,
   Plus,
   SlidersHorizontal,
   Sun,
@@ -169,6 +171,7 @@ export function LifeHome({
   } | null>(null);
   const [todayLogs, setTodayLogs] = useState<LifeActivityLogDto[]>([]);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [quickActivity, setQuickActivity] = useState<{ id: string; name: string } | null>(null);
   const [localRecords, setLocalRecords] = useState<Map<string, LocalActionRecord>>(new Map());
   const quickLockRef = useRef(false);
 
@@ -631,22 +634,47 @@ export function LifeHome({
                     <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
                       {Array.from({ length: leadPlannedSessions }, (_, idx) => {
                         const rec = leadMultiWeekRecords[idx];
-                        const completed = rec?.status === 'DONE';
-                        const partial = rec?.status === 'PARTIAL';
+                        const st = rec?.status;
+                        const completed = st === 'DONE';
+                        const partial = st === 'PARTIAL';
+                        const skipped = st === 'SKIPPED';
+                        const notApplicable = st === 'NOT_APPLICABLE';
+                        const stateLabel = completed
+                          ? 'Realizada'
+                          : partial
+                            ? 'Parcial'
+                            : skipped
+                              ? 'No realizada'
+                              : notApplicable
+                                ? 'No correspondía'
+                                : 'Sin registro';
                         return (
                           <button
                             key={idx}
                             type="button"
                             className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
-                            style={partial ? { borderColor: 'rgba(221, 184, 120, 0.5)', color: '#ddb878' } : undefined}
+                            style={
+                              partial
+                                ? { borderColor: 'rgba(221, 184, 120, 0.5)', color: '#ddb878' }
+                                : skipped || notApplicable
+                                  ? { opacity: 0.78 }
+                                  : undefined
+                            }
                             onClick={() => openRecordSheetFor(leadMultiAction.id)}
                           >
                             {completed ? (
                               <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                            ) : partial ? (
+                              <Clock size={15} aria-hidden="true" />
+                            ) : skipped || notApplicable ? (
+                              <Minus size={15} aria-hidden="true" />
                             ) : (
-                              <Dumbbell size={15} aria-hidden="true" />
+                              <Circle size={15} aria-hidden="true" />
                             )}
-                            <span>{completed ? 'Realizada' : partial ? 'Parcial' : `Sesión ${idx + 1}`}</span>
+                            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2 }}>
+                              <strong>{`Sesión ${idx + 1}`}</strong>
+                              <small style={{ fontSize: 11, fontWeight: 500, opacity: 0.85 }}>{stateLabel}</small>
+                            </span>
                           </button>
                         );
                       })}
@@ -910,14 +938,19 @@ export function LifeHome({
             {unquantifiedActivities.length > 0 ? (
               <RevealBlock delay={0.14} className={styles.card}>
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>También forma parte de tu vida</h3>
+                  <h3 className={styles.sectionTitle}>Lo que forma parte de tu vida</h3>
                   <Link href="/semana?vista=rutina" className={styles.goldLink}>
-                    Rutina
+                    Mi rutina
                   </Link>
                 </div>
                 <ul className={styles.actionList}>
                   {unquantifiedActivities.map((act) => {
                     const color = typeColor(act.type);
+                    const actTitle = cleanName(act.name);
+                    const linked = linkByActivityId.get(act.id);
+                    const loggedToday = todayLogs.some(
+                      (log) => log.activityId === act.id || log.title.toLowerCase() === actTitle.toLowerCase(),
+                    );
                     return (
                       <li key={act.id}>
                         <div className={styles.actionRow}>
@@ -929,10 +962,35 @@ export function LifeHome({
                               <TypeMark type={act.type} size={16} />
                             </span>
                             <div style={{ minWidth: 0 }}>
-                              <span className={styles.rowTitle}>{cleanName(act.name)}</span>
-                              <span className={styles.rowMeta}>Sin duración definida · Habitual</span>
+                              <span className={styles.rowTitle}>{actTitle}</span>
+                              <span className={styles.rowMeta}>
+                                {linked
+                                  ? `Vinculada con ${linked.actionTitle}`
+                                  : loggedToday
+                                    ? 'Registrada hoy'
+                                    : 'Actividad habitual'}
+                              </span>
                             </div>
                           </div>
+                          <button
+                            type="button"
+                            className={`${styles.checkBtn} ${loggedToday ? styles.checkBtnDone : ''}`}
+                            aria-label={`Registrar ${actTitle}`}
+                            onClick={() => {
+                              if (linked) {
+                                openRecordSheetFor(linked.planActionId);
+                              } else {
+                                setQuickActivity({ id: act.id, name: actTitle });
+                                setCaptureOpen(true);
+                              }
+                            }}
+                          >
+                            {loggedToday ? (
+                              <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                            ) : (
+                              <Circle size={15} aria-hidden="true" />
+                            )}
+                          </button>
                         </div>
                       </li>
                     );
@@ -1069,14 +1127,19 @@ export function LifeHome({
 
         <QuickCaptureSheet
           open={captureOpen}
+          initialActivity={quickActivity}
           todayIso={today}
           activities={Array.from(
-            new Map(
-              agenda.map((row) => [row.activityId, { id: row.activityId, name: cleanName(row.name) }]),
-            ).values(),
+            new Map([
+              ...agenda.map((row) => [row.activityId, { id: row.activityId, name: cleanName(row.name) }] as const),
+              ...unquantifiedActivities.map((act) => [act.id, { id: act.id, name: cleanName(act.name) }] as const),
+            ]).values(),
           )}
           plans={activePlans.map((p) => ({ id: p.id, title: p.title }))}
-          onClose={() => setCaptureOpen(false)}
+          onClose={() => {
+            setCaptureOpen(false);
+            setQuickActivity(null);
+          }}
           onOpenReflection={() => setReflectionOpen(true)}
           onLogged={(savedLog) => {
             if (savedLog.day === today) {

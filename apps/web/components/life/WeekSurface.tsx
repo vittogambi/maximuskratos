@@ -251,6 +251,7 @@ export function WeekSurface({
             </button>
           </div>
 
+          {!(scope === 'dated' && weekMode === 'lived') ? (
           <div className={styles.switchers}>
             <div className={styles.segGroup} role="group" aria-label="Periodo">
               {(
@@ -292,9 +293,10 @@ export function WeekSurface({
               ))}
             </div>
           </div>
+          ) : null}
         </div>
 
-        {viewMenuOpen ? (
+        {viewMenuOpen && !(scope === 'dated' && weekMode === 'lived') ? (
           <div className={styles.presentDrawer} role="group" aria-label="Presentación móvil">
             {(
               [
@@ -318,7 +320,7 @@ export function WeekSurface({
           </div>
         ) : null}
 
-        {period !== 'week' && presentation !== 'summary' ? (
+        {(scope === 'dated' && weekMode === 'lived') || (period !== 'week' && presentation !== 'summary') ? (
           <div className={styles.days} role="group" aria-label="Día">
             {WEEKDAYS.map((day) => (
               <button
@@ -369,7 +371,7 @@ export function WeekSurface({
           </div>
         ) : null}
 
-        {absent && scope === 'dated' ? (
+        {absent && scope === 'dated' && weekMode !== 'lived' ? (
           <div className={styles.banner}>
             <p className={styles.kicker}>Vista previa</p>
             <p>Prepara estas fechas para ubicar sesiones o hacer cambios puntuales sin alterar tu rutina habitual.</p>

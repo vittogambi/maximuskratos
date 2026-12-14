@@ -243,23 +243,27 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             {[checkLabel ? `Comprobación: ${checkLabel}` : null, summary.evidenceHint?.trim() ? `Evidencia: ${summary.evidenceHint.trim()}` : null].filter(Boolean).join('. ')}
           </p>
         ) : null}
-        {onlyEvidencePending ? (
-          <p className="mk-plans-note mk-plans-note--pending">Falta definir qué evidencia usarás</p>
-        ) : null}
-        {pendingNotes.map((note) => (
-          <p key={note} className="mk-plans-note mk-plans-note--pending">{note}</p>
-        ))}
         {canEditOutcome && !editorOpen ? (
-          <div className={styles.inlineAction}>
-            <Button
-              variant="ghost"
-              onClick={() => openOutcomeEditor(onlyEvidencePending ? 'evidence' : 'general')}
-            >
-              {contractIncomplete
-                ? (onlyEvidencePending ? 'Definir la evidencia' : 'Completar el resultado')
-                : 'Editar resultado'}
-            </Button>
-          </div>
+          contractIncomplete ? (
+            <div className={styles.inlineAction}>
+              <Button
+                variant="secondary"
+                block
+                onClick={() => openOutcomeEditor(onlyEvidencePending ? 'evidence' : 'general')}
+              >
+                Definir cómo reconoceré mi avance
+              </Button>
+            </div>
+          ) : (
+            <div className={styles.inlineAction}>
+              <Button
+                variant="ghost"
+                onClick={() => openOutcomeEditor('general')}
+              >
+                Editar resultado
+              </Button>
+            </div>
+          )
         ) : null}
       </section>
 
