@@ -498,4 +498,21 @@ describe('life slice gate', () => {
       }),
     ).toBe(false);
   });
+
+  it('resolves all 1440 wall-clock minutes accurately across normal, spring-forward and fall-back DST days in America/Santiago', () => {
+    // 2026-09-06: Santiago springs forward 00:00 -> 01:00 (00:00..00:59 nonexistent, 1380 min day)
+    for (let m = 0; m < 1440; m += 1) {
+      const kind = classifyWallClock('2026-09-06', m);
+      expect(kind).toBe(m < 60 ? 'nonexistent' : 'ok');
+    }
+    // 2026-04-04: Santiago falls back 24:00 -> 23:00 (23:00..23:59 ambiguous, 1500 min day)
+    for (let m = 0; m < 1440; m += 1) {
+      const kind = classifyWallClock('2026-04-04', m);
+      expect(kind).toBe(m >= 23 * 60 ? 'ambiguous' : 'ok');
+    }
+    // 2026-12-07: normal 1440-minute day
+    for (let m = 0; m < 1440; m += 1) {
+      expect(classifyWallClock('2026-12-07', m)).toBe('ok');
+    }
+  });
 });

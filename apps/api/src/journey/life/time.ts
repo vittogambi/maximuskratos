@@ -35,22 +35,44 @@ export function datesInWeek(weekStart: string): string[] {
   return [0, 1, 2, 3, 4, 5, 6].map((offset) => addIsoDays(weekStart, offset));
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+const clockFormatters = new Map<string, Intl.DateTimeFormat>();
+const dayStartCache = new Map<string, number>();
+
+function dateFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = dateFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    dateFormatters.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
+function clockFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = clockFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    clockFormatters.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
 function localDate(utc: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(utc));
+  return dateFormatter(timeZone).format(new Date(utc));
 }
 
 function localClockMinutes(utc: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(new Date(utc));
+  const parts = clockFormatter(timeZone).formatToParts(new Date(utc));
   const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0');
   const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? '0');
   return hour * 60 + minute;
@@ -59,6 +81,9 @@ function localClockMinutes(utc: number, timeZone: string): number {
 /** First instant whose civil date in the zone is `day`. */
 export function startOfCivilDay(day: string, timeZone = ZONE): number {
   if (!isIsoDate(day)) throw new Error('Invalid civil day');
+  const cacheKey = `${timeZone}|${day}`;
+  const cached = dayStartCache.get(cacheKey);
+  if (cached !== undefined) return cached;
   const noonUtc = Date.parse(`${day}T12:00:00.000Z`);
   let lo = noonUtc - 36 * 3600_000;
   let hi = noonUtc + 36 * 3600_000;
@@ -69,6 +94,8 @@ export function startOfCivilDay(day: string, timeZone = ZONE): number {
     if (localDate(mid, timeZone) >= day) hi = mid;
     else lo = mid;
   }
+  if (dayStartCache.size > 8192) dayStartCache.clear();
+  dayStartCache.set(cacheKey, hi);
   return hi;
 }
 
@@ -85,13 +112,31 @@ export function civilWeekMinutes(weekStart: string, timeZone = ZONE): number {
 export function instantsForWallClock(day: string, minutes: number, timeZone = ZONE): number[] {
   const start = startOfCivilDay(day, timeZone);
   const end = startOfCivilDay(addIsoDays(day, 1), timeZone);
-  const hits: number[] = [];
-  for (let utc = start; utc < end; utc += 60_000) {
-    if (localDate(utc, timeZone) !== day) continue;
-    if (localClockMinutes(utc, timeZone) !== minutes) continue;
-    hits.push(utc);
-    utc += 30_000;
+  const utcMidnight = Date.parse(`${day}T00:00:00.000Z`);
+  const probes = [
+    start,
+    start + 6 * 3600_000,
+    start + 12 * 3600_000,
+    start + 18 * 3600_000,
+    end - 60_000,
+  ];
+  const offsets = new Set<number>();
+  for (const probe of probes) {
+    if (probe < start || probe >= end) continue;
+    const snapped = start + Math.floor((probe - start) / 60_000) * 60_000;
+    if (localDate(snapped, timeZone) !== day) continue;
+    const localMin = localClockMinutes(snapped, timeZone);
+    offsets.add(utcMidnight + localMin * 60_000 - snapped);
   }
+  const hits: number[] = [];
+  for (const offsetMs of offsets) {
+    const candidate = utcMidnight + minutes * 60_000 - offsetMs;
+    if (candidate < start || candidate >= end) continue;
+    if (localDate(candidate, timeZone) !== day) continue;
+    if (localClockMinutes(candidate, timeZone) !== minutes) continue;
+    if (!hits.includes(candidate)) hits.push(candidate);
+  }
+  hits.sort((a, b) => a - b);
   return hits;
 }
 
@@ -108,10 +153,9 @@ export function zonedCivilToUtc(
   timeZone = ZONE,
   disambiguation: Disambiguation = 'compatible',
 ): number {
-  const kind = classifyWallClock(day, minutes, timeZone);
   const hits = instantsForWallClock(day, minutes, timeZone);
-  if (kind === 'ok') return hits[0];
-  if (kind === 'nonexistent') {
+  if (hits.length === 1) return hits[0];
+  if (hits.length === 0) {
     if (disambiguation === 'reject') {
       throw Object.assign(new Error('NONEXISTENT_TIME'), { code: 'NONEXISTENT_TIME' });
     }
