@@ -14,6 +14,7 @@ import { LINK_OPTIONS } from '@/lib/plan-design';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
 import { PlanOutcomeContractEditor } from './PlanOutcomeContractEditor';
+import { PlanLifeBridge } from './PlanLifeBridge';
 import styles from './PlanDetailScreen.module.css';
 
 const LINK_LABELS: Record<string, string> = Object.fromEntries(
@@ -203,6 +204,8 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         {message && !pauseOpen ? <p className="mk-m-error" role="alert">{message}</p> : null}
       </header>
 
+      <div className={styles.workspaceGrid}>
+        <div className={styles.strategicCol}>
       <section className="mk-mx-surface mk-plans-block mk-plans-block--summary">
         <h2 className="mk-plans-section-title">{exploring ? 'Lo que exploras' : 'Lo que buscas'}</h2>
         <p className="mk-plans-lead">{summary.outcome}</p>
@@ -467,6 +470,17 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       >
         {message ? <p className="mk-m-error" role="alert">{message}</p> : null}
       </BottomSheet>
+        </div>
+
+        {!closed ? (
+          <PlanLifeBridge
+            planId={summary.id}
+            territory={summary.territory}
+            actions={designedActions}
+            designedWeeklyMinutes={summary.load?.weeklyMinutes ?? null}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

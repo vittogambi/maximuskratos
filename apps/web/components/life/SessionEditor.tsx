@@ -210,6 +210,27 @@ export function SessionEditor({
                     <span>18:00</span>
                     <span>24:00</span>
                   </div>
+                  {withHour ? (
+                    <label className={styles.scrubberWrap}>
+                      <span className={styles.scrubberLabel}>Explora el horario de inicio</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={23 * 60 + 45}
+                        step={15}
+                        value={proposedStart ?? 19 * 60}
+                        disabled={busy}
+                        aria-label="Explorar horario de inicio en el día"
+                        className={styles.scrubberInput}
+                        onChange={(e) => {
+                          const totalMin = Number(e.target.value);
+                          const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+                          const mm = String(totalMin % 60).padStart(2, '0');
+                          setStart(`${hh}:${mm}`);
+                        }}
+                      />
+                    </label>
+                  ) : null}
                 </div>
               );
             })() : null}

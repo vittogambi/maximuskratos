@@ -1016,6 +1016,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.scrubberWrap {
+  display: grid;
+  gap: 5px;
+  padding-top: 6px;
+}
+
+.scrubberLabel {
+  font-size: 11.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.scrubberInput {
+  width: 100%;
+  accent-color: #ddb878;
+  cursor: pointer;
+  min-height: 28px;
+}
+
 .clockLine {
   display: flex;
   align-items: baseline;

@@ -151,15 +151,19 @@ export function PlansIndex() {
       <header className="mk-plans-head mk-plans-head--ux1">
         <div>
           <p className={styles.pageKicker}>Mis planes</p>
-          <h1 className="mk-plans-head__title">Construye cambios con propósito.</h1>
+          <h1 className="mk-plans-head__title">
+            {plans.length > 0 ? 'Tus cambios, en construcción.' : 'Construye cambios con propósito.'}
+          </h1>
           <p className={styles.pageLead}>
-            Convierte aquello que quieres transformar en decisiones que tengan un lugar real en tu vida.
+            {plans.length > 0
+              ? 'Consulta lo que has decidido transformar y organiza cómo encaja en tu vida.'
+              : 'Convierte aquello que quieres transformar en decisiones que tengan un lugar real en tu vida.'}
           </p>
         </div>
         {plans.length > 0 ? (
           <ButtonLink variant="primary" href="/disenar">
             <Plus size={18} aria-hidden="true" />
-            Crear plan
+            Diseñar un cambio
           </ButtonLink>
         ) : null}
       </header>

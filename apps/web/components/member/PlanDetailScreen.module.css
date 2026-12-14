@@ -69,3 +69,22 @@
     transition: none;
   }
 }
+
+.workspaceGrid {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.strategicCol {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .workspaceGrid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+    gap: 24px;
+  }
+}
