@@ -2064,7 +2064,7 @@ export function InsightScene(props: {
               <ul className={styles.breakdownList}>
                 <li className={styles.breakdownItem}>
                   <div className={styles.rowHead}>
-                    <strong>Con horario habitual (unión real de intervalos)</strong>
+                    <strong>Con horario habitual</strong>
                     <span className={styles.breakdownVal}>{formatMinutes(props.report.occupiedMinutes)}</span>
                   </div>
                   <div className={styles.barTrack}>
@@ -2082,13 +2082,13 @@ export function InsightScene(props: {
                 </li>
                 <li className={styles.breakdownItem}>
                   <div className={styles.rowHead}>
-                    <strong>Suma de duraciones declaradas</strong>
+                    <strong>Tiempo total descrito</strong>
                     <span className={styles.breakdownVal}>{formatMinutes(props.report.summedMinutes)}</span>
                   </div>
                   <p className={styles.note}>
                     {overlapGap > 0
-                      ? `Hay ${formatMinutes(overlapGap)} donde coinciden horarios. El reloj ocupado no duplica esos minutos.`
-                      : 'Sin solapamientos horarios: la suma declarada coincide con el reloj ocupado.'}
+                      ? `Hay ${formatMinutes(overlapGap)} donde dos actividades coinciden. El reloj ocupado cuenta esos minutos una sola vez.`
+                      : 'Tus actividades con horario no se cruzan entre sí.'}
                   </p>
                 </li>
               </ul>

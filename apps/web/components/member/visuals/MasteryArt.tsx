@@ -69,11 +69,37 @@ export function normalizeTerritory(raw: string): TerritoryCode {
 export function LifeMandala({
   explored,
   compact = false,
+  activeTerritory,
+  onSelect,
+  onHover,
 }: {
   explored?: Partial<Record<TerritoryCode, boolean>>;
   compact?: boolean;
+  activeTerritory?: TerritoryCode | null;
+  onSelect?: (code: TerritoryCode) => void;
+  onHover?: (code: TerritoryCode | null) => void;
 }) {
   const height = compact ? 228 : 254;
+  const interactive = Boolean(onSelect);
+  const nodeHandlers = (code: TerritoryCode) =>
+    interactive
+      ? {
+          role: 'button' as const,
+          tabIndex: 0,
+          style: { cursor: 'pointer', outline: 'none' },
+          onMouseEnter: () => onHover?.(code),
+          onMouseLeave: () => onHover?.(null),
+          onFocus: () => onHover?.(code),
+          onBlur: () => onHover?.(null),
+          onClick: () => onSelect?.(code),
+          onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect?.(code);
+            }
+          },
+        }
+      : {};
   return (
     <svg
       viewBox="0 0 360 264"
@@ -114,55 +140,55 @@ export function LifeMandala({
       </text>
 
       {/* Top: Mentalidad */}
-      <g>
+      <g {...nodeHandlers('MENTALIDAD')}>
         <text x="180" y="22" textAnchor="middle" fill="#9c9ee6" fontSize="11.5" fontWeight="560">
           Mentalidad
         </text>
         <circle
           cx="180"
           cy="52"
-          r="17"
-          fill={explored?.MENTALIDAD ? 'rgba(156,158,230,0.22)' : 'rgba(156,158,230,0.1)'}
+          r={activeTerritory === 'MENTALIDAD' ? 20 : 17}
+          fill={explored?.MENTALIDAD || activeTerritory === 'MENTALIDAD' ? 'rgba(156,158,230,0.24)' : 'rgba(156,158,230,0.1)'}
           stroke="#9c9ee6"
-          strokeWidth="1.4"
+          strokeWidth={activeTerritory === 'MENTALIDAD' ? 2 : 1.4}
         />
         <circle cx="180" cy="52" r="5" fill="#9c9ee6" />
       </g>
 
       {/* Right: Relaciones */}
-      <g>
+      <g {...nodeHandlers('RELACIONES')}>
         <text x="284" y="136" textAnchor="start" fill="#d592a9" fontSize="11.5" fontWeight="560">
           Relaciones
         </text>
         <circle
           cx="258"
           cy="132"
-          r="17"
-          fill={explored?.RELACIONES ? 'rgba(213,146,169,0.22)' : 'rgba(213,146,169,0.1)'}
+          r={activeTerritory === 'RELACIONES' ? 20 : 17}
+          fill={explored?.RELACIONES || activeTerritory === 'RELACIONES' ? 'rgba(213,146,169,0.24)' : 'rgba(213,146,169,0.1)'}
           stroke="#d592a9"
-          strokeWidth="1.4"
+          strokeWidth={activeTerritory === 'RELACIONES' ? 2 : 1.4}
         />
         <circle cx="258" cy="132" r="5" fill="#d592a9" />
       </g>
 
       {/* Bottom: Finanzas */}
-      <g>
+      <g {...nodeHandlers('FINANZAS')}>
         <text x="180" y="252" textAnchor="middle" fill="#ddb878" fontSize="11.5" fontWeight="560">
           Finanzas
         </text>
         <circle
           cx="180"
           cy="212"
-          r="17"
-          fill={explored?.FINANZAS ? 'rgba(221,184,120,0.22)' : 'rgba(221,184,120,0.1)'}
+          r={activeTerritory === 'FINANZAS' ? 20 : 17}
+          fill={explored?.FINANZAS || activeTerritory === 'FINANZAS' ? 'rgba(221,184,120,0.24)' : 'rgba(221,184,120,0.1)'}
           stroke="#ddb878"
-          strokeWidth="1.4"
+          strokeWidth={activeTerritory === 'FINANZAS' ? 2 : 1.4}
         />
         <circle cx="180" cy="212" r="5" fill="#ddb878" />
       </g>
 
       {/* Left: Salud física */}
-      <g>
+      <g {...nodeHandlers('SALUD_FISICA')}>
         <text x="76" y="129" textAnchor="end" fill="#7ac99c" fontSize="11.5" fontWeight="560">
           Salud
         </text>
@@ -172,10 +198,10 @@ export function LifeMandala({
         <circle
           cx="102"
           cy="132"
-          r="17"
-          fill={explored?.SALUD_FISICA ? 'rgba(122,201,156,0.22)' : 'rgba(122,201,156,0.1)'}
+          r={activeTerritory === 'SALUD_FISICA' ? 20 : 17}
+          fill={explored?.SALUD_FISICA || activeTerritory === 'SALUD_FISICA' ? 'rgba(122,201,156,0.24)' : 'rgba(122,201,156,0.1)'}
           stroke="#7ac99c"
-          strokeWidth="1.4"
+          strokeWidth={activeTerritory === 'SALUD_FISICA' ? 2 : 1.4}
         />
         <circle cx="102" cy="132" r="5" fill="#7ac99c" />
       </g>

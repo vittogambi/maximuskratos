@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
   BookOpen,
@@ -57,7 +58,9 @@ const TERRITORY_META: Record<
 };
 
 export function ExplorarClient() {
+  const router = useRouter();
   const [intel, setIntel] = useState<MemberIntelligenceView | null>(null);
+  const [hovered, setHovered] = useState<TerritoryCode | null>(null);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -103,7 +106,12 @@ export function ExplorarClient() {
         <div className={styles.topComposition}>
           <RevealBlock delay={0.05} className={styles.mandalaCard}>
             <p className={styles.mandalaEyebrow}>Una vida integral</p>
-            <LifeMandala explored={exploredMap} />
+            <LifeMandala
+              explored={exploredMap}
+              activeTerritory={hovered}
+              onHover={setHovered}
+              onSelect={(code) => router.push(territoryHref(code))}
+            />
             <div className={styles.mandalaFoot}>
               <strong className={styles.mandalaTitle}>Cuatro perspectivas, una misma vida.</strong>
               <p className={styles.mandalaSub}>
@@ -131,7 +139,13 @@ export function ExplorarClient() {
 
                 return (
                   <li key={area.slug}>
-                    <Link href={territoryHref(area.slug)} className={`${styles.territoryCard} ${meta.cardClass}`}>
+                    <Link
+                      href={territoryHref(area.slug)}
+                      className={`${styles.territoryCard} ${meta.cardClass}`}
+                      style={hovered === code ? { borderColor: meta.color } : undefined}
+                      onMouseEnter={() => setHovered(code)}
+                      onMouseLeave={() => setHovered(null)}
+                    >
                       <div className={styles.cardTop}>
                         <span className={styles.cardIcon} style={{ color: meta.color }} aria-hidden="true">
                           <Icon size={20} />

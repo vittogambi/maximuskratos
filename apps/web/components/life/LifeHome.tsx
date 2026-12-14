@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -13,6 +13,10 @@ import {
   LayoutGrid,
   Target,
 } from 'lucide-react';
+import { getAccessToken } from '@/lib/auth-storage';
+import { fetchPlansList } from '@/lib/plans-cache';
+import type { PlanRow } from '@/lib/journey-api';
+import { planStageLabel } from '@/lib/territory-ui-copy';
 import { Button } from '@/components/ui/Button';
 import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
 import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
@@ -94,6 +98,30 @@ export function LifeHome({
   onPrepare?: () => void;
 }) {
   const [showEarlier, setShowEarlier] = useState(false);
+  const [activePlans, setActivePlans] = useState<PlanRow[]>([]);
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+    let mounted = true;
+    fetchPlansList(token)
+      .then((rows) => {
+        if (!mounted) return;
+        setActivePlans(
+          rows.filter((p) => {
+            const s = p.stage ?? p.status;
+            return s === 'ACTIVE' || s === 'MAINTENANCE' || s === 'PREPARING';
+          }),
+        );
+      })
+      .catch(() => {
+        if (mounted) setActivePlans([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const todayNum = weekday(today);
   const day = projection.days.find((row) => row.day === todayNum);
   const clockedToday = day?.clockedMinutes ?? 0;
@@ -273,7 +301,7 @@ export function LifeHome({
           )}
         </RevealBlock>
 
-        {/* 2. Today & Week Metrics with Micro-Bars (2-col mobile, 3-col desktop) */}
+        {/* 2. Today Metrics with Micro-Bars (zero duplication with Esta semana) */}
         <RevealBlock delay={0.1} className={styles.statGrid}>
           <div className={styles.statCard}>
             <strong className={styles.statVal}>{formatMinutes(clockedToday)}</strong>
@@ -295,17 +323,46 @@ export function LifeHome({
               />
             </div>
           </div>
-          <div className={`${styles.statCard} ${styles.statCardWeek}`}>
-            <strong className={styles.statVal}>{formatMinutes(projection.describedMinutes)}</strong>
-            <span className={styles.statLabel}>Tiempo descrito esta semana</span>
-            <div className={styles.microTrack} aria-hidden="true">
-              <i
-                className={styles.microFill}
-                style={{ width: `${Math.min(100, (projection.describedMinutes / WEEK_MINUTES) * 100)}%`, background: '#ebe6dc' }}
-              />
-            </div>
-          </div>
         </RevealBlock>
+
+        {activePlans.length > 0 ? (
+          <RevealBlock delay={0.12} className={styles.card}>
+            <div className={styles.sectionHead}>
+              <h3 className={styles.sectionTitle}>Tus cambios</h3>
+              <Link href="/planes" className={styles.goldLink}>
+                Ver planes
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className={styles.actionList}>
+              {activePlans.slice(0, 3).map((plan) => {
+                const st = plan.stage ?? plan.status ?? 'ACTIVE';
+                const href = st === 'PREPARING' ? `/disenar/${plan.id}` : `/planes/${plan.id}`;
+                return (
+                  <li key={plan.id}>
+                    <div className={styles.actionRow}>
+                      <div className={styles.actionLeft}>
+                        <span
+                          className={styles.iconPill}
+                          style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c' }}
+                        >
+                          <Target size={16} aria-hidden="true" />
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <span className={styles.rowTitle}>{plan.title}</span>
+                          <span className={styles.rowMeta}>{planStageLabel(st)}</span>
+                        </div>
+                      </div>
+                      <Link href={href} className={styles.pillAction}>
+                        {st === 'PREPARING' ? 'Continuar' : 'Ver'}
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </RevealBlock>
+        ) : null}
 
         <div className={styles.desktopCols}>
           <div style={{ display: 'grid', gap: '16px' }}>

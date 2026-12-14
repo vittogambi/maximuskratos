@@ -7,7 +7,7 @@ import { getAccessToken } from '@/lib/auth-storage';
 import { getLife, postLife } from '@/lib/life-client';
 import { commandKey, toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
-import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes, scheduleContribution, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
 import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -72,18 +72,14 @@ export function PlanLifeBridge({
           clockedMinutes: proj.clockedMinutes,
           unscheduledMinutes: proj.unscheduledMinutes,
           undescribedMinutes: proj.undescribedMinutes,
-          activities: incorporated.map((item) => ({
-            id: item.id,
-            name: item.name,
-            minutes:
-              item.schedule.kind === 'weekly_hours'
-                ? item.schedule.minutes
-                : item.schedule.kind === 'weekly_sessions'
-                  ? item.schedule.count * item.schedule.minutes
-                  : item.schedule.kind === 'daily_duration'
-                    ? item.schedule.minutes * item.schedule.days.length
-                    : 0,
-          })),
+          activities: incorporated.map((item) => {
+            const part = scheduleContribution(item);
+            return {
+              id: item.id,
+              name: item.name,
+              minutes: part.reserved + part.estimated,
+            };
+          }),
         });
       })
       .catch(() => setHabitual(null));
@@ -120,13 +116,15 @@ export function PlanLifeBridge({
       const mins = Math.max(15, activeAction.minutesPerOccasion ?? 30);
       const res = await postLife(token, '/life/activities', {
         commandKey: commandKey('plan-add'),
+        catalogKey: null,
         title: activeAction.title,
-        type: activityType,
+        typeKey: activityType,
+        commitment: 'DESIRED',
+        tracking: 'NONE',
         incorporation: 'INCORPORATED',
-        commitment: 'COMMITTED',
-        schedule: { kind: 'weekly_sessions', count: freq, minutes: mins },
+        schedule: { kind: 'weekly_count', count: freq, durationMinutes: mins },
       });
-      if (!res.ok) {
+      if (res.unknown || res.status >= 400) {
         setError('No pudimos incorporar esta actividad a tu rutina habitual. Inténtalo nuevamente.');
       } else {
         setFeedback(`«${activeAction.title}» quedó incorporada como actividad semanal (${freq} × ${mins} min). Ya puedes organizarla en Semana.`);

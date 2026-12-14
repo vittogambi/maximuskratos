@@ -262,20 +262,44 @@ export function MemoryScreen() {
             <div className={styles.storyRailCard}>
               <div className={styles.storyRailMeta}>
                 <span className={styles.storyRailDot} aria-hidden="true" />
-                <span>Rutina habitual confirmada</span>
+                <span>Estado vigente · Rutina habitual actual</span>
               </div>
               <div className={styles.storyCardBody}>
-                <h2 className={styles.storyCardTitle}>Mi punto de partida</h2>
+                <h2 className={styles.storyCardTitle}>Tu rutina habitual</h2>
                 <p className={styles.storyBigMetric}>{formatMinutes(routineSummary.describedMinutes)}</p>
                 <p className={styles.meta}>
-                  Tiempo descrito de tu semana habitual ({routineSummary.activityCount}{' '}
-                  {routineSummary.activityCount === 1 ? 'actividad' : 'actividades'}).
+                  Tiempo descrito actualmente ({routineSummary.activityCount}{' '}
+                  {routineSummary.activityCount === 1 ? 'actividad' : 'actividades'}). Refleja tu configuración vigente, no una fotografía fija del pasado.
                 </p>
                 <Link href="/semana" className={styles.storyGoldLink}>
-                  Consultar distribución →
+                  Consultar origen en Semana →
                 </Link>
               </div>
             </div>
+          </RevealBlock>
+        ) : null}
+
+        {data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showHistory ? (
+          <RevealBlock delay={0.06} className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2 className="mk-m-section-title">Cambios diseñados</h2>
+              <span className={styles.countPill}>{data.plans.filter((p) => p.stage !== 'CLOSED').length}</span>
+            </div>
+            <ul className={styles.timeline}>
+              {data.plans
+                .filter((p) => p.stage !== 'CLOSED')
+                .map((row) => (
+                  <li key={row.id} className={styles.node}>
+                    <div className={styles.nodeHead}>
+                      <span className={styles.badgeGold}>{row.stage === 'PREPARING' ? 'En preparación' : 'Plan activo'}</span>
+                    </div>
+                    <Link href={row.stage === 'PREPARING' ? `/disenar/${row.id}` : `/planes/${row.id}`} className={styles.planLink}>
+                      {row.title}
+                    </Link>
+                    {row.outcome ? <p className={styles.meta}>Buscas: {row.outcome}</p> : null}
+                  </li>
+                ))}
+            </ul>
           </RevealBlock>
         ) : null}
 
