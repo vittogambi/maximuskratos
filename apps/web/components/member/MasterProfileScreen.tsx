@@ -39,7 +39,10 @@ const TERRITORY_SHORT: Record<string, string> = {
 };
 
 function formatNaturalDate(iso: string): string {
-  const dt = new Date(iso);
+  const civilMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  const dt = civilMatch
+    ? new Date(Number(civilMatch[1]), Number(civilMatch[2]) - 1, Number(civilMatch[3]))
+    : new Date(iso);
   if (Number.isNaN(dt.getTime())) return iso.slice(0, 10);
   return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(dt);
 }

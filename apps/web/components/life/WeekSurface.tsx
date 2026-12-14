@@ -203,9 +203,11 @@ export function WeekSurface({
             <p className={`${styles.sub} ${styles.subDesktopOnly}`}>
               {scope === 'habitual'
                 ? 'Rutina habitual. Los cambios aquí actualizan lo que se repite cada semana.'
-                : absent
-                  ? 'Vista previa de tu rutina para estas fechas.'
-                  : 'Semana concreta. Editar aquí no modifica tu rutina habitual.'}
+                : weekMode === 'lived'
+                  ? 'Lo que registraste y reflexionaste en estas fechas.'
+                  : absent
+                    ? 'Vista previa de tu rutina para estas fechas.'
+                    : 'Semana concreta. Editar aquí no modifica tu rutina habitual.'}
             </p>
           </div>
           <div className={styles.headActions}>
@@ -439,18 +441,20 @@ export function WeekSurface({
       </div>
 
       <aside className={styles.context}>
-        <PendingList
-          projection={projection}
-          freeSessions={freeSessions}
-          onRow={onRow}
-          onAdd={onAdd}
-          dated={scope === 'dated' && !absent && !readOnly}
-        />
+        {!(scope === 'dated' && weekMode === 'lived') ? (
+          <PendingList
+            projection={projection}
+            freeSessions={freeSessions}
+            onRow={onRow}
+            onAdd={onAdd}
+            dated={scope === 'dated' && !absent && !readOnly}
+          />
+        ) : null}
         <WeekPlanPanel
           selectedDayIso={weekStart ? isoFromWeekday(weekStart, focusDay) : ''}
           timeAnalysisNode={<WeekFigures projection={projection} />}
         />
-        {!(period === 'week' && presentation === 'grid') ? (
+        {!(period === 'week' && presentation === 'grid') && !(scope === 'dated' && weekMode === 'lived') ? (
           <HourMap activities={activities} projection={projection} focusDay={focusDay} onFocus={onFocusDay} />
         ) : null}
       </aside>

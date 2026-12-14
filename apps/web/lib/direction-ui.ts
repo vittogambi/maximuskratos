@@ -58,7 +58,10 @@ export function crossValuationLabel(value: string | null): string {
 }
 
 export function savedDateLabel(iso: string): string {
-  const date = new Date(iso);
+  const civilMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  const date = civilMatch
+    ? new Date(Number(civilMatch[1]), Number(civilMatch[2]) - 1, Number(civilMatch[3]))
+    : new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
