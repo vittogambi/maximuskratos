@@ -280,20 +280,22 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                     <p className="mk-plans-lead" style={{ margin: 0 }}>{row.title}</p>
                     {active ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          setRecordTarget({
-                            actionId: row.id,
-                            planId,
-                            title: row.title,
-                            day: todayIso,
-                            doneWhen: row.doneWhen,
-                          })
-                        }
-                      >
-                        Registrar
-                      </Button>
+                      <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            setRecordTarget({
+                              actionId: row.id,
+                              planId,
+                              title: row.title,
+                              day: todayIso,
+                              doneWhen: row.doneWhen,
+                            })
+                          }
+                        >
+                          Registrar
+                        </Button>
+                      </span>
                     ) : null}
                   </div>
                   {loadBits.length ? (

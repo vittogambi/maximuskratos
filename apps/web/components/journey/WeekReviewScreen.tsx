@@ -236,7 +236,7 @@ export function WeekReviewScreen() {
           </ButtonLink>
         ) : null}
       </header>
-      {weekSummaryCounts && weekSummaryCounts.planned > 0 ? (
+      {weekSummaryCounts && weekSummaryCounts.planned > 0 && interventionPlans.length === 0 ? (
         <section
           aria-label="Resumen de registros de la semana"
           style={{
