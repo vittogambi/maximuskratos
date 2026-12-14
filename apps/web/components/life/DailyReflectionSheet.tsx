@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Heart, Moon, Repeat, SlidersHorizontal, Sun } from 'lucide-react';
+import { Check, ChevronDown, Heart, Link2, Moon, Repeat, SlidersHorizontal, Sun } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
@@ -14,18 +14,22 @@ import {
 } from '@/lib/life-v7-api';
 import styles from './DailyReflectionSheet.module.css';
 
+type LinkOption = { id: string; label: string };
+
 type Props = {
   open: boolean;
   day: string;
   initial: DailyReflectionDto | null;
+  activities?: LinkOption[];
+  plans?: LinkOption[];
   onClose: () => void;
   onSaved: (reflection: DailyReflectionDto | null) => void;
 };
 
 const FEELINGS: { value: DailyReflectionFeeling; label: string; icon: 'moon' | 'heart' | 'sun' }[] = [
   { value: 'DIFFICULT', label: 'Difícil', icon: 'moon' },
-  { value: 'NORMAL', label: 'Normal', icon: 'heart' },
-  { value: 'GOOD', label: 'Bien', icon: 'sun' },
+  { value: 'NORMAL', label: 'Tranquilo', icon: 'heart' },
+  { value: 'GOOD', label: 'Bueno', icon: 'sun' },
 ];
 
 const FOLLOW_UPS: { value: DailyReflectionFollowUp; label: string; icon: 'keep' | 'adjust' | 'space' }[] = [
@@ -34,11 +38,31 @@ const FOLLOW_UPS: { value: DailyReflectionFollowUp; label: string; icon: 'keep' 
   { value: 'MORE_SPACE', label: 'Darme un poco más de espacio', icon: 'space' },
 ];
 
-export function DailyReflectionSheet({ open, day, initial, onClose, onSaved }: Props) {
-  // Never pre-select answers when empty: every choice belongs strictly to the member.
+const TERRITORIES: LinkOption[] = [
+  { id: 'MENTALIDAD', label: 'Mentalidad' },
+  { id: 'RELACIONES', label: 'Relaciones' },
+  { id: 'FINANZAS', label: 'Finanzas' },
+  { id: 'SALUD_FISICA', label: 'Salud física' },
+];
+
+export function DailyReflectionSheet({
+  open,
+  day,
+  initial,
+  activities = [],
+  plans = [],
+  onClose,
+  onSaved,
+}: Props) {
   const [feeling, setFeeling] = useState<DailyReflectionFeeling | null>(null);
   const [note, setNote] = useState('');
+  const [deepNote, setDeepNote] = useState('');
   const [followUp, setFollowUp] = useState<DailyReflectionFollowUp | null>(null);
+  const [linkedActivityId, setLinkedActivityId] = useState('');
+  const [linkedPlanId, setLinkedPlanId] = useState('');
+  const [linkedTerritory, setLinkedTerritory] = useState('');
+  const [deepOpen, setDeepOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,12 +70,18 @@ export function DailyReflectionSheet({ open, day, initial, onClose, onSaved }: P
     if (!open) return;
     setFeeling(initial?.feeling ?? null);
     setNote(initial?.note ?? '');
+    setDeepNote(initial?.deepNote ?? '');
     setFollowUp(initial?.followUp ?? null);
+    setLinkedActivityId(initial?.linkedActivityId ?? '');
+    setLinkedPlanId(initial?.linkedPlanId ?? '');
+    setLinkedTerritory(initial?.linkedTerritory ?? '');
+    setDeepOpen(Boolean(initial?.deepNote));
+    setLinkOpen(Boolean(initial?.linkedActivityId || initial?.linkedPlanId || initial?.linkedTerritory));
     setError(null);
     setBusy(false);
   }, [open, day, initial?.id, initial?.updatedAt]);
 
-  const hasContent = Boolean(feeling || note.trim() || followUp);
+  const hasContent = Boolean(feeling || note.trim() || deepNote.trim() || followUp);
 
   async function handleSave() {
     const token = getAccessToken();
@@ -66,7 +96,11 @@ export function DailyReflectionSheet({ open, day, initial, onClose, onSaved }: P
       day,
       feeling,
       note: note.trim() || null,
+      deepNote: deepNote.trim() || null,
       followUp,
+      linkedActivityId: linkedActivityId || null,
+      linkedPlanId: linkedPlanId || null,
+      linkedTerritory: linkedTerritory || null,
     });
     setBusy(false);
     if (!res.ok) {
@@ -99,7 +133,7 @@ export function DailyReflectionSheet({ open, day, initial, onClose, onSaved }: P
         if (!next) onClose();
       }}
       title="¿Cómo has vivido hoy?"
-      description="No necesitas haberlo hecho todo para reconocer lo que ocurrió."
+      description="Puedes escribir algo breve o detenerte un poco más."
       actions={
         <div className={styles.footer}>
           <Button
@@ -162,11 +196,116 @@ export function DailyReflectionSheet({ open, day, initial, onClose, onSaved }: P
             className={styles.textarea}
             rows={4}
             maxLength={1500}
-            placeholder="Algo que me ayudó, algo que me costó…"
+            placeholder="Escribe con tus propias palabras…"
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
         </label>
+
+        <div>
+          <button
+            type="button"
+            className={styles.followRow}
+            aria-expanded={deepOpen}
+            onClick={() => setDeepOpen((prev) => !prev)}
+            style={{ width: '100%' }}
+          >
+            <span className={styles.followLabel}>Quiero profundizar</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              style={{ transform: deepOpen ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }}
+            />
+          </button>
+          {deepOpen ? (
+            <label className={styles.field} style={{ marginTop: 10 }}>
+              <span className={styles.fieldTitle}>¿Qué ayudó, qué costó o qué descubriste?</span>
+              <textarea
+                className={styles.textarea}
+                rows={3}
+                maxLength={2000}
+                placeholder="Puedes ampliar aquí sin convertirlo en un cuestionario…"
+                value={deepNote}
+                onChange={(event) => setDeepNote(event.target.value)}
+              />
+            </label>
+          ) : null}
+        </div>
+
+        <div>
+          <button
+            type="button"
+            className={styles.followRow}
+            aria-expanded={linkOpen}
+            onClick={() => setLinkOpen((prev) => !prev)}
+            style={{ width: '100%' }}
+          >
+            <span className={styles.followIcon} aria-hidden="true">
+              <Link2 size={15} />
+            </span>
+            <span className={styles.followLabel}>
+              Relacionar con algo de mi vida (opcional)
+            </span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              style={{ transform: linkOpen ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }}
+            />
+          </button>
+          {linkOpen ? (
+            <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+              {activities.length > 0 ? (
+                <label className={styles.field}>
+                  <span className={styles.fieldTitle}>Actividad habitual</span>
+                  <select
+                    className={styles.textarea}
+                    value={linkedActivityId}
+                    onChange={(event) => setLinkedActivityId(event.target.value)}
+                  >
+                    <option value="">Ninguna</option>
+                    {activities.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {plans.length > 0 ? (
+                <label className={styles.field}>
+                  <span className={styles.fieldTitle}>Plan en marcha</span>
+                  <select
+                    className={styles.textarea}
+                    value={linkedPlanId}
+                    onChange={(event) => setLinkedPlanId(event.target.value)}
+                  >
+                    <option value="">Ninguno</option>
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <label className={styles.field}>
+                <span className={styles.fieldTitle}>Ámbito</span>
+                <select
+                  className={styles.textarea}
+                  value={linkedTerritory}
+                  onChange={(event) => setLinkedTerritory(event.target.value)}
+                >
+                  <option value="">Ninguno</option>
+                  {TERRITORIES.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
+        </div>
 
         <div className={styles.followSection}>
           <p className={styles.fieldTitle}>¿Cómo quieres seguir? (opcional)</p>

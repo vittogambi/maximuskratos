@@ -91,6 +91,7 @@ export function WeekPlanPanel({
                 (r) => r.actionId === action.id && r.day === dayToRecord,
               );
               const isDone = rec?.status === 'DONE';
+              const isPartial = rec?.status === 'PARTIAL';
               const isSkipped = rec?.status === 'SKIPPED';
               const mins = (action as { minutesPerOccasion?: number | null }).minutesPerOccasion ?? null;
               return (
@@ -131,6 +132,8 @@ export function WeekPlanPanel({
                         <Check size={13} strokeWidth={2.6} aria-hidden="true" />
                         Hecha
                       </>
+                    ) : isPartial ? (
+                      'Parcial'
                     ) : isSkipped ? (
                       'No hecha'
                     ) : (

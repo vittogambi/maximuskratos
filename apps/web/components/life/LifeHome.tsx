@@ -8,9 +8,11 @@ import {
   ChevronRight,
   ChevronUp,
   Dumbbell,
+  Plus,
   SlidersHorizontal,
   Sun,
   Target,
+  Trash2,
 } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
@@ -21,9 +23,12 @@ import {
 } from '@/lib/journey-api';
 import { fetchPlansList } from '@/lib/plans-cache';
 import {
+  deleteLifeActivityLog,
   fetchActionLinks,
   fetchDailyReflections,
+  fetchLifeActivityLogs,
   type DailyReflectionDto,
+  type LifeActivityLogDto,
   type PlanActionActivityLinkDto,
 } from '@/lib/life-v7-api';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -40,6 +45,7 @@ import {
   type RecordTargetAction,
 } from './ActionRecordSheet';
 import { DailyReflectionSheet } from './DailyReflectionSheet';
+import { QuickCaptureSheet } from './QuickCaptureSheet';
 import styles from './LifeHomeV4.module.css';
 
 type LocalActionRecord = {
@@ -159,6 +165,8 @@ export function LifeHome({
     previousStatus: ActionRecordStatus;
     revision: number | null;
   } | null>(null);
+  const [todayLogs, setTodayLogs] = useState<LifeActivityLogDto[]>([]);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [localRecords, setLocalRecords] = useState<Map<string, LocalActionRecord>>(new Map());
   const quickLockRef = useRef(false);
 
@@ -170,7 +178,8 @@ export function LifeHome({
       fetchPlansList(token).catch(() => [] as PlanRow[]),
       fetchActionLinks(token).catch(() => [] as PlanActionActivityLinkDto[]),
       fetchDailyReflections(token, { from: today, to: today }).catch(() => [] as DailyReflectionDto[]),
-    ]).then(([plans, actionLinks, reflections]) => {
+      fetchLifeActivityLogs(token, { from: today, to: today }).catch(() => [] as LifeActivityLogDto[]),
+    ]).then(([plans, actionLinks, reflections, logs]) => {
       if (!mounted) return;
       setActivePlans(
         plans.filter((p) => {
@@ -180,6 +189,7 @@ export function LifeHome({
       );
       setLinks(actionLinks);
       setTodayReflection(reflections.find((r) => r.day === today) ?? null);
+      setTodayLogs(logs.filter((l) => l.day === today));
     });
     return () => {
       mounted = false;
@@ -462,6 +472,7 @@ export function LifeHome({
     const linked = linkByActivityId.get(row.activityId);
     const linkedRecord = linked ? recordFor(linked.planActionId, today) : undefined;
     const isLinkedDone = linkedRecord?.status === 'DONE';
+    const isLinkedPartial = linkedRecord?.status === 'PARTIAL';
     const isLinkedSkipped = linkedRecord?.status === 'SKIPPED';
 
     if (linked) {
@@ -474,7 +485,7 @@ export function LifeHome({
               <span>{endTime}</span>
             </span>
             <div className={`${styles.timeCard} ${isLinkedDone ? styles.timeCardDone : ''}`}>
-              <span className={styles.rail} style={{ background: '#7ac99c' }} aria-hidden="true" />
+              <span className={styles.rail} style={{ background: isLinkedPartial ? '#ddb878' : '#7ac99c' }} aria-hidden="true" />
               <span
                 className={styles.iconPill}
                 style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c', width: 32, height: 32 }}
@@ -490,9 +501,11 @@ export function LifeHome({
                 <span className={styles.rowMeta}>
                   {isLinkedDone
                     ? `Registrada como hecha · ${cleanName(row.name)}`
-                    : isLinkedSkipped
-                      ? `Hoy no realizada · ${cleanName(row.name)}`
-                      : `Vinculada con ${cleanName(row.name)} · Acción de tu plan`}
+                    : isLinkedPartial
+                      ? `Hice una parte · ${cleanName(row.name)}`
+                      : isLinkedSkipped
+                        ? `Hoy no realizada · ${cleanName(row.name)}`
+                        : `Vinculada con ${cleanName(row.name)} · Acción de tu plan`}
                 </span>
               </button>
               <button
@@ -646,8 +659,21 @@ export function LifeHome({
               )}
             </RevealBlock>
 
-            {/* 2. Mi día — Unified Habitual Agenda + Plan Actions (deduplicated when linked) */}
-            {agenda.length > 0 || unlinkedTodayPlanActions.length > 0 ? (
+            {/* 1b. Quick Capture Bar: + Registrar algo & Reflexionar */}
+            <RevealBlock delay={0.07}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <Button variant="primary" size="lg" block onClick={() => setCaptureOpen(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  Registrar algo
+                </Button>
+                <Button variant="secondary" size="lg" block onClick={() => setReflectionOpen(true)}>
+                  Reflexionar
+                </Button>
+              </div>
+            </RevealBlock>
+
+            {/* 2. Mi día — Unified Habitual Agenda + Plan Actions + Logged Activities */}
+            {agenda.length > 0 || unlinkedTodayPlanActions.length > 0 || todayLogs.length > 0 ? (
               <RevealBlock delay={0.09} className={styles.openSection}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Mi día</h3>
@@ -749,6 +775,61 @@ export function LifeHome({
                         </li>
                       );
                     })}
+                  </ul>
+                ) : null}
+
+                {todayLogs.length > 0 ? (
+                  <ul className={styles.timeline} aria-label="Actividades registradas hoy">
+                    {todayLogs.map((log) => (
+                      <li key={`log-${log.id}`}>
+                        <div className={styles.timeRow}>
+                          <span className={styles.timeCol}>
+                            <strong>{log.source === 'HABITUAL' ? 'Rutina' : 'Hoy'}</strong>
+                            <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Registrado'}</span>
+                          </span>
+                          <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
+                            <span
+                              className={styles.rail}
+                              style={{ background: log.status === 'PARTIAL' ? '#ddb878' : '#8ec8aa' }}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={styles.iconPill}
+                              style={{ background: 'rgba(142, 200, 170, 0.16)', color: '#8ec8aa', width: 32, height: 32 }}
+                            >
+                              <Check size={15} aria-hidden="true" />
+                            </span>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <span className={styles.rowTitle}>{log.title}</span>
+                              <span className={styles.rowMeta}>
+                                {log.status === 'PARTIAL'
+                                  ? 'Parcial'
+                                  : log.status === 'SKIPPED'
+                                    ? 'No realizada'
+                                    : 'Realizada'}
+                                {log.source === 'SPONTANEOUS' ? ' · Actividad espontánea' : ' · Actividad habitual'}
+                                {log.note ? ` · ${log.note}` : ''}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className={styles.checkBtn}
+                              aria-label={`Quitar registro ${log.title}`}
+                              onClick={async () => {
+                                const token = getAccessToken();
+                                if (!token) return;
+                                const res = await deleteLifeActivityLog(token, log.id);
+                                if (res.ok) {
+                                  setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
+                                }
+                              }}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 ) : null}
 
@@ -926,8 +1007,32 @@ export function LifeHome({
           open={reflectionOpen}
           day={today}
           initial={todayReflection}
+          activities={Array.from(
+            new Map(
+              agenda.map((row) => [row.activityId, { id: row.activityId, label: cleanName(row.name) }]),
+            ).values(),
+          )}
+          plans={activePlans.map((p) => ({ id: p.id, label: p.title }))}
           onClose={() => setReflectionOpen(false)}
           onSaved={(saved) => setTodayReflection(saved)}
+        />
+
+        <QuickCaptureSheet
+          open={captureOpen}
+          todayIso={today}
+          activities={Array.from(
+            new Map(
+              agenda.map((row) => [row.activityId, { id: row.activityId, name: cleanName(row.name) }]),
+            ).values(),
+          )}
+          plans={activePlans.map((p) => ({ id: p.id, title: p.title }))}
+          onClose={() => setCaptureOpen(false)}
+          onOpenReflection={() => setReflectionOpen(true)}
+          onLogged={(savedLog) => {
+            if (savedLog.day === today) {
+              setTodayLogs((prev) => [savedLog, ...prev]);
+            }
+          }}
         />
 
         {undoState ? (
