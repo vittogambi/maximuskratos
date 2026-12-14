@@ -23,6 +23,7 @@ import {
 import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';
+import { NextWeekAdjustCard } from './NextWeekAdjustCard';
 import { WeekScreenShell } from './WeekScreenShell';
 import shellStyles from './WeekScreenShell.module.css';
 import styles from './WeekReview.module.css';
@@ -503,6 +504,17 @@ export function WeekReviewScreen() {
               );
             })}
           </div>
+
+          {reviewDecision === 'ADJUST_NEXT_WEEK' && viewedWeek ? (
+            <NextWeekAdjustCard
+              viewedWeek={viewedWeek}
+              reviewNote={reviewNote}
+              onApplied={(summary) => {
+                setReviewSavedMsg(`Ajuste aplicado: ${summary}`);
+                setRefreshToken((n) => n + 1);
+              }}
+            />
+          ) : null}
 
           {reviewSavedMsg ? (
             <p style={{ margin: 0, fontSize: '13px', color: '#8ec8aa' }} role="status">
