@@ -1023,40 +1023,77 @@
 
 .preview {
   display: grid;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 14px;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 13px;
   background: var(--mk-surface, #14161a);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.previewHead,
-.previewRow {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 8px;
+.previewTitle {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--color-text, #f3f1ed);
+}
+
+.previewLine {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-size: 13.5px;
 }
 
-.previewHead {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #8b909c);
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.previewRow span {
+.previewLine span {
   color: var(--color-text-secondary, #a6a9b2);
 }
 
-.previewRow b {
-  font-weight: 600;
+.previewPair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.previewPair b {
+  font-weight: 640;
   color: var(--color-text, #f3f1ed);
+}
+
+.overlapCard {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(211, 164, 94, 0.14);
+  border: 1px solid rgba(211, 164, 94, 0.36);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text, #f3f1ed);
+}
+
+.overlapCardAllowed {
+  background: rgba(98, 196, 140, 0.11);
+  border-color: rgba(98, 196, 140, 0.32);
+}
+
+.overlapHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 620;
+  color: #f0c987;
+}
+
+.overlapCardAllowed .overlapHead {
+  color: #8ee0b0;
+}
+
+.overlapBody {
+  margin: 0;
+  color: var(--color-text-secondary, #a6a9b2);
 }
 
 .previewChanged {
@@ -1134,16 +1171,33 @@
   .columns[data-count='3'] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  /* Keep 7-day TimeGrid wide and readable at 768, 1024 and 1280 px by laying out context below in 2 clean columns */
+  .context {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .gutter,
+  .track {
+    height: 468px;
+  }
 }
 
-@media (min-width: 1024px) {
+/* Full 3-region desktop layout only when viewport has genuine room for sidebar + 7 readable day columns + right context panel */
+@media (min-width: 1340px) {
   .frame {
-    grid-template-columns: minmax(0, 1fr) 316px;
+    grid-template-columns: minmax(0, 1fr) 332px;
     grid-template-areas:
       'head context'
       'agenda context';
     gap: 20px 28px;
     align-items: start;
+  }
+
+  .context {
+    grid-template-columns: 1fr;
   }
 
   .gutter,
@@ -1156,9 +1210,9 @@
   }
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1520px) {
   .frame {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 348px;
     gap: 22px 32px;
   }
 }

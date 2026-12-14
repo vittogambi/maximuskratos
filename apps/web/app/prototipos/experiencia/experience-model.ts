@@ -9,6 +9,7 @@ export const STORAGE_KEY = 'mk-experiencia-prototype';
 export const FREQUENT = ['work', 'study', 'gym', 'commute', 'eat', 'home', 'family', 'leisure'] as const;
 
 export const FREQUENT_LABEL: Record<string, string> = {
+  sleep: 'Descanso',
   work: 'Trabajo',
   study: 'Estudios',
   gym: 'Gimnasio',
@@ -18,6 +19,33 @@ export const FREQUENT_LABEL: Record<string, string> = {
   family: 'Familia',
   leisure: 'Tiempo personal',
 };
+
+const RAW_PRESENTATION_LABEL: Record<string, string> = {
+  Dormir: 'Descanso',
+  Trabajar: 'Trabajo',
+  Estudiar: 'Estudios',
+  Alimentarme: 'Comidas',
+  Trasladarme: 'Traslados',
+  'Mantener mi hogar': 'Hogar',
+  'Tiempo en familia': 'Familia',
+  Ocio: 'Tiempo personal',
+};
+
+/**
+ * Unified presentation label across Fundación, Inicio, Semana, Análisis and SessionEditor
+ * without mutating catalog keys, IDs or domain contracts.
+ */
+export function presentActivityName(activity: { catalogKey?: string | null; name: string }): string {
+  if (activity.catalogKey && FREQUENT_LABEL[activity.catalogKey]) {
+    return FREQUENT_LABEL[activity.catalogKey];
+  }
+  return RAW_PRESENTATION_LABEL[activity.name] ?? activity.name;
+}
+
+export function presentNameByRaw(name: string, catalogKey?: string | null): string {
+  if (catalogKey && FREQUENT_LABEL[catalogKey]) return FREQUENT_LABEL[catalogKey];
+  return RAW_PRESENTATION_LABEL[name] ?? name;
+}
 
 export type Scene =
   | 'welcome'
@@ -408,54 +436,104 @@ export function reviewActivitySummary(activity: Activity): string {
   return 'Sin configurar';
 }
 
+export type TimeInsights = {
+  restAndWorkMinutes: number;
+  restMinutes: number;
+  workMinutes: number;
+  dayClocked: { day: number; minutes: number }[];
+  hasDayVariance: boolean;
+  flexibleNames: string[];
+  observations: string[];
+};
+
+export function buildTimeInsights(
+  activities: Activity[],
+  report: import('@/app/prototipos/vida/v4/time').TimeReport,
+): TimeInsights {
+  const included = activities.filter((item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED');
+  const rest = included.find((item) => item.role === 'rest');
+  const work = included.find((item) => item.type === 'work');
+
+  const restMinutes = rest ? (report.byActivity[rest.id]?.reserved ?? 0) + (report.byActivity[rest.id]?.estimated ?? 0) : 0;
+  const workMinutes = work ? (report.byActivity[work.id]?.reserved ?? 0) + (report.byActivity[work.id]?.estimated ?? 0) : 0;
+  const restAndWorkMinutes = restMinutes + workMinutes;
+
+  const dayClocked = report.days.map((d) => ({ day: d.day, minutes: d.occupiedMinutes }));
+  const positiveDays = dayClocked.map((d) => d.minutes);
+  const minDay = positiveDays.length ? Math.min(...positiveDays) : 0;
+  const maxDay = positiveDays.length ? Math.max(...positiveDays) : 0;
+  const hasDayVariance = maxDay > 0 && maxDay !== minDay;
+
+  const flexibleNames = included
+    .filter((item) => {
+      const s = report.byActivity[item.id];
+      return (s?.estimated ?? 0) > 0;
+    })
+    .map((item) => presentActivityName(item));
+
+  const observations = buildTimeObservations(activities, report);
+
+  return {
+    restAndWorkMinutes,
+    restMinutes,
+    workMinutes,
+    dayClocked,
+    hasDayVariance,
+    flexibleNames,
+    observations,
+  };
+}
+
 export function buildTimeObservations(
   activities: Activity[],
   report: import('@/app/prototipos/vida/v4/time').TimeReport,
 ): string[] {
   const obs: string[] = [];
-  const rest = activities.find((item) => item.role === 'rest' && item.configured && item.incorporation === 'INCORPORATED');
-  if (rest) {
-    const slice = report.byActivity[rest.id];
-    const mins = (slice?.reserved ?? 0) + (slice?.estimated ?? 0);
-    if (mins > 0) {
-      const pct = Math.round((mins / (7 * 24 * 60)) * 100);
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      const fmt = m === 0 ? `${h} h` : `${h} h ${m} min`;
-      if (pct >= 31 && pct <= 35) {
-        obs.push(`El descanso representa ${fmt}, aproximadamente un tercio de tu semana.`);
-      } else {
-        obs.push(`El descanso ocupa ${fmt}, equivalente al ${pct}% de las 168 horas.`);
-      }
-    }
+  const included = activities.filter((item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED');
+  const rest = included.find((item) => item.role === 'rest');
+  const work = included.find((item) => item.type === 'work');
+  const overlapGap = Math.max(0, report.summedMinutes - report.estimatedMinutes - report.occupiedMinutes);
+
+  const fmt = (mins: number) => {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m} min`;
+    return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  };
+
+  // 1. Joint share of rest + work (only when no overlap distorts the sum)
+  const restMins = rest ? (report.byActivity[rest.id]?.reserved ?? 0) + (report.byActivity[rest.id]?.estimated ?? 0) : 0;
+  const workMins = work ? (report.byActivity[work.id]?.reserved ?? 0) + (report.byActivity[work.id]?.estimated ?? 0) : 0;
+  if (restMins > 0 && workMins > 0 && overlapGap === 0) {
+    const joint = restMins + workMins;
+    const share = ((joint / (7 * 24 * 60)) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 });
+    obs.push(`Descanso y trabajo concentran juntos ${fmt(joint)}, el ${share}% de tu semana.`);
+  } else if (restMins > 0) {
+    const pct = Math.round((restMins / (7 * 24 * 60)) * 100);
+    obs.push(
+      pct >= 31 && pct <= 35
+        ? `El descanso representa ${fmt(restMins)}, aproximadamente un tercio de tu semana.`
+        : `El descanso ocupa ${fmt(restMins)}, el ${pct}% de las 168 horas.`,
+    );
   }
-  const work = activities.find((item) => item.type === 'work' && item.configured && item.incorporation === 'INCORPORATED');
-  if (work) {
-    const slice = report.byActivity[work.id];
-    const mins = (slice?.reserved ?? 0) + (slice?.estimated ?? 0);
-    if (mins > 0) {
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      const fmt = m === 0 ? `${h} h` : `${h} h ${m} min`;
-      const dayCount =
-        work.schedule.kind === 'clock'
-          ? new Set(work.schedule.ranges.flatMap((r) => r.days)).size
-          : work.schedule.kind === 'duration'
-            ? work.schedule.days.length
-            : 0;
-      if (dayCount > 0) {
-        obs.push(`${work.name} suma ${fmt} distribuidas en ${dayCount === 1 ? '1 día' : `${dayCount} días`}.`);
-      } else {
-        obs.push(`${work.name} suma ${fmt} en modalidad flexible.`);
-      }
-    }
+
+  // 2. Day-to-day clocked variance
+  const maxDay = report.days.length ? Math.max(...report.days.map((d) => d.occupiedMinutes)) : 0;
+  const minDay = report.days.length ? Math.min(...report.days.map((d) => d.occupiedMinutes)) : 0;
+  if (maxDay > 0 && maxDay > minDay) {
+    obs.push(`Tus días tienen carga horaria distinta: entre ${fmt(minDay)} y ${fmt(maxDay)} con horario fijo.`);
   }
-  if (report.estimatedMinutes > 0) {
-    const h = Math.floor(report.estimatedMinutes / 60);
-    const m = report.estimatedMinutes % 60;
-    const fmt = m === 0 ? `${h} h` : `${h} h ${m} min`;
-    obs.push(`Tienes ${fmt} en actividades flexibles sin horario fijo.`);
+
+  // 3. Flexible share / overlap note
+  if (overlapGap > 0) {
+    obs.push(`Hay ${fmt(overlapGap)} con horarios superpuestos: el reloj ocupado cuenta cada minuto una sola vez.`);
+  } else if (report.estimatedMinutes > 0) {
+    const flexCount = included.filter((item) => (report.byActivity[item.id]?.estimated ?? 0) > 0).length;
+    obs.push(
+      `${fmt(report.estimatedMinutes)} se organizan de forma flexible entre ${flexCount === 1 ? '1 actividad' : `${flexCount} actividades`}.`,
+    );
   }
+
   return obs.slice(0, 3);
 }
 

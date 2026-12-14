@@ -88,7 +88,7 @@
 .main {
   min-width: 0;
   max-width: 100%;
-  padding: 12px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px calc(100px + env(safe-area-inset-bottom, 0px));
 }
 
 .scene {
@@ -971,6 +971,325 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
+}
+
+.clock24Pill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--v3-border-strong);
+  background: var(--v3-surface);
+}
+
+.clock24Pill:focus-within {
+  border-color: var(--v3-gold);
+  box-shadow: 0 0 0 2px rgba(221, 184, 120, 0.18);
+}
+
+.clock24Select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--v3-ink);
+  font-family: var(--font-display-metric);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.clock24Select:focus {
+  outline: none;
+}
+
+.clock24Colon {
+  color: var(--v3-ink-muted);
+  font-family: var(--font-display-metric);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* ─── Persistent Action Dock (Foundation Editors — works reliably across Chromium & WebKit) ─── */
+.actionDock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(12, 13, 16, 0.94);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.actionDock > * {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+@media (max-height: 520px) {
+  .actionDock {
+    position: static;
+    padding: 8px 0 0;
+    border-top: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .actionDock {
+    position: static;
+    padding: 4px 0 0;
+    border-top: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .actionDock > * {
+    max-width: none;
+  }
+}
+
+/* ─── Rich Sleep Pattern Summary Card ─── */
+.patternCard {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--v3-radius-panel);
+  border: 1px solid var(--v3-border);
+  background: var(--v3-surface);
+}
+
+.patternCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.patternCardLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.patternCardLeft strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--v3-ink);
+}
+
+.patternCardLeft small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--v3-ink-2);
+  margin-top: 2px;
+}
+
+.patternCardBottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.patternRange {
+  font-family: var(--font-display-metric);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--v3-ink);
+  letter-spacing: 0.01em;
+}
+
+.patternHours {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+}
+
+.patternEditActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ─── Adaptive Flexible Map & Relational Insight Cards ─── */
+.flexSummaryCard {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--v3-radius-widget);
+  background: var(--v3-surface);
+  box-shadow: var(--v3-elev-1);
+}
+
+.flexHeroLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.flexHeroLine strong {
+  font-family: var(--font-display-metric);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 0.96;
+  color: var(--v3-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.flexHeroLine span {
+  font-size: 14px;
+  color: var(--v3-ink-2);
+}
+
+.dayVarianceCard {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--v3-radius-panel);
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-border);
+}
+
+.dayVarianceGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+
+.dayVarianceCol {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.dayVarianceVal {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayVarianceTrack {
+  position: relative;
+  width: 100%;
+  height: 76px;
+  border-radius: 8px;
+  background: var(--v3-track);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.dayVarianceFill {
+  width: 100%;
+  border-radius: 6px;
+}
+
+.dayVarianceLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--v3-ink-muted);
+}
+
+.jointBarCard {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--v3-radius-panel);
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-border);
+}
+
+.jointHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v3-ink);
+}
+
+.jointHead svg {
+  color: var(--v3-gold);
+}
+
+.jointMetric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jointMetric strong {
+  font-family: var(--font-display-metric);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--v3-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.jointMetric span {
+  font-size: 13px;
+  color: var(--v3-ink-2);
+}
+
+.welcomePoints {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcomePoints li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.welcomePoints svg {
+  color: var(--v3-gold);
+  margin-top: 2px;
+}
+
+.welcomePoints strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--v3-ink);
+  line-height: 1.25;
+}
+
+.welcomePoints span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--v3-ink-2);
+  line-height: 1.3;
 }
 
 .inlineToggleBtn {
@@ -2241,8 +2560,10 @@
 
   .frameWelcome {
     width: min(1140px, 100%);
+    min-height: calc(100dvh - 48px);
+    align-content: center;
     grid-template-columns: minmax(0, 1fr);
-    padding: 52px 32px 64px;
+    padding: 36px 32px 48px;
   }
 
   .frameWideMain {

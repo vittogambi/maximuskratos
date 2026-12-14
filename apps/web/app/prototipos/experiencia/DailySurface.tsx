@@ -5,11 +5,11 @@ import { Calendar, Compass, House, LayoutGrid, Map as MapIcon, Target } from 'lu
 import { BottomTabBar } from '@/components/app-shell/BottomTabBar';
 import { MemberSideNav } from '@/components/app-shell/MemberSideNav';
 import { WeekSurface, type Period, type Presentation } from '@/components/life/WeekSurface';
-import { SessionEditor, type DayPreview } from '@/components/life/SessionEditor';
+import { SessionEditor, type DayPreview, type OverlapNotice } from '@/components/life/SessionEditor';
 import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
 import type { Activity } from '@/app/prototipos/vida/v4/model';
-import { remainingMinutes } from '@/app/prototipos/vida/v4/time';
-import type { WeekSession } from '@/lib/life-overlay';
+import { parseClock, remainingMinutes, scheduleContribution } from '@/app/prototipos/vida/v4/time';
+import { clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { addIsoDays, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import {
   applySessionOp,
@@ -21,7 +21,7 @@ import {
   type LifeRecord,
   type ProtoOccurrence,
 } from './prototype-life';
-import type { Draft } from './experience-model';
+import { presentActivityName, presentNameByRaw, type Draft } from './experience-model';
 import { HomeDashboard } from './components/HomeDashboard';
 import styles from './Experience.module.css';
 
@@ -78,7 +78,7 @@ function toSession(row: ProtoOccurrence, activity: Activity): WeekSession {
   return {
     id: row.id,
     activityId: row.activityId,
-    name: activity.name,
+    name: presentActivityName(activity),
     type: activity.type,
     minutes: row.nominalMinutes,
     day: row.plannedDay ? weekdayFromIso(row.plannedDay) : null,
@@ -119,7 +119,6 @@ export function DailySurface({
     setNowMinutes(effectiveNowMinutes());
   }, [today]);
 
-  // Default desktop agenda view to 7-day proportional grid when opening Semana on wide viewports
   useEffect(() => {
     if (typeof window === 'undefined' || draft.scene !== 'agenda') return;
     const params = new URLSearchParams(window.location.search);
@@ -178,7 +177,7 @@ export function DailySurface({
       return;
     }
     if (row.bucket === 'week-hours') {
-      setNote(`${row.name} tiene duración semanal flexible y no se convierte en una sesión con hora.`);
+      setNote(`${presentNameByRaw(row.name)} tiene duración semanal flexible y no se convierte en una sesión con hora.`);
       return;
     }
     const targetWeek = draft.scene === 'agenda' ? week : life.weeks[homeWeek];
@@ -202,7 +201,47 @@ export function DailySurface({
     const after = reportLife(next, weekStart, today);
     return { clocked: after.occupiedMinutes, open: after.estimatedMinutes, undescribed: remainingMinutes(after) };
   };
-  const previewNote = 'Estás organizando una sesión de esta semana. Tu rutina habitual se mantiene intacta.';
+
+  // Detect real colliding activities using real domain spans (never hardcoded names)
+  const overlapFor = (day: number, start: string | null): OverlapNotice | null => {
+    if (!session || !start || !activity) return null;
+    const from = parseClock(start);
+    const endObj = clockAfter(start, session.minutes);
+    if (from === null || !endObj) return null;
+    const to = endObj.spansNextDay ? 1440 : parseClock(endObj.end) ?? from + session.minutes;
+
+    const hits: { name: string; allowed: boolean }[] = [];
+    for (const item of activities) {
+      const spans = scheduleContribution(item).spans.filter((s) => s.day === day);
+      for (const s of spans) {
+        // Ignore the occurrence's own current span if editing same time
+        if (
+          item.id === session.activityId &&
+          session.day === day &&
+          session.start &&
+          parseClock(session.start) === s.start
+        ) {
+          continue;
+        }
+        if (s.start < to && s.end > from) {
+          const allowed =
+            !activity.exclusive ||
+            !item.exclusive ||
+            (activity.compatibleWith.includes(item.id) && item.compatibleWith.includes(activity.id));
+          hits.push({ name: presentActivityName(item), allowed });
+          break;
+        }
+      }
+    }
+    if (hits.length === 0) return null;
+    const names = [...new Set(hits.map((h) => h.name))];
+    const hasConflict = hits.some((h) => !h.allowed);
+    return {
+      kind: hasConflict ? 'conflict' : 'allowed',
+      names,
+      rangeLabel: `${start} a ${endObj.end}`,
+    };
+  };
 
   const shown = scope === 'habitual' ? life.habitual : activities;
   const shownProjection = scope === 'habitual' ? projectAgenda(life.habitual) : projection;
@@ -230,6 +269,7 @@ export function DailySurface({
               readOnly={scope === 'habitual' || !prepared}
               weekStart={weekStart}
               today={today}
+              nowMinutes={nowMinutes}
               focusDay={focusDay}
               period={period}
               presentation={presentation}
@@ -258,7 +298,7 @@ export function DailySurface({
                 const owner = life.habitual.find((item) => item.id === row.activityId);
                 return {
                   id: row.id,
-                  name: owner?.name ?? 'Sesión',
+                  name: owner ? presentActivityName(owner) : 'Sesión',
                   minutes: row.nominalMinutes,
                   type: owner?.type ?? 'other',
                 };
@@ -311,7 +351,11 @@ export function DailySurface({
             />
           )}
 
-          {note ? <p className={styles.note} role="status" style={{ marginTop: '12px' }}>{note}</p> : null}
+          {note ? (
+            <p className={styles.note} role="status" style={{ marginTop: '12px' }}>
+              {note}
+            </p>
+          ) : null}
 
           <SessionEditor
             session={session}
@@ -325,9 +369,10 @@ export function DailySurface({
               undescribed: remainingMinutes(before),
             }}
             previewFor={previewFor}
+            overlapFor={overlapFor}
             previewTitle="Cómo cambia tu semana"
             figureLabels={['Con horario', 'Sin hora fija', 'Sin describir']}
-            previewNote={previewNote}
+            previewNote="Tu rutina habitual no cambia."
             onDismiss={() => onDraft((current) => ({ ...current, occurrenceId: null }))}
             onSave={(input) => write('place', input)}
             onClearHour={() => actions?.clearHour && write('clear-hour')}

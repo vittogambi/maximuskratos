@@ -125,6 +125,107 @@ function loadDraft(): Draft {
     };
   }
 
+  if (fixture === 'complex') {
+    const hoy = params.get('hoy');
+    const iso = hoy && /^\d{4}-\d{2}-\d{2}$/.test(hoy) ? hoy : '2026-12-28';
+    const shiftRest = incorporated('sleep', 'sleep', {
+      kind: 'clock',
+      ranges: [
+        clockRange('s1', [7, 1, 2, 3, 4], '23:00', '07:00'),
+        clockRange('s2', [5, 6], '08:00', '16:00'),
+      ],
+    });
+    const nightShift = incorporated('work', 'work', {
+      kind: 'clock',
+      ranges: [clockRange('w1', [1, 2, 3, 4], '09:00', '17:00')],
+    });
+    const shortA: Activity = {
+      id: 'short-a',
+      catalogKey: null,
+      name: 'Preparación matinal breve',
+      type: 'care',
+      reviewGroup: 'rest_care',
+      placement: 'pillar',
+      role: 'life',
+      commitment: 'REQUIRED',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED',
+      schedule: { kind: 'clock', ranges: [clockRange('sa', [1, 2, 3], '07:30', '08:00')] },
+      exclusive: true,
+      compatibleWith: [],
+      territory: null,
+      configured: true,
+    };
+    const shortB: Activity = {
+      id: 'short-b',
+      catalogKey: null,
+      name: 'Revisión estratégica semanal de proyectos personales',
+      type: 'learning',
+      reviewGroup: 'work_study',
+      placement: 'pillar',
+      role: 'life',
+      commitment: 'DESIRED',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED',
+      schedule: { kind: 'clock', ranges: [clockRange('sb', [1, 2, 3], '08:00', '08:30')] },
+      exclusive: true,
+      compatibleWith: [],
+      territory: null,
+      configured: true,
+    };
+    const simultaneousA: Activity = {
+      id: 'sim-a',
+      catalogKey: 'commute',
+      name: 'Trasladarme',
+      type: 'transit',
+      reviewGroup: 'transit_other',
+      placement: 'pillar',
+      role: 'life',
+      commitment: 'REQUIRED',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED',
+      schedule: { kind: 'clock', ranges: [clockRange('ta', [1, 2, 3, 4], '17:00', '18:00')] },
+      exclusive: true,
+      compatibleWith: ['sim-b'],
+      territory: null,
+      configured: true,
+    };
+    const simultaneousB: Activity = {
+      id: 'sim-b',
+      catalogKey: null,
+      name: 'Escuchar audiolibro',
+      type: 'learning',
+      reviewGroup: 'sport_personal',
+      placement: 'flex',
+      role: 'life',
+      commitment: 'DESIRED',
+      tracking: 'NONE',
+      incorporation: 'INCORPORATED',
+      schedule: { kind: 'clock', ranges: [clockRange('tb', [1, 2, 3, 4], '17:00', '18:00')] },
+      exclusive: true,
+      compatibleWith: ['sim-a'],
+      territory: null,
+      configured: true,
+    };
+    const acts = [shiftRest, nightShift, shortA, shortB, simultaneousA, simultaneousB];
+    const wd = weekdayFromIso(iso);
+    const d = new Date(`${iso}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - (wd - 1));
+    const weekStart = d.toISOString().slice(0, 10);
+    const life = prepareWeek(confirmLife(acts), weekStart);
+    return {
+      ...freshDraft(),
+      scene: validSceneParam(params.get('scene')) ?? 'agenda',
+      activities: acts,
+      nextId: 20,
+      confirmed: true,
+      habitual: life.habitual,
+      weeks: life.weeks,
+      viewIso: iso,
+      focusDay: weekdayFromIso(iso),
+    };
+  }
+
   if (fixture === 'v2' || fixture === 'v2-prepared' || fixture === 'v2-modified') {
     const hoy = params.get('hoy');
     const iso = hoy && /^\d{4}-\d{2}-\d{2}$/.test(hoy) ? hoy : santiagoToday();

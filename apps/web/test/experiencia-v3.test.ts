@@ -246,14 +246,14 @@ describe('V3.1 non-repetitive review summaries and factual observations', () => 
     expect(summaries.commute.match(/5 h/g)?.length).toBe(1);
   });
 
-  it('derives purely descriptive observations from real domain data without wellness judgments', () => {
+  it('derives purely descriptive relational observations from real domain data without wellness judgments', () => {
     const routine = v2Habitual();
     const report = analyzeWeek(routine);
     const obs = buildTimeObservations(routine, report);
     expect(obs.length).toBe(3);
-    expect(obs[0]).toMatch(/56 h.*tercio/i);
-    expect(obs[1]).toMatch(/45 h.*5 días/i);
-    expect(obs[2]).toMatch(/14 h.*flexibles/i);
+    expect(obs[0]).toMatch(/101 h.*60,1%/i);
+    expect(obs[1]).toMatch(/8 h.*17 h/i);
+    expect(obs[2]).toMatch(/14 h.*flexibl/i);
     for (const line of obs) {
       expect(line).not.toMatch(/ideal|saludable|deberías|puntaje|excelente/i);
     }

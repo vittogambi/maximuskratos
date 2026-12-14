@@ -9,6 +9,9 @@ import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import { spansNextDay } from '../experience-model';
 import styles from './FoundationTokens.module.css';
 
+const HOURS_24 = Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0'));
+const MIN_STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+
 export function DaySelector({
   days,
   onToggle,
@@ -67,8 +70,9 @@ export function DaySelector({
 }
 
 /**
- * Unified native time control (2 inputs per range instead of 4 fragmented dropdowns),
- * preserving full 5-minute / 1-minute precision, >=16px font, and >=44px touch targets.
+ * Coherent 24-hour time pill control (guarantees 24h format regardless of OS/browser locale,
+ * avoiding AM/PM drift from native <input type="time"> while preserving >=44px touch targets,
+ * >=16px font, keyboard navigation and full hour/minute precision).
  */
 export function CompactClock({
   label,
@@ -79,18 +83,52 @@ export function CompactClock({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const parsed = parseClock(value);
+  const hh = parsed === null ? '' : String(Math.floor(parsed / 60)).padStart(2, '0');
+  const mm = parsed === null ? '' : String(parsed % 60).padStart(2, '0');
+  const minuteOptions = mm && MIN_STEPS.includes(mm) ? MIN_STEPS : mm ? [...MIN_STEPS, mm].sort() : MIN_STEPS;
+
+  function update(nextH: string, nextM: string) {
+    if (!nextH) {
+      onChange('');
+      return;
+    }
+    onChange(`${nextH}:${nextM || '00'}`);
+  }
+
   return (
-    <label className={styles.clockBox}>
+    <div className={styles.clockBox} role="group" aria-label={`${label}, formato 24 horas`}>
       <span className={styles.clockBoxLabel}>{label}</span>
-      <input
-        type="time"
-        className={styles.timeNativeInput}
-        aria-label={label}
-        value={value}
-        step={300}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+      <div className={styles.clock24Pill}>
+        <select
+          className={styles.clock24Select}
+          aria-label={`${label}, hora`}
+          value={hh}
+          onChange={(event) => update(event.target.value, mm)}
+        >
+          <option value="">--</option>
+          {HOURS_24.map((hour) => (
+            <option key={hour} value={hour}>
+              {hour}
+            </option>
+          ))}
+        </select>
+        <span className={styles.clock24Colon} aria-hidden="true">:</span>
+        <select
+          className={styles.clock24Select}
+          aria-label={`${label}, minutos`}
+          value={mm}
+          onChange={(event) => update(hh, event.target.value)}
+        >
+          <option value="">--</option>
+          {minuteOptions.map((min) => (
+            <option key={min} value={min}>
+              {min}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
   );
 }
 

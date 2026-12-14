@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AlertTriangle, Clock, Info } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ClockField } from '@/app/prototipos/vida/v4/ClockField';
@@ -13,6 +14,12 @@ import styles from './WeekLive.module.css';
 
 export type DayPreview = { clocked: number; open: number; undescribed: number };
 
+export type OverlapNotice = {
+  kind: 'allowed' | 'conflict';
+  names: string[];
+  rangeLabel: string;
+};
+
 const QUICK_STARTS = ['07:00', '09:00', '12:00', '18:00', '19:00', '20:00'];
 
 export function SessionEditor({
@@ -23,6 +30,7 @@ export function SessionEditor({
   conflict,
   before,
   previewFor,
+  overlapFor,
   previewTitle,
   figureLabels,
   previewNote,
@@ -41,6 +49,7 @@ export function SessionEditor({
   conflict: boolean;
   before: DayPreview | null;
   previewFor: (day: number, start: string | null) => DayPreview | null;
+  overlapFor?: (day: number, start: string | null) => OverlapNotice | null;
   previewTitle?: string;
   figureLabels?: [string, string, string];
   previewNote?: string | null;
@@ -55,6 +64,7 @@ export function SessionEditor({
   const [day, setDay] = useState(1);
   const [start, setStart] = useState('19:00');
   const [withHour, setWithHour] = useState(false);
+  const [hourPickerOpen, setHourPickerOpen] = useState(false);
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -64,6 +74,7 @@ export function SessionEditor({
     setDay(session.day ?? 1);
     setStart(session.start ?? '19:00');
     setWithHour(Boolean(session.start));
+    setHourPickerOpen(Boolean(session.start));
     setDayPickerOpen(!session.iso);
     setMoreActionsOpen(false);
     setConfirmReplace(false);
@@ -72,12 +83,15 @@ export function SessionEditor({
   const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
   const end = withHour ? clockAfter(start, session?.minutes ?? 0) : null;
   const after = previewFor(day, withHour ? start : null);
+  const overlapInfo = withHour && overlapFor ? overlapFor(day, start) : null;
   const busy = pending !== null;
   const label = (value: number | undefined) => (value == null ? '—' : formatMinutes(value));
 
   const clockedDelta = before && after ? after.clocked - before.clocked : 0;
   const openDelta = before && after ? after.open - before.open : 0;
-  const overlapsOther =
+  const undescribedDelta = before && after ? after.undescribed - before.undescribed : 0;
+  const fallbackOverlap =
+    !overlapInfo &&
     Boolean(session && withHour && before && after && !session.start && clockedDelta < (session.minutes ?? 0));
 
   const titleNode = session ? (
@@ -106,7 +120,7 @@ export function SessionEditor({
       }}
       title={titleNode}
       description={
-        session ? `Solo el ${longCivilDay(iso).toLowerCase()}. Tu rutina habitual se mantiene.` : undefined
+        session ? `${longCivilDay(iso)}, ${formatMinutes(session.minutes)}. Solo esta semana.` : undefined
       }
       actions={
         session ? (
@@ -129,6 +143,7 @@ export function SessionEditor({
     >
       {session ? (
         <div className={styles.editor}>
+          {/* 1. Time Range Display */}
           <div className={styles.editorRangeCard}>
             <div>
               <div className={styles.clockLine}>
@@ -136,19 +151,71 @@ export function SessionEditor({
                 {end ? <span className={styles.clockArrow}>→</span> : null}
                 {end ? <span>{end.end}</span> : null}
               </div>
-              {end?.spansNextDay ? (
-                <p className={styles.sub}>Continúa al día siguiente.</p>
-              ) : null}
+              {end?.spansNextDay ? <p className={styles.sub}>Continúa al día siguiente.</p> : null}
             </div>
             <span className={styles.durationBadge}>{formatMinutes(session.minutes)}</span>
           </div>
 
+          {/* 2. Prominent Overlap / Conflict Warning — Always ABOVE impact table and CTA, never clipped */}
+          {overlapInfo ? (
+            <div
+              className={`${styles.overlapCard} ${overlapInfo.kind === 'allowed' ? styles.overlapCardAllowed : ''}`}
+              role="alert"
+            >
+              <div className={styles.overlapHead}>
+                {overlapInfo.kind === 'conflict' ? (
+                  <AlertTriangle size={16} aria-hidden="true" />
+                ) : (
+                  <Info size={16} aria-hidden="true" />
+                )}
+                <span>
+                  {overlapInfo.kind === 'conflict' ? 'Coincide con otra actividad' : 'Actividad simultánea permitida'}
+                </span>
+              </div>
+              <p className={styles.overlapBody}>
+                {overlapInfo.kind === 'conflict'
+                  ? `Ya tienes ${overlapInfo.names.join(', ')} en el intervalo ${overlapInfo.rangeLabel}. Ambas actividades ocuparían el mismo horario.`
+                  : `Coincide con ${overlapInfo.names.join(', ')} (${overlapInfo.rangeLabel}). El reloj ocupado cuenta esos minutos una sola vez.`}
+              </p>
+              {!hourPickerOpen ? (
+                <button
+                  type="button"
+                  className={styles.editorLinkBtn}
+                  style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  onClick={() => setHourPickerOpen(true)}
+                >
+                  <Clock size={14} aria-hidden="true" />
+                  Cambiar horario
+                </button>
+              ) : null}
+            </div>
+          ) : fallbackOverlap ? (
+            <div className={styles.overlapCard} role="alert">
+              <div className={styles.overlapHead}>
+                <AlertTriangle size={16} aria-hidden="true" />
+                <span>Coincide con otra actividad</span>
+              </div>
+              <p className={styles.overlapBody}>
+                Ya tienes un bloque en este intervalo. Al coincidir ambas actividades, la ocupación horaria no se duplica.
+              </p>
+            </div>
+          ) : null}
+
+          {/* 3. Time Picker (Compact on demand) */}
           {!withHour ? (
-            <Button variant="secondary" block disabled={busy} onClick={() => setWithHour(true)}>
+            <Button
+              variant="secondary"
+              block
+              disabled={busy}
+              onClick={() => {
+                setWithHour(true);
+                setHourPickerOpen(true);
+              }}
+            >
               Elegir hora
             </Button>
-          ) : (
-            <div style={{ display: 'grid', gap: '10px' }}>
+          ) : hourPickerOpen ? (
+            <div style={{ display: 'grid', gap: '8px' }}>
               <div className={styles.quickHours} role="group" aria-label="Horas habituales">
                 {QUICK_STARTS.map((preset) => (
                   <button
@@ -164,8 +231,18 @@ export function SessionEditor({
               </div>
               <ClockField label="Hora de inicio" value={start} onChange={setStart} />
             </div>
+          ) : (
+            <button
+              type="button"
+              className={styles.editorLinkBtn}
+              style={{ justifySelf: 'start' }}
+              onClick={() => setHourPickerOpen(true)}
+            >
+              Cambiar horario
+            </button>
           )}
 
+          {/* 4. Contextual Day Selector */}
           {dayPickerOpen ? (
             <div className={styles.days} role="group" aria-label="Día de esta semana">
               {WEEKDAYS.map((item) => (
@@ -195,38 +272,44 @@ export function SessionEditor({
             </div>
           )}
 
+          {/* 5. Compact Impact Preview (fits cleanly with zero clipping) */}
           {before && after ? (
             <div className={styles.preview} aria-label="Impacto sobre la semana">
-              <div className={styles.previewHead}>
-                <span>{previewTitle ?? `Tu ${DAY_LABEL[day].toLowerCase()}`}</span>
-                <span>Antes</span>
-                <span>Después</span>
-              </div>
-              <div className={styles.previewRow}>
+              <p className={styles.previewTitle}>{previewTitle ?? `Cómo cambia tu ${DAY_LABEL[day].toLowerCase()}`}</p>
+              <div className={styles.previewLine}>
                 <span>{figureLabels?.[0] ?? 'Con horario'}</span>
-                <b>{label(before.clocked)}</b>
-                <b className={clockedDelta > 0 ? styles.previewChanged : undefined}>{label(after.clocked)}</b>
+                <span className={styles.previewPair}>
+                  <span>{label(before.clocked)}</span>
+                  <span aria-hidden="true">→</span>
+                  <b className={clockedDelta > 0 ? styles.previewChanged : undefined}>{label(after.clocked)}</b>
+                </span>
               </div>
-              <div className={styles.previewRow}>
+              <div className={styles.previewLine}>
                 <span>{figureLabels?.[1] ?? 'Sin hora fija'}</span>
-                <b>{label(before.open)}</b>
-                <b className={openDelta < 0 ? styles.previewReduced : undefined}>{label(after.open)}</b>
+                <span className={styles.previewPair}>
+                  <span>{label(before.open)}</span>
+                  <span aria-hidden="true">→</span>
+                  <b className={openDelta < 0 ? styles.previewReduced : undefined}>{label(after.open)}</b>
+                </span>
               </div>
-              <div className={styles.previewRow}>
+              <div className={styles.previewLine}>
                 <span>{figureLabels?.[2] ?? 'Sin describir'}</span>
-                <b>{label(before.undescribed)}</b>
-                <b>{label(after.undescribed)}</b>
+                <span className={styles.previewPair}>
+                  <span>{label(before.undescribed)}</span>
+                  <span aria-hidden="true">→</span>
+                  <b className={undescribedDelta !== 0 ? styles.previewReduced : undefined}>{label(after.undescribed)}</b>
+                </span>
               </div>
             </div>
           ) : null}
 
-          {overlapsOther ? (
-            <p className={styles.alert} role="status">
-              Esta hora coincide con otro bloque ya programado. El tiempo ocupado no se duplica.
+          {previewNote ? (
+            <p className={styles.sub} style={{ margin: 0 }}>
+              {overlapInfo || fallbackOverlap
+                ? 'Al coincidir ambas actividades, la ocupación horaria no aumenta. Tu rutina habitual no cambia.'
+                : previewNote}
             </p>
           ) : null}
-
-          {previewNote ? <p className={styles.sub}>{previewNote}</p> : null}
           {error ? <p className={styles.alert} role="alert">{error}</p> : null}
 
           {conflict ? (
@@ -252,6 +335,7 @@ export function SessionEditor({
             </div>
           ) : null}
 
+          {/* 6. Grouped Secondary Operations */}
           {session.start || session.iso || !session.shield ? (
             <div style={{ display: 'grid', gap: '8px' }}>
               <button

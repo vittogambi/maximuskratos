@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Clock,
   Compass,
   Eye,
   Info,
@@ -24,7 +25,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { COMMITMENT_COPY, GROUPS, INDICATORS, TYPE_LABEL, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
 import { activityLineSummary } from '@/app/prototipos/vida/v4/copy';
 import { projectAgenda, sleepClockOverlap, sleepNightIssues } from '@/app/prototipos/vida/v4/agenda';
-import { DAY_LABEL, type Activity, type ActivityType, type Schedule } from '@/app/prototipos/vida/v4/model';
+import { DAY_LABEL, DAY_SHORT, type Activity, type ActivityType, type Schedule } from '@/app/prototipos/vida/v4/model';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import {
   analyzeWeek,
@@ -37,7 +38,7 @@ import { patternsToSchedule, type SleepPattern } from '../prototype-life';
 import {
   FREQUENT,
   askTitle,
-  buildTimeObservations,
+  buildTimeInsights,
   categoryLabel,
   commuteEstimateMinutes,
   countLabels,
@@ -45,6 +46,8 @@ import {
   dayLetters,
   displayNameForPick,
   lifeSuggestions,
+  presentActivityName,
+  presentNameByRaw,
   rangeMinutes,
   reviewActivitySummary,
   scheduleFromAsk,
@@ -138,7 +141,7 @@ function SelectionCard({
 
 function ActivityIdentity({ activity }: { activity: Activity }) {
   const color = typeColor(activity.type);
-  const label = activity.catalogKey ? displayNameForPick(activity.catalogKey, activity.name) : activity.name;
+  const label = presentActivityName(activity);
   return (
     <div className={styles.activityHead}>
       <span
@@ -155,7 +158,7 @@ function ActivityIdentity({ activity }: { activity: Activity }) {
   );
 }
 
-/* ─── 1. Welcome Scene (Mobile CTA above fold in 390×844 + 2-column Editorial Desktop) ─── */
+/* ─── 1. Welcome Scene (Specific Methodology Copy + Above-the-fold CTA + Balanced 2-col Desktop) ─── */
 
 const EXAMPLE_DAYS = [
   { label: 'L', blocks: [{ top: 0, h: 29, c: '#7a7cc9' }, { top: 37, h: 37, c: '#54829e' }, { top: 79, h: 8, c: '#65b887' }, { top: 96, h: 4, c: '#7a7cc9' }] },
@@ -187,22 +190,31 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
               Construye con propósito.
             </h1>
             <p className={styles.lead}>
-              Todo cambio comienza por comprender cómo vives hoy.
+              Antes de decidir qué quieres transformar, vamos a comprender cómo utilizas tu tiempo y qué forma parte de tu vida hoy.
             </p>
           </div>
 
-          <ul className={styles.valuePoints}>
+          <ul className={styles.welcomePoints}>
             <li>
               <Eye size={17} aria-hidden="true" />
-              <span>Comprende cómo usas tus 168 horas</span>
+              <div>
+                <strong>Comprende tu realidad</strong>
+                <span>Descubre cómo distribuyes tus 168 horas.</span>
+              </div>
             </li>
             <li>
               <Calendar size={17} aria-hidden="true" />
-              <span>Organiza tu tiempo a tu manera</span>
+              <div>
+                <strong>Organiza tu semana</strong>
+                <span>Representa tus actividades habituales y flexibles.</span>
+              </div>
             </li>
             <li>
               <Compass size={17} aria-hidden="true" />
-              <span>Construye cambios que tengan sentido</span>
+              <div>
+                <strong>Construye cambios</strong>
+                <span>Avanza hacia aquello que realmente importa.</span>
+              </div>
             </li>
           </ul>
 
@@ -251,10 +263,10 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
             <ul className={styles.welcomeLegendRow} aria-label="Categorías del ejemplo">
               <li><i className={styles.dot} style={{ background: '#7a7cc9', marginRight: 0 }} />Descanso</li>
               <li><i className={styles.dot} style={{ background: '#54829e', marginRight: 0 }} />Trabajo</li>
-              <li><i className={styles.dot} style={{ background: '#65b887', marginRight: 0 }} />Actividad</li>
+              <li><i className={styles.dot} style={{ background: '#65b887', marginRight: 0 }} />Actividad física</li>
               <li><i className={styles.dot} style={{ background: '#cfa663', marginRight: 0 }} />Personal</li>
             </ul>
-            <p className={styles.welcomeExampleNote}>Ejemplo ilustrativo de una semana habitual.</p>
+            <p className={styles.welcomeExampleNote}>Ejemplo de una semana habitual.</p>
           </div>
         </div>
       </div>
@@ -262,7 +274,7 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
   );
 }
 
-/* ─── 2. Sleep Mode Scene (Direct selection opens editor without saving an answer) ─── */
+/* ─── 2. Sleep Mode Scene ─── */
 
 export function SleepModeScene({
   mode,
@@ -312,12 +324,12 @@ export function SleepModeScene({
         />
       </div>
 
-      <p className={styles.note}>Podrás añadir horarios distintos según el día o cambiar de modalidad cuando quieras.</p>
+      <p className={styles.note}>Podrás añadir horarios distintos según la noche o cambiar de modalidad cuando quieras.</p>
     </section>
   );
 }
 
-/* ─── 3. Sleep Clock Scene (Collapsed Patterns + Single Active Editor + Explicit Reassignment Notice) ─── */
+/* ─── 3. Sleep Clock Scene (Reversible Draft Editing + Zero Data Loss on Cancel + 24h Controls) ─── */
 
 function initialSleepPatterns(draft: Draft): SleepPattern[] {
   const rest = draft.activities.find((item) => item.role === 'rest');
@@ -334,8 +346,16 @@ function initialSleepPatterns(draft: Draft): SleepPattern[] {
 
 function sleepShareText(totalMinutes: number): string {
   const share = Math.round((totalMinutes / WEEK_MINUTES) * 100);
-  if (share >= 32 && share <= 35) return 'Aproximadamente un tercio de tu semana';
+  if (share >= 32 && share <= 35) return 'Aproximadamente un tercio de tus 168 horas';
   return `${share}% de tus 168 horas`;
+}
+
+function sleepNightsHeadline(days: number[]): string {
+  if (days.length === 7) return 'Todas las noches';
+  if (days.length === 0) return 'Sin noches elegidas';
+  if (days.join(',') === '1,2,3,4,7' || days.join(',') === '7,1,2,3,4') return 'Noches de domingo a jueves';
+  if (days.join(',') === '5,6') return 'Noches de viernes y sábado';
+  return `Noches: ${dayLetters(days)}`;
 }
 
 const NIGHT_PRESETS = [
@@ -362,12 +382,62 @@ export function SleepClockScene({
   onPreview: (schedule: Schedule | null) => void;
 }) {
   const [patterns, setPatterns] = useState<SleepPattern[]>(() => initialSleepPatterns(draft));
-  const [activeId, setActiveId] = useState<string>(() => initialSleepPatterns(draft)[0]?.id ?? 'noche');
-  const [reassignNotice, setReassignNotice] = useState<string | null>(null);
+  // Reversible editor buffer: changes inside the open editor never mutate saved patterns until applied (or single-pattern direct edits)
+  const [editing, setEditing] = useState<{
+    id: string;
+    isNew: boolean;
+    draft: SleepPattern;
+  } | null>(() => {
+    const initial = initialSleepPatterns(draft);
+    return initial.length === 1 ? { id: initial[0].id, isNew: false, draft: { ...initial[0], days: [...initial[0].days] } } : null;
+  });
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
-  const signature = JSON.stringify(patterns);
-  const schedule = patternsToSchedule(patterns);
+  // Effective preview patterns combine saved patterns with the active editor draft (if non-empty)
+  const effectivePatterns: SleepPattern[] = editing
+    ? editing.isNew
+      ? [...patterns, editing.draft]
+      : patterns.map((row) => {
+          if (row.id === editing.id) return editing.draft;
+          return { ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) };
+        })
+    : patterns;
+
+  // When editing a new pattern, compute displaced nights BEFORE applying
+  const displacedInfo = (() => {
+    if (!editing || editing.draft.days.length === 0) return null;
+    const movedDays: number[] = [];
+    const sourceNames: string[] = [];
+    patterns.forEach((row, idx) => {
+      if (row.id === editing.id) return;
+      const hits = editing.draft.days.filter((d) => row.days.includes(d));
+      if (hits.length > 0) {
+        movedDays.push(...hits);
+        sourceNames.push(idx === 0 ? 'Horario principal' : `Horario ${idx + 1}`);
+      }
+    });
+    if (movedDays.length === 0) return null;
+    return {
+      days: [...new Set(movedDays)].sort(),
+      sources: [...new Set(sourceNames)].join(', '),
+    };
+  })();
+
+  // For live preview & validation, if editing isNew and empty, ignore empty new draft so existing valid pattern stays intact
+  const effectiveForCalc: SleepPattern[] = (() => {
+    if (!editing) return patterns;
+    const draftMins = editing.draft.start && editing.draft.end ? rangeMinutes(editing.draft.start, editing.draft.end) : 0;
+    const draftConfigured = draftMins > 0 && editing.draft.days.length > 0;
+    if (editing.isNew && !draftConfigured) return patterns;
+    const cleanedOthers = patterns
+      .filter((row) => row.id !== editing.id)
+      .map((row) => ({ ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) }));
+    return [...cleanedOthers, editing.draft];
+  })();
+
+  const signature = JSON.stringify(effectiveForCalc);
+  const schedule = patternsToSchedule(effectiveForCalc);
   const issues = sleepNightIssues(schedule && schedule.kind === 'clock' ? schedule.ranges : []);
   const overlap = schedule && schedule.kind === 'clock' ? sleepClockOverlap(schedule.ranges) : null;
   const valid = Boolean(schedule) && issues.overlap.length === 0 && !overlap && issues.partial.length === 0;
@@ -376,46 +446,51 @@ export function SleepClockScene({
     onPreview(patternsToSchedule(JSON.parse(signature) as SleepPattern[]));
   }, [signature, onPreview]);
 
-  function assignNights(index: number, days: number[]) {
-    setTouched(true);
-    const displaced: { day: number; fromLabel: string }[] = [];
-    patterns.forEach((row, current) => {
-      if (current === index) return;
-      const fromLabel = current === 0 ? 'Horario principal' : `Horario ${current + 1}`;
-      for (const day of days) {
-        if (row.days.includes(day)) displaced.push({ day, fromLabel });
-      }
-    });
-    if (displaced.length > 0) {
-      const movedDays = [...new Set(displaced.map((item) => item.day))];
-      const sources = [...new Set(displaced.map((item) => item.fromLabel))].join(', ');
-      setReassignNotice(
-        `Se movió ${dayLetters(movedDays)} desde ${sources} para evitar noches duplicadas.`,
-      );
-    } else {
-      setReassignNotice(null);
-    }
-    setPatterns((rows) =>
-      rows.map((row, current) =>
-        current === index ? { ...row, days } : { ...row, days: row.days.filter((day) => !days.includes(day)) },
-      ),
-    );
+  function openNewPattern() {
+    const newId = `noche-${patterns.length + 1}-${Date.now().toString(36).slice(-3)}`;
+    setEditing({ id: newId, isNew: true, draft: { id: newId, days: [], start: '', end: '' } });
+    setStatusNotice(null);
   }
 
-  function addPattern() {
-    const newId = `noche-${patterns.length + 1}-${Date.now().toString(36).slice(-3)}`;
-    setPatterns((rows) => [...rows, { id: newId, days: [], start: '', end: '' }]);
-    setActiveId(newId);
-    setReassignNotice(null);
+  function openEditPattern(row: SleepPattern) {
+    setEditing({ id: row.id, isNew: false, draft: { ...row, days: [...row.days] } });
+    setStatusNotice(null);
+  }
+
+  function cancelEditing() {
+    if (!editing) return;
+    setEditing(null);
+    setStatusNotice('Edición cancelada. Tus horarios anteriores se mantienen sin cambios.');
+  }
+
+  function applyEditing() {
+    if (!editing) return;
+    const mins = editing.draft.start && editing.draft.end ? rangeMinutes(editing.draft.start, editing.draft.end) : 0;
+    if (mins <= 0 || editing.draft.days.length === 0) return;
+    const nextPatterns = patterns
+      .filter((row) => row.id !== editing.id)
+      .map((row) => ({ ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) }));
+    const merged = editing.isNew
+      ? [...nextPatterns, editing.draft]
+      : patterns.map((row) =>
+          row.id === editing.id
+            ? editing.draft
+            : { ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) },
+        );
+    setPatterns(merged);
+    if (displacedInfo) {
+      setStatusNotice(`Se reasignó ${dayLetters(displacedInfo.days)} desde ${displacedInfo.sources}.`);
+    } else {
+      setStatusNotice(null);
+    }
+    setEditing(null);
+    setTouched(true);
   }
 
   function removePattern(id: string) {
-    setPatterns((rows) => {
-      const remaining = rows.filter((row) => row.id !== id);
-      if (activeId === id && remaining[0]) setActiveId(remaining[0].id);
-      return remaining;
-    });
-    setReassignNotice(null);
+    setPatterns((rows) => rows.filter((row) => row.id !== id));
+    if (editing?.id === id) setEditing(null);
+    setStatusNotice(null);
   }
 
   const totalWeeklySleep =
@@ -446,59 +521,46 @@ export function SleepClockScene({
       <FoundationTop back={onBack} step="1 de 5. Tu descanso" stage={1} />
 
       <div>
-        <h1 className={styles.screenTitle}>¿A qué hora sueles dormir?</h1>
+        <h1 className={styles.screenTitle}>Tus horarios habituales</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
-          Cada día corresponde a la fecha en que te acuestas.
+          Cada día corresponde a la fecha civil en que te acuestas. Si te acuestas después de medianoche (por ejemplo 00:30), corresponde a esa madrugada.
         </p>
       </div>
 
+      {/* Confirmed / Saved Pattern Cards (collapsed cleanly when not actively edited) */}
       <div style={{ display: 'grid', gap: '10px' }}>
         {patterns.map((pattern, index) => {
-          const minutes = pattern.start && pattern.end ? rangeMinutes(pattern.start, pattern.end) : 0;
-          const configured = minutes > 0 && pattern.days.length > 0;
+          const isBeingEdited = editing?.id === pattern.id && !editing.isNew;
+          if (isBeingEdited) return null;
+          const mins = pattern.start && pattern.end ? rangeMinutes(pattern.start, pattern.end) : 0;
+          const configured = mins > 0 && pattern.days.length > 0;
           const overnight = configured && spansNextDay(pattern.start, pattern.end);
-          const isOpen = pattern.id === activeId || patterns.length === 1;
-          const label = index === 0 ? 'Horario principal' : `Horario ${index + 1}`;
-          const daysSummary = pattern.days.length === 7 ? 'Todas las noches' : pattern.days.length > 0 ? dayLetters(pattern.days) : 'Sin noches';
+          const weeklyTotal = configured ? mins * pattern.days.length : 0;
 
-          if (!isOpen) {
-            return (
-              <div key={pattern.id} className={styles.patternSummaryRow}>
-                <div className={styles.patternSummaryMeta}>
-                  <strong>{label}</strong>
-                  <span>
-                    {configured
-                      ? `${daysSummary}, ${pattern.start} a ${pattern.end} (${formatMinutes(minutes)})`
-                      : 'Sin configurar, todavía no suma horas'}
-                  </span>
+          return (
+            <div key={pattern.id} className={styles.patternCard}>
+              <div className={styles.patternCardTop}>
+                <div className={styles.patternCardLeft}>
+                  <Moon size={17} color="#9c9ee6" style={{ marginTop: '2px', flex: '0 0 auto' }} aria-hidden="true" />
+                  <div>
+                    <strong>{sleepNightsHeadline(pattern.days)}</strong>
+                    <small>
+                      {configured
+                        ? overnight
+                          ? 'Termina a la mañana siguiente'
+                          : 'Dentro del mismo día civil'
+                        : 'Sin configurar'}
+                    </small>
+                  </div>
                 </div>
                 <div className={styles.patternSummaryActions}>
-                  <button type="button" className={styles.inlineToggleBtn} onClick={() => setActiveId(pattern.id)}>
-                    Editar
-                  </button>
                   <button
                     type="button"
                     className={styles.inlineToggleBtn}
-                    aria-label={`Retirar horario ${index + 1}`}
-                    onClick={() => removePattern(pattern.id)}
+                    onClick={() => openEditPattern(pattern)}
                   >
-                    Retirar
+                    Editar
                   </button>
-                </div>
-              </div>
-            );
-          }
-
-          return (
-            <div key={pattern.id} className={styles.panel}>
-              <div className={styles.rowHead}>
-                <h2 className={styles.sectionTitle}>{label}</h2>
-                <div className={styles.patternSummaryActions}>
-                  {index === 0 && !touched ? (
-                    <span className={styles.note} style={{ color: 'var(--v3-gold)', fontSize: '12px' }}>
-                      Propuesta inicial
-                    </span>
-                  ) : null}
                   {patterns.length > 1 ? (
                     <button
                       type="button"
@@ -511,60 +573,131 @@ export function SleepClockScene({
                   ) : null}
                 </div>
               </div>
+              <div className={styles.patternCardBottom}>
+                <span className={styles.patternRange}>
+                  {configured ? `${pattern.start} a ${pattern.end}` : 'Sin horario'}
+                </span>
+                <span className={styles.patternHours}>
+                  {configured ? formatMinutes(weeklyTotal) : '0 h'}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Single Active Reversible Pattern Editor */}
+        {editing ? (() => {
+          const d = editing.draft;
+          const mins = d.start && d.end ? rangeMinutes(d.start, d.end) : 0;
+          const configured = mins > 0 && d.days.length > 0;
+          const overnight = configured && spansNextDay(d.start, d.end);
+          const label = editing.isNew ? `Horario ${patterns.length + 1}` : 'Horario principal';
+          const canApplyDraft = configured && !overlap;
+
+          return (
+            <div className={styles.panel}>
+              <div className={styles.rowHead}>
+                <h2 className={styles.sectionTitle}>{label}</h2>
+                <div className={styles.patternSummaryActions}>
+                  {!editing.isNew && !touched ? (
+                    <span className={styles.note} style={{ color: 'var(--v3-gold)', fontSize: '12px' }}>
+                      Propuesta inicial
+                    </span>
+                  ) : null}
+                  {editing.isNew || patterns.length > 1 ? (
+                    <button
+                      type="button"
+                      className={styles.inlineToggleBtn}
+                      aria-label="Cancelar edición de horario"
+                      onClick={cancelEditing}
+                    >
+                      Cancelar
+                    </button>
+                  ) : null}
+                </div>
+              </div>
 
               <div className={styles.sleepBigStat}>
-                <strong>{configured ? formatMinutes(minutes) : 'Sin configurar'}</strong>
+                <strong>{configured ? formatMinutes(mins) : 'Sin configurar'}</strong>
                 <span>
                   {configured
                     ? overnight
-                      ? `${pattern.start} → ${pattern.end} del día siguiente`
-                      : `${pattern.start} → ${pattern.end}, mismo día`
+                      ? `${d.start} → ${d.end} del día siguiente`
+                      : `${d.start} → ${d.end}, mismo día`
                     : 'Este horario todavía no es una respuesta'}
                 </span>
               </div>
 
-              <NightIntervalBar start={pattern.start} end={pattern.end} minutes={minutes} />
+              <NightIntervalBar start={d.start} end={d.end} minutes={mins} />
 
               <div className={styles.clockPairGrid}>
                 <CompactClock
                   label="Me acuesto"
-                  value={pattern.start}
+                  value={d.start}
                   onChange={(start) => {
                     setTouched(true);
-                    setPatterns((rows) => rows.map((row) => (row.id === pattern.id ? { ...row, start } : row)));
+                    setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, start } } : null));
                   }}
                 />
                 <CompactClock
                   label="Me levanto"
-                  value={pattern.end}
+                  value={d.end}
                   onChange={(end) => {
                     setTouched(true);
-                    setPatterns((rows) => rows.map((row) => (row.id === pattern.id ? { ...row, end } : row)));
+                    setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, end } } : null));
                   }}
                 />
               </div>
 
               <DaySelector
-                days={pattern.days}
+                days={d.days}
                 presets={NIGHT_PRESETS}
                 ariaLabel="Noches de este horario"
-                onPreset={(days) => assignNights(index, days)}
-                onToggle={(day) => assignNights(index, toggleDay(pattern.days, day))}
+                onPreset={(days) => {
+                  setTouched(true);
+                  setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, days } } : null));
+                }}
+                onToggle={(day) => {
+                  setTouched(true);
+                  setEditing((cur) =>
+                    cur ? { ...cur, draft: { ...cur.draft, days: toggleDay(cur.draft.days, day) } } : null,
+                  );
+                }}
               />
+
+              {displacedInfo ? (
+                <div className={styles.patternNotice} role="status">
+                  <Info size={16} color="var(--v3-gold)" aria-hidden="true" />
+                  <span>
+                    {dayLetters(displacedInfo.days)} pertenece a {displacedInfo.sources}. Al aplicar, esas noches se moverán a este horario. Si cancelas, nada cambia.
+                  </span>
+                </div>
+              ) : null}
+
+              {editing.isNew || patterns.length > 1 ? (
+                <div className={styles.patternEditActions}>
+                  <Button variant="secondary" disabled={!canApplyDraft} onClick={applyEditing}>
+                    Aplicar este horario
+                  </Button>
+                  <Button variant="ghost" onClick={cancelEditing}>
+                    Cancelar sin cambios
+                  </Button>
+                </div>
+              ) : null}
             </div>
           );
-        })}
+        })() : null}
       </div>
 
-      {reassignNotice ? (
+      {statusNotice ? (
         <div className={styles.patternNotice} role="status">
           <Info size={16} color="var(--v3-gold)" aria-hidden="true" />
-          <span>{reassignNotice}</span>
+          <span>{statusNotice}</span>
         </div>
       ) : null}
 
       <div className={styles.rowHead}>
-        <button type="button" className={styles.textBtn} onClick={addPattern}>
+        <button type="button" className={styles.textBtn} onClick={openNewPattern}>
           <Plus size={16} aria-hidden="true" />
           Añadir otro horario de descanso
         </button>
@@ -598,20 +731,22 @@ export function SleepClockScene({
           before={before}
           after={after}
           compact
-          activitySummary={totalWeeklySleep > 0 && valid ? `${formatMinutes(totalWeeklySleep)} de descanso habitual` : null}
+          activitySummary={totalWeeklySleep > 0 && valid ? `${formatMinutes(totalWeeklySleep)} de descanso semanal` : null}
           activityDetail={totalWeeklySleep > 0 && valid ? sleepShareText(totalWeeklySleep) : null}
         />
       </div>
 
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        disabled={!valid || !schedule}
-        onClick={() => schedule && onSave(schedule)}
-      >
-        Guardar y continuar
-      </Button>
+      <div className={styles.actionDock}>
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          disabled={!valid || !schedule}
+          onClick={() => schedule && onSave(schedule)}
+        >
+          Guardar y continuar
+        </Button>
+      </div>
     </section>
   );
 }
@@ -696,14 +831,16 @@ export function SleepFlexScene({
         <ChevronRight size={17} aria-hidden="true" />
       </button>
 
-      <Button variant="primary" size="lg" block onClick={onSave}>
-        Guardar y continuar
-      </Button>
+      <div className={styles.actionDock}>
+        <Button variant="primary" size="lg" block onClick={onSave}>
+          Guardar y continuar
+        </Button>
+      </div>
     </section>
   );
 }
 
-/* ─── 5. Activity Pick Scene (No redundant pills + Progressive Category Discovery) ─── */
+/* ─── 5. Activity Pick Scene (Persistent CTA Dock + Clear Search/Cancel + Progressive Discovery) ─── */
 
 const FREQUENT_SET = new Set<string>(FREQUENT);
 
@@ -733,7 +870,6 @@ export function ActivityPickScene(props: {
     return item.name.toLowerCase().includes(q) || label.includes(q);
   });
 
-  // Only show inline pills for custom or non-frequent catalog picks (frequent tiles already show checkmarks above)
   const extraChosen = props.chosen.filter((item) => !item.catalogKey || !FREQUENT_SET.has(item.catalogKey));
 
   return (
@@ -787,7 +923,7 @@ export function ActivityPickScene(props: {
         })}
       </div>
 
-      <label className={styles.searchBox}>
+      <div className={styles.searchBox}>
         <Search size={17} aria-hidden="true" />
         <input
           aria-label="Buscar o crear otra actividad"
@@ -796,9 +932,20 @@ export function ActivityPickScene(props: {
           onChange={(event) => props.onQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') props.onCustom();
+            if (event.key === 'Escape') props.onQuery('');
           }}
         />
-      </label>
+        {props.query ? (
+          <button
+            type="button"
+            className={styles.chosenRemove}
+            aria-label="Limpiar búsqueda"
+            onClick={() => props.onQuery('')}
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
 
       {q ? (
         <div className={styles.catalogBox}>
@@ -821,12 +968,17 @@ export function ActivityPickScene(props: {
             );
           })}
           {filtered.length === 0 ? (
-            <button type="button" className={styles.catalogRow} onClick={props.onCustom}>
-              <span className={styles.catalogRowLeft}>
-                <Plus size={16} aria-hidden="true" />
-                <span>Crear «{props.query.trim()}»</span>
-              </span>
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <button type="button" className={styles.catalogRow} onClick={props.onCustom}>
+                <span className={styles.catalogRowLeft}>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Crear «{props.query.trim()}»</span>
+                </span>
+              </button>
+              <button type="button" className={styles.inlineToggleBtn} onClick={() => props.onQuery('')}>
+                Cancelar
+              </button>
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -836,7 +988,7 @@ export function ActivityPickScene(props: {
           {extraChosen.map((item) => (
             <li key={item.id} className={styles.chosenPill}>
               {item.catalogKey ? (
-                <span>{displayNameForPick(item.catalogKey, item.name)}</span>
+                <span>{presentActivityName(item)}</span>
               ) : (
                 <input
                   aria-label={`Nombre de ${item.name}`}
@@ -847,7 +999,7 @@ export function ActivityPickScene(props: {
               <button
                 type="button"
                 className={styles.chosenRemove}
-                aria-label={`Quitar ${item.name}`}
+                aria-label={`Quitar ${presentActivityName(item)}`}
                 onClick={() => props.onRemoveById(item.id)}
               >
                 <X size={14} aria-hidden="true" />
@@ -857,7 +1009,6 @@ export function ActivityPickScene(props: {
         </ul>
       ) : null}
 
-      {/* Progressive Category Discovery */}
       <div className={styles.discoveryWrap}>
         <p className={styles.note}>¿Olvidas algo habitual? Explora por categoría:</p>
         <div className={styles.discoveryStrip} role="group" aria-label="Categorías del catálogo">
@@ -944,9 +1095,11 @@ export function ActivityPickScene(props: {
         <p className={styles.note}>Elige al menos dos actividades además del descanso para continuar.</p>
       ) : null}
 
-      <Button variant="primary" size="lg" block disabled={!props.canContinue} onClick={props.onNext}>
-        {props.count === 1 ? 'Continuar con 1 actividad' : `Continuar con ${props.count} actividades`}
-      </Button>
+      <div className={styles.actionDock}>
+        <Button variant="primary" size="lg" block disabled={!props.canContinue} onClick={props.onNext}>
+          {props.count === 1 ? 'Continuar con 1 actividad' : `Continuar con ${props.count} actividades`}
+        </Button>
+      </div>
 
       <BottomSheet
         open={showChosenSheet}
@@ -959,7 +1112,7 @@ export function ActivityPickScene(props: {
             <li key={item.id} className={styles.patternSummaryRow}>
               <span className={styles.catalogRowLeft}>
                 <TypeMark type={item.type} catalogKey={item.catalogKey} size={16} />
-                <strong>{item.catalogKey ? displayNameForPick(item.catalogKey, item.name) : item.name}</strong>
+                <strong>{presentActivityName(item)}</strong>
               </span>
               <button
                 type="button"
@@ -976,7 +1129,7 @@ export function ActivityPickScene(props: {
   );
 }
 
-/* ─── 6. Smart Activity Configuration Scene (Unified Budget + Scalable 20-Activity Index Sheet) ─── */
+/* ─── 6. Smart Activity Configuration Scene (Persistent CTA Dock + 24h Controls + Scalable Index) ─── */
 
 const WEEKDAY_PRESETS = [
   { label: 'Lunes a viernes', days: [1, 2, 3, 4, 5] },
@@ -1013,7 +1166,6 @@ export function ActivityConfigureScene(props: {
   const [tripDays, setTripDays] = useState('5');
   const estimatedCommute = commuteEstimateMinutes(Number(tripMin) || 0, Number(tripsDay) || 0, Number(tripDays) || 0);
 
-  // Unified activity result readout (eliminates double-card stack on mobile!)
   let activitySummary: string | null = null;
   let activityDetail: string | null = null;
   if (!modeStep) {
@@ -1075,7 +1227,7 @@ export function ActivityConfigureScene(props: {
           </div>
         ) : isProposal ? (
           <p className={styles.proposalInline} style={{ marginTop: '4px' }}>
-            Propuesta inicial editable. Confírmala al guardar o ajústala.
+            Ajusta esta propuesta a tu rutina o guarda para confirmarla.
           </p>
         ) : null}
       </div>
@@ -1128,7 +1280,7 @@ export function ActivityConfigureScene(props: {
             <CompactClock label="Termino" value={ask.end} onChange={(end) => props.onAsk({ ...ask, end })} />
           </div>
           {!activitySummary ? (
-            <p className={styles.note}>Elige días y horas de inicio y fin para ver el total semanal.</p>
+            <p className={styles.note}>Elige días y horas de inicio y fin en formato de 24 horas.</p>
           ) : null}
         </div>
       ) : null}
@@ -1255,19 +1407,20 @@ export function ActivityConfigureScene(props: {
       {!modeStep ? (
         <button type="button" className={styles.altActionRow} onClick={props.onChangeMode}>
           <span>
-            {ask.kind === 'count' ? 'Tengo días u horarios habituales' : 'Cambiar la forma de indicarlo'}
+            {ask.kind === 'count' ? 'Definir horarios habituales' : 'Cambiar la forma de indicarlo'}
           </span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
       ) : null}
 
       {!modeStep ? (
-        <Button variant="primary" size="lg" block disabled={!canSave} onClick={props.onNext}>
-          Guardar y continuar
-        </Button>
+        <div className={styles.actionDock}>
+          <Button variant="primary" size="lg" block disabled={!canSave} onClick={props.onNext}>
+            Guardar y continuar
+          </Button>
+        </div>
       ) : null}
 
-      {/* Scalable Activity Index BottomSheet (works cleanly for 3, 8, or 20 activities) */}
       <BottomSheet
         open={indexOpen}
         onOpenChange={setIndexOpen}
@@ -1280,7 +1433,7 @@ export function ActivityConfigureScene(props: {
             <ul className={styles.indexList}>
               <li>
                 <button type="button" className={styles.indexRowBtn} aria-current="step" onClick={() => setIndexOpen(false)}>
-                  <span>{activity.catalogKey ? displayNameForPick(activity.catalogKey, activity.name) : activity.name}</span>
+                  <span>{presentActivityName(activity)}</span>
                   <span>Editando</span>
                 </button>
               </li>
@@ -1301,7 +1454,7 @@ export function ActivityConfigureScene(props: {
                         props.onJump(item.id);
                       }}
                     >
-                      <span>{item.catalogKey ? displayNameForPick(item.catalogKey, item.name) : item.name}</span>
+                      <span>{presentActivityName(item)}</span>
                       <span style={{ color: 'var(--v3-ink-muted)', fontSize: '12.5px' }}>Pendiente</span>
                     </button>
                   </li>
@@ -1328,7 +1481,7 @@ export function ActivityConfigureScene(props: {
                       >
                         <span className={styles.catalogRowLeft}>
                           <Check size={14} color="var(--v3-success)" aria-hidden="true" />
-                          <span>{item.catalogKey ? displayNameForPick(item.catalogKey, item.name) : item.name}</span>
+                          <span>{presentActivityName(item)}</span>
                         </span>
                         <span className={styles.tabular} style={{ fontSize: '13px', color: 'var(--v3-ink-2)' }}>
                           {formatMinutes(part.reserved + part.estimated)}
@@ -1346,7 +1499,7 @@ export function ActivityConfigureScene(props: {
   );
 }
 
-/* ─── 7. Weekly Map Scene (Expandable Flexible Buckets — No 1500px vertical wall) ─── */
+/* ─── 7. Adaptive Weekly Map Scene (Flexible-First Representation when 0 Clocked Blocks!) ─── */
 
 export function MapScene({
   draft,
@@ -1362,136 +1515,133 @@ export function MapScene({
   const projection = projectAgenda(draft.activities);
   const [day, setDay] = useState(1);
   const allFlexible = projection.clockedMinutes === 0;
+  const [showEmptyGrid, setShowEmptyGrid] = useState(false);
   const [openPending, setOpenPending] = useState(allFlexible);
   const [openWeekly, setOpenWeekly] = useState(allFlexible);
   const slice = projection.days.find((row) => row.day === day);
 
   const pendingTotal = projection.pendingCounts.reduce((sum, row) => sum + row.minutes, 0);
   const weeklyTotal = projection.weeklyHours.reduce((sum, row) => sum + row.minutes, 0);
+  const flexPct = Math.min(100, (projection.describedMinutes / WEEK_MINUTES) * 100);
+
+  const configuredFlex = draft.activities
+    .filter((item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED')
+    .map((item) => {
+      const part = scheduleContribution(item);
+      return { item, total: part.reserved + part.estimated };
+    })
+    .filter((entry) => entry.total > 0)
+    .sort((a, b) => b.total - a.total);
 
   return (
     <section className={`${styles.scene} ${styles.sceneWide}`}>
       <FoundationTop back={onBack} step="4 de 5. Tu mapa semanal" stage={4} />
 
-      <div>
-        <h1 className={styles.screenTitle}>Así se organiza tu semana.</h1>
-        <p className={styles.note} style={{ marginTop: '4px' }}>
-          {formatMinutes(projection.clockedMinutes)} con horario fijo y {formatMinutes(projection.unscheduledMinutes)} flexibles. Los espacios sin bloque no equivalen necesariamente a tiempo libre.
-        </p>
-      </div>
-
-      <WeeklyTimeline
-        activities={draft.activities}
-        activeDay={day}
-        onSelectDay={setDay}
-        onSelectActivity={onEdit}
-      />
-
-      <div className={styles.rowHead}>
-        <h2 className={styles.sectionTitle}>{DAY_LABEL[day]}</h2>
-        <span className={styles.note}>
-          {slice ? `${formatMinutes(slice.clockedMinutes)} con horario` : ''}
-        </span>
-      </div>
-
-      {slice && slice.clock.length > 0 ? (
-        <ul className={styles.itemList}>
-          {slice.clock.map((row) => {
-            const owner = draft.activities.find((item) => item.id === row.activityId);
-            const color = typeColor(owner?.type ?? 'other');
-            const interval =
-              row.piece === 'until'
-                ? `00:00 a ${row.label}`
-                : row.piece === 'from'
-                  ? `${row.label} a 24:00`
-                  : row.label;
-            const sub =
-              row.piece === 'until'
-                ? 'Desde la noche anterior'
-                : row.piece === 'from'
-                  ? 'Continúa mañana'
-                  : formatMinutes(row.minutes);
-            return (
-              <li key={row.key}>
-                <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
-                  <span
-                    className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
-                    style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
-                  >
-                    <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
-                  </span>
-                  <span className={styles.itemRowCopy}>
-                    <strong>{row.name}</strong>
-                    <small>{interval}, {sub}</small>
-                  </span>
-                  <span className={styles.itemRowRight}>
-                    <span>Editar</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className={styles.infoCallout}>
-          <p>Sin bloques con hora fija el {DAY_LABEL[day].toLowerCase()}.</p>
-        </div>
-      )}
-
-      {slice && slice.open.length > 0 ? (
-        <div className={styles.accordionCard}>
-          <div className={styles.rowHead}>
-            <span className={styles.sectionTitle}>Sin hora fija del {DAY_LABEL[day].toLowerCase()}</span>
-            <span className={styles.accordionMeta}>{formatMinutes(slice.openMinutes)}</span>
+      {allFlexible ? (
+        <>
+          <div>
+            <h1 className={styles.screenTitle}>Tu semana tiene una estructura flexible.</h1>
+            <p className={styles.note} style={{ marginTop: '4px' }}>
+              Conoces cuánto tiempo dedicas a tus actividades, aunque no siempre ocurran a la misma hora.
+            </p>
           </div>
-          <ul className={styles.itemList}>
-            {slice.open.map((row) => {
-              const owner = draft.activities.find((item) => item.id === row.activityId);
-              const color = typeColor(owner?.type ?? 'other');
+
+          <div className={styles.flexSummaryCard}>
+            <p className={styles.flexHeroLine}>
+              <strong>{formatMinutes(projection.describedMinutes)}</strong>
+              <span>de 168 h descritas</span>
+            </p>
+            <div className={styles.budgetBar} role="img" aria-label={`${formatMinutes(projection.unscheduledMinutes)} flexibles`}>
+              <i className={styles.budgetSeg} data-part="flex" style={{ width: `${flexPct}%` }} />
+            </div>
+            <div className={styles.budgetMetaRow}>
+              <span className={styles.budgetConfirmed}>{formatMinutes(projection.unscheduledMinutes)} flexibles</span>
+              <span className={styles.budgetConfirmed}>{formatMinutes(projection.undescribedMinutes)} sin describir</span>
+            </div>
+          </div>
+
+          <h2 className={styles.sectionTitle}>Tu tiempo habitual</h2>
+          <ul className={styles.breakdownList}>
+            {configuredFlex.map(({ item, total }) => {
+              const color = typeColor(item.type);
               return (
-                <li key={row.key}>
-                  <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
-                    <span
-                      className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
-                      style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
-                    >
-                      <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
+                <li key={item.id} className={styles.breakdownItem}>
+                  <button type="button" className={styles.breakdownBtn} onClick={() => onEdit(item.id)}>
+                    <span className={styles.breakdownLeft}>
+                      <span style={{ color, display: 'inline-flex' }}>
+                        <TypeMark type={item.type} catalogKey={item.catalogKey} size={17} />
+                      </span>
+                      <span>
+                        <strong>{presentActivityName(item)}</strong>
+                        <small>{reviewActivitySummary(item)}</small>
+                      </span>
                     </span>
-                    <span className={styles.itemRowCopy}>
-                      <strong>{row.name}</strong>
-                      <small>{row.detail}</small>
-                    </span>
-                    <span className={styles.itemRowRight}>
-                      <b>{row.label}</b>
-                      <span>Editar</span>
-                    </span>
+                    <span className={styles.breakdownVal}>{formatMinutes(total)}</span>
                   </button>
+                  <div className={styles.barTrack}>
+                    <i className={styles.barFill} style={{ width: `${Math.min(100, (total / WEEK_MINUTES) * 100)}%`, background: color }} />
+                  </div>
                 </li>
               );
             })}
           </ul>
-        </div>
-      ) : null}
 
-      {projection.pendingCounts.length > 0 ? (
-        <div className={styles.accordionCard}>
           <button
             type="button"
-            className={styles.accordionBtn}
-            aria-expanded={openPending}
-            onClick={() => setOpenPending((v) => !v)}
+            className={styles.altActionRow}
+            aria-expanded={showEmptyGrid}
+            onClick={() => setShowEmptyGrid((v) => !v)}
           >
-            <span>Sesiones por distribuir ({projection.pendingCounts.length})</span>
-            <span className={styles.accordionMeta}>
-              {formatMinutes(pendingTotal)}
-              {openPending ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-            </span>
+            <span>{showEmptyGrid ? 'Ocultar cuadrícula horaria' : 'Consultar cuadrícula horaria'}</span>
+            {showEmptyGrid ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
           </button>
-          {openPending ? (
+
+          {showEmptyGrid ? (
+            <WeeklyTimeline activities={draft.activities} activeDay={day} onSelectDay={setDay} onSelectActivity={onEdit} />
+          ) : null}
+
+          <p className={styles.note}>Podrás asignar días u horarios más adelante si lo necesitas.</p>
+        </>
+      ) : (
+        <>
+          <div>
+            <h1 className={styles.screenTitle}>Así se organiza tu semana.</h1>
+            <p className={styles.note} style={{ marginTop: '4px' }}>
+              {formatMinutes(projection.clockedMinutes)} con horario fijo y {formatMinutes(projection.unscheduledMinutes)} flexibles. Los espacios sin bloque no equivalen necesariamente a tiempo libre.
+            </p>
+          </div>
+
+          <WeeklyTimeline
+            activities={draft.activities}
+            activeDay={day}
+            onSelectDay={setDay}
+            onSelectActivity={onEdit}
+          />
+
+          <div className={styles.rowHead}>
+            <h2 className={styles.sectionTitle}>{DAY_LABEL[day]}</h2>
+            <span className={styles.note}>
+              {slice ? `${formatMinutes(slice.clockedMinutes)} con horario` : ''}
+            </span>
+          </div>
+
+          {slice && slice.clock.length > 0 ? (
             <ul className={styles.itemList}>
-              {projection.pendingCounts.map((row) => {
+              {slice.clock.map((row) => {
                 const owner = draft.activities.find((item) => item.id === row.activityId);
                 const color = typeColor(owner?.type ?? 'other');
+                const interval =
+                  row.piece === 'until'
+                    ? `00:00 a ${row.label}`
+                    : row.piece === 'from'
+                      ? `${row.label} a 24:00`
+                      : row.label;
+                const sub =
+                  row.piece === 'until'
+                    ? 'Desde la noche anterior'
+                    : row.piece === 'from'
+                      ? 'Continúa mañana'
+                      : formatMinutes(row.minutes);
                 return (
                   <li key={row.key}>
                     <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
@@ -1502,11 +1652,10 @@ export function MapScene({
                         <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
                       </span>
                       <span className={styles.itemRowCopy}>
-                        <strong>{row.name}</strong>
-                        <small>{row.label}, sin día asignado</small>
+                        <strong>{presentNameByRaw(row.name, owner?.catalogKey)}</strong>
+                        <small>{interval}, {sub}</small>
                       </span>
                       <span className={styles.itemRowRight}>
-                        <b>{formatMinutes(row.minutes)}</b>
                         <span>Editar</span>
                       </span>
                     </button>
@@ -1514,63 +1663,149 @@ export function MapScene({
                 );
               })}
             </ul>
-          ) : null}
-        </div>
-      ) : null}
+          ) : (
+            <div className={styles.infoCallout}>
+              <p>Sin bloques con hora fija el {DAY_LABEL[day].toLowerCase()}.</p>
+            </div>
+          )}
 
-      {projection.weeklyHours.length > 0 ? (
-        <div className={styles.accordionCard}>
-          <button
-            type="button"
-            className={styles.accordionBtn}
-            aria-expanded={openWeekly}
-            onClick={() => setOpenWeekly((v) => !v)}
-          >
-            <span>Duración semanal sin día fijo ({projection.weeklyHours.length})</span>
-            <span className={styles.accordionMeta}>
-              {formatMinutes(weeklyTotal)}
-              {openWeekly ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-            </span>
-          </button>
-          {openWeekly ? (
-            <ul className={styles.itemList}>
-              {projection.weeklyHours.map((row) => {
-                const owner = draft.activities.find((item) => item.id === row.activityId);
-                const color = typeColor(owner?.type ?? 'other');
-                return (
-                  <li key={row.key}>
-                    <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
-                      <span
-                        className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
-                        style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
-                      >
-                        <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
-                      </span>
-                      <span className={styles.itemRowCopy}>
-                        <strong>{row.name}</strong>
-                        <small>Duración semanal flexible</small>
-                      </span>
-                      <span className={styles.itemRowRight}>
-                        <b>{formatMinutes(row.minutes)}</b>
-                        <span>Editar</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+          {slice && slice.open.length > 0 ? (
+            <div className={styles.accordionCard}>
+              <div className={styles.rowHead}>
+                <span className={styles.sectionTitle}>Sin hora fija del {DAY_LABEL[day].toLowerCase()}</span>
+                <span className={styles.accordionMeta}>{formatMinutes(slice.openMinutes)}</span>
+              </div>
+              <ul className={styles.itemList}>
+                {slice.open.map((row) => {
+                  const owner = draft.activities.find((item) => item.id === row.activityId);
+                  const color = typeColor(owner?.type ?? 'other');
+                  return (
+                    <li key={row.key}>
+                      <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
+                        <span
+                          className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
+                          style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+                        >
+                          <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
+                        </span>
+                        <span className={styles.itemRowCopy}>
+                          <strong>{presentNameByRaw(row.name, owner?.catalogKey)}</strong>
+                          <small>{row.detail}</small>
+                        </span>
+                        <span className={styles.itemRowRight}>
+                          <b>{row.label}</b>
+                          <span>Editar</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ) : null}
-        </div>
-      ) : null}
 
-      <Button variant="primary" size="lg" block onClick={onNext}>
-        Ver mi tiempo en perspectiva
-      </Button>
+          {projection.pendingCounts.length > 0 ? (
+            <div className={styles.accordionCard}>
+              <button
+                type="button"
+                className={styles.accordionBtn}
+                aria-expanded={openPending}
+                onClick={() => setOpenPending((v) => !v)}
+              >
+                <span>Sesiones por distribuir ({projection.pendingCounts.length})</span>
+                <span className={styles.accordionMeta}>
+                  {formatMinutes(pendingTotal)}
+                  {openPending ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                </span>
+              </button>
+              {openPending ? (
+                <ul className={styles.itemList}>
+                  {projection.pendingCounts.map((row) => {
+                    const owner = draft.activities.find((item) => item.id === row.activityId);
+                    const color = typeColor(owner?.type ?? 'other');
+                    return (
+                      <li key={row.key}>
+                        <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
+                          <span
+                            className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
+                            style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+                          >
+                            <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
+                          </span>
+                          <span className={styles.itemRowCopy}>
+                            <strong>{presentNameByRaw(row.name, owner?.catalogKey)}</strong>
+                            <small>{row.label}, sin día asignado</small>
+                          </span>
+                          <span className={styles.itemRowRight}>
+                            <b>{formatMinutes(row.minutes)}</b>
+                            <span>Editar</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
+          {projection.weeklyHours.length > 0 ? (
+            <div className={styles.accordionCard}>
+              <button
+                type="button"
+                className={styles.accordionBtn}
+                aria-expanded={openWeekly}
+                onClick={() => setOpenWeekly((v) => !v)}
+              >
+                <span>Duración semanal sin día fijo ({projection.weeklyHours.length})</span>
+                <span className={styles.accordionMeta}>
+                  {formatMinutes(weeklyTotal)}
+                  {openWeekly ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                </span>
+              </button>
+              {openWeekly ? (
+                <ul className={styles.itemList}>
+                  {projection.weeklyHours.map((row) => {
+                    const owner = draft.activities.find((item) => item.id === row.activityId);
+                    const color = typeColor(owner?.type ?? 'other');
+                    return (
+                      <li key={row.key}>
+                        <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
+                          <span
+                            className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
+                            style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+                          >
+                            <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
+                          </span>
+                          <span className={styles.itemRowCopy}>
+                            <strong>{presentNameByRaw(row.name, owner?.catalogKey)}</strong>
+                            <small>Duración semanal flexible</small>
+                          </span>
+                          <span className={styles.itemRowRight}>
+                            <b>{formatMinutes(row.minutes)}</b>
+                            <span>Editar</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      )}
+
+      <div className={styles.actionDock}>
+        <Button variant="primary" size="lg" block onClick={onNext}>
+          Ver mi tiempo en perspectiva
+        </Button>
+      </div>
     </section>
   );
 }
 
-/* ─── 8. 168-Hour Insight Scene (2-column Desktop + Factual Observations) ─── */
+/* ─── 8. 168-Hour Insight Scene (Relational Insights: Joint Rest+Work & Day Variance Bars) ─── */
 
 type BreakdownTab = 'activities' | 'planning' | 'types' | 'commitment';
 
@@ -1596,7 +1831,7 @@ export function InsightScene(props: {
     .sort((a, b) => b.declared - a.declared);
 
   const overlapGap = Math.max(0, props.report.summedMinutes - (props.report.occupiedMinutes + props.report.estimatedMinutes));
-  const observations = buildTimeObservations(props.draft.activities, props.report);
+  const insights = buildTimeInsights(props.draft.activities, props.report);
 
   const typeRows = Object.entries(props.report.byType)
     .map(([type, slice]) => ({
@@ -1619,9 +1854,9 @@ export function InsightScene(props: {
       <FoundationTop back={props.onBack} step="5 de 5. Tu tiempo" stage={5} />
 
       <div>
-        <h1 className={styles.screenTitle}>Tu tiempo, en perspectiva.</h1>
+        <h1 className={styles.screenTitle}>Una mirada a tus 168 horas.</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
-          Marco descriptivo de 168 horas. No es una nota ni una meta de completitud.
+          Marco descriptivo de tu realidad actual. No es una calificación ni una meta de completitud.
         </p>
       </div>
 
@@ -1635,9 +1870,69 @@ export function InsightScene(props: {
             excess={props.excess}
           />
 
-          {observations.length > 0 ? (
+          {/* Relational Insight 1: Joint Rest + Work (only when overlap does not distort sum) */}
+          {insights.restMinutes > 0 && insights.workMinutes > 0 && overlapGap === 0 ? (
+            <div className={styles.jointBarCard}>
+              <div className={styles.jointHead}>
+                <Clock size={15} aria-hidden="true" />
+                <span>Tu descanso y tu trabajo</span>
+              </div>
+              <div className={styles.jointMetric}>
+                <strong>{formatMinutes(insights.restAndWorkMinutes)}</strong>
+                <span>
+                  {((insights.restAndWorkMinutes / WEEK_MINUTES) * 100).toLocaleString('es-CL', {
+                    maximumFractionDigits: 1,
+                  })}
+                  % de tu semana
+                </span>
+              </div>
+              <div className={styles.budgetBar} aria-hidden="true">
+                <i
+                  className={styles.budgetSeg}
+                  style={{ width: `${(insights.restMinutes / WEEK_MINUTES) * 100}%`, background: '#7a7cc9' }}
+                />
+                <i
+                  className={styles.budgetSeg}
+                  style={{ width: `${(insights.workMinutes / WEEK_MINUTES) * 100}%`, background: '#54829e' }}
+                />
+              </div>
+              <div className={styles.budgetMetaRow}>
+                <span className={styles.budgetConfirmed}>{formatMinutes(insights.restMinutes)} de descanso</span>
+                <span className={styles.budgetConfirmed}>{formatMinutes(insights.workMinutes)} de trabajo</span>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Relational Insight 2: Day-to-day clocked variance */}
+          {insights.hasDayVariance ? (
+            <div className={styles.dayVarianceCard} aria-label="Tus días no son iguales">
+              <div className={styles.jointHead}>
+                <Calendar size={15} aria-hidden="true" />
+                <span>Tus días no son iguales</span>
+              </div>
+              <p className={styles.note}>Horas con horario habitual por día.</p>
+              <div className={styles.dayVarianceGrid}>
+                {insights.dayClocked.map(({ day, minutes }) => {
+                  const pct = Math.min(100, (minutes / 1440) * 100);
+                  const high = minutes >= 12 * 60;
+                  return (
+                    <div key={day} className={styles.dayVarianceCol}>
+                      <span className={styles.dayVarianceVal}>{formatMinutes(minutes)}</span>
+                      <div className={styles.dayVarianceTrack}>
+                        <i
+                          className={styles.dayVarianceFill}
+                          style={{ height: `${Math.max(4, pct)}%`, background: high ? '#81a4ba' : '#7a7cc9' }}
+                        />
+                      </div>
+                      <span className={styles.dayVarianceLabel}>{DAY_SHORT[day]}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : insights.observations.length > 0 ? (
             <ul className={styles.obsList} aria-label="Observaciones descriptivas">
-              {observations.map((text) => (
+              {insights.observations.map((text) => (
                 <li key={text}>
                   <i className={styles.obsDot} aria-hidden="true" />
                   <span>{text}</span>
@@ -1685,7 +1980,7 @@ export function InsightScene(props: {
                           <TypeMark type={item.type} catalogKey={item.catalogKey} size={17} />
                         </span>
                         <span>
-                          <strong>{item.name}</strong>
+                          <strong>{presentActivityName(item)}</strong>
                           <small>{activityLineSummary(item)}</small>
                         </span>
                       </span>
@@ -1705,7 +2000,7 @@ export function InsightScene(props: {
               <ul className={styles.breakdownList}>
                 <li className={styles.breakdownItem}>
                   <div className={styles.rowHead}>
-                    <strong>Con horario fijo (unión real de intervalos)</strong>
+                    <strong>Con horario habitual (unión real de intervalos)</strong>
                     <span className={styles.breakdownVal}>{formatMinutes(props.report.occupiedMinutes)}</span>
                   </div>
                   <div className={styles.barTrack}>
@@ -1797,7 +2092,7 @@ export function InsightScene(props: {
                 <Info size={16} aria-hidden="true" />
                 <span>{formatMinutes(props.undescribed)} sin describir</span>
               </div>
-              <p>No significa necesariamente que sean tiempo libre. Tu rutina puede evolucionar cuando lo necesites.</p>
+              <p>No representan necesariamente tiempo disponible. Tu rutina puede evolucionar cuando lo necesites.</p>
             </div>
           ) : null}
 
@@ -1814,16 +2109,18 @@ export function InsightScene(props: {
             </label>
           ) : null}
 
-          <Button variant="primary" size="lg" block disabled={blocked} onClick={props.onNext}>
-            Revisar mi rutina
-          </Button>
+          <div className={styles.actionDock}>
+            <Button variant="primary" size="lg" block disabled={blocked} onClick={props.onNext}>
+              Revisar mi rutina
+            </Button>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/* ─── 9. Review Scene (Single Clean Semantic Summary per Activity — Zero Repetition) ─── */
+/* ─── 9. Review Scene ─── */
 
 export function ReviewScene({
   draft,
@@ -1872,7 +2169,7 @@ export function ReviewScene({
                   <TypeMark type={item.type} catalogKey={item.catalogKey} size={16} />
                 </span>
                 <span className={styles.itemRowCopy}>
-                  <strong>{item.name}</strong>
+                  <strong>{presentActivityName(item)}</strong>
                   <small>{reviewActivitySummary(item)}</small>
                 </span>
                 <span className={styles.itemRowRight}>
@@ -1896,14 +2193,16 @@ export function ReviewScene({
         </label>
       ) : null}
 
-      <Button variant="primary" size="lg" block disabled={blocked} onClick={onNext}>
-        Confirmar esta rutina
-      </Button>
+      <div className={styles.actionDock}>
+        <Button variant="primary" size="lg" block disabled={blocked} onClick={onNext}>
+          Confirmar esta rutina
+        </Button>
+      </div>
     </section>
   );
 }
 
-/* ─── 10. Done Scene (Sober, Non-Gamified) ─── */
+/* ─── 10. Done Scene ─── */
 
 export function DoneScene({
   count,

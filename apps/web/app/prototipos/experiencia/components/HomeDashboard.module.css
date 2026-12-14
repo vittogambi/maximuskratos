@@ -1,8 +1,8 @@
-/* Maximus Kratos V3 — Personal Home Dashboard (Inicio) */
+/* Maximus Kratos V3.2 — Personal Home Dashboard (Inicio, Zero Duplication) */
 
 .homeWrap {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   width: 100%;
   min-width: 0;
   color: var(--color-text, #f3f1ed);
@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 2px 0 4px;
+  padding: 2px 0;
 }
 
 .mobileBrandBar img {
@@ -37,7 +37,7 @@
 
 .greetingHead {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .dateEyebrow {
@@ -51,7 +51,7 @@
 
 .greetingTitle {
   margin: 0;
-  font-size: clamp(28px, 7.5vw, 38px);
+  font-size: clamp(26px, 7vw, 36px);
   font-weight: 650;
   line-height: 1.06;
   letter-spacing: -0.03em;
@@ -61,21 +61,20 @@
 .greetingSub {
   margin: 0;
   color: var(--color-text-secondary, #a6a9b2);
-  font-size: 14.5px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.42;
 }
 
-/* ─── Two-Column Desktop Structure ─── */
 .grid {
   display: grid;
-  gap: 20px;
+  gap: 18px;
   min-width: 0;
 }
 
 .primaryCol,
 .sideCol {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   align-content: start;
   min-width: 0;
 }
@@ -84,7 +83,7 @@
 .heroCard {
   display: grid;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 15px 16px;
   border-radius: var(--radius-widget, 18px);
   background:
     radial-gradient(circle at 12% 0%, rgba(98, 196, 140, 0.16), transparent 62%),
@@ -120,143 +119,91 @@
 .heroBody {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   min-width: 0;
-}
-
-.heroBodyLeft {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.quickDecisions {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--radius-panel, 16px);
-  background: var(--mk-surface, #14161a);
-  box-shadow: var(--mk-elev-1);
-}
-
-.quickDecisionsHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--mk-gold, #ddb878);
-}
-
-.quickDecisionItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.quickDecisionItem:first-of-type {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.quickDecisionCopy {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.quickDecisionCopy strong {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text, #f3f1ed);
-}
-
-.quickDecisionCopy small {
-  font-size: 12px;
-  color: var(--color-text-secondary, #a6a9b2);
-}
-
-.weekThreeValues {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--color-text-secondary, #a6a9b2);
-  font-variant-numeric: tabular-nums;
-}
-
-.weekThreeValues b {
-  display: block;
-  font-size: 14px;
-  color: var(--color-text, #f3f1ed);
 }
 
 .iconBox {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  flex: 0 0 44px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex: 0 0 42px;
 }
 
 .iconBoxSm {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
-  flex: 0 0 32px;
+  flex: 0 0 30px;
 }
 
 .heroTitle {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 640;
   letter-spacing: -0.02em;
   color: var(--color-text, #f3f1ed);
 }
 
 .heroMeta {
-  margin: 3px 0 0;
-  font-size: 13.5px;
-  color: var(--color-text-secondary, #a6a9b2);
-  font-variant-numeric: tabular-nums;
-}
-
-.heroFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 2px 0 0;
   font-size: 13px;
   color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
 }
 
 .heroActionBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 36px;
   padding: 0 4px;
   border: 0;
   background: transparent;
   color: #8ee0b0;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-/* ─── Section Header ─── */
+/* ─── Inline Today Metrics Strip (No heavy double cards) ─── */
+.todayStrip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 6px 2px;
+}
+
+.todayMetric {
+  display: grid;
+  gap: 2px;
+  padding-right: 12px;
+}
+
+.todayMetric + .todayMetric {
+  padding-left: 16px;
+  padding-right: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.todayMetric strong {
+  font-family: var(--font-display-metric);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text, #f3f1ed);
+  font-variant-numeric: tabular-nums;
+}
+
+.todayMetric span {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+/* ─── Section Header & Timeline ─── */
 .sectionHead {
   display: flex;
   align-items: baseline;
@@ -266,14 +213,14 @@
 
 .sectionHead h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 620;
   letter-spacing: -0.015em;
   color: var(--color-text, #f3f1ed);
 }
 
 .linkBtn {
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 4px;
   border: 0;
   background: transparent;
@@ -284,10 +231,31 @@
   cursor: pointer;
 }
 
-/* ─── Structured-Style Daily Timeline ─── */
+.earlierToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.earlierToggleLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .timeline {
   display: grid;
-  gap: 10px;
+  gap: 9px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -320,12 +288,12 @@
 
 .activityCardBtn {
   display: grid;
-  grid-template-columns: 3px 32px minmax(0, 1fr) 16px;
+  grid-template-columns: 3px 30px minmax(0, 1fr) 16px;
   gap: 10px;
   align-items: center;
   width: 100%;
-  min-height: 60px;
-  padding: 12px 14px;
+  min-height: 54px;
+  padding: 10px 14px;
   border-radius: var(--radius-panel, 16px);
   border: 1px solid rgba(255, 255, 255, 0.075);
   background: var(--mk-surface, #14161a);
@@ -340,7 +308,7 @@
 .rail {
   width: 3px;
   align-self: stretch;
-  min-height: 30px;
+  min-height: 26px;
   border-radius: 99px;
 }
 
@@ -351,13 +319,13 @@
 }
 
 .cardCopy strong {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .cardCopy span {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--color-text-secondary, #a6a9b2);
 }
 
@@ -383,45 +351,11 @@
   background: rgba(196, 37, 46, 0.45);
 }
 
-/* ─── Daily Two-Up Metric Cards ─── */
-.twoMetrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.metricTile {
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--radius-widget, 18px);
-  background: var(--mk-surface, #14161a);
-  box-shadow: var(--mk-elev-1);
-}
-
-.metricTile svg {
-  color: var(--mk-gold, #ddb878);
-}
-
-.metricTile strong {
-  font-family: var(--font-display-metric);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--color-text, #f3f1ed);
-  font-variant-numeric: tabular-nums;
-}
-
-.metricTile span {
-  font-size: 13px;
-  color: var(--color-text-secondary, #a6a9b2);
-}
-
-/* ─── Contextual Widgets (Por organizar / Esta semana / Herramientas) ─── */
+/* ─── Contextual Widgets ─── */
 .widgetCard {
   display: grid;
-  gap: 14px;
-  padding: 18px;
+  gap: 12px;
+  padding: 16px;
   border-radius: var(--radius-widget, 18px);
   background: var(--mk-surface, #14161a);
   box-shadow: var(--mk-elev-1);
@@ -437,9 +371,15 @@
 
 .widgetHead h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 620;
   color: var(--color-text, #f3f1ed);
+}
+
+.widgetCount {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
 }
 
 .widgetHeadBtn {
@@ -465,27 +405,27 @@
 
 .orgRow {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 10px;
   align-items: center;
-  min-height: 54px;
-  padding: 10px 0;
+  min-height: 48px;
+  padding: 8px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .orgRow:first-child {
   border-top: 0;
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 .orgCopy {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
 .orgCopy strong {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--color-text, #f3f1ed);
   overflow-wrap: anywhere;
@@ -498,7 +438,7 @@
 
 .orgAction {
   min-height: 38px;
-  padding: 0 10px;
+  padding: 0 11px;
   border: 0;
   border-radius: 9px;
   background: var(--mk-gold-subtle, rgba(221, 184, 120, 0.13));
@@ -528,7 +468,7 @@
 
 .weekHeroLine strong {
   font-family: var(--font-display-metric);
-  font-size: 38px;
+  font-size: 36px;
   font-weight: 700;
   line-height: 1;
   color: var(--color-text, #f3f1ed);
@@ -536,14 +476,14 @@
 }
 
 .weekHeroLine span {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--color-text-secondary, #a6a9b2);
 }
 
 .weekBar {
   display: flex;
   gap: 3px;
-  height: 9px;
+  height: 8px;
   width: 100%;
   border-radius: 999px;
   overflow: hidden;
@@ -562,33 +502,61 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--color-text-secondary, #a6a9b2);
   font-variant-numeric: tabular-nums;
 }
 
-/* ─── Tools Grid ─── */
-.toolsList {
+.weekThreeValues {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
 }
 
-.toolItem {
+.weekThreeValues b {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text, #f3f1ed);
+}
+
+.weekSubDivider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ─── Methodological Continuity ("Construye con propósito" Grouped List) ─── */
+.purposeCard {
+  display: grid;
+  gap: 0;
+  padding: 4px 16px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.purposeRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 54px;
-  padding: 12px 14px;
-  border-radius: var(--radius-control, 12px);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  background: var(--mk-surface, #14161a);
+  min-height: 58px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
   color: var(--color-text, #f3f1ed);
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+}
+
+.purposeRow:first-child {
+  border-top: 0;
 }
 
 .toolLeft {
@@ -606,39 +574,38 @@
 .toolLeft strong {
   display: block;
   font-size: 14.5px;
-  font-weight: 580;
+  font-weight: 600;
 }
 
 .toolLeft span {
   display: block;
   font-size: 12.5px;
   color: var(--color-text-secondary, #a6a9b2);
+  margin-top: 1px;
 }
 
 .emptyDayCard {
   display: grid;
   gap: 8px;
-  padding: 18px;
+  padding: 16px;
   border-radius: var(--radius-widget, 18px);
   background: var(--mk-surface, #14161a);
   box-shadow: var(--mk-elev-1);
 }
 
 .emptyDayCard strong {
-  font-size: 15.5px;
+  font-size: 15px;
   color: var(--color-text, #f3f1ed);
 }
 
 .emptyDayCard p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--color-text-secondary, #a6a9b2);
 }
 
-/* ─── Responsive Desktop Asymmetric Layout ─── */
 @media (min-width: 1024px) {
-  .mobileBrandBar,
-  .quickDecisions {
+  .mobileBrandBar {
     display: none;
   }
 
@@ -661,8 +628,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .activityCardBtn:hover,
-  .toolItem:hover {
+  .activityCardBtn:hover {
     border-color: rgba(255, 255, 255, 0.14);
     background: var(--mk-surface-interactive, #181b21);
   }

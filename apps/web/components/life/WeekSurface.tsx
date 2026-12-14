@@ -16,6 +16,20 @@ export type Period = 'day' | 'span' | 'week';
 export type Presentation = 'list' | 'grid' | 'summary';
 
 const WEEK_MINUTES = 7 * 24 * 60;
+const PRESENT_NAME: Record<string, string> = {
+  Dormir: 'Descanso',
+  Trabajar: 'Trabajo',
+  Estudiar: 'Estudios',
+  Alimentarme: 'Comidas',
+  Trasladarme: 'Traslados',
+  'Mantener mi hogar': 'Hogar',
+  'Tiempo en familia': 'Familia',
+  Ocio: 'Tiempo personal',
+};
+
+function labelOf(name: string): string {
+  return PRESENT_NAME[name] ?? name;
+}
 const MONTHS_FULL = [
   'enero',
   'febrero',
@@ -36,12 +50,13 @@ function surrounding(day: number): number[] {
 }
 
 function rowText(row: AgendaRow): { start: string; end: string; title: string; detail: string; badge: string } {
+  const title = labelOf(row.name);
   if (row.piece === 'until') {
     const from = DAY_LABEL[row.day === 1 ? 7 : (row.day ?? 1) - 1]?.toLowerCase() ?? '';
     return {
       start: '00:00',
       end: row.label,
-      title: row.name,
+      title,
       detail: `Desde la noche del ${from}`,
       badge: formatMinutes(row.minutes),
     };
@@ -51,7 +66,7 @@ function rowText(row: AgendaRow): { start: string; end: string; title: string; d
     return {
       start: row.label,
       end: '24:00',
-      title: row.name,
+      title,
       detail: `Continúa el ${next}`,
       badge: formatMinutes(row.minutes),
     };
@@ -60,7 +75,7 @@ function rowText(row: AgendaRow): { start: string; end: string; title: string; d
   return {
     start: from ?? row.label,
     end: to ?? '',
-    title: row.name,
+    title,
     detail: row.bucket === 'clock' ? formatMinutes(row.minutes) : row.detail,
     badge: formatMinutes(row.minutes),
   };
@@ -93,6 +108,7 @@ export function WeekSurface({
   readOnly,
   weekStart,
   today,
+  nowMinutes,
   focusDay,
   period,
   presentation,
@@ -117,6 +133,7 @@ export function WeekSurface({
   readOnly: boolean;
   weekStart: string;
   today: string;
+  nowMinutes?: number;
   focusDay: number;
   period: Period;
   presentation: Presentation;
@@ -147,6 +164,10 @@ export function WeekSurface({
       setNow(null);
       return;
     }
+    if (typeof nowMinutes === 'number') {
+      setNow(nowMinutes);
+      return;
+    }
     const read = () => {
       const clock = new Date();
       setNow(clock.getHours() * 60 + clock.getMinutes());
@@ -154,7 +175,7 @@ export function WeekSurface({
     read();
     const timer = window.setInterval(read, 60000);
     return () => window.clearInterval(timer);
-  }, [showNow]);
+  }, [showNow, nowMinutes]);
 
   const title =
     presentation === 'summary' || period === 'week'
@@ -526,7 +547,7 @@ function DayList({
                     <span style={{ color, display: 'inline-flex' }}>
                       <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={17} />
                     </span>
-                    <span className={styles.name}>{row.name}</span>
+                    <span className={styles.name}>{labelOf(row.name)}</span>
                     <span className={styles.meta}>{formatMinutes(row.minutes)}</span>
                   </button>
                 </li>
@@ -651,7 +672,7 @@ function TimeGrid({
                         width: `calc(${width}% - 4px)`,
                         background: color,
                       }}
-                      title={`${block.activity.name}, ${clockText(block.span.start)} a ${clockText(block.span.end)}`}
+                      title={`${labelOf(block.activity.name)}, ${clockText(block.span.start)} a ${clockText(block.span.end)}`}
                       onClick={() => {
                         const match = projection.days[day - 1]?.clock.find(
                           (row) => row.activityId === block.activity.id && row.order === block.span.start,
@@ -659,7 +680,7 @@ function TimeGrid({
                         if (match) onRow(match);
                       }}
                     >
-                      {block.height >= 3.8 ? <span className={styles.blockName}>{block.activity.name}</span> : null}
+                      {block.height >= 3.8 ? <span className={styles.blockName}>{labelOf(block.activity.name)}</span> : null}
                       {block.height >= 9 && lanes === 1 ? (
                         <span className={styles.blockTime}>
                           {clockText(block.span.start)}–{clockText(block.span.end)}
@@ -687,10 +708,10 @@ function TimeGrid({
                     key={row.key}
                     type="button"
                     className={styles.gridOpenPill}
-                    title={`${row.name}, ${formatMinutes(row.minutes)} sin hora fija`}
+                    title={`${labelOf(row.name)}, ${formatMinutes(row.minutes)} sin hora fija`}
                     onClick={() => onRow(row)}
                   >
-                    {row.name} ({formatMinutes(row.minutes)})
+                    {labelOf(row.name)} ({formatMinutes(row.minutes)})
                   </button>
                 ))}
               </div>
@@ -745,7 +766,7 @@ function WeekSummaryView({
                 <span style={{ color: typeColor(item.type), display: 'inline-flex' }}>
                   <TypeMark type={item.type} catalogKey={item.catalogKey} size={16} />
                 </span>
-                <strong>{item.name}</strong>
+                <strong>{labelOf(item.name)}</strong>
               </span>
               <b>{formatMinutes(total)}</b>
             </div>
@@ -958,7 +979,7 @@ function PendingList({
                 <li key={row.key}>
                   <button type="button" onClick={() => onRow(row)}>
                     <span />
-                    <span className={styles.name}>{row.name}</span>
+                    <span className={styles.name}>{labelOf(row.name)}</span>
                     <span className={styles.meta}>{row.label}</span>
                   </button>
                 </li>
