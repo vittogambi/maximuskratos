@@ -17,18 +17,49 @@ const LINKS = [
   { href: '/cuenta', label: 'Cuenta', icon: 'user-check' },
 ] as const;
 
-export function MemberSideNav() {
+type SideLink = { href: string; label: string; icon: (typeof LINKS)[number]['icon']; externalNote?: string };
+
+export function MemberSideNav({
+  links = LINKS,
+  activePath,
+  onSelect,
+}: {
+  links?: readonly SideLink[];
+  activePath?: string;
+  onSelect?: (href: string) => boolean;
+} = {}) {
   const pathname = usePathname();
+  const currentPath = activePath ?? pathname;
   return (
     <aside className="mk-side-nav">
-      <Logo href="/panel" size="sm" mark="brand" markOnly />
+      <Logo
+        href="/panel"
+        size="sm"
+        mark="brand"
+        markOnly
+        onClick={(event) => {
+          if (onSelect?.('/panel')) event.preventDefault();
+        }}
+      />
       <nav aria-label="Navegación principal">
-        {LINKS.map((link) => {
-          const active = isMemberNavActive(pathname, link.href);
+        {links.map((link) => {
+          const active = isMemberNavActive(currentPath, link.href);
           return (
-            <Link key={link.href} href={link.href} className={active ? 'is-active' : undefined} aria-current={active ? 'page' : undefined}>
+            <Link
+              key={link.href}
+              href={link.href}
+              className={active ? 'is-active' : undefined}
+              aria-current={active ? 'page' : undefined}
+              aria-label={link.externalNote ? `${link.label}. ${link.externalNote}` : undefined}
+              onClick={(event) => {
+                if (onSelect?.(link.href)) event.preventDefault();
+              }}
+            >
               <AppIcon name={link.icon} size={16} />
-              <span>{link.label}</span>
+              <span>
+                {link.label}
+                {link.externalNote ? <small>{link.externalNote}</small> : null}
+              </span>
             </Link>
           );
         })}

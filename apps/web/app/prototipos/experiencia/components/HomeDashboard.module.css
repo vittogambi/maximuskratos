@@ -1,0 +1,674 @@
+/* Maximus Kratos V3 — Personal Home Dashboard (Inicio) */
+
+.homeWrap {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  color: var(--color-text, #f3f1ed);
+}
+
+.mobileBrandBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 4px;
+}
+
+.mobileBrandBar img {
+  display: block;
+  width: 24px;
+  height: 26px;
+}
+
+.avatarPill {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+  color: var(--color-text, #f3f1ed);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.greetingHead {
+  display: grid;
+  gap: 6px;
+}
+
+.dateEyebrow {
+  margin: 0;
+  color: var(--mk-gold, #ddb878);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.greetingTitle {
+  margin: 0;
+  font-size: clamp(28px, 7.5vw, 38px);
+  font-weight: 650;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.greetingSub {
+  margin: 0;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+/* ─── Two-Column Desktop Structure ─── */
+.grid {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.primaryCol,
+.sideCol {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* ─── Hero Next/Current Activity Widget ─── */
+.heroCard {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-widget, 18px);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(98, 196, 140, 0.16), transparent 62%),
+    var(--mk-surface, #14161a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 0 0 1px rgba(98, 196, 140, 0.26), 0 8px 24px rgba(3, 4, 8, 0.36);
+}
+
+.heroCardNeutral {
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.heroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heroKicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8ee0b0;
+}
+
+.heroKickerGold {
+  color: var(--mk-gold, #ddb878);
+}
+
+.heroBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.heroBodyLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.quickDecisions {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel, 16px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.quickDecisionsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--mk-gold, #ddb878);
+}
+
+.quickDecisionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.quickDecisionItem:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.quickDecisionCopy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.quickDecisionCopy strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+}
+
+.quickDecisionCopy small {
+  font-size: 12px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.weekThreeValues {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekThreeValues b {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text, #f3f1ed);
+}
+
+.iconBox {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  flex: 0 0 44px;
+}
+
+.iconBoxSm {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex: 0 0 32px;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.heroMeta {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.heroActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #8ee0b0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ─── Section Header ─── */
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionHead h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--mk-gold, #ddb878);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+/* ─── Structured-Style Daily Timeline ─── */
+.timeline {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.timelineRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.timeRangeCol {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.15;
+  color: var(--color-text-muted, #8b909c);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeStart {
+  color: var(--color-text-secondary, #a6a9b2);
+  font-weight: 560;
+}
+
+.activityCardBtn {
+  display: grid;
+  grid-template-columns: 3px 32px minmax(0, 1fr) 16px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: var(--mk-surface, #14161a);
+  color: var(--color-text, #f3f1ed);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.rail {
+  width: 3px;
+  align-self: stretch;
+  min-height: 30px;
+  border-radius: 99px;
+}
+
+.cardCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardCopy strong {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cardCopy span {
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.chev {
+  color: var(--color-text-muted, #8b909c);
+}
+
+.nowLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+  color: var(--color-action, #c4252e);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.nowLine i {
+  flex: 1;
+  height: 1px;
+  background: rgba(196, 37, 46, 0.45);
+}
+
+/* ─── Daily Two-Up Metric Cards ─── */
+.twoMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metricTile {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.metricTile svg {
+  color: var(--mk-gold, #ddb878);
+}
+
+.metricTile strong {
+  font-family: var(--font-display-metric);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text, #f3f1ed);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricTile span {
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+/* ─── Contextual Widgets (Por organizar / Esta semana / Herramientas) ─── */
+.widgetCard {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+  min-width: 0;
+}
+
+.widgetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.widgetHead h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 620;
+  color: var(--color-text, #f3f1ed);
+}
+
+.widgetHeadBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mk-gold, #ddb878);
+  cursor: pointer;
+}
+
+.orgList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orgRow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 54px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.orgRow:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.orgCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.orgCopy strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+  overflow-wrap: anywhere;
+}
+
+.orgCopy small {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.orgAction {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--mk-gold-subtle, rgba(221, 184, 120, 0.13));
+  color: var(--mk-gold, #ddb878);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.orgTag {
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ─── Weekly Progress Summary Card ─── */
+.weekHeroLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.weekHeroLine strong {
+  font-family: var(--font-display-metric);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text, #f3f1ed);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekHeroLine span {
+  font-size: 14px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.weekBar {
+  display: flex;
+  gap: 3px;
+  height: 9px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #252932;
+}
+
+.weekBar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.weekFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Tools Grid ─── */
+.toolsList {
+  display: grid;
+  gap: 8px;
+}
+
+.toolItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: var(--mk-surface, #14161a);
+  color: var(--color-text, #f3f1ed);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.toolLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.toolLeft svg {
+  color: var(--mk-gold, #ddb878);
+  flex: 0 0 auto;
+}
+
+.toolLeft strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 580;
+}
+
+.toolLeft span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.emptyDayCard {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.emptyDayCard strong {
+  font-size: 15.5px;
+  color: var(--color-text, #f3f1ed);
+}
+
+.emptyDayCard p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+/* ─── Responsive Desktop Asymmetric Layout ─── */
+@media (min-width: 1024px) {
+  .mobileBrandBar,
+  .quickDecisions {
+    display: none;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1.32fr) minmax(300px, 0.88fr);
+    gap: 28px;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1440px) {
+  .homeWrap {
+    max-width: 1180px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1.38fr) minmax(340px, 0.86fr);
+    gap: 32px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .activityCardBtn:hover,
+  .toolItem:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+    background: var(--mk-surface-interactive, #181b21);
+  }
+}
+
+.homeWrap :is(button, a):focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}
