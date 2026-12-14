@@ -3,10 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IkigaiShell } from '@/components/ikigai/shell';
+import { IkigaiRings } from '@/components/member/visuals/MasteryArt';
 import { Button } from '@/components/ui/Button';
 import { IkigaiApiError, ikigaiApi } from '@/lib/ikigai-api';
-import { IKIGAI_HERO_SIZES, LANDING_IMAGES } from '@/lib/assets';
-import { StillPicture } from '@/components/still-picture';
 import {
   clearStoredSession,
   readStoredSession,
@@ -90,18 +89,20 @@ export function StartView() {
       }
     >
       <div className="ik-start">
-        <div className="ik-start__figure" aria-hidden>
-          <StillPicture
-            avif={LANDING_IMAGES.ikigaiHeroAvif}
-            webp={LANDING_IMAGES.ikigaiHeroWebp}
-            src={LANDING_IMAGES.ikigaiHeroFallback}
-            sizes={IKIGAI_HERO_SIZES}
-            width={1536}
-            height={1024}
-          />
+        <div
+          style={{
+            display: 'grid',
+            placeItems: 'center',
+            padding: '22px 16px',
+            borderRadius: '20px',
+            border: '1px solid rgba(255, 255, 255, 0.085)',
+            background: 'radial-gradient(120% 90% at 50% 0%, rgba(221, 184, 120, 0.08) 0%, #14161a 72%)',
+          }}
+        >
+          <IkigaiRings />
         </div>
         <div className="ik-start__copy">
-          <h1 className="ik-question font-body">Empieza por ordenar las piezas.</h1>
+          <h1 className="ik-question font-body">Descubre conexiones.</h1>
           <p className="font-body-md ik-support">
             Explora lo que amas, en lo que eres bueno, lo que el mundo necesita y por lo que te
             pueden pagar. Conecta lo que tenga sentido para ti y dale forma a una dirección que

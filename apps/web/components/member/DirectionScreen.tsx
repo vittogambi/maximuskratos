@@ -828,6 +828,10 @@ export function DirectionScreen() {
                 placeholder={EXPLORE_FIELD.placeholder}
                 aria-describedby={error ? 'direction-save-error' : undefined}
               />
+              <div className={styles.charMetaRow}>
+                <span>Puedes revisar o editar tu respuesta más adelante.</span>
+                <span className={styles.charPill}>{statement.trim().length} caracteres</span>
+              </div>
             </section>
           ) : null}
 

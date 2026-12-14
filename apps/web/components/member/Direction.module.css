@@ -477,6 +477,24 @@
   padding-top: 4px;
 }
 
+.charMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.charPill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Legacy shared classes kept for DirectionExplorationWizard and Answers */
 .option {
   display: flex;

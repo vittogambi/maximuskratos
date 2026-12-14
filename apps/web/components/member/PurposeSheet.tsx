@@ -9,7 +9,6 @@ import { MemberError, MemberLoading } from './MemberState';
 import { useLeaveConfirm, useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
-import { MkIcon, purposeComponentIconConcept } from '@/components/ui/MkIcon';
 import styles from './PurposeSheet.module.css';
 
 type SheetRow = NonNullable<MemberIntelligenceView['purposeSheet']>[number];
@@ -154,21 +153,20 @@ export function PurposeSheet() {
   const workedCount = rows.filter((row) => stageTone(row.stage) !== 'idle').length;
 
   return (
-    <MemberPage title="Hoja de propósito">
+    <MemberPage
+      eyebrow="MI HOJA DE PROPÓSITO"
+      title="Construye tu propia síntesis."
+      intro="Nueve componentes metodológicos para reflexionar sobre quién eres, qué te importa y lo que quieres construir."
+    >
       <div className={styles.stack}>
         <section className={styles.intro} aria-labelledby="hdrp-intro-title">
-          <p className={styles.eyebrow}>Hoja de propósito</p>
-          <h2 id="hdrp-intro-title" className={styles.introTitle}>
-            Construye lo que da sentido a tu vida
-          </h2>
-          <p className={styles.body}>
-            Nueve espacios para reflexionar sobre quién eres, qué te importa y lo que quieres construir. Empieza por el que más te interese.
-          </p>
-
           <div className={styles.progressWrap} aria-label={`${workedCount} de ${rows.length} espacios trabajados`}>
             <div className={styles.progressHead}>
+              <strong id="hdrp-intro-title" className={styles.bigRatio}>
+                {workedCount} / {rows.length}
+              </strong>
               <span className={styles.progressCount}>
-                {workedCount} de {rows.length} espacios trabajados
+                {workedCount === 1 ? 'Componente respondido' : 'Componentes respondidos'}
               </span>
             </div>
             <div className={styles.segments} aria-hidden="true">
@@ -186,16 +184,17 @@ export function PurposeSheet() {
 
           <div className={styles.introActions}>
             <ButtonLink variant="secondary" href="/ikigai">Abrir IKIGAI</ButtonLink>
-            <ButtonLink variant="ghost" href="/proposito">Volver a tu dirección</ButtonLink>
+            <ButtonLink variant="ghost" href="/proposito">Volver a mi dirección</ButtonLink>
           </div>
         </section>
 
         <ul className={styles.list} aria-label="Nueve componentes de propósito">
-          {rows.map((row) => {
+          {rows.map((row, idx) => {
             const expanded = open === row.component;
             const current = expanded && draft?.component === row.component ? draft : row;
             const tone = stageTone(row.stage);
             const meta = COMPONENT_META[row.component];
+            const num = String(idx + 1).padStart(2, '0');
             const hasOptionalContent = Boolean(
               current.change?.trim()
               || current.link?.trim()
@@ -219,10 +218,10 @@ export function PurposeSheet() {
                   }}
                 >
                   <span
-                    className={`${styles.itemIcon} ${tone === 'confirmed' ? styles.itemIconConfirmed : tone === 'active' ? styles.itemIconActive : ''}`}
+                    className={`${styles.itemIcon} ${styles.numBadge} ${tone === 'confirmed' ? styles.itemIconConfirmed : tone === 'active' ? styles.itemIconActive : ''}`}
                     aria-hidden="true"
                   >
-                    <MkIcon concept={purposeComponentIconConcept(row.component)} size={18} />
+                    {num}
                   </span>
                   <span className={styles.itemMain}>
                     <span className={styles.itemTitle}>{row.label}</span>

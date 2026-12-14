@@ -282,6 +282,38 @@ export function DirectionCompass({ angleDeg = 0 }: { angleDeg?: number }) {
 }
 
 /**
+ * Conceptual 4-ring IKIGAI intersection artwork ("Tú" at the center).
+ * Strictly visual; never infers or computes an automatic life purpose.
+ */
+export function IkigaiRings() {
+  return (
+    <svg
+      viewBox="0 0 220 210"
+      role="img"
+      aria-label="Cuatro círculos conectados alrededor de ti"
+      style={{ width: '190px', height: '182px', display: 'block', margin: '0 auto' }}
+    >
+      <circle cx="84" cy="84" r="56" fill="rgba(156,158,230,0.05)" stroke="#9c9ee6" strokeWidth="1.4" opacity="0.88" />
+      <circle cx="136" cy="84" r="56" fill="rgba(213,146,169,0.05)" stroke="#d592a9" strokeWidth="1.4" opacity="0.88" />
+      <circle cx="84" cy="128" r="56" fill="rgba(221,184,120,0.05)" stroke="#ddb878" strokeWidth="1.4" opacity="0.88" />
+      <circle cx="136" cy="128" r="56" fill="rgba(122,201,156,0.05)" stroke="#7ac99c" strokeWidth="1.4" opacity="0.88" />
+      <circle cx="110" cy="106" r="20" fill="rgba(20,22,26,0.92)" stroke="rgba(221,184,120,0.34)" strokeWidth="1" />
+      <text
+        x="110"
+        y="111"
+        textAnchor="middle"
+        fill="#ddb878"
+        fontSize="13.5"
+        fontWeight="650"
+        fontFamily="var(--font-sans, Geist, sans-serif)"
+      >
+        Tú
+      </text>
+    </svg>
+  );
+}
+
+/**
  * Compact territory shortcut pill used across cross-module bridges.
  */
 export function TerritoryPillLink({ territory }: { territory: TerritoryCode }) {

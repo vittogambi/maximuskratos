@@ -53,8 +53,26 @@
 
 .progressHead {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 10px;
+}
+
+.bigRatio {
+  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--mk-gold, #ddb878);
+  font-variant-numeric: tabular-nums;
+}
+
+.numBadge {
+  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--mk-gold, #ddb878);
 }
 
 .progressCount {
