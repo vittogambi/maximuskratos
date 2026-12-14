@@ -775,6 +775,191 @@ export class LifeService {
       return this.snapshot(tx, userId);
     });
   }
+
+  async listActionLinks(userId: string, includeUnlinked = false) {
+    await this.assertFoundation(userId);
+    const links = await this.prisma.planActionActivityLink.findMany({
+      where: {
+        userId,
+        ...(includeUnlinked ? {} : { unlinkedAt: null }),
+      },
+      include: {
+        planAction: {
+          select: {
+            id: true,
+            planId: true,
+            title: true,
+            territory: true,
+            occasionsPerWeek: true,
+            minutesPerOccasion: true,
+            plan: { select: { id: true, title: true, stage: true, status: true } },
+          },
+        },
+        lifeActivity: {
+          select: {
+            id: true,
+            archivedAt: true,
+            policies: {
+              orderBy: { revision: 'desc' },
+              take: 1,
+              select: { title: true, typeKey: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return {
+      links: links
+        .filter((row) => includeUnlinked || !row.lifeActivity.archivedAt)
+        .map((row) => ({
+          id: row.id,
+          planActionId: row.planActionId,
+          planId: row.planAction.planId,
+          planTitle: row.planAction.plan.title,
+          planStage: row.planAction.plan.stage,
+          actionTitle: row.planAction.title,
+          territory: row.planAction.territory,
+          occasionsPerWeek: row.planAction.occasionsPerWeek,
+          minutesPerOccasion: row.planAction.minutesPerOccasion,
+          lifeActivityId: row.lifeActivityId,
+          lifeActivityTitle: row.lifeActivity.policies[0]?.title ?? 'Actividad habitual',
+          lifeActivityTypeKey: row.lifeActivity.policies[0]?.typeKey ?? 'other',
+          createdAt: row.createdAt.toISOString(),
+          unlinkedAt: row.unlinkedAt ? row.unlinkedAt.toISOString() : null,
+        })),
+    };
+  }
+
+  async linkPlanActionToActivity(
+    userId: string,
+    body: { planActionId: string; lifeActivityId: string },
+  ) {
+    await this.assertFoundation(userId);
+    const planActionId = body.planActionId?.trim();
+    const lifeActivityId = body.lifeActivityId?.trim();
+    if (!planActionId || !lifeActivityId) {
+      throw new LifeError('VALIDATION', 'Indica la acción del plan y la actividad habitual.');
+    }
+    const [action, activity] = await Promise.all([
+      this.prisma.planAction.findFirst({
+        where: { id: planActionId, plan: { userId } },
+        select: { id: true, planId: true },
+      }),
+      this.prisma.lifeActivity.findFirst({
+        where: { id: lifeActivityId, userId, archivedAt: null },
+        select: { id: true },
+      }),
+    ]);
+    if (!action) throw new LifeError('NOT_FOUND', 'No se encontró esa acción de tu plan.');
+    if (!activity) throw new LifeError('NOT_FOUND', 'No se encontró esa actividad habitual activa.');
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, userId);
+      const existingSame = await tx.planActionActivityLink.findFirst({
+        where: { userId, planActionId, lifeActivityId, unlinkedAt: null },
+      });
+      if (existingSame) return;
+
+      // Conservative 1-active-link-per-planAction: preserve history of prior link via unlinkedAt.
+      await tx.planActionActivityLink.updateMany({
+        where: { userId, planActionId, unlinkedAt: null },
+        data: { unlinkedAt: new Date() },
+      });
+      await tx.planActionActivityLink.create({
+        data: { userId, planActionId, lifeActivityId },
+      });
+    }, TX);
+
+    return this.listActionLinks(userId, false);
+  }
+
+  async unlinkPlanActionActivity(userId: string, linkId: string) {
+    await this.assertFoundation(userId);
+    const link = await this.prisma.planActionActivityLink.findFirst({
+      where: { id: linkId, userId },
+      select: { id: true, unlinkedAt: true },
+    });
+    if (!link) throw new LifeError('NOT_FOUND', 'No se encontró ese vínculo.');
+    if (!link.unlinkedAt) {
+      await this.prisma.planActionActivityLink.update({
+        where: { id: link.id },
+        data: { unlinkedAt: new Date() },
+      });
+    }
+    return this.listActionLinks(userId, false);
+  }
+
+  async listDailyReflections(userId: string, query?: { from?: string; to?: string }) {
+    await this.assertFoundation(userId);
+    const from = query?.from && /^\d{4}-\d{2}-\d{2}$/.test(query.from) ? query.from : undefined;
+    const to = query?.to && /^\d{4}-\d{2}-\d{2}$/.test(query.to) ? query.to : undefined;
+    const rows = await this.prisma.dailyReflection.findMany({
+      where: {
+        userId,
+        ...(from || to ? { day: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
+      },
+      orderBy: { day: 'desc' },
+      take: 60,
+    });
+    return {
+      reflections: rows.map((row) => ({
+        id: row.id,
+        day: row.day,
+        feeling: row.feeling as 'DIFFICULT' | 'NORMAL' | 'GOOD' | null,
+        note: row.note,
+        followUp: row.followUp as 'KEEP' | 'ADJUST_ROUTINE' | 'MORE_SPACE' | null,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+    };
+  }
+
+  async upsertDailyReflection(
+    userId: string,
+    body: { day?: string; feeling?: string | null; note?: string | null; followUp?: string | null },
+  ) {
+    await this.assertFoundation(userId);
+    const day = (body.day ?? this.clock.today()).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      throw new LifeError('VALIDATION', 'Indica una fecha válida (YYYY-MM-DD).');
+    }
+    const ALLOWED_FEELINGS = new Set(['DIFFICULT', 'NORMAL', 'GOOD']);
+    const ALLOWED_FOLLOW_UP = new Set(['KEEP', 'ADJUST_ROUTINE', 'MORE_SPACE']);
+    const feeling = body.feeling && ALLOWED_FEELINGS.has(body.feeling) ? body.feeling : null;
+    const followUp = body.followUp && ALLOWED_FOLLOW_UP.has(body.followUp) ? body.followUp : null;
+    const note = typeof body.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 1500) : null;
+    if (!feeling && !note && !followUp) {
+      throw new LifeError('VALIDATION', 'Escribe una reflexión o elige una opción antes de guardar.');
+    }
+    const saved = await this.prisma.dailyReflection.upsert({
+      where: { userId_day: { userId, day } },
+      create: { userId, day, feeling, note, followUp },
+      update: { feeling, note, followUp },
+    });
+    return {
+      reflection: {
+        id: saved.id,
+        day: saved.day,
+        feeling: saved.feeling as 'DIFFICULT' | 'NORMAL' | 'GOOD' | null,
+        note: saved.note,
+        followUp: saved.followUp as 'KEEP' | 'ADJUST_ROUTINE' | 'MORE_SPACE' | null,
+        createdAt: saved.createdAt.toISOString(),
+        updatedAt: saved.updatedAt.toISOString(),
+      },
+    };
+  }
+
+  async deleteDailyReflection(userId: string, day: string) {
+    await this.assertFoundation(userId);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      throw new LifeError('VALIDATION', 'Fecha no válida.');
+    }
+    await this.prisma.dailyReflection.deleteMany({
+      where: { userId, day },
+    });
+    return { deleted: true, day };
+  }
 }
 
 function addDaysCompareIso(weekStart: string, offset: number): string {

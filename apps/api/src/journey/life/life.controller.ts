@@ -176,4 +176,46 @@ export class LifeController {
       }),
     );
   }
+
+  @Get('action-links')
+  actionLinks(@Request() req: AuthenticatedRequest, @Query('includeUnlinked') includeUnlinked?: string) {
+    return wrap(() => this.life.listActionLinks(req.user.sub, includeUnlinked === '1'));
+  }
+
+  @Post('action-links')
+  createActionLink(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.linkPlanActionToActivity(req.user.sub, {
+        planActionId: String(body.planActionId ?? ''),
+        lifeActivityId: String(body.lifeActivityId ?? ''),
+      }),
+    );
+  }
+
+  @Post('action-links/:id/unlink')
+  unlinkActionLink(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+    return wrap(() => this.life.unlinkPlanActionActivity(req.user.sub, id));
+  }
+
+  @Get('reflections')
+  reflections(@Request() req: AuthenticatedRequest, @Query('from') from?: string, @Query('to') to?: string) {
+    return wrap(() => this.life.listDailyReflections(req.user.sub, { from, to }));
+  }
+
+  @Post('reflections')
+  saveReflection(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.upsertDailyReflection(req.user.sub, {
+        day: typeof body.day === 'string' ? body.day : undefined,
+        feeling: typeof body.feeling === 'string' ? body.feeling : null,
+        note: typeof body.note === 'string' ? body.note : null,
+        followUp: typeof body.followUp === 'string' ? body.followUp : null,
+      }),
+    );
+  }
+
+  @Post('reflections/:day/delete')
+  deleteReflection(@Request() req: AuthenticatedRequest, @Param('day') day: string) {
+    return wrap(() => this.life.deleteDailyReflection(req.user.sub, day));
+  }
 }

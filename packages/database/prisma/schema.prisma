@@ -61,6 +61,8 @@ model User {
   lifeFoundationDraft LifeFoundationDraft?
   lifeFoundation      LifeFoundation?
   lifeMetricConfigs   LifeMetricConfig[]
+  planActionActivityLinks PlanActionActivityLink[]
+  dailyReflections    DailyReflection[]
 
   @@map("users")
 }
@@ -1237,6 +1239,7 @@ model PlanAction {
   records      ActionRecord[]
   cancellations OccasionCancellation[]
   schedules    ActionSchedule[]
+  activityLinks PlanActionActivityLink[]
 
   @@index([planId])
   @@map("plan_actions")
@@ -1739,6 +1742,7 @@ model LifeActivity {
   createdAt      DateTime  @default(now()) @map("created_at")
   policies       LifePolicyVersion[]
   occurrences    LifeOccurrence[]
+  planActionLinks PlanActionActivityLink[]
 
   @@index([userId])
   @@map("life_activities")
@@ -1859,4 +1863,37 @@ model LifeMetricConfig {
   @@unique([userId, catalogKey])
   @@index([userId])
   @@map("life_metric_configs")
+}
+
+model PlanActionActivityLink {
+  id             String       @id @default(uuid())
+  userId         String       @map("user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planActionId   String       @map("plan_action_id")
+  planAction     PlanAction   @relation(fields: [planActionId], references: [id], onDelete: Cascade)
+  lifeActivityId String       @map("life_activity_id")
+  lifeActivity   LifeActivity @relation(fields: [lifeActivityId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  unlinkedAt     DateTime?    @map("unlinked_at")
+
+  @@index([userId, unlinkedAt])
+  @@index([planActionId])
+  @@index([lifeActivityId])
+  @@map("plan_action_activity_links")
+}
+
+model DailyReflection {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       String
+  feeling   String?
+  note      String?
+  followUp  String?  @map("follow_up")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, day])
+  @@index([userId, day])
+  @@map("daily_reflections")
 }
