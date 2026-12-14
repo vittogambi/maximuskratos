@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { WeekPlanPanel } from './WeekPlanPanel';
+import { WeekLivedView } from './WeekLivedView';
 import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
 import { blocksOnDay } from '@/app/prototipos/vida/v4/blocks';
 import { TYPE_LABEL } from '@/app/prototipos/vida/v4/catalog';
@@ -156,6 +157,11 @@ export function WeekSurface({
 }) {
   const [now, setNow] = useState<number | null>(null);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  const [weekMode, setWeekMode] = useState<'organized' | 'lived'>('organized');
+
+  useEffect(() => {
+    if (scope === 'habitual') setWeekMode('organized');
+  }, [scope]);
   const days = period === 'week' ? [...WEEKDAYS] : period === 'span' ? surrounding(focusDay) : [focusDay];
   const focusIso = weekStart ? isoFromWeekday(weekStart, focusDay) : '';
   const showNow = Boolean(focusIso && focusIso === today);
@@ -329,6 +335,26 @@ export function WeekSurface({
             ))}
           </div>
         ) : null}
+        {scope === 'dated' ? (
+          <div className={styles.scope} role="tablist" aria-label="Perspectiva de la semana" style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={weekMode === 'organized'}
+              onClick={() => setWeekMode('organized')}
+            >
+              Organizada
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={weekMode === 'lived'}
+              onClick={() => setWeekMode('lived')}
+            >
+              Vivida
+            </button>
+          </div>
+        ) : null}
       </header>
 
       <div className={styles.agenda}>
@@ -362,8 +388,10 @@ export function WeekSurface({
 
         {readOnly && !absent ? <p className={styles.sub}>Vista de consulta. Para ajustar sesiones, cambia a Esta semana.</p> : null}
 
-        <div key={`${period}-${presentation}-${focusDay}`}>
-          {presentation === 'summary' ? (
+        <div key={`${period}-${presentation}-${focusDay}-${weekMode}`}>
+          {scope === 'dated' && weekMode === 'lived' ? (
+            <WeekLivedView weekStart={weekStart} focusDay={focusDay} period={period} />
+          ) : presentation === 'summary' ? (
             <WeekSummaryView activities={activities} projection={projection} scope={scope} />
           ) : presentation === 'grid' ? (
             <>

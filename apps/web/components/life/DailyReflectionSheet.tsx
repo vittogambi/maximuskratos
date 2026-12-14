@@ -162,12 +162,24 @@ export function DailyReflectionSheet({
     >
       <div className={styles.body}>
         <div className={styles.horizon} aria-hidden="true">
-          <svg viewBox="0 0 180 62" width="144" height="50" fill="none">
-            <circle cx="90" cy="30" r="24" stroke="rgba(215,178,109,0.22)" strokeWidth="1" />
-            <circle cx="90" cy="30" r="15" stroke="rgba(215,178,109,0.34)" strokeWidth="1" />
-            <circle cx="90" cy="24" r="5" fill="#d7b26d" />
-            <path d="M10 46 Q55 18 90 42 T170 40" stroke="rgba(215,178,109,0.48)" strokeWidth="1.2" />
-          </svg>
+          {(() => {
+            const tone =
+              feeling === 'DIFFICULT' ? '#b9adeb' : feeling === 'GOOD' ? '#8ec8aa' : '#ddb878';
+            const cy = feeling === 'DIFFICULT' ? 40 : feeling === 'GOOD' ? 20 : 30;
+            return (
+              <svg viewBox="0 0 180 62" width="160" height="54" fill="none">
+                <circle cx="90" cy={cy} r="22" stroke={tone} strokeOpacity="0.22" strokeWidth="1" />
+                <circle cx="90" cy={cy} r="13" stroke={tone} strokeOpacity="0.34" strokeWidth="1" />
+                <path
+                  d={`M10 44 Q55 18 90 ${cy} T170 40`}
+                  stroke={tone}
+                  strokeOpacity="0.7"
+                  strokeWidth="1.4"
+                />
+                <circle cx="90" cy={cy} r="5" fill={tone} />
+              </svg>
+            );
+          })()}
         </div>
 
         <div className={styles.feelGrid} role="group" aria-label="Cómo se sintió el día (opcional)">

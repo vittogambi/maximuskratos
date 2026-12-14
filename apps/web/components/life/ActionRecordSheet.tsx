@@ -40,7 +40,7 @@ type Props = {
   }) => void;
 };
 
-type Choice = 'DONE' | 'PARTIAL' | 'SKIPPED' | 'PENDING';
+type Choice = 'DONE' | 'PARTIAL' | 'SKIPPED' | 'PENDING' | 'NOT_APPLICABLE';
 
 export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
   const router = useRouter();
@@ -66,7 +66,9 @@ export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
           ? 'PARTIAL'
           : target.currentStatus === 'SKIPPED'
             ? 'SKIPPED'
-            : null;
+            : target.currentStatus === 'NOT_APPLICABLE'
+              ? 'NOT_APPLICABLE'
+              : null;
     setStatus(initial);
     setNote(target.currentNote ?? '');
     setMinutesText(target.currentActualMinutes ? String(target.currentActualMinutes) : '');
@@ -233,6 +235,25 @@ export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
               </span>
               <span className={styles.radioDot} aria-hidden="true">
                 {status === 'SKIPPED' ? <Check size={12} strokeWidth={3} /> : null}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={status === 'NOT_APPLICABLE'}
+              className={`${styles.option} ${status === 'NOT_APPLICABLE' ? styles.optionActive : ''}`}
+              onClick={() => setStatus('NOT_APPLICABLE')}
+            >
+              <span className={styles.optIcon} aria-hidden="true">
+                <Minus size={16} />
+              </span>
+              <span className={styles.optText}>
+                <strong>No correspondía</strong>
+                <span>Esta ocasión no aplicaba.</span>
+              </span>
+              <span className={styles.radioDot} aria-hidden="true">
+                {status === 'NOT_APPLICABLE' ? <Check size={12} strokeWidth={3} /> : null}
               </span>
             </button>
 
