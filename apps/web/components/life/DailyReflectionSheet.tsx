@@ -208,7 +208,7 @@ export function DailyReflectionSheet({
             className={styles.followRow}
             aria-expanded={deepOpen}
             onClick={() => setDeepOpen((prev) => !prev)}
-            style={{ width: '100%' }}
+            style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
           >
             <span className={styles.followLabel}>Quiero profundizar</span>
             <ChevronDown
