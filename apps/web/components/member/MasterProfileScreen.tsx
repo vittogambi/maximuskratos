@@ -18,9 +18,14 @@ import { TerritoryOverview } from './profile/TerritoryOverview';
 import { PillarTerritoryMatrix } from './profile/PillarTerritoryMatrix';
 import { DirectionSummary } from './profile/DirectionSummary';
 import { ActiveChangesSummary } from './profile/ActiveChangesSummary';
-import { Eye } from 'lucide-react';
+import Link from 'next/link';
+import { Clock } from 'lucide-react';
+import { getLife } from '@/lib/life-client';
+import { toInventoryActivity } from '@/app/prototipos/vida/present';
+import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
+import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
+import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
-import { LifeMandala, type TerritoryCode } from '@/components/member/visuals/MasteryArt';
 import { ProfileEvolution } from './profile/ProfileEvolution';
 import { ProfileMethodology } from './profile/ProfileMethodology';
 import styles from './MasterProfileScreen.module.css';
@@ -110,6 +115,12 @@ export function MasterProfileScreen() {
   const [savingCut, setSavingCut] = useState(false);
   const [cutMessage, setCutMessage] = useState<string | null>(null);
   const [cutError, setCutError] = useState<string | null>(null);
+  const [habitualWeek, setHabitualWeek] = useState<{
+    described: number;
+    clocked: number;
+    flex: number;
+    undescribed: number;
+  } | null>(null);
 
   const load = useCallback(() => {
     setError(null);
@@ -136,6 +147,24 @@ export function MasterProfileScreen() {
         setLoading(false);
         setRetrying(false);
       });
+    getLife(token, '/life/template')
+      .then((res) => {
+        if (res.unknown || res.status >= 400 || !res.body) return;
+        const tpl = res.body as unknown as TemplateResponse;
+        const incorporated = (tpl.activities ?? [])
+          .map(toInventoryActivity)
+          .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
+        if (incorporated.length > 0) {
+          const proj = projectAgenda(incorporated);
+          setHabitualWeek({
+            described: proj.describedMinutes,
+            clocked: proj.clockedMinutes,
+            flex: proj.unscheduledMinutes,
+            undescribed: proj.undescribedMinutes,
+          });
+        }
+      })
+      .catch(() => setHabitualWeek(null));
   }, []);
 
   useEffect(() => {
@@ -194,39 +223,21 @@ export function MasterProfileScreen() {
   );
 
   const showEvolutionSection = composed.showEvolution || composed.showKnowing;
-  const exploredMandala: Partial<Record<TerritoryCode, boolean>> = {
-    MENTALIDAD: (data.territories.find((t) => t.territory.toUpperCase() === 'MENTALIDAD')?.coverage.settled ?? 0) > 0,
-    RELACIONES: (data.territories.find((t) => t.territory.toUpperCase() === 'RELACIONES')?.coverage.settled ?? 0) > 0,
-    FINANZAS: (data.territories.find((t) => t.territory.toUpperCase() === 'FINANZAS')?.coverage.settled ?? 0) > 0,
-    SALUD_FISICA: (data.territories.find((t) => t.territory.toUpperCase() === 'SALUD_FISICA')?.coverage.settled ?? 0) > 0,
-  };
+  const denom = Math.max(WEEK_MINUTES, habitualWeek?.described ?? 0, 1);
+  const clockPct = habitualWeek ? Math.min(100, (habitualWeek.clocked / denom) * 100) : 0;
+  const flexPct = habitualWeek ? Math.min(100 - clockPct, (habitualWeek.flex / denom) * 100) : 0;
 
   return (
     <MkMotionProvider>
       <MemberPage
-        eyebrow="AUTOCONOCIMIENTO"
-        title="Tu Perfil Maestro."
-        intro="Una representación que evoluciona a medida que te conoces mejor."
+        eyebrow="PERFIL MAESTRO"
+        title="Lo que conoces sobre ti."
+        intro="Tu información personal, organizada por significado y origen."
         className={styles.widePage}
       >
         <div className={styles.layout}>
           <div className={styles.mainCol}>
-            <RevealBlock delay={0} className={styles.mandalaHeroCard}>
-              <div className={styles.mandalaHeroHead}>
-                <span className={styles.mandalaBadge} aria-hidden="true">
-                  <Eye size={18} />
-                </span>
-                <div>
-                  <h2 className={styles.mandalaHeroTitle}>Tu realidad, en construcción.</h2>
-                  <p className={styles.mandalaHeroSub}>
-                    Tus respuestas reales, lecturas y reflexiones organizadas en un solo lugar.
-                  </p>
-                </div>
-              </div>
-              <LifeMandala explored={exploredMandala} compact />
-            </RevealBlock>
-
-            <RevealBlock delay={0.05}>
+            <RevealBlock delay={0}>
               <ProfileHero
                 headline={headline}
                 headlineVariant={headlineVariant}
@@ -243,7 +254,7 @@ export function MasterProfileScreen() {
             </RevealBlock>
 
             {composed.showExplorationWidget ? (
-              <RevealBlock delay={0.09}>
+              <RevealBlock delay={0.05}>
                 <ExplorationWidget
                   settled={totals.settled}
                   required={totals.required}
@@ -256,17 +267,42 @@ export function MasterProfileScreen() {
             ) : null}
 
             {composed.showKnowing ? (
-              <RevealBlock delay={0.12}>
+              <RevealBlock delay={0.08}>
                 <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
               </RevealBlock>
             ) : null}
 
-            <RevealBlock delay={0.15}>
+            <RevealBlock delay={0.11}>
               <TerritoryOverview territories={data.territories} />
             </RevealBlock>
 
+            {habitualWeek ? (
+              <RevealBlock delay={0.14} className={styles.habitualCard}>
+                <div className={styles.habitualHead}>
+                  <span className={styles.habitualEyebrow}>
+                    <Clock size={14} aria-hidden="true" />
+                    Tu realidad habitual
+                  </span>
+                  <Link href="/semana" className={styles.habitualLink}>
+                    Consultar semana →
+                  </Link>
+                </div>
+                <div className={styles.habitualRow}>
+                  <strong className={styles.habitualBig}>{formatMinutes(habitualWeek.described)}</strong>
+                  <span className={styles.habitualDenom}>de 168 h descritas</span>
+                </div>
+                <div className={styles.habitualTrack} aria-hidden="true">
+                  {clockPct > 0 ? <i className={styles.habitualClock} style={{ width: `${clockPct}%` }} /> : null}
+                  {flexPct > 0 ? <i className={styles.habitualFlex} style={{ width: `${flexPct}%` }} /> : null}
+                </div>
+                <p className={styles.habitualNote}>
+                  {formatMinutes(habitualWeek.undescribed)} sin describir. No equivale necesariamente a tiempo libre.
+                </p>
+              </RevealBlock>
+            ) : null}
+
             {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
-              <RevealBlock delay={0.18}>
+              <RevealBlock delay={0.17}>
                 <PillarTerritoryMatrix matrix={data.matrix} />
               </RevealBlock>
             ) : null}

@@ -39,6 +39,89 @@
   color: var(--color-text-secondary, #a6a9b2);
 }
 
+.habitualCard {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: var(--mk-surface, #14161a);
+}
+
+.habitualHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.habitualEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--mk-gold, #ddb878);
+}
+
+.habitualLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mk-gold, #ddb878);
+  text-decoration: none;
+}
+
+.habitualLink:hover {
+  text-decoration: underline;
+}
+
+.habitualRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.habitualBig {
+  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text, #f3f1ed);
+}
+
+.habitualDenom {
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.habitualTrack {
+  display: flex;
+  gap: 3px;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.habitualClock {
+  background: #ebe6dc;
+  border-radius: 999px;
+}
+
+.habitualFlex {
+  background: var(--mk-gold, #ddb878);
+  border-radius: 999px;
+}
+
+.habitualNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
 .layout {
   display: flex;
   flex-direction: column;

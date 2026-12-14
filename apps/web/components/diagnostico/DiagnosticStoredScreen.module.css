@@ -1,5 +1,137 @@
 .actions {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.card {
+  display: grid;
   gap: 8px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: #14161a;
+  text-align: left;
+}
+
+.cardEyebrow,
+.cardEyebrowGold {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.cardEyebrow {
+  color: #9c9ee6;
+}
+
+.cardEyebrowGold {
+  color: #ddb878;
+}
+
+.cardHeadline {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: #f3f1ed;
+}
+
+.cardSub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #a6a9b2;
+}
+
+.territoryList {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.territoryRow {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13.5px;
+}
+
+.territoryDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.territoryName {
+  font-weight: 600;
+  color: #f3f1ed;
+}
+
+.territoryCount {
+  color: #a6a9b2;
+  font-variant-numeric: tabular-nums;
+}
+
+.originLink {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ddb878;
+  text-decoration: none;
+}
+
+.originLink:hover {
+  text-decoration: underline;
+}
+
+.linksBox {
+  display: grid;
+  margin-top: 16px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: #14161a;
+}
+
+.linkRow {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 2px;
+  color: #f3f1ed;
+  text-decoration: none;
+  text-align: left;
+}
+
+.linkRowBorder {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.linkIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+}
+
+.linkTitle {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 620;
+}
+
+.linkHint {
+  display: block;
+  font-size: 12.5px;
+  color: #a6a9b2;
 }
