@@ -593,6 +593,38 @@ export function SemanaApp() {
             }));
             return dayPreview(next, day);
           }}
+          overlapFor={(day, start) => {
+            if (!openSession || !start) return null;
+            const [sh, sm] = start.split(':').map(Number);
+            const startMin = sh * 60 + sm;
+            const endMin = startMin + openSession.minutes;
+            const endClock = clockAfter(start, openSession.minutes);
+            const dayRow = projection.days.find((d) => d.day === day);
+            if (!dayRow) return null;
+            const hits = dayRow.clock.filter((r) => {
+              if (r.sourceId === openSession.id) return false;
+              const rStart = r.order;
+              const rEnd = r.order + r.minutes;
+              return rStart < endMin && rEnd > startMin;
+            });
+            if (hits.length === 0) return null;
+            const cleanMap: Record<string, string> = {
+              Dormir: 'Descanso',
+              Trabajar: 'Trabajo',
+              Estudiar: 'Estudios',
+              Alimentarme: 'Comidas',
+              Trasladarme: 'Traslados',
+              'Mantener mi hogar': 'Hogar',
+              'Tiempo en familia': 'Familia',
+              Ocio: 'Tiempo personal',
+            };
+            const names = Array.from(new Set(hits.map((h) => cleanMap[h.name] ?? h.name)));
+            return {
+              kind: 'conflict' as const,
+              names,
+              rangeLabel: `${start} a ${endClock?.end ?? start}`,
+            };
+          }}
           onDismiss={() => {
             setSessionId(null);
             setSessionConflict(false);

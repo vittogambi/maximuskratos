@@ -10,6 +10,7 @@ import { formatMinutes } from '@/app/prototipos/vida/v4/time';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import { clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
+import { CollapseMotion } from '@/components/motion/MkMotion';
 import styles from './WeekLive.module.css';
 
 export type DayPreview = { clocked: number; open: number; undescribed: number };
@@ -347,7 +348,7 @@ export function SessionEditor({
               >
                 {moreActionsOpen ? 'Ocultar otras acciones' : 'Más opciones de esta sesión'}
               </button>
-              {moreActionsOpen ? (
+              <CollapseMotion open={moreActionsOpen}>
                 <div className={styles.choice}>
                   {session.start ? (
                     <button type="button" disabled={busy} onClick={() => onClearHour(day)}>
@@ -367,7 +368,7 @@ export function SessionEditor({
                     </button>
                   )}
                 </div>
-              ) : null}
+              </CollapseMotion>
             </div>
           ) : (
             <p className={styles.sub}>Esta sesión está protegida.</p>
