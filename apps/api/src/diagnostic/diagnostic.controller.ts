@@ -110,4 +110,10 @@ export class DiagnosticController {
   profile(@Request() req: AuthenticatedRequest) {
     return this.diagnostic.getProfile(req.user.sub);
   }
+
+  @Get('responses')
+  @ApiOperation({ summary: 'Read-only declared responses grouped by original catalog module' })
+  responses(@Request() req: AuthenticatedRequest, @Query('territory') territory?: string) {
+    return this.diagnostic.getDeclaredResponses(req.user.sub, territory);
+  }
 }

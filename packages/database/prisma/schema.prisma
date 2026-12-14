@@ -64,7 +64,8 @@ model User {
   planActionActivityLinks PlanActionActivityLink[]
   dailyReflections    DailyReflection[]
   lifeActivityLogs    LifeActivityLog[]
-  lifeWeekReviews     LifeWeekReview[]
+  lifeWeekReviews      LifeWeekReview[]
+  lifeRoutineSnapshots LifeRoutineSnapshot[]
 
   @@map("users")
 }
@@ -1947,4 +1948,21 @@ model LifeWeekReview {
   @@unique([userId, weekStart])
   @@index([userId, weekStart])
   @@map("life_week_reviews")
+}
+
+model LifeRoutineSnapshot {
+  id                   String   @id @default(uuid())
+  userId               String   @map("user_id")
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source               String
+  commandKey           String?  @map("command_key")
+  activityCount        Int      @map("activity_count")
+  quantifiedMinutes    Int      @map("quantified_minutes")
+  unknownDurationCount Int      @map("unknown_duration_count")
+  payload              Json
+  capturedAt           DateTime @default(now()) @map("captured_at")
+
+  @@unique([userId, commandKey])
+  @@index([userId, capturedAt])
+  @@map("life_routine_snapshots")
 }

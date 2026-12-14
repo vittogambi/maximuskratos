@@ -53,6 +53,7 @@ import {
   withoutFocusTerritory,
 } from './diagnostic-territory';
 import type { Territory } from '../instrumentos/glossary';
+import { territoryForSourceRef } from '../instrumentos/territory-catalog';
 
 const DIMENSIONS = [
   'mentality',
@@ -1785,6 +1786,119 @@ export class DiagnosticService {
 
   private calcSelfKnowledgePct(completionRatio: number): number {
     return Math.round(Math.min(1, Math.max(0, completionRatio)) * 100);
+  }
+
+  /**
+   * Read-only projection of the member's declared responses grouped by original catalog module.
+   * Never alters Matriz v2 scoring, denominators, coverage, or scale polarity.
+   */
+  async getDeclaredResponses(userId: string, territoryParam?: string) {
+    let filterTerritory: Territory | null = null;
+    if (territoryParam?.trim()) {
+      try {
+        filterTerritory = parseTerritoryParam(territoryParam);
+      } catch {
+        filterTerritory = null;
+      }
+    }
+
+    const active = await this.findActiveSession(userId);
+    const session = await this.prisma.diagnosticSession.findFirst({
+      where: { id: active?.id ?? undefined, userId },
+      orderBy: { startedAt: 'desc' },
+      include: {
+        responses: {
+          include: {
+            question: {
+              include: {
+                module: { select: { id: true, slug: true, titleEs: true, order: true } },
+                options: { orderBy: { order: 'asc' }, select: { id: true, order: true, textEs: true, value: true } },
+              },
+            },
+          },
+          orderBy: [{ question: { module: { order: 'asc' } } }, { question: { order: 'asc' } }],
+        },
+      },
+    });
+
+    if (!session) {
+      return { sessionId: null, totalAnswered: 0, modules: [] };
+    }
+
+    type ModuleBucket = {
+      moduleSlug: string;
+      moduleTitle: string;
+      moduleOrder: number;
+      items: Array<{
+        questionId: string;
+        sourceRef: string | null;
+        territory: string | null;
+        promptEs: string;
+        type: string;
+        scaleType: string | null;
+        options: Array<{ id: string; value: string; label: string; order: number }>;
+        selectedValues: string[];
+        selectedLabels: string[];
+        freeText: string | null;
+        exceptionKind: string | null;
+        skipped: boolean;
+        revision: number;
+        answeredAt: string;
+      }>;
+    };
+
+    const buckets = new Map<string, ModuleBucket>();
+    let totalAnswered = 0;
+
+    for (const resp of session.responses) {
+      const q = resp.question;
+      const mappedTerritory = q.sourceRef ? territoryForSourceRef(q.sourceRef) : null;
+      if (filterTerritory && mappedTerritory !== filterTerritory) continue;
+
+      const selectedSet = new Set(resp.selectedOptionIds ?? []);
+      const chosenOptions = q.options.filter((opt) => selectedSet.has(opt.id));
+      const key = q.module.slug;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = {
+          moduleSlug: q.module.slug,
+          moduleTitle: q.module.titleEs,
+          moduleOrder: q.module.order,
+          items: [],
+        };
+        buckets.set(key, bucket);
+      }
+
+      bucket.items.push({
+        questionId: q.id,
+        sourceRef: q.sourceRef,
+        territory: mappedTerritory,
+        promptEs: q.textEs,
+        type: q.type,
+        scaleType: q.scaleType,
+        options: q.options.map((opt) => ({
+          id: opt.id,
+          value: opt.value,
+          label: opt.textEs,
+          order: opt.order,
+        })),
+        selectedValues: chosenOptions.map((opt) => opt.value),
+        selectedLabels: chosenOptions.map((opt) => opt.textEs),
+        freeText: resp.freeText,
+        exceptionKind: resp.exceptionKind,
+        skipped: resp.skipped,
+        revision: resp.revision,
+        answeredAt: resp.answeredAt.toISOString(),
+      });
+      totalAnswered += 1;
+    }
+
+    const modules = Array.from(buckets.values()).sort((a, b) => a.moduleOrder - b.moduleOrder);
+    return {
+      sessionId: session.id,
+      totalAnswered,
+      modules,
+    };
   }
 
   /**

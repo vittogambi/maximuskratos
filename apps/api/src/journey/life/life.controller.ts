@@ -271,4 +271,15 @@ export class LifeController {
       }),
     );
   }
+
+  @Get('routine-snapshots')
+  routineSnapshots(@Request() req: AuthenticatedRequest, @Query('limit') limit?: string) {
+    const parsed = limit ? Number(limit) : undefined;
+    return wrap(() => this.life.listRoutineSnapshots(req.user.sub, parsed));
+  }
+
+  @Get('routine-snapshots/:id')
+  routineSnapshotById(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+    return wrap(() => this.life.getRoutineSnapshot(req.user.sub, id));
+  }
 }

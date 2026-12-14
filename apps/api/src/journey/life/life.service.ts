@@ -7,6 +7,7 @@ import { JourneyClock } from '../journey-clock';
 import { payloadHash } from './command';
 import { distributeActivity, distributeTemplate, templateTotals } from './distribution';
 import { LifeError } from './errors';
+import { captureRoutineSnapshot, mapRoutineSnapshot } from './routine-snapshot';
 import { lifeLabEnabled, lifeSliceEnabled } from './life-slice-gate';
 import type { ActivityRow, OccurrenceRow } from './model';
 import { hadExecutionToday, policyOnDay, policyStartsOn, type PolicyRow } from './policy';
@@ -460,6 +461,7 @@ export class LifeService {
         },
       });
       await this.reconcileCurrentWeek(tx, userId, activity.id, today);
+      await captureRoutineSnapshot(tx, userId, 'TEMPLATE_CHANGED', body.commandKey);
       return this.snapshot(tx, userId);
     });
   }
@@ -551,6 +553,14 @@ export class LifeService {
           },
         });
       }
+      const semanticChanged =
+        programmingChanged ||
+        next.title !== open.title ||
+        next.commitment !== open.commitment ||
+        next.tracking !== open.tracking ||
+        next.incorporation !== open.incorporation ||
+        next.exclusive !== open.exclusive ||
+        next.territory !== open.territory;
       await tx.lifeActivity.update({ where: { id: activityId }, data: { policyRevision: activity.policyRevision + 1 } });
       await this.reconcileCurrentWeek(
         tx,
@@ -558,6 +568,9 @@ export class LifeService {
         activityId,
         programmingChanged || next.incorporation !== open.incorporation ? start : '9999-12-31',
       );
+      if (semanticChanged) {
+        await captureRoutineSnapshot(tx, userId, 'TEMPLATE_CHANGED', body.commandKey);
+      }
       return this.snapshot(tx, userId);
     });
   }
@@ -598,6 +611,7 @@ export class LifeService {
         data: { archivedAt: dateIso(start), policyRevision: activity.policyRevision + 1 },
       });
       await this.reconcileCurrentWeek(tx, userId, activityId, start);
+      await captureRoutineSnapshot(tx, userId, 'TEMPLATE_CHANGED', body.commandKey);
       return this.snapshot(tx, userId);
     });
   }
@@ -1221,6 +1235,37 @@ export class LifeService {
         savedAt: saved.savedAt.toISOString(),
         updatedAt: saved.updatedAt.toISOString(),
       },
+    };
+  }
+
+  /**
+   * Lists immutable routine template snapshots belonging exclusively to this member.
+   * Read-only: NEVER writes, materializes, or backfills historical snapshots on GET.
+   */
+  async listRoutineSnapshots(userId: string, rawLimit?: number) {
+    await this.assertFoundation(userId);
+    const take = Math.min(Math.max(Number.isFinite(rawLimit) ? Number(rawLimit) : 20, 1), 50);
+    const rows = await this.prisma.lifeRoutineSnapshot.findMany({
+      where: { userId },
+      orderBy: [{ capturedAt: 'desc' }, { id: 'desc' }],
+      take,
+    });
+    return {
+      snapshots: rows.map(mapRoutineSnapshot),
+    };
+  }
+
+  /**
+   * Reads a single routine snapshot with strict member ownership isolation.
+   */
+  async getRoutineSnapshot(userId: string, snapshotId: string) {
+    await this.assertFoundation(userId);
+    const row = await this.prisma.lifeRoutineSnapshot.findFirst({
+      where: { id: snapshotId, userId },
+    });
+    if (!row) throw new LifeError('NOT_FOUND', 'No se encontró esa versión de rutina.');
+    return {
+      snapshot: mapRoutineSnapshot(row),
     };
   }
 }

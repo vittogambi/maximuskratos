@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { JourneyClock } from '../journey-clock';
 import { payloadHash } from './command';
 import { LifeError } from './errors';
+import { captureRoutineSnapshot } from './routine-snapshot';
 import { docToV4Schedule, v4ScheduleToDoc } from './foundation-bridge';
 import {
   DRAFT_SCHEMA_VERSION,
@@ -223,6 +224,7 @@ export class FoundationService {
           mapping: asJson(mapping),
         },
       });
+      await captureRoutineSnapshot(tx, userId, 'FOUNDATION_CONFIRMED', body.commandKey);
       await skipOpenWelcome(tx, userId);
       const realizations = await tx.lifeWeekRealization.count({ where: { userId } });
       const occurrences = await tx.lifeOccurrence.count({ where: { activity: { userId } } });
