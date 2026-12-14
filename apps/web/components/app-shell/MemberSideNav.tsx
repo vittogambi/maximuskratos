@@ -8,12 +8,12 @@ import { isMemberNavActive } from '@/lib/member-nav';
 
 const LINKS = [
   { href: '/panel', label: 'Inicio', icon: 'layout-dashboard' },
-  { href: '/perfil', label: 'Perfil Maestro', icon: 'compass' },
   { href: '/semana', label: 'Semana', icon: 'calendar' },
-  { href: '/disenar', label: 'Diseñar', icon: 'map' },
   { href: '/planes', label: 'Planes', icon: 'layout-grid' },
-  { href: '/proposito', label: 'Propósito', icon: 'target' },
+  { href: '/explorar', label: 'Mi vida', icon: 'brain' },
+  { href: '/proposito', label: 'Mi dirección', icon: 'compass' },
   { href: '/memoria', label: 'Mi recorrido', icon: 'fingerprint' },
+  { href: '/perfil', label: 'Perfil Maestro', icon: 'target' },
   { href: '/cuenta', label: 'Cuenta', icon: 'user-check' },
 ] as const;
 

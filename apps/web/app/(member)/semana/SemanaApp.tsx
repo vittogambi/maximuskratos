@@ -593,6 +593,38 @@ export function SemanaApp() {
             }));
             return dayPreview(next, day);
           }}
+          dayBlocksFor={(day) => {
+            const dayRow = projection.days.find((d) => d.day === day);
+            if (!dayRow) return [];
+            const cleanMap: Record<string, string> = {
+              Dormir: 'Descanso',
+              Trabajar: 'Trabajo',
+              Estudiar: 'Estudios',
+              Alimentarme: 'Comidas',
+              Trasladarme: 'Traslados',
+              'Mantener mi hogar': 'Hogar',
+              'Tiempo en familia': 'Familia',
+              Ocio: 'Tiempo personal',
+            };
+            const blockColor = (name: string) => {
+              const lower = name.toLowerCase();
+              if (/dormir|descanso/.test(lower)) return '#7a7cc9';
+              if (/trabaj/.test(lower)) return '#54829e';
+              if (/gimnasio|entren|deport/.test(lower)) return '#62b886';
+              if (/comida|aliment/.test(lower)) return '#ddb878';
+              if (/traslad/.test(lower)) return '#b89470';
+              return '#6e7382';
+            };
+            return dayRow.clock
+              .filter((r) => !openSession || r.sourceId !== openSession.id)
+              .map((r) => ({
+                id: r.key,
+                name: cleanMap[r.name] ?? r.name,
+                startMin: Math.max(0, r.order),
+                endMin: Math.min(1440, r.order + r.minutes),
+                color: blockColor(r.name),
+              }));
+          }}
           overlapFor={(day, start) => {
             if (!openSession || !start) return null;
             const [sh, sm] = start.split(':').map(Number);

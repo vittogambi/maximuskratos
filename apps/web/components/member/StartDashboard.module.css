@@ -400,6 +400,11 @@
     gap: 24px;
     align-items: start;
   }
+
+  .arrivalLife {
+    width: min(66rem, 100%);
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .arrivalHeader {
@@ -613,9 +618,10 @@
 }
 
 .arrivalFoot {
+  grid-column: 1 / -1;
   display: flex;
   justify-content: flex-start;
-  padding-top: 4px;
+  padding-top: 8px;
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -147,6 +147,8 @@ export function TimeDistributionChart({
   segments,
   activeId,
   onSelect,
+  eyebrow = 'Tiempo descrito',
+  centerMinutes,
 }: {
   occupied: number;
   estimated: number;
@@ -156,46 +158,60 @@ export function TimeDistributionChart({
   segments?: DonutSegment[];
   activeId?: string | null;
   onSelect?: (id: string | null) => void;
+  eyebrow?: string;
+  centerMinutes?: number;
 }) {
   const defaultSegments: DonutSegment[] = [
     { id: 'clock', label: 'Con horario', minutes: occupied, color: '#ebe6dc' },
     { id: 'flex', label: 'Sin horario fijo', minutes: estimated, color: '#ddb878' },
   ];
   if (excess > 0) {
-    defaultSegments.push({ id: 'excess', label: 'Exceso', minutes: excess, color: '#c4252e' });
+    defaultSegments.push({ id: 'excess', label: 'Exceso sobre la semana', minutes: excess, color: '#c4252e' });
   }
-  const shownSegments = segments && segments.length > 0 ? segments : defaultSegments;
+  const hasCustomSegments = Boolean(segments && segments.length > 0);
+  const shownSegments = hasCustomSegments ? segments! : defaultSegments;
 
   return (
     <div className={styles.donutCard}>
       <SegmentedDonut
         segments={shownSegments}
-        totalDescribedMinutes={load}
+        totalDescribedMinutes={centerMinutes ?? load}
         denomMinutes={Math.max(load, WEEK_MINUTES)}
         activeId={activeId ?? null}
         onSelect={onSelect}
         size={220}
         strokeWidth={20}
-        eyebrow="Tiempo descrito"
+        eyebrow={eyebrow}
         subtitle={excess > 0 ? `Supera 168 h en ${formatMinutes(excess)}` : 'de 168 horas'}
       />
 
       <ul className={styles.budgetLegend}>
-        <li>
-          <span><i className={styles.dot} style={{ background: '#ebe6dc' }} />Con horario</span>
-          <b>{formatMinutes(occupied)}</b>
-        </li>
-        <li>
-          <span><i className={styles.dot} style={{ background: '#ddb878' }} />Sin horario fijo</span>
-          <b>{formatMinutes(estimated)}</b>
-        </li>
-        <li>
-          <span>
-            <i className={styles.dot} style={{ background: excess > 0 ? '#c4252e' : '#3a404d' }} />
-            {excess > 0 ? 'Exceso sobre la semana' : 'Sin describir'}
-          </span>
-          <b>{excess > 0 ? `+${formatMinutes(excess)}` : formatMinutes(undescribed)}</b>
-        </li>
+        {shownSegments.map((seg) => {
+          const isFocused = activeId === seg.id;
+          return (
+            <li
+              key={seg.id}
+              onMouseEnter={() => onSelect?.(seg.id)}
+              onMouseLeave={() => onSelect?.(null)}
+              style={isFocused ? { color: 'var(--v3-ink)', fontWeight: 600 } : undefined}
+            >
+              <span>
+                <i className={styles.dot} style={{ background: seg.color }} />
+                {seg.label}
+              </span>
+              <b>{formatMinutes(seg.minutes)}</b>
+            </li>
+          );
+        })}
+        {excess <= 0 && undescribed > 0 ? (
+          <li>
+            <span>
+              <i className={styles.dot} style={{ background: '#3a404d' }} />
+              Sin describir
+            </span>
+            <b>{formatMinutes(undescribed)}</b>
+          </li>
+        ) : null}
       </ul>
     </div>
   );

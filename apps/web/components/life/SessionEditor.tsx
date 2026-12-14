@@ -21,6 +21,14 @@ export type OverlapNotice = {
   rangeLabel: string;
 };
 
+export type DayContextBlock = {
+  id: string;
+  name: string;
+  startMin: number;
+  endMin: number;
+  color: string;
+};
+
 const QUICK_STARTS = ['07:00', '09:00', '12:00', '18:00', '19:00', '20:00'];
 
 export function SessionEditor({
@@ -32,6 +40,7 @@ export function SessionEditor({
   before,
   previewFor,
   overlapFor,
+  dayBlocksFor,
   previewTitle,
   figureLabels,
   previewNote,
@@ -51,6 +60,7 @@ export function SessionEditor({
   before: DayPreview | null;
   previewFor: (day: number, start: string | null) => DayPreview | null;
   overlapFor?: (day: number, start: string | null) => OverlapNotice | null;
+  dayBlocksFor?: (day: number) => DayContextBlock[];
   previewTitle?: string;
   figureLabels?: [string, string, string];
   previewNote?: string | null;
@@ -144,17 +154,65 @@ export function SessionEditor({
     >
       {session ? (
         <div className={styles.editor}>
-          {/* 1. Time Range Display */}
+          {/* 1. Time Range Display + Real 24h Contextual Day Timeline */}
           <div className={styles.editorRangeCard}>
-            <div>
-              <div className={styles.clockLine}>
-                <span>{withHour ? start : 'Sin hora fija'}</span>
-                {end ? <span className={styles.clockArrow}>→</span> : null}
-                {end ? <span>{end.end}</span> : null}
+            <div className={styles.editorRangeTop}>
+              <div>
+                <div className={styles.clockLine}>
+                  <span>{withHour ? start : 'Sin hora fija'}</span>
+                  {end ? <span className={styles.clockArrow}>→</span> : null}
+                  {end ? <span>{end.end}</span> : null}
+                </div>
+                {end?.spansNextDay ? <p className={styles.sub}>Continúa al día siguiente.</p> : null}
               </div>
-              {end?.spansNextDay ? <p className={styles.sub}>Continúa al día siguiente.</p> : null}
+              <span className={styles.durationBadge}>{formatMinutes(session.minutes)}</span>
             </div>
-            <span className={styles.durationBadge}>{formatMinutes(session.minutes)}</span>
+
+            {dayBlocksFor ? (() => {
+              const blocks = dayBlocksFor(day);
+              const [sh, sm] = start.split(':').map(Number);
+              const proposedStart = withHour && Number.isFinite(sh) && Number.isFinite(sm) ? sh * 60 + sm : null;
+              const proposedWidth = proposedStart !== null ? Math.min(1440 - proposedStart, Math.max(24, session.minutes)) : 0;
+              return (
+                <div className={styles.dayFitWrap} aria-label="Contexto horario del día">
+                  <div className={styles.dayFitTrack}>
+                    {blocks.map((b) => {
+                      const left = Math.max(0, Math.min(100, (b.startMin / 1440) * 100));
+                      const width = Math.max(1.5, Math.min(100 - left, ((b.endMin - b.startMin) / 1440) * 100));
+                      return (
+                        <span
+                          key={b.id}
+                          className={styles.dayFitBlock}
+                          style={{ left: `${left}%`, width: `${width}%`, background: b.color }}
+                          title={b.name}
+                        >
+                          {width >= 15 ? b.name : ''}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {proposedStart !== null ? (
+                    <div className={styles.dayFitProposedRow}>
+                      <span
+                        className={styles.dayFitProposedPill}
+                        style={{
+                          left: `${(proposedStart / 1440) * 100}%`,
+                          width: `${Math.max(2.6, (proposedWidth / 1440) * 100)}%`,
+                          background: overlapInfo || fallbackOverlap ? '#ddb878' : '#7ac99c',
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                  <div className={styles.dayFitAxis} aria-hidden="true">
+                    <span>00:00</span>
+                    <span>06:00</span>
+                    <span>12:00</span>
+                    <span>18:00</span>
+                    <span>24:00</span>
+                  </div>
+                </div>
+              );
+            })() : null}
           </div>
 
           {/* 2. Prominent Overlap / Conflict Warning — Always ABOVE impact table and CTA, never clipped */}

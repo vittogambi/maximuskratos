@@ -76,6 +76,7 @@ export function LifeHome({
   next,
   agenda,
   pending,
+  directionStatement,
   preparing,
   weekError,
   onPrepare,
@@ -87,6 +88,7 @@ export function LifeHome({
   next: { href: string; title: string; detail: string } | null;
   agenda: AgendaRow[];
   pending: { id: string; name: string; minutes: number; type: ActivityType; href: string }[];
+  directionStatement?: string | null;
   preparing: boolean;
   weekError: boolean;
   onPrepare?: () => void;
@@ -102,6 +104,30 @@ export function LifeHome({
   const earlierRows = agenda.filter((row) => row.order + row.minutes <= nowMin);
   const upcomingRows = agenda.filter((row) => row.order + row.minutes > nowMin);
   const earlierMinutes = earlierRows.reduce((sum, row) => sum + row.minutes, 0);
+
+  // Strict temporal hero: only clocked agenda items can appear as "Próxima actividad"
+  const nextClockedRow = upcomingRows[0] ?? null;
+  const temporalHero = nextClockedRow
+    ? {
+        href: `/semana?vista=reloj&lifeDia=${nextClockedRow.day ?? todayNum}&sesion=${nextClockedRow.sourceId}`,
+        title: cleanName(nextClockedRow.name),
+        detail: `${
+          nextClockedRow.piece === 'until'
+            ? `00:00–${nextClockedRow.label.replace(/^Hasta las\s+/i, '')}`
+            : nextClockedRow.piece === 'from'
+              ? `${nextClockedRow.label.replace(/^Desde las\s+/i, '')}–24:00`
+              : nextClockedRow.label.replace(' a ', '–')
+        } · ${formatMinutes(nextClockedRow.minutes)}`,
+        type: guessTypeFromName(nextClockedRow.name),
+      }
+    : next && !/poner hora|sin hora/i.test(next.detail)
+      ? {
+          href: next.href,
+          title: cleanName(next.title),
+          detail: next.detail,
+          type: guessTypeFromName(next.title),
+        }
+      : null;
 
   // Group pending sessions by activity name so counters never mix sessions and activities
   const pendingGrouped = Array.from(
@@ -127,13 +153,25 @@ export function LifeHome({
   const renderTimelineRow = (row: AgendaRow) => {
     const rowType = guessTypeFromName(row.name);
     const color = typeColor(rowType);
-    const parts = row.label.split(' a ');
+    let startTime = '';
+    let endTime = '';
+    if (row.piece === 'until') {
+      startTime = '00:00';
+      endTime = row.label.replace(/^Hasta las\s+/i, '').trim();
+    } else if (row.piece === 'from') {
+      startTime = row.label.replace(/^Desde las\s+/i, '').trim();
+      endTime = '24:00';
+    } else {
+      const parts = row.label.split(' a ');
+      startTime = parts[0] ?? row.label;
+      endTime = parts[1] ?? '';
+    }
     return (
       <li key={row.key}>
         <Link href={`/semana?vista=reloj&lifeDia=${row.day ?? todayNum}&sesion=${row.sourceId}`} className={styles.timeRow}>
           <span className={styles.timeCol}>
-            <strong>{parts[0]}</strong>
-            <span>{parts[1] ?? ''}</span>
+            <strong>{startTime}</strong>
+            <span>{endTime}</span>
           </span>
           <span className={styles.timeCard}>
             <span className={styles.rail} style={{ background: color }} aria-hidden="true" />
@@ -187,10 +225,10 @@ export function LifeHome({
                 {`Usar mi rutina del ${shortWeekRange(weekStart)}`}
               </Button>
             </div>
-          ) : next ? (
-            <Link href={next.href} className={styles.heroCard}>
+          ) : temporalHero ? (
+            <Link href={temporalHero.href} className={styles.heroCard}>
               <div className={styles.heroTop}>
-                <span className={styles.heroEyebrow}>Próxima actividad</span>
+                <span className={styles.heroEyebrow}>Próxima actividad planificada</span>
                 <span className={styles.heroLink}>
                   Ver actividad
                   <ArrowUpRight size={14} aria-hidden="true" />
@@ -199,13 +237,16 @@ export function LifeHome({
               <div className={styles.heroBody}>
                 <span
                   className={styles.heroBadge}
-                  style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c' }}
+                  style={{
+                    background: `color-mix(in srgb, ${typeColor(temporalHero.type)} 18%, transparent)`,
+                    color: typeColor(temporalHero.type),
+                  }}
                 >
-                  <Clock size={20} aria-hidden="true" />
+                  <TypeMark type={temporalHero.type} size={20} />
                 </span>
                 <div>
-                  <h3 className={styles.heroTitle}>{cleanName(next.title)}</h3>
-                  <p className={styles.heroDetail}>{next.detail}</p>
+                  <h3 className={styles.heroTitle}>{temporalHero.title}</h3>
+                  <p className={styles.heroDetail}>{temporalHero.detail}</p>
                 </div>
               </div>
             </Link>
@@ -221,14 +262,18 @@ export function LifeHome({
               <div className={styles.heroBody}>
                 <div>
                   <h3 className={styles.heroTitle}>Tu día está en orden</h3>
-                  <p className={styles.heroDetail}>Semana del {shortWeekRange(weekStart)}.</p>
+                  <p className={styles.heroDetail}>
+                    {openTodayRows.length > 0
+                      ? `Tienes ${openTodayRows.length === 1 ? '1 actividad flexible' : `${openTodayRows.length} actividades flexibles`} por organizar.`
+                      : `Semana del ${shortWeekRange(weekStart)}.`}
+                  </p>
                 </div>
               </div>
             </Link>
           )}
         </RevealBlock>
 
-        {/* 2. Today Metrics with Micro-Bars */}
+        {/* 2. Today & Week Metrics with Micro-Bars (2-col mobile, 3-col desktop) */}
         <RevealBlock delay={0.1} className={styles.statGrid}>
           <div className={styles.statCard}>
             <strong className={styles.statVal}>{formatMinutes(clockedToday)}</strong>
@@ -247,6 +292,16 @@ export function LifeHome({
               <i
                 className={styles.microFill}
                 style={{ width: `${Math.min(100, (openTodayMinutes / 1440) * 100)}%`, background: '#9c9ee6' }}
+              />
+            </div>
+          </div>
+          <div className={`${styles.statCard} ${styles.statCardWeek}`}>
+            <strong className={styles.statVal}>{formatMinutes(projection.describedMinutes)}</strong>
+            <span className={styles.statLabel}>Tiempo descrito esta semana</span>
+            <div className={styles.microTrack} aria-hidden="true">
+              <i
+                className={styles.microFill}
+                style={{ width: `${Math.min(100, (projection.describedMinutes / WEEK_MINUTES) * 100)}%`, background: '#ebe6dc' }}
               />
             </div>
           </div>
@@ -423,6 +478,29 @@ export function LifeHome({
                 </ul>
               ) : null}
             </RevealBlock>
+
+            {directionStatement ? (
+              <RevealBlock delay={0.25} className={styles.card}>
+                <div className={styles.sectionHead}>
+                  <h3 className={styles.sectionTitle}>Tu dirección</h3>
+                  <Link href="/proposito" className={styles.goldLink}>
+                    Revisar
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '15px',
+                    lineHeight: 1.5,
+                    color: 'var(--color-text, #f3f1ed)',
+                    fontFamily: 'var(--font-editorial, Georgia, serif)',
+                  }}
+                >
+                  {directionStatement}
+                </p>
+              </RevealBlock>
+            ) : null}
           </div>
         </div>
 

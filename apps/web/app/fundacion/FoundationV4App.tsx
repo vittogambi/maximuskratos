@@ -495,23 +495,25 @@ export function FoundationV4App({
   return (
     <MkMotionProvider>
       <div className={styles.page} data-ready="1" data-mk-surface="member" data-save={saveKind}>
-        <div className={styles.banner}>
-          <span
-            className={styles.bannerDot}
-            style={{ background: saveKind === 'error' || saveKind === 'conflict' ? '#c4252e' : '#7ac99c' }}
-            aria-hidden="true"
-          />
-          <span>{headerSave}</span>
-          {saveKind === 'error' ? (
-            <button
-              type="button"
-              className={styles.inlineToggleBtn}
-              style={{ marginLeft: '10px', minHeight: '28px', padding: '0 8px' }}
-              onClick={() => void persist(draft)}
-            >
-              Reintentar
-            </button>
-          ) : null}
+        <div className={styles.saveStatusBar}>
+          <span className={styles.savePill} role="status" aria-live="polite">
+            <span
+              className={styles.saveDot}
+              style={{ background: saveKind === 'error' || saveKind === 'conflict' ? '#c4252e' : '#7ac99c' }}
+              aria-hidden="true"
+            />
+            <span>{headerSave}</span>
+            {saveKind === 'error' ? (
+              <button
+                type="button"
+                className={styles.inlineToggleBtn}
+                style={{ marginLeft: '6px', minHeight: '24px', padding: '0 8px' }}
+                onClick={() => void persist(draft)}
+              >
+                Reintentar
+              </button>
+            ) : null}
+          </span>
         </div>
 
         {error && !conflictRemote ? (

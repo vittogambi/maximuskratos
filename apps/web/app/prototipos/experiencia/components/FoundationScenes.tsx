@@ -1851,6 +1851,40 @@ export function InsightScene(props: {
     return { key: entry.id, label: entry.title, desc: entry.text, minutes };
   }).filter((row) => row.minutes > 0);
 
+  const commitmentColors: Record<string, string> = {
+    COMMITTED: '#ddb878',
+    FLEXIBLE: '#8fb4cc',
+    EXPLORATORY: '#9c9ee6',
+  };
+
+  const activeSegments =
+    tab === 'activities' && overlapGap === 0 && props.excess === 0
+      ? configured.map(({ item, declared }) => ({
+          id: item.id,
+          label: presentActivityName(item),
+          minutes: declared,
+          color: typeColor(item.type),
+        }))
+      : tab === 'types' && overlapGap === 0 && props.excess === 0
+        ? typeRows.map((row) => ({
+            id: row.key,
+            label: row.label,
+            minutes: row.minutes,
+            color: row.color,
+          }))
+        : tab === 'commitment' && overlapGap === 0 && props.excess === 0
+          ? commitmentRows.map((row) => ({
+              id: row.key,
+              label: row.label,
+              minutes: row.minutes,
+              color: commitmentColors[row.key] ?? '#ddb878',
+            }))
+          : undefined;
+
+  const chartEyebrow =
+    tab === 'planning' ? 'Con horario' : tab === 'types' ? 'Por tipo' : tab === 'commitment' ? 'Compromiso' : 'Tiempo descrito';
+  const chartCenterMinutes = tab === 'planning' ? props.report.occupiedMinutes : props.load;
+
   return (
     <section className={`${styles.scene} ${styles.sceneWelcome}`}>
       <FoundationTop back={props.onBack} step="5 de 5. Tu tiempo" stage={5} />
@@ -1862,6 +1896,31 @@ export function InsightScene(props: {
         </p>
       </div>
 
+      <div className={styles.tabStrip} role="tablist" aria-label="Perspectivas de distribución">
+        {(
+          [
+            ['activities', 'Actividades'],
+            ['planning', 'Planificación'],
+            ['types', 'Tipos'],
+            ['commitment', 'Compromiso'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? styles.tabPillOn : styles.tabPill}
+            onClick={() => {
+              setTab(id);
+              setFocusSeg(null);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className={styles.insightGrid}>
         <div className={styles.insightCol}>
           <TimeDistributionChart
@@ -1870,18 +1929,11 @@ export function InsightScene(props: {
             load={props.load}
             undescribed={props.undescribed}
             excess={props.excess}
-            segments={
-              tab === 'activities' && overlapGap === 0 && props.excess === 0
-                ? configured.map(({ item, declared }) => ({
-                    id: item.id,
-                    label: presentActivityName(item),
-                    minutes: declared,
-                    color: typeColor(item.type),
-                  }))
-                : undefined
-            }
-            activeId={tab === 'activities' && overlapGap === 0 ? focusSeg : null}
-            onSelect={tab === 'activities' && overlapGap === 0 ? setFocusSeg : undefined}
+            segments={activeSegments}
+            activeId={overlapGap === 0 ? focusSeg : null}
+            onSelect={overlapGap === 0 ? setFocusSeg : undefined}
+            eyebrow={chartEyebrow}
+            centerMinutes={chartCenterMinutes}
           />
 
           {/* Relational Insight 1: Joint Rest + Work (only when overlap does not distort sum) */}
@@ -1957,29 +2009,7 @@ export function InsightScene(props: {
         </div>
 
         <div className={styles.insightCol}>
-          <h2 className={styles.sectionTitle}>Comprende tu distribución</h2>
-
-          <div className={styles.tabStrip} role="tablist" aria-label="Desglose del tiempo">
-            {(
-              [
-                ['activities', 'Actividades'],
-                ['planning', 'Planificación'],
-                ['types', 'Tipos'],
-                ['commitment', 'Compromiso'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                className={tab === id ? styles.tabPillOn : styles.tabPill}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <h2 className={styles.sectionTitle}>Detalle de tu distribución</h2>
 
           {tab === 'activities' ? (
             <ul className={styles.breakdownList}>

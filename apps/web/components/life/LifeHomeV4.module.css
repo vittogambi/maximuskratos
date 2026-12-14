@@ -462,9 +462,21 @@
   transform: scale(0.985);
 }
 
+.statCardWeek {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 960px) {
   .wrap {
-    max-width: 980px;
+    max-width: 1020px;
+  }
+
+  .statGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .statCardWeek {
+    grid-column: auto;
   }
 
   .desktopCols {

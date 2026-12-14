@@ -36,6 +36,11 @@ import {
 import { readFoundationAccess } from '@/lib/foundation-access';
 import { fetchAuthed } from '@/lib/api';
 import { habitualHomeSummary, pendingSessionPhrase, type HabitualHomeSummary } from '@/lib/habitual-home';
+import { getLife, postLife } from '@/lib/life-client';
+import { overlayWeek, weekSessions } from '@/lib/life-overlay';
+import { commandKey, toInventoryActivity } from '@/app/prototipos/vida/present';
+import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
+import { LifeHome } from '@/components/life/LifeHome';
 import { formatMinutes } from '@/app/prototipos/vida/v4/time';
 import type { SnapshotResponse, TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { lifeSliceEnabled } from '@/lib/life-slice-gate';
@@ -246,6 +251,11 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   const [habit, setHabit] = useState<HabitualHomeSummary | null>(null);
   const [habitError, setHabitError] = useState(false);
   const [todayOpen, setTodayOpen] = useState<{ day: string; name: string; minutes: number } | null>(null);
+  const [lifeTemplate, setLifeTemplate] = useState<TemplateResponse | null>(null);
+  const [lifeSnapshot, setLifeSnapshot] = useState<SnapshotResponse | null>(null);
+  const [lifeWeekError, setLifeWeekError] = useState(false);
+  const [preparingWeek, setPreparingWeek] = useState(false);
+  const openKey = useRef<string | null>(null);
   const [resuming, setResuming] = useState(false);
   const [dismissedContinuityId, setDismissedContinuityId] = useState<string | null>(null);
   const [dismissingContinuity, setDismissingContinuity] = useState(false);
@@ -282,6 +292,8 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       setSecondaryReady(true);
       setLifeAccess('skip');
       setHabit(null);
+      setLifeTemplate(null);
+      setLifeSnapshot(null);
       setHabitError(false);
       return;
     }
@@ -320,13 +332,19 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             return;
           }
           setHabitError(false);
-          setHabit(habitualHomeSummary((await response.json()) as TemplateResponse));
+          const templateBody = (await response.json()) as TemplateResponse;
+          setLifeTemplate(templateBody);
+          setHabit(habitualHomeSummary(templateBody));
           const week = await fetchAuthed(token, '/api/v1/life/snapshot');
           if (!week.ok) {
             setTodayOpen(null);
+            setLifeSnapshot(null);
+            setLifeWeekError(true);
             return;
           }
+          setLifeWeekError(false);
           const snapshot = (await week.json()) as SnapshotResponse;
+          setLifeSnapshot(snapshot);
           if (snapshot.mode !== 'REALIZED') {
             setTodayOpen(null);
             return;
@@ -644,6 +662,44 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     return findCurrentOrNextBlock(todayDay, nowMin);
   })();
 
+  const lifeActivities = (lifeTemplate?.activities ?? [])
+    .filter((row) => !row.archivedAt)
+    .map(toInventoryActivity)
+    .filter((row) => row.incorporation === 'INCORPORATED');
+  const lifeShown = overlayWeek(lifeActivities, lifeSnapshot);
+  const lifeProjection = lifeTemplate ? projectAgenda(lifeShown) : null;
+  const lifeSessions = weekSessions(lifeActivities, lifeSnapshot);
+  const lifeOpen = lifeSessions.find((row) => row.iso === lifeTemplate?.today && !row.start && row.status !== 'CANCELLED');
+  const lifeNext = lifeOpen
+    ? {
+        href: `/semana?vista=reloj&lifeDia=${lifeOpen.day ?? 1}&sesion=${lifeOpen.id}`,
+        title: `${lifeOpen.name} · ${formatMinutes(lifeOpen.minutes)}`,
+        detail: 'Poner hora',
+      }
+    : null;
+  const lifeAgenda = lifeProjection?.days.find((row) => row.day === (lifeTemplate ? Number(new Date(`${lifeTemplate.today}T12:00:00Z`).getUTCDay() || 7) : 0))?.clock ?? [];
+
+  async function prepareWeekFromHome() {
+    const access = getAccessToken();
+    if (!access || !lifeTemplate || preparingWeek) return;
+    if (!openKey.current) openKey.current = commandKey('open');
+    setPreparingWeek(true);
+    const result = await postLife(access, '/life/weeks/open', { commandKey: openKey.current, weekStart: lifeTemplate.weekStart });
+    if (!result.unknown && result.status < 400 && result.body.mode === 'REALIZED') {
+      setLifeSnapshot(result.body as unknown as SnapshotResponse);
+      setLifeWeekError(false);
+      openKey.current = null;
+    } else if (result.unknown || result.status === 0) {
+      const fresh = await getLife(access, '/life/snapshot');
+      if (!fresh.unknown && fresh.status < 400 && fresh.body.mode === 'REALIZED') {
+        setLifeSnapshot(fresh.body as unknown as SnapshotResponse);
+        openKey.current = null;
+        setLifeWeekError(false);
+      }
+    }
+    setPreparingWeek(false);
+  }
+
   if ((pattern === 'fresh' && next?.kind === 'empty') || (pattern === 'early' && !showMatrix)) {
     const primary = applyLifeWeekEntry(freshPrimary(welcomeIntent), weekAction) ?? freshPrimary(welcomeIntent);
     const isFresh = pattern === 'fresh' && next?.kind === 'empty';
@@ -676,7 +732,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     return (
       <div className={`mk-mx-wrap ${styles.wrap}`} data-life-access={lifeAccess}>
         <h1 className="mk-mx-sr-only">Inicio</h1>
-        <div className={styles.arrival}>
+        <div className={`${styles.arrival} ${lifeTemplate && lifeProjection ? styles.arrivalLife : ''}`}>
           {welcomePending ? (
             <p className={styles.pending} role="status">No pudimos guardar la introducción. Puedes seguir desde aquí.</p>
           ) : null}
@@ -759,6 +815,26 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
                   .finally(() => setResuming(false));
               }}
             />
+          ) : lifeTemplate && lifeProjection ? (
+            <LifeHome
+              today={lifeTemplate.today}
+              weekStart={lifeTemplate.weekStart}
+              absent={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT'}
+              projection={lifeProjection}
+              next={lifeNext}
+              agenda={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT' ? [] : lifeAgenda}
+              pending={lifeSessions.filter((row) => row.day === null).map((row) => ({
+                id: row.id,
+                name: row.name,
+                minutes: row.minutes,
+                type: row.type,
+                href: `/semana?vista=reloj&sesion=${row.id}`,
+              }))}
+              directionStatement={!isFresh && direction ? direction : null}
+              preparing={preparingWeek}
+              weekError={lifeWeekError}
+              onPrepare={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT' ? () => void prepareWeekFromHome() : undefined}
+            />
           ) : !isFresh && direction ? (
             <section className={styles.heroCard} aria-label="Tu dirección">
               <p className={styles.eyebrow}>Tu dirección</p>
@@ -771,47 +847,6 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
               <div className={styles.actions}>
                 <ButtonLink variant="primary" href="/disenar">Crear un plan</ButtonLink>
                 <ButtonLink variant="ghost" href="/proposito">Ver mi dirección</ButtonLink>
-              </div>
-            </section>
-          ) : habit && todayOpen ? (
-            <section className={styles.primaryStartCard} aria-label="Sesión de hoy sin hora">
-              <p className={styles.eyebrow}>{todayOpen.day}</p>
-              <h2 className={styles.primaryStartTitle}>{todayOpen.name}</h2>
-              <p>{formatMinutes(todayOpen.minutes)} para hoy, todavía sin horario.</p>
-              <p className={styles.habitNote}>Solo cambiará esta fecha. La rutina habitual sigue igual.</p>
-              <div className={styles.actions}>
-                <ButtonLink variant="primary" href="/semana?vista=reloj">Poner hora</ButtonLink>
-              </div>
-            </section>
-          ) : habit ? (
-            <section className={styles.primaryStartCard} aria-label="Tu semana habitual">
-              <p className={styles.eyebrow}>Tu semana habitual</p>
-              <p className={styles.heroMinutes}>{formatMinutes(habit.describedMinutes)}</p>
-              <p className={styles.habitNote}>de 168 h semanales · {habit.activities === 1 ? '1 actividad' : `${habit.activities} actividades`}</p>
-              <p className={styles.habitLine}>
-                <span>{formatMinutes(habit.reservedMinutes)} con horario</span>
-                <span>{formatMinutes(habit.estimatedMinutes)} sin hora fija</span>
-                <span>{formatMinutes(habit.undescribedMinutes)} sin describir</span>
-              </p>
-              {habit.pendingSessions.length > 0 ? (
-                <div className={styles.habitPending}>
-                  <p className={styles.eyebrow}>Sin día asignado</p>
-                  <ul className={styles.habitSessions}>
-                    {habit.pendingSessions.map((row) => (
-                      <li key={row.title}>
-                        <Link href="/semana?vista=habitual#por-distribuir">
-                          {row.title}
-                          <span>{row.count === 1 ? '1 sesión' : `${row.count} sesiones`} de {formatMinutes(row.minutesEach)}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className={styles.habitNote}>Estas sesiones ya cuentan en el total. Elegir el día cambia la rutina habitual.</p>
-                </div>
-              ) : null}
-              <div className={styles.actions}>
-                <ButtonLink variant="primary" href="/semana?vista=habitual">Ver mi rutina</ButtonLink>
-                <ButtonLink variant="ghost" href="/semana?vista=reloj">Esta semana</ButtonLink>
               </div>
             </section>
           ) : (
@@ -833,7 +868,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             </section>
           )}
 
-          <section className={styles.altGroup} aria-label="Otras herramientas">
+          {!lifeTemplate ? <section className={styles.altGroup} aria-label="Otras herramientas">
             <h3 className={styles.altGroupTitle}>Otras herramientas</h3>
             <nav className={styles.altNav} aria-label="Otras entradas">
               {alternatives.map((item) => (
@@ -849,7 +884,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
                 </Link>
               ))}
             </nav>
-          </section>
+          </section> : null}
 
           <div className={styles.arrivalFoot}>
             <ButtonLink variant="ghost" href="/bienvenida?repaso=1">Conoce Maximus Kratos</ButtonLink>
