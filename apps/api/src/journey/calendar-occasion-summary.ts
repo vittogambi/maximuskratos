@@ -64,6 +64,7 @@ export type OccasionSummaryDto = {
   planId: string | null;
   scope: 'plan' | 'all';
   done: number;
+  partial: number;
   skipped: number;
   noInformation: number;
   dueUnmarked: number;
@@ -78,13 +79,14 @@ function toDto(
   planId: string | null,
   counts: WeekCounts,
 ): OccasionSummaryDto {
-  const totalCounted = counts.done + counts.notDone + counts.noInformation + counts.dueUnmarked + counts.upcoming;
+  const totalCounted = counts.done + counts.partial + counts.notDone + counts.noInformation + counts.dueUnmarked + counts.upcoming;
   return {
     weekStart,
     weekEnd: addIsoDays(weekStart, 6),
     planId,
     scope: planId ? 'plan' : 'all',
     done: counts.done,
+    partial: counts.partial,
     skipped: counts.notDone,
     noInformation: counts.noInformation,
     dueUnmarked: counts.dueUnmarked,

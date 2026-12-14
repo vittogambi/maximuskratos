@@ -570,8 +570,10 @@ export class JourneyController {
     @Body() body: {
       actionId: string;
       day: string;
-      status: 'PENDING' | 'DONE' | 'SKIPPED' | 'NOT_APPLICABLE';
+      occurrenceKey?: string;
+      status: 'PENDING' | 'DONE' | 'PARTIAL' | 'SKIPPED' | 'NOT_APPLICABLE';
       note?: string;
+      actualMinutes?: number | null;
       resultNote?: string;
       resultStatus?: 'OBSERVED' | 'NOT_YET_OBSERVED' | 'NOT_OBSERVED' | 'NO_INFORMATION' | null;
       expectedRevision?: number | null;

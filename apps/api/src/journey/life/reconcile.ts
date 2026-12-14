@@ -119,13 +119,14 @@ export function reconcileActivityWeek(input: {
     if (!sample) continue;
 
     if (sample.kind === 'WEEKLY_HOURS') continue;
+    if (sample.kind === 'UNQUANTIFIED' && (!sample.days || sample.days.length === 0)) continue;
 
-    if (sample.kind === 'CLOCK' || sample.kind === 'DAY' || sample.kind === 'WINDOW') {
+    if (sample.kind === 'CLOCK' || sample.kind === 'DAY' || sample.kind === 'WINDOW' || sample.kind === 'UNQUANTIFIED') {
       for (const day of days) {
         const weekday = isoWeekday(day);
         const covering = policyOnDay(policies, day);
         const line = lineOnPolicy(covering, key);
-        const applies = Boolean(line && line.kind === sample.kind && 'days' in line && line.days.includes(weekday));
+        const applies = Boolean(line && line.kind === sample.kind && 'days' in line && Array.isArray(line.days) && line.days.includes(weekday));
         const existing = occurrences.find(
           (row) =>
             row.habitualKey === key &&
@@ -191,8 +192,12 @@ export function reconcileActivityWeek(input: {
           touch(created, undefined);
           continue;
         }
-        if ((sample.kind === 'DAY' || sample.kind === 'WINDOW') && line && (line.kind === 'DAY' || line.kind === 'WINDOW')) {
-          const minutes = line.kind === 'DAY' ? line.minutes : line.minutes;
+        if (
+          (sample.kind === 'DAY' || sample.kind === 'WINDOW' || sample.kind === 'UNQUANTIFIED') &&
+          line &&
+          (line.kind === 'DAY' || line.kind === 'WINDOW' || line.kind === 'UNQUANTIFIED')
+        ) {
+          const minutes = line.kind === 'UNQUANTIFIED' ? null : line.minutes;
           if (existing) {
             if (existing.policyId === covering.id && existing.plannedDay === day && existing.nominalMinutes === minutes) continue;
             touch(

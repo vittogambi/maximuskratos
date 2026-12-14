@@ -1,7 +1,6 @@
 import {
   activityConfigured,
   overloadWarning,
-  positiveDuration,
   type FoundationTimeReport,
   type TemporalActivity,
 } from './foundation-time';
@@ -18,17 +17,17 @@ export function confirmationBlockers(
   overloadAccepted: boolean,
 ): FoundationBlocker[] {
   const incorporated = activities.filter((row) => row.incorporation === 'INCORPORATED' && row.role !== 'metric');
-  const restOk = incorporated.some((row) => row.role === 'rest' && activityConfigured(row) && positiveDuration(row));
+  const restOk = incorporated.some((row) => row.role === 'rest' && activityConfigured(row));
   const others = incorporated.filter(
-    (row) => row.role !== 'rest' && activityConfigured(row) && positiveDuration(row),
+    (row) => row.role !== 'rest' && activityConfigured(row),
   );
   const selectedOthers = incorporated.filter((row) => row.role !== 'rest');
-  const pendingOthers = selectedOthers.filter((row) => !activityConfigured(row) || !positiveDuration(row));
+  const pendingOthers = selectedOthers.filter((row) => !activityConfigured(row));
   const blockers: FoundationBlocker[] = [];
   if (!restOk) {
     blockers.push({
       code: 'rest',
-      text: 'Falta configurar tu descanso con una duración. Puede ser un horario habitual o una cantidad de horas, sin una hora fija.',
+      text: 'Reconoce tu descanso para continuar. Puede ser un horario habitual, unas horas aproximadas o indicar que varía.',
       step: 2,
     });
   }
@@ -39,11 +38,11 @@ export function confirmationBlockers(
       text:
         pendingOthers.length > 0
           ? missing === 1
-            ? 'Configura una actividad más, además del descanso. Tienes actividades seleccionadas sin tiempo.'
-            : `Configura al menos ${missing} actividades más, además del descanso. Tienes actividades seleccionadas sin tiempo.`
+            ? 'Reconoce una actividad habitual más, además del descanso. Puedes dejarla sin horario ni duración.'
+            : `Reconoce al menos ${missing} actividades habituales más, además del descanso. Puedes dejarlas sin horario ni duración.`
           : missing === 1
-            ? 'Añade y configura al menos una actividad habitual más, además del descanso. Un deseo todavía no cuenta.'
-            : `Añade y configura al menos ${missing} actividades habituales más, además del descanso. Un deseo todavía no cuenta.`,
+            ? 'Añade y reconoce al menos una actividad habitual más, además del descanso. Un deseo todavía no cuenta.'
+            : `Añade y reconoce al menos ${missing} actividades habituales más, además del descanso. Un deseo todavía no cuenta.`,
       step: pendingOthers.length > 0 ? 2 : 1,
     });
   } else if (pendingOthers.length > 0) {
@@ -51,8 +50,8 @@ export function confirmationBlockers(
       code: 'incomplete',
       text:
         pendingOthers.length === 1
-          ? 'Hay una actividad habitual seleccionada sin tiempo. Configúrala, retírala o déjala como deseo.'
-          : `Hay ${pendingOthers.length} actividades habituales seleccionadas sin tiempo. Configúralas, retíralas o déjalas como deseo.`,
+          ? 'Hay una actividad habitual seleccionada pendiente de reconocer. Indícale un horario, márcala sin duración o déjala como deseo.'
+          : `Hay ${pendingOthers.length} actividades habituales pendientes de reconocer. Indícales un horario, márcalas sin duración o déjalas como deseo.`,
       step: 2,
     });
   }

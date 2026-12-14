@@ -1643,21 +1643,32 @@ export class JourneyService {
     input: {
       actionId: string;
       day: string;
-      status: 'PENDING' | 'DONE' | 'SKIPPED' | 'NOT_APPLICABLE';
+      occurrenceKey?: string;
+      status: 'PENDING' | 'DONE' | 'PARTIAL' | 'SKIPPED' | 'NOT_APPLICABLE';
       note?: string;
+      actualMinutes?: number | null;
       resultNote?: string;
       resultStatus?: 'OBSERVED' | 'NOT_YET_OBSERVED' | 'NOT_OBSERVED' | 'NO_INFORMATION' | null;
       expectedRevision?: number | null;
     },
   ) {
+    const occurrenceKey = (input.occurrenceKey?.trim() || 'default').slice(0, 80);
+    const actualMinutes =
+      input.actualMinutes === null
+        ? null
+        : typeof input.actualMinutes === 'number' && Number.isInteger(input.actualMinutes) && input.actualMinutes >= 1 && input.actualMinutes <= 1440
+          ? input.actualMinutes
+          : undefined;
     const action = await this.prisma.planAction.findUnique({
       where: { id: input.actionId },
       include: { plan: true },
     });
     if (!action || action.plan.userId !== userId) throw new ForbiddenException('Esa acción no es de esta cuenta.');
-    const prior = await this.prisma.actionRecord.findUnique({ where: { actionId_day: { actionId: input.actionId, day: input.day } } });
-    if (prior?.status === 'DONE' && input.status === 'NOT_APPLICABLE') {
-      throw new ConflictException({ message: 'Ya la marcaste como hecha. No pasa a no aplica.', code: 'OCCASION_DONE' });
+    const prior = await this.prisma.actionRecord.findUnique({
+      where: { actionId_day_occurrenceKey: { actionId: input.actionId, day: input.day, occurrenceKey } },
+    });
+    if ((prior?.status === 'DONE' || prior?.status === 'PARTIAL') && input.status === 'NOT_APPLICABLE') {
+      throw new ConflictException({ message: 'Ya registraste esta ocasión. No pasa a no aplica.', code: 'OCCASION_DONE' });
     }
     const week = this.weekStart(input.day);
     const closed = await this.prisma.weekReview.findUnique({
@@ -1718,7 +1729,7 @@ export class JourneyService {
           status: { not: 'PENDING' },
         },
       });
-      const treatAsUpdate = Boolean(prior && prior.day === input.day);
+      const treatAsUpdate = Boolean(prior && prior.day === input.day && prior.occurrenceKey === occurrenceKey);
       if (flexOccasionCapReached(legacy, schedules, week, weekEnd, input.day, weekRecords.length, treatAsUpdate)) {
         throw new ConflictException({
           message: 'Ya completaste todos los registros previstos para esta semana.',
@@ -1732,8 +1743,10 @@ export class JourneyService {
           data: {
             actionId: input.actionId,
             day: input.day,
+            occurrenceKey,
             status: input.status,
             note: input.note ?? null,
+            actualMinutes: actualMinutes ?? null,
             resultNote: input.resultNote ?? null,
             resultStatus: input.resultStatus ?? null,
             revision: 0,
@@ -1742,7 +1755,7 @@ export class JourneyService {
       } catch (err) {
         if ((err as { code?: string })?.code === 'P2002') {
           const current = await this.prisma.actionRecord.findUnique({
-            where: { actionId_day: { actionId: input.actionId, day: input.day } },
+            where: { actionId_day_occurrenceKey: { actionId: input.actionId, day: input.day, occurrenceKey } },
           });
           throw new ConflictException({
             message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.',
@@ -1759,19 +1772,21 @@ export class JourneyService {
         where: {
           actionId: input.actionId,
           day: input.day,
+          occurrenceKey,
           revision: input.expectedRevision,
         },
         data: {
           status: input.status,
           revision: { increment: 1 },
           ...(input.note !== undefined ? { note: input.note } : {}),
+          ...(actualMinutes !== undefined ? { actualMinutes } : {}),
           ...(input.resultNote !== undefined ? { resultNote: input.resultNote } : {}),
           ...(input.resultStatus !== undefined ? { resultStatus: input.resultStatus } : {}),
         },
       });
       if (updated.count === 0) {
         const current = await this.prisma.actionRecord.findUnique({
-          where: { actionId_day: { actionId: input.actionId, day: input.day } },
+          where: { actionId_day_occurrenceKey: { actionId: input.actionId, day: input.day, occurrenceKey } },
         });
         throw new ConflictException({
           message: 'El registro cambió desde que lo abriste. Revisa la información actual antes de guardar.',
@@ -1780,24 +1795,27 @@ export class JourneyService {
         });
       }
       return this.prisma.actionRecord.findUniqueOrThrow({
-        where: { actionId_day: { actionId: input.actionId, day: input.day } },
+        where: { actionId_day_occurrenceKey: { actionId: input.actionId, day: input.day, occurrenceKey } },
       });
     }
 
     return this.prisma.actionRecord.upsert({
-      where: { actionId_day: { actionId: input.actionId, day: input.day } },
+      where: { actionId_day_occurrenceKey: { actionId: input.actionId, day: input.day, occurrenceKey } },
       update: {
         status: input.status,
         revision: { increment: 1 },
         ...(input.note !== undefined ? { note: input.note } : {}),
+        ...(actualMinutes !== undefined ? { actualMinutes } : {}),
         ...(input.resultNote !== undefined ? { resultNote: input.resultNote } : {}),
         ...(input.resultStatus !== undefined ? { resultStatus: input.resultStatus } : {}),
       },
       create: {
         actionId: input.actionId,
         day: input.day,
+        occurrenceKey,
         status: input.status,
         note: input.note ?? null,
+        actualMinutes: actualMinutes ?? null,
         resultNote: input.resultNote ?? null,
         resultStatus: input.resultStatus ?? null,
         revision: 0,

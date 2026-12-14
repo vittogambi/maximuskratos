@@ -1,6 +1,6 @@
 import { payloadHash } from './command';
 import { distributeTemplate, templateTotals, type TemplateTotals } from './distribution';
-import type { ClockLine, ScheduleDoc } from './schedule';
+import { hasUnknownDuration, type ClockLine, type ScheduleDoc } from './schedule';
 import { parseClock, TEMPLATE_WEEK_MINUTES } from './time';
 
 export type TemporalActivity = {
@@ -135,7 +135,8 @@ export function analyzeFoundation(input: {
 export function activityConfigured(activity: TemporalActivity): boolean {
   if (!activity.configured) return false;
   if (activity.incorporation !== 'INCORPORATED') return true;
-  return distributeTemplate(activity.schedule).totalMinutes > 0;
+  if (activity.schedule.lines.length === 0) return false;
+  return distributeTemplate(activity.schedule).totalMinutes > 0 || hasUnknownDuration(activity.schedule);
 }
 
 export function positiveDuration(activity: TemporalActivity): boolean {

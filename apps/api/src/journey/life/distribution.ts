@@ -1,7 +1,7 @@
 import type { Distribution, OccurrenceRow } from './model';
 import { isLive } from './reconcile';
 import { policyOnDay, type PolicyRow } from './policy';
-import { lineDuration, type ScheduleDoc, type ScheduleLine } from './schedule';
+import { hasUnknownDuration, lineDuration, type ScheduleDoc, type ScheduleLine } from './schedule';
 import { elapsedMinutes, occupationPieces, parseClock, TEMPLATE_WEEK_MINUTES } from './time';
 
 function occMinutes(occ: OccurrenceRow): number {
@@ -86,6 +86,7 @@ export type TemplateTotals = {
   totalMinutes: number;
   unblockedMinutes: number;
   remainderMinutes: number;
+  unknownDurationCount: number;
 };
 
 export function templateTotals(
@@ -93,11 +94,13 @@ export function templateTotals(
 ): TemplateTotals {
   let reservedMinutes = 0;
   let estimatedMinutes = 0;
+  let unknownDurationCount = 0;
   for (const activity of activities) {
     if (activity.incorporation !== 'INCORPORATED') continue;
     const slice = distributeTemplate(activity.schedule);
     reservedMinutes += slice.reservedMinutes;
     estimatedMinutes += slice.estimatedMinutes;
+    if (hasUnknownDuration(activity.schedule)) unknownDurationCount += 1;
   }
   const totalMinutes = reservedMinutes + estimatedMinutes;
   return {
@@ -106,6 +109,7 @@ export function templateTotals(
     totalMinutes,
     unblockedMinutes: TEMPLATE_WEEK_MINUTES - reservedMinutes,
     remainderMinutes: TEMPLATE_WEEK_MINUTES - totalMinutes,
+    unknownDurationCount,
   };
 }
 

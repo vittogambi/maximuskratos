@@ -59,7 +59,7 @@ export type VirtualItem = {
   plannedStart: string | null;
   plannedEnd: string | null;
   spansNextDay: boolean;
-  nominalMinutes: number;
+  nominalMinutes: number | null;
 };
 
 export type Distribution = {

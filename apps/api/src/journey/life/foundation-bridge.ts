@@ -20,13 +20,14 @@ export type V4Anchor = {
 
 export type V4Schedule =
   | { kind: 'unset' }
+  | { kind: 'unquantified'; days?: number[] }
   | { kind: 'clock'; ranges: V4ClockRange[] }
-  | { kind: 'duration'; days: number[]; minutes: number }
+  | { kind: 'duration'; days: number[]; minutes: number | null }
   | { kind: 'weekly_hours'; minutes: number }
   | {
       kind: 'weekly_count';
       times: number;
-      minutesEach: number;
+      minutesEach: number | null;
       daysAllowed: number[];
       moment: 'morning' | 'afternoon' | 'evening' | null;
       anchors: V4Anchor[];
@@ -89,6 +90,15 @@ export function v4ScheduleToDoc(schedule: V4Schedule): ScheduleDoc {
   const used = new Set<string>();
   const lines: ScheduleLine[] = [];
   if (schedule.kind === 'unset') return { version: 1, lines: [] };
+  if (schedule.kind === 'unquantified') {
+    const days = schedule.days && schedule.days.length > 0 ? [...schedule.days].sort((a, b) => a - b) : undefined;
+    lines.push({
+      key: lineKey('unq', used, 'u'),
+      kind: 'UNQUANTIFIED',
+      ...(days ? { days } : {}),
+    });
+    return { version: 1, lines };
+  }
   if (schedule.kind === 'clock') {
     for (const range of schedule.ranges) {
       if (range.days.length === 0) continue;
@@ -185,6 +195,11 @@ function momentV4(value: CountLine['moment']): 'morning' | 'afternoon' | 'evenin
 export function docToV4Schedule(doc: ScheduleDoc): V4Schedule {
   if (doc.lines.length === 0) return { kind: 'unset' };
   const kinds = new Set(doc.lines.map((line) => line.kind));
+  if (kinds.size === 1 && kinds.has('UNQUANTIFIED') && doc.lines[0].kind === 'UNQUANTIFIED') {
+    return doc.lines[0].days?.length
+      ? { kind: 'unquantified', days: doc.lines[0].days }
+      : { kind: 'unquantified' };
+  }
   const clockLines = doc.lines.filter((line): line is ClockLine => line.kind === 'CLOCK');
   if (kinds.size === 1 && kinds.has('CLOCK') && !looksLikeCountSessions(clockLines)) {
     return {

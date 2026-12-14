@@ -47,14 +47,14 @@ export type DayLine = {
   key: string;
   kind: 'DAY';
   days: number[];
-  minutes: number;
+  minutes: number | null;
 };
 
 export type CountLine = {
   key: string;
   kind: 'COUNT';
   count: number;
-  minutesEach: number;
+  minutesEach: number | null;
   dayConstraint: 'ANY' | 'ONLY';
   days: number[];
   moment: Moment | null;
@@ -75,7 +75,13 @@ export type WindowLine = {
   minutes: number;
 };
 
-export type ScheduleLine = ClockLine | DayLine | CountLine | HoursLine | WindowLine;
+export type UnquantifiedLine = {
+  key: string;
+  kind: 'UNQUANTIFIED';
+  days?: number[];
+};
+
+export type ScheduleLine = ClockLine | DayLine | CountLine | HoursLine | WindowLine | UnquantifiedLine;
 
 export type ScheduleDoc = {
   version: 1;
@@ -129,6 +135,11 @@ function asMinutes(value: unknown, min: number, max: number): number {
   return value;
 }
 
+function asOptionalMinutes(value: unknown, min: number, max: number): number | null {
+  if (value === null) return null;
+  return asMinutes(value, min, max);
+}
+
 function parseLine(raw: unknown): ScheduleLine {
   if (!isRecord(raw)) throw new LifeError('SCHEDULE_SHAPE', 'Cada línea es un objeto.');
   if (typeof raw.key !== 'string' || !KEY.test(raw.key)) {
@@ -155,7 +166,12 @@ function parseLine(raw: unknown): ScheduleLine {
   }
   if (kind === 'DAY') {
     extraKeys(raw, ['key', 'kind', 'days', 'minutes']);
-    return { key: raw.key, kind: 'DAY', days: asDays(raw.days), minutes: asMinutes(raw.minutes, 1, 1440) };
+    return { key: raw.key, kind: 'DAY', days: asDays(raw.days), minutes: asOptionalMinutes(raw.minutes, 1, 1440) };
+  }
+  if (kind === 'UNQUANTIFIED') {
+    extraKeys(raw, ['key', 'kind', 'days']);
+    const days = raw.days === undefined || (Array.isArray(raw.days) && raw.days.length === 0) ? undefined : asDays(raw.days);
+    return days ? { key: raw.key, kind: 'UNQUANTIFIED', days } : { key: raw.key, kind: 'UNQUANTIFIED' };
   }
   if (kind === 'COUNT') {
     extraKeys(raw, ['key', 'kind', 'count', 'minutesEach', 'dayConstraint', 'days', 'moment']);
@@ -185,7 +201,7 @@ function parseLine(raw: unknown): ScheduleLine {
       key: raw.key,
       kind: 'COUNT',
       count: raw.count,
-      minutesEach: asMinutes(raw.minutesEach, 1, 1440),
+      minutesEach: asOptionalMinutes(raw.minutesEach, 1, 1440),
       dayConstraint: raw.dayConstraint,
       days,
       moment,
@@ -317,12 +333,24 @@ export function countAllowedDays(line: CountLine): number[] {
   return line.dayConstraint === 'ANY' ? [1, 2, 3, 4, 5, 6, 7] : line.days;
 }
 
+export function isUnquantifiedLine(line: ScheduleLine): boolean {
+  if (line.kind === 'UNQUANTIFIED') return true;
+  if (line.kind === 'DAY') return line.minutes === null;
+  if (line.kind === 'COUNT') return line.minutesEach === null;
+  return false;
+}
+
+export function hasUnknownDuration(doc: ScheduleDoc): boolean {
+  return doc.lines.some(isUnquantifiedLine);
+}
+
 export function lineDuration(line: ScheduleLine): number {
   if (line.kind === 'CLOCK') {
     return nominalClockMinutes(parseClock(line.start)!, parseClock(line.end)!, line.spansNextDay) * line.days.length;
   }
-  if (line.kind === 'DAY') return line.minutes * line.days.length;
-  if (line.kind === 'COUNT') return line.count * line.minutesEach;
+  if (line.kind === 'DAY') return (line.minutes ?? 0) * line.days.length;
+  if (line.kind === 'COUNT') return line.count * (line.minutesEach ?? 0);
   if (line.kind === 'WEEKLY_HOURS') return line.minutes;
+  if (line.kind === 'UNQUANTIFIED') return 0;
   return line.minutes * line.days.length;
 }

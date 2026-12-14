@@ -209,7 +209,12 @@ export class LifeController {
         day: typeof body.day === 'string' ? body.day : undefined,
         feeling: typeof body.feeling === 'string' ? body.feeling : null,
         note: typeof body.note === 'string' ? body.note : null,
+        deepNote: typeof body.deepNote === 'string' ? body.deepNote : null,
         followUp: typeof body.followUp === 'string' ? body.followUp : null,
+        linkedActivityId: typeof body.linkedActivityId === 'string' ? body.linkedActivityId : null,
+        linkedPlanId: typeof body.linkedPlanId === 'string' ? body.linkedPlanId : null,
+        linkedActionId: typeof body.linkedActionId === 'string' ? body.linkedActionId : null,
+        linkedTerritory: typeof body.linkedTerritory === 'string' ? body.linkedTerritory : null,
       }),
     );
   }
@@ -217,5 +222,53 @@ export class LifeController {
   @Post('reflections/:day/delete')
   deleteReflection(@Request() req: AuthenticatedRequest, @Param('day') day: string) {
     return wrap(() => this.life.deleteDailyReflection(req.user.sub, day));
+  }
+
+  @Get('activity-logs')
+  activityLogs(@Request() req: AuthenticatedRequest, @Query('from') from?: string, @Query('to') to?: string) {
+    return wrap(() => this.life.listActivityLogs(req.user.sub, { from, to }));
+  }
+
+  @Post('activity-logs')
+  saveActivityLog(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.upsertActivityLog(req.user.sub, {
+        id: typeof body.id === 'string' ? body.id : undefined,
+        day: typeof body.day === 'string' ? body.day : undefined,
+        source: body.source === 'HABITUAL' ? 'HABITUAL' : 'SPONTANEOUS',
+        lifeActivityId: typeof body.lifeActivityId === 'string' ? body.lifeActivityId : null,
+        occurrenceId: typeof body.occurrenceId === 'string' ? body.occurrenceId : null,
+        title: typeof body.title === 'string' ? body.title : '',
+        status: typeof body.status === 'string' ? body.status : 'DONE',
+        actualMinutes: typeof body.actualMinutes === 'number' ? body.actualMinutes : body.actualMinutes === null ? null : undefined,
+        note: typeof body.note === 'string' ? body.note : null,
+        linkedActionId: typeof body.linkedActionId === 'string' ? body.linkedActionId : null,
+        linkedPlanId: typeof body.linkedPlanId === 'string' ? body.linkedPlanId : null,
+        expectedRevision: typeof body.expectedRevision === 'number' ? body.expectedRevision : undefined,
+      }),
+    );
+  }
+
+  @Post('activity-logs/:id/delete')
+  deleteActivityLog(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+    return wrap(() => this.life.deleteActivityLog(req.user.sub, id));
+  }
+
+  @Get('week-reviews')
+  lifeWeekReviews(@Request() req: AuthenticatedRequest, @Query('weekStart') weekStart?: string) {
+    return wrap(() => this.life.listLifeWeekReviews(req.user.sub, weekStart));
+  }
+
+  @Post('week-reviews')
+  saveLifeWeekReview(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.upsertLifeWeekReview(req.user.sub, {
+        weekStart: typeof body.weekStart === 'string' ? body.weekStart : '',
+        note: typeof body.note === 'string' ? body.note : null,
+        decision: typeof body.decision === 'string' ? body.decision : null,
+        adjustmentSummary: typeof body.adjustmentSummary === 'string' ? body.adjustmentSummary : null,
+        appliedScope: typeof body.appliedScope === 'string' ? body.appliedScope : null,
+      }),
+    );
   }
 }

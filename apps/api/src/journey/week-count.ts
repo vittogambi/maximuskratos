@@ -13,6 +13,7 @@ export type OccasionState =
   | 'UPCOMING'
   | 'DUE_UNMARKED'
   | 'DONE'
+  | 'PARTIAL'
   | 'NOT_DONE'
   | 'NO_INFORMATION'
   | 'EXCEPTED'
@@ -40,6 +41,7 @@ export type WeekCountInput = {
 export type WeekCounts = {
   countingVersion: typeof COUNTING_VERSION;
   done: number;
+  partial: number;
   notDone: number;
   noInformation: number;
   excepted: number;
@@ -73,6 +75,7 @@ export function occasionState(
       const row = flexRecords[occasion.index];
       if (row) {
         if (row.status === 'DONE') return 'DONE';
+        if (row.status === 'PARTIAL') return 'PARTIAL';
         if (row.status === 'SKIPPED') return 'NOT_DONE';
         if (row.status === 'NOT_APPLICABLE') return 'LEGACY_NOT_APPLICABLE';
       }
@@ -90,6 +93,7 @@ export function occasionState(
     return 'DUE_UNMARKED';
   }
   if (record.status === 'DONE') return 'DONE';
+  if (record.status === 'PARTIAL') return 'PARTIAL';
   if (record.status === 'SKIPPED') return 'NOT_DONE';
   if (record.status === 'NOT_APPLICABLE') return 'LEGACY_NOT_APPLICABLE';
   if (record.status === 'PENDING') {
@@ -104,6 +108,7 @@ export function weekCounts(input: WeekCountInput): WeekCounts {
   const empty: WeekCounts = {
     countingVersion: COUNTING_VERSION,
     done: 0,
+    partial: 0,
     notDone: 0,
     noInformation: 0,
     excepted: 0,
@@ -130,6 +135,7 @@ export function weekCounts(input: WeekCountInput): WeekCounts {
   for (const occasion of occasions) {
     const state = occasionState(input, occasion);
     if (state === 'DONE') counts.done += 1;
+    else if (state === 'PARTIAL') counts.partial += 1;
     else if (state === 'NOT_DONE') counts.notDone += 1;
     else if (state === 'NO_INFORMATION') counts.noInformation += 1;
     else if (state === 'EXCEPTED' || state === 'LEGACY_NOT_APPLICABLE') counts.excepted += 1;

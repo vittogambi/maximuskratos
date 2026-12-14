@@ -63,6 +63,8 @@ model User {
   lifeMetricConfigs   LifeMetricConfig[]
   planActionActivityLinks PlanActionActivityLink[]
   dailyReflections    DailyReflection[]
+  lifeActivityLogs    LifeActivityLog[]
+  lifeWeekReviews     LifeWeekReview[]
 
   @@map("users")
 }
@@ -1031,6 +1033,7 @@ enum PersonalPlanStatus {
 enum ActionRecordStatus {
   PENDING
   DONE
+  PARTIAL
   SKIPPED
   NOT_APPLICABLE
 }
@@ -1320,20 +1323,23 @@ model PlanEvidence {
 }
 
 model ActionRecord {
-  id        String             @id @default(uuid())
-  actionId  String             @map("action_id")
-  action    PlanAction         @relation(fields: [actionId], references: [id], onDelete: Cascade)
-  day       String
-  status     ActionRecordStatus @default(PENDING)
-  note       String?
+  id            String             @id @default(uuid())
+  actionId      String             @map("action_id")
+  action        PlanAction         @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  day           String
+  occurrenceKey String             @default("default") @map("occurrence_key")
+  status        ActionRecordStatus @default(PENDING)
+  note          String?
+  actualMinutes Int?               @map("actual_minutes")
   /// What was observed. Separate from whether the action was done.
-  resultNote String?            @map("result_note")
+  resultNote    String?            @map("result_note")
   /// Null on older rows. A note alone is not an observed result.
-  resultStatus String?          @map("result_status")
-  revision     Int              @default(0)
-  updatedAt  DateTime           @updatedAt @map("updated_at")
+  resultStatus  String?            @map("result_status")
+  revision      Int                @default(0)
+  updatedAt     DateTime           @updatedAt @map("updated_at")
 
-  @@unique([actionId, day])
+  @@unique([actionId, day, occurrenceKey])
+  @@index([actionId, day])
   @@map("action_records")
 }
 
@@ -1883,17 +1889,62 @@ model PlanActionActivityLink {
 }
 
 model DailyReflection {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day       String
-  feeling   String?
-  note      String?
-  followUp  String?  @map("follow_up")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day              String
+  feeling          String?
+  note             String?
+  deepNote         String?  @map("deep_note")
+  followUp         String?  @map("follow_up")
+  linkedActivityId String?  @map("linked_activity_id")
+  linkedPlanId     String?  @map("linked_plan_id")
+  linkedActionId   String?  @map("linked_action_id")
+  linkedTerritory  String?  @map("linked_territory")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
   @@unique([userId, day])
   @@index([userId, day])
   @@map("daily_reflections")
+}
+
+model LifeActivityLog {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day            String
+  source         String   @default("SPONTANEOUS")
+  lifeActivityId String?  @map("life_activity_id")
+  occurrenceId   String?  @map("occurrence_id")
+  title          String
+  status         String   @default("DONE")
+  actualMinutes  Int?     @map("actual_minutes")
+  note           String?
+  linkedActionId String?  @map("linked_action_id")
+  linkedPlanId   String?  @map("linked_plan_id")
+  revision       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, day])
+  @@index([userId, lifeActivityId])
+  @@map("life_activity_logs")
+}
+
+model LifeWeekReview {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart         String   @map("week_start")
+  note              String?
+  decision          String?
+  adjustmentSummary String?  @map("adjustment_summary")
+  appliedScope      String?  @map("applied_scope")
+  savedAt           DateTime @default(now()) @map("saved_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, weekStart])
+  @@index([userId, weekStart])
+  @@map("life_week_reviews")
 }

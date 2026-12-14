@@ -63,6 +63,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
     }
     if (
       schedule.times > 0 &&
+      schedule.minutesEach !== null &&
       (typeof schedule.minutesEach !== 'number' ||
         !Number.isInteger(schedule.minutesEach) ||
         schedule.minutesEach < SESSION_MINUTES_MIN ||
@@ -77,12 +78,17 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
       });
     }
     return {
-      status: issues.length ? 'invalid' : schedule.times > 0 && schedule.minutesEach > 0 ? 'valid' : 'incomplete',
+      status: issues.length ? 'invalid' : schedule.times > 0 && (schedule.minutesEach === null || schedule.minutesEach > 0) ? 'valid' : 'incomplete',
       issues,
     };
   }
+  if (schedule.kind === 'unquantified') {
+    return { status: 'valid', issues: [] };
+  }
   if (schedule.kind === 'duration') {
-    if (schedule.minutes === 0 || schedule.days.length === 0) return { status: 'incomplete', issues: [] };
+    if (schedule.days.length === 0) return { status: 'incomplete', issues: [] };
+    if (schedule.minutes === null) return { status: 'valid', issues: [] };
+    if (schedule.minutes === 0) return { status: 'incomplete', issues: [] };
     if (!Number.isInteger(schedule.minutes) || schedule.minutes < SESSION_MINUTES_MIN || schedule.minutes > SESSION_MINUTES_MAX) {
       return {
         status: 'invalid',
