@@ -240,6 +240,7 @@ export function inspectSchedule(schedule: Schedule): { status: ScheduleStatus; i
     }
     if (
       schedule.times > 0 &&
+      schedule.minutesEach !== null &&
       (!Number.isInteger(schedule.minutesEach) ||
         schedule.minutesEach < SESSION_MINUTES_MIN ||
         schedule.minutesEach > SESSION_MINUTES_MAX)
@@ -254,7 +255,13 @@ export function inspectSchedule(schedule: Schedule): { status: ScheduleStatus; i
     }
     const dayIssue = uniqueDays(schedule.daysAllowed);
     if (dayIssue) issues.push(dayIssue);
-    return { status: issues.length ? 'invalid' : schedule.times > 0 && schedule.minutesEach > 0 ? 'valid' : 'incomplete', issues };
+    return {
+      status: issues.length ? 'invalid' : schedule.times > 0 && (schedule.minutesEach === null || schedule.minutesEach > 0) ? 'valid' : 'incomplete',
+      issues,
+    };
+  }
+  if (schedule.kind === 'unquantified') {
+    return { status: 'valid', issues: [] };
   }
   if (schedule.kind === 'window') {
     const issues: FieldIssue[] = [];

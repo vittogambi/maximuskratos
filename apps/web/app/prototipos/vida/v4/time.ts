@@ -145,6 +145,9 @@ function contributionOf(id: string, schedule: Schedule): { spans: Span[]; reserv
       estimated,
     };
   }
+  if (schedule.kind === 'unquantified') {
+    return { spans: [], reserved: 0, estimated: 0 };
+  }
   const perDay = Math.max(0, schedule.durationMin);
   if (!schedule.anchor) {
     return { spans: [], reserved: 0, estimated: perDay * schedule.days.length };

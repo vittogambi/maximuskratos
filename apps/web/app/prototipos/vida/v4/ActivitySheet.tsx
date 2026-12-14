@@ -26,7 +26,7 @@ type Props = {
   onSaved?: (id: string) => void;
 };
 
-type ModeId = 'clock' | 'count' | 'hours' | 'days';
+type ModeId = 'clock' | 'count' | 'hours' | 'days' | 'unquantified';
 
 export function ActivitySheet({ activity, continueTo, persistError, onClose, onCommit, onRemove, onSaved }: Props) {
   const [draft, setDraft] = useState<Activity | null>(null);
@@ -327,6 +327,7 @@ function nextClockRange(previous: ClockRange | undefined, id: string): ClockRang
 function modeOf(schedule: Schedule, role: Activity['role']): ModeId | 'unset' | 'metric' | 'window' {
   if (role === 'metric' || schedule.kind === 'metric') return 'metric';
   if (schedule.kind === 'unset') return 'unset';
+  if (schedule.kind === 'unquantified') return 'unquantified';
   if (schedule.kind === 'clock') return 'clock';
   if (schedule.kind === 'weekly_count') return 'count';
   if (schedule.kind === 'duration') return 'days';
@@ -373,6 +374,10 @@ function ScheduleFields({
       onSchedule(saved);
       return;
     }
+    if (next === 'unquantified') {
+      onSchedule({ kind: 'unquantified' });
+      return;
+    }
     if (next === 'clock') {
       onSchedule(emptyClock(activityId, '', '', false, []));
       return;
@@ -389,14 +394,29 @@ function ScheduleFields({
   }
 
   const modeLabel =
-    mode === 'clock' ? 'Días y horario' : mode === 'count' ? 'Varias veces por semana' : mode === 'hours' ? 'Tiempo semanal' : mode === 'days' ? 'Días sin hora fija' : 'Sin definir';
+    mode === 'unquantified'
+      ? 'Sin horario ni duración'
+      : mode === 'clock'
+        ? 'Días y horario'
+        : mode === 'count'
+          ? 'Varias veces por semana'
+          : mode === 'hours'
+            ? 'Tiempo semanal'
+            : mode === 'days'
+              ? 'Días sin hora fija'
+              : 'Sin definir';
 
   return (
     <div className={styles.sheetGrid}>
       {role === 'rest' ? (
-        <ChoiceGroup value={mode === 'clock' ? 'clock' : mode === 'days' ? 'days' : null} onValueChange={(value) => applyMode(value as ModeId)} aria-label="Cómo sueles dormir">
+        <ChoiceGroup
+          value={mode === 'clock' ? 'clock' : mode === 'days' ? 'days' : mode === 'unquantified' ? 'unquantified' : null}
+          onValueChange={(value) => applyMode(value as ModeId)}
+          aria-label="Cómo sueles dormir"
+        >
           <ChoiceOption value="clock" title="Tengo un horario parecido cada día" description="Indica desde y hasta, incluso si cruza medianoche." />
           <ChoiceOption value="days" title="Mi horario cambia, pero conozco aproximadamente cuánto duermo" description="Horas y minutos por día, sin una hora fija." />
+          <ChoiceOption value="unquantified" title="Mi descanso varía (sin duración indicada)" description="Queda reconocido en tu punto de partida. Puedes organizarlo cuando quieras." />
         </ChoiceGroup>
       ) : mode === 'window' ? null : (
         <details className={styles.details}>
@@ -406,9 +426,15 @@ function ScheduleFields({
             <ChoiceOption value="count" title="Varias veces por semana" description="Cuántas sesiones y cuánto dura cada una." />
             <ChoiceOption value="hours" title="Tiempo semanal" description="Un total de la semana, sin día ni hora." />
             <ChoiceOption value="days" title="Días sin hora fija" description="Una duración en los días que elijas." />
+            <ChoiceOption value="unquantified" title="Sin horario ni duración por ahora" description="Queda reconocida sin contar minutos ni fijar un horario." />
           </ChoiceGroup>
         </details>
       )}
+      {schedule.kind === 'unquantified' ? (
+        <p className={styles.muted}>
+          Está bien dejarlo así. No se inventan minutos ni se suma al análisis de horas; podrás organizarlo cuando quieras.
+        </p>
+      ) : null}
       {schedule.kind === 'clock' ? (
         <>
           {schedule.ranges.map((range) => (

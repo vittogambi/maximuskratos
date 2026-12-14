@@ -57,6 +57,7 @@ export type Anchor = {
 
 export type Schedule =
   | { kind: 'unset' }
+  | { kind: 'unquantified'; days?: number[] }
   | { kind: 'clock'; ranges: ClockRange[] }
   | { kind: 'duration'; days: number[]; minutes: number }
   | { kind: 'weekly_hours'; minutes: number }

@@ -44,6 +44,9 @@ function lineKey(raw: string, used: Set<string>, fallback: string): string {
 export function scheduleDocToV4(doc: ScheduleDoc | null | undefined): Schedule {
   if (!doc || doc.lines.length === 0) return { kind: 'unset' };
   const kinds = new Set(doc.lines.map((line) => line.kind));
+  if (kinds.size === 1 && kinds.has('UNQUANTIFIED') && doc.lines[0].kind === 'UNQUANTIFIED') {
+    return doc.lines[0].days?.length ? { kind: 'unquantified', days: doc.lines[0].days } : { kind: 'unquantified' };
+  }
   const clocks = doc.lines.filter((line): line is Extract<ScheduleLine, { kind: 'CLOCK' }> => line.kind === 'CLOCK');
   const days = doc.lines.filter((line): line is Extract<ScheduleLine, { kind: 'DAY' }> => line.kind === 'DAY');
   const counts = doc.lines.filter((line): line is Extract<ScheduleLine, { kind: 'COUNT' }> => line.kind === 'COUNT');
@@ -116,6 +119,18 @@ export function v4ScheduleToDoc(schedule: Schedule): ScheduleDoc {
   const used = new Set<string>();
   const lines: ScheduleLine[] = [];
   if (schedule.kind === 'unset' || schedule.kind === 'metric') return { version: 1, lines: [] };
+  if (schedule.kind === 'unquantified') {
+    return {
+      version: 1,
+      lines: [
+        {
+          key: lineKey('unq', used, 'u'),
+          kind: 'UNQUANTIFIED',
+          ...(schedule.days?.length ? { days: [...schedule.days].sort((a, b) => a - b) } : {}),
+        },
+      ],
+    };
+  }
   if (schedule.kind === 'clock') {
     for (const range of schedule.ranges) {
       if (range.days.length === 0) continue;

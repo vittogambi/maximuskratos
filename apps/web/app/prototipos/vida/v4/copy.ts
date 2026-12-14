@@ -8,8 +8,9 @@ export function clockRangeCopy(start: string, end: string): string {
   return `${start} a ${end}`;
 }
 
-export function timesCopy(times: number, minutesEach: number): string {
+export function timesCopy(times: number, minutesEach: number | null): string {
   const count = times === 1 ? '1 vez por semana' : `${times} veces por semana`;
+  if (minutesEach == null) return `${count} · sin duración indicada`;
   return `${count}, ${formatMinutes(minutesEach)} cada vez`;
 }
 
@@ -21,8 +22,14 @@ export function momentCopy(moment: Moment | null): string | null {
 }
 
 export function proposalHeadline(schedule: Schedule): string | null {
-  if (schedule.kind === 'weekly_count' && schedule.times > 0 && schedule.minutesEach > 0) {
+  if (schedule.kind === 'unquantified') {
+    return schedule.days?.length ? `${dayListCopy(schedule.days)} · sin horario` : 'Sin horario ni duración por ahora';
+  }
+  if (schedule.kind === 'weekly_count' && schedule.times > 0 && (schedule.minutesEach == null || schedule.minutesEach > 0)) {
     return timesCopy(schedule.times, schedule.minutesEach);
+  }
+  if (schedule.kind === 'duration' && schedule.minutes == null) {
+    return schedule.days.length > 0 ? `${dayListCopy(schedule.days)} · sin duración` : 'Sin duración indicada';
   }
   if (schedule.kind === 'duration' && schedule.minutes > 0) {
     if (schedule.days.length === 7) return `${formatMinutes(schedule.minutes)} cada día`;

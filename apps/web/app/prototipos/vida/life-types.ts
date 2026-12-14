@@ -39,7 +39,13 @@ export type WindowLine = {
   minutes: number;
 };
 
-export type ScheduleLine = ClockLine | DayLine | CountLine | HoursLine | WindowLine;
+export type UnquantifiedLine = {
+  key: string;
+  kind: 'UNQUANTIFIED';
+  days?: number[];
+};
+
+export type ScheduleLine = ClockLine | DayLine | CountLine | HoursLine | WindowLine | UnquantifiedLine;
 
 export type ScheduleDoc = {
   version: 1;

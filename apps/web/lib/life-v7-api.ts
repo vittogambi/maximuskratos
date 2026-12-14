@@ -25,8 +25,48 @@ export type DailyReflectionDto = {
   day: string;
   feeling: DailyReflectionFeeling | null;
   note: string | null;
+  deepNote?: string | null;
   followUp: DailyReflectionFollowUp | null;
+  linkedActivityId?: string | null;
+  linkedPlanId?: string | null;
+  linkedActionId?: string | null;
+  linkedTerritory?: string | null;
   createdAt: string;
+  updatedAt: string;
+};
+
+export type LifeActivityLogDto = {
+  id: string;
+  day: string;
+  source: 'HABITUAL' | 'SPONTANEOUS';
+  lifeActivityId: string | null;
+  occurrenceId: string | null;
+  title: string;
+  status: 'DONE' | 'PARTIAL' | 'SKIPPED';
+  actualMinutes: number | null;
+  note: string | null;
+  linkedActionId: string | null;
+  linkedPlanId: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LifeWeekReviewDecision =
+  | 'KEEP'
+  | 'ADJUST_NEXT_WEEK'
+  | 'ADJUST_ROUTINE'
+  | 'REVIEW_PLAN'
+  | 'NO_CHANGE';
+
+export type LifeWeekReviewDto = {
+  id: string;
+  weekStart: string;
+  note: string | null;
+  decision: LifeWeekReviewDecision | null;
+  adjustmentSummary: string | null;
+  appliedScope: 'NEXT_WEEK' | 'ROUTINE' | 'NONE' | null;
+  savedAt: string;
   updatedAt: string;
 };
 
@@ -95,7 +135,12 @@ export async function saveDailyReflection(
     day: string;
     feeling: DailyReflectionFeeling | null;
     note: string | null;
+    deepNote?: string | null;
     followUp: DailyReflectionFollowUp | null;
+    linkedActivityId?: string | null;
+    linkedPlanId?: string | null;
+    linkedActionId?: string | null;
+    linkedTerritory?: string | null;
   },
 ): Promise<{ ok: boolean; reflection: DailyReflectionDto | null; message?: string }> {
   const res = await postLife(token, '/life/reflections', payload);
@@ -118,4 +163,92 @@ export async function deleteDailyReflection(
 ): Promise<{ ok: boolean }> {
   const res = await postLife(token, `/life/reflections/${encodeURIComponent(day)}/delete`, {});
   return { ok: !res.unknown && res.status < 400 };
+}
+
+export async function fetchLifeActivityLogs(
+  token: string,
+  params?: { from?: string; to?: string },
+): Promise<LifeActivityLogDto[]> {
+  const q = new URLSearchParams();
+  if (params?.from) q.set('from', params.from);
+  if (params?.to) q.set('to', params.to);
+  const path = q.toString() ? `/life/activity-logs?${q.toString()}` : '/life/activity-logs';
+  const res = await getLife(token, path);
+  if (res.unknown || res.status >= 400) return [];
+  return Array.isArray(res.body.logs) ? (res.body.logs as LifeActivityLogDto[]) : [];
+}
+
+export async function saveLifeActivityLog(
+  token: string,
+  payload: {
+    id?: string;
+    day: string;
+    source: 'HABITUAL' | 'SPONTANEOUS';
+    lifeActivityId?: string | null;
+    occurrenceId?: string | null;
+    title: string;
+    status?: 'DONE' | 'PARTIAL' | 'SKIPPED';
+    actualMinutes?: number | null;
+    note?: string | null;
+    linkedActionId?: string | null;
+    linkedPlanId?: string | null;
+    expectedRevision?: number;
+  },
+): Promise<{ ok: boolean; status: number; log: LifeActivityLogDto | null; message?: string }> {
+  const res = await postLife(token, '/life/activity-logs', payload);
+  if (res.unknown || res.status >= 400) {
+    return {
+      ok: false,
+      status: res.status,
+      log: null,
+      message: typeof res.body.message === 'string' ? res.body.message : 'No se pudo guardar el registro.',
+    };
+  }
+  return {
+    ok: true,
+    status: res.status,
+    log: (res.body.log as LifeActivityLogDto) ?? null,
+  };
+}
+
+export async function deleteLifeActivityLog(
+  token: string,
+  id: string,
+): Promise<{ ok: boolean }> {
+  const res = await postLife(token, `/life/activity-logs/${encodeURIComponent(id)}/delete`, {});
+  return { ok: !res.unknown && res.status < 400 };
+}
+
+export async function fetchLifeWeekReviews(
+  token: string,
+  weekStart?: string,
+): Promise<LifeWeekReviewDto[]> {
+  const path = weekStart ? `/life/week-reviews?weekStart=${encodeURIComponent(weekStart)}` : '/life/week-reviews';
+  const res = await getLife(token, path);
+  if (res.unknown || res.status >= 400) return [];
+  return Array.isArray(res.body.reviews) ? (res.body.reviews as LifeWeekReviewDto[]) : [];
+}
+
+export async function saveLifeWeekReview(
+  token: string,
+  payload: {
+    weekStart: string;
+    note?: string | null;
+    decision?: LifeWeekReviewDecision | null;
+    adjustmentSummary?: string | null;
+    appliedScope?: 'NEXT_WEEK' | 'ROUTINE' | 'NONE' | null;
+  },
+): Promise<{ ok: boolean; review: LifeWeekReviewDto | null; message?: string }> {
+  const res = await postLife(token, '/life/week-reviews', payload);
+  if (res.unknown || res.status >= 400) {
+    return {
+      ok: false,
+      review: null,
+      message: typeof res.body.message === 'string' ? res.body.message : 'No se pudo guardar tu revisión semanal.',
+    };
+  }
+  return {
+    ok: true,
+    review: (res.body.review as LifeWeekReviewDto) ?? null,
+  };
 }

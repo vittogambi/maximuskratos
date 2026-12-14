@@ -143,6 +143,7 @@ function lineMinutes(line: ScheduleLine): number {
   if (line.kind === 'DAY') return line.minutes * line.days.length;
   if (line.kind === 'COUNT') return line.count * line.minutesEach;
   if (line.kind === 'WEEKLY_HOURS') return line.minutes;
+  if (line.kind === 'UNQUANTIFIED') return 0;
   return line.minutes * line.days.length;
 }
 
@@ -222,8 +223,16 @@ function LineFields({ line, onChange }: { line: ScheduleLine; onChange: (line: S
         </div>
         <p className={styles.fieldLabel}>Días</p>
         <DayPicker days={line.days} onChange={(days) => onChange({ ...line, days: days.length ? days : [1] })} />
+        <div className={styles.modes} role="group" aria-label="Día en que termina">
+          <button type="button" aria-pressed={!line.spansNextDay} onClick={() => onChange({ ...line, spansNextDay: false })}>
+            Termina el mismo día
+          </button>
+          <button type="button" aria-pressed={line.spansNextDay} onClick={() => onChange({ ...line, spansNextDay: true })}>
+            Termina al día siguiente
+          </button>
+        </div>
         {line.spansNextDay ? (
-          <p className={styles.muted}>Termina al día siguiente. La duración se cuenta una sola vez.</p>
+          <p className={styles.muted}>Termina mañana · {formatMinutes(lineMinutes(line) / Math.max(1, line.days.length))}</p>
         ) : null}
       </>
     );
@@ -280,6 +289,13 @@ function LineFields({ line, onChange }: { line: ScheduleLine; onChange: (line: S
         value={String(line.minutes / 60)}
         onChange={(event) => onChange({ ...line, minutes: Math.max(60, Math.round(Number(event.target.value || 0) * 60)) })}
       />
+    );
+  }
+  if (line.kind === 'UNQUANTIFIED') {
+    return (
+      <p className={styles.fieldLabel}>
+        Sin horario ni duración indicada. Puedes elegir un horario cuando lo necesites.
+      </p>
     );
   }
   return (

@@ -280,10 +280,12 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
 export function SleepModeScene({
   mode,
   onSelectMode,
+  onUnquantified,
   onBack,
 }: {
   mode: 'clock' | 'flex';
   onSelectMode: (mode: 'clock' | 'flex') => void;
+  onUnquantified?: () => void;
   onBack: () => void;
 }) {
   return (
@@ -299,13 +301,13 @@ export function SleepModeScene({
         </span>
         <div className={styles.activityMeta}>
           <span className={styles.activityCategory}>Descanso habitual</span>
-          <span className={styles.activityName}>168 horas por semana</span>
+          <span className={styles.activityName}>Tu ritmo base</span>
         </div>
       </div>
 
       <h1 className={styles.screenTitle}>¿Cómo sueles dormir?</h1>
       <p className={styles.lead}>
-        Elige la opción que mejor representa tu descanso actual. No se guarda nada hasta que confirmes tu horario.
+        Elige la opción que mejor representa tu descanso actual. No necesitas cuantificar horas si tu ritmo varía.
       </p>
 
       <div className={styles.optionStack}>
@@ -323,6 +325,15 @@ export function SleepModeScene({
           text="Prefiero indicar cuántas horas y minutos suelo dormir, incluso en turnos de día."
           onClick={() => onSelectMode('flex')}
         />
+        {onUnquantified ? (
+          <SelectionCard
+            on={false}
+            showArrow
+            title="Mi descanso varía (sin duración indicada)"
+            text="Queda reconocido en tu punto de partida sin fijar horas. Podrás organizarlo cuando quieras."
+            onClick={onUnquantified}
+          />
+        ) : null}
       </div>
 
       <p className={styles.note}>Podrás añadir horarios distintos según la noche o cambiar de modalidad cuando quieras.</p>
@@ -1151,6 +1162,7 @@ export function ActivityConfigureScene(props: {
   onAsk: (ask: Ask) => void;
   onMode: (ask: Ask) => void;
   onChangeMode: () => void;
+  onUnquantified?: () => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -1205,7 +1217,7 @@ export function ActivityConfigureScene(props: {
 
       <div>
         <h1 className={styles.screenTitle}>{title}</h1>
-        {isProposal && activity.schedule.kind === 'duration' ? (
+        {isProposal && activity.schedule.kind === 'duration' && activity.schedule.minutes != null ? (
           <div className={styles.proposalInline} style={{ marginTop: '6px' }}>
             <span>
               Propuesta: {formatMinutes(activity.schedule.minutes)} en {dayLetters(activity.schedule.days)}.
@@ -1410,6 +1422,13 @@ export function ActivityConfigureScene(props: {
           <span>
             {ask.kind === 'count' ? 'Definir horarios habituales' : 'Cambiar la forma de indicarlo'}
           </span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+      ) : null}
+
+      {props.onUnquantified ? (
+        <button type="button" className={styles.altActionRow} onClick={props.onUnquantified}>
+          <span>Sin horario ni duración por ahora</span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
       ) : null}

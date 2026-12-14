@@ -412,6 +412,30 @@ export function FoundationV4App({
     });
   }
 
+  function commitUnquantified() {
+    setDirection(1);
+    setDraft((current) => {
+      const target = currentActivity(current);
+      if (!target) return current;
+      const activities = current.activities.map((item) =>
+        item.id === target.id ? applySchedule(item, { kind: 'unquantified' }) : item,
+      );
+      const rest = current.queue.slice(1);
+      if (current.resume) {
+        return { ...current, activities, queue: [], ask: null, modeStep: false, scene: current.resume, resume: null };
+      }
+      const next = activities.find((item) => item.id === rest[0]);
+      return {
+        ...current,
+        activities,
+        queue: rest,
+        scene: next ? 'activity' : 'map',
+        ask: next ? (askFromSaved(next) ?? initialAsk(next)) : null,
+        modeStep: Boolean(next && needsModeStep(next)),
+      };
+    });
+  }
+
   function editActivity(id: string, resume: Scene) {
     setDirection(-1);
     setDraft((current) => {
@@ -561,6 +585,7 @@ export function FoundationV4App({
                   onSelectMode={(sleepMode) =>
                     patch({ sleepMode, scene: sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex' })
                   }
+                  onUnquantified={() => saveSleepSchedule({ kind: 'unquantified' })}
                   onBack={() => go('welcome')}
                 />
               ) : null}
@@ -630,6 +655,7 @@ export function FoundationV4App({
                   onAsk={(ask) => patch({ ask })}
                   onMode={(ask) => patch({ ask, modeStep: false })}
                   onChangeMode={() => patch({ modeStep: true })}
+                  onUnquantified={commitUnquantified}
                   onBack={() => {
                     if (!draft.modeStep && needsModeStep({ ...activity, configured: false })) {
                       patch({ modeStep: true });

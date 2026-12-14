@@ -238,8 +238,8 @@ function ClockInline({
         <Button variant="secondary" disabled={!valid} onClick={() => onSchedule(activity.id, draft, true)}>
           Guardar horario
         </Button>
-        <Button variant="ghost" onClick={() => onSchedule(activity.id, { kind: 'weekly_hours', minutes: 0 }, false)}>
-          Mi horario varía
+        <Button variant="ghost" onClick={() => onSchedule(activity.id, { kind: 'unquantified' }, true)}>
+          Organizar más adelante
         </Button>
         <Button variant="ghost" onClick={onOpenSheet}>
           Más opciones

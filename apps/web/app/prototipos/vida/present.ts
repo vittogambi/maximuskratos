@@ -138,6 +138,10 @@ export function lineHeadline(line: ScheduleLine): string {
     const hours = line.minutes / 60;
     return `${hours} h a la semana, sin día fijo`;
   }
+  if (line.kind === 'UNQUANTIFIED') {
+    if (line.days?.length) return `${line.days.map((day) => DAY_LABEL[day]).join(', ')}, sin duración indicada`;
+    return 'Sin horario ni duración indicada';
+  }
   const days = line.days.map((day) => DAY_LABEL[day]).join(', ');
   return `${days}, ventana ${line.windowStart} a ${line.windowEnd}, ${line.minutes} min`;
 }
