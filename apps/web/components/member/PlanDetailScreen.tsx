@@ -16,7 +16,12 @@ import { planStageTone } from '@/components/member/plan-stage-tone';
 import { PlanOutcomeContractEditor } from './PlanOutcomeContractEditor';
 import { PlanLifeBridge } from './PlanLifeBridge';
 import { ActionRecordSheet, type RecordTargetAction } from '@/components/life/ActionRecordSheet';
-import type { PlanActionActivityLinkDto } from '@/lib/life-v7-api';
+import { DailyReflectionSheet } from '@/components/life/DailyReflectionSheet';
+import {
+  fetchDailyReflections,
+  type DailyReflectionDto,
+  type PlanActionActivityLinkDto,
+} from '@/lib/life-v7-api';
 import styles from './PlanDetailScreen.module.css';
 
 const LINK_LABELS: Record<string, string> = Object.fromEntries(
@@ -61,7 +66,10 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [editorFocus, setEditorFocus] = useState<'evidence' | 'general'>('general');
   const [toolsOpen, setToolsOpen] = useState(true);
   const [actionLinks, setActionLinks] = useState<PlanActionActivityLinkDto[]>([]);
+  const [planReflections, setPlanReflections] = useState<DailyReflectionDto[]>([]);
+  const [reflectionOpen, setReflectionOpen] = useState(false);
   const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
+  const todayIso = new Date().toISOString().slice(0, 10);
   const toolsPanelId = useId();
   const [resuming, setResuming] = useState(false);
   const [pausing, setPausing] = useState(false);
@@ -96,7 +104,21 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
     setSummary(null);
     setError(null);
     reload();
-  }, [reload]);
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    void fetchDailyReflections(token)
+      .then((rows) => {
+        if (cancelled) return;
+        setPlanReflections(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setPlanReflections([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reload, planId]);
 
   if (error && !summary) {
     return (
@@ -274,7 +296,6 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                 row.minutesPerOccasion ? `${row.minutesPerOccasion} min` : null,
               ].filter(Boolean);
               const linked = actionLinks.find((l) => l.planActionId === row.id);
-              const todayIso = new Date().toISOString().slice(0, 10);
               return (
                 <li key={row.id}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
@@ -363,6 +384,59 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           </div>
         ) : null}
       </section>
+
+      {/* Lo que estás aprendiendo: ONLY reflections explicitly linked to this plan or its actions */}
+      {(() => {
+        const planActionIdSet = new Set(designedActions.map((a) => a.id));
+        const linkedRefs = planReflections.filter(
+          (r) => r.linkedPlanId === planId || (r.linkedActionId && planActionIdSet.has(r.linkedActionId)),
+        );
+        return (
+          <section
+            aria-label="Lo que estás aprendiendo"
+            style={{
+              display: 'grid',
+              gap: '10px',
+              padding: '16px',
+              borderRadius: '16px',
+              border: '1px solid rgba(221, 184, 120, 0.24)',
+              background: 'linear-gradient(135deg, rgba(221, 184, 120, 0.08), #14161a 82%)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
+                Lo que estás aprendiendo
+              </span>
+              <button
+                type="button"
+                className="mk-mx__textlink"
+                style={{ fontSize: '12.5px', background: 'none', border: 0, cursor: 'pointer' }}
+                onClick={() => setReflectionOpen(true)}
+              >
+                Escribir una reflexión
+              </button>
+            </div>
+            {linkedRefs.length > 0 ? (
+              linkedRefs.slice(0, 3).map((ref) => (
+                <div key={ref.id} style={{ display: 'grid', gap: '4px' }}>
+                  {ref.note ? (
+                    <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: '16.5px', lineHeight: 1.45, color: '#f4f1ea' }}>
+                      “{ref.note}”
+                    </p>
+                  ) : null}
+                  <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                    Reflexión vinculada · {ref.day}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="mk-plans-body" style={{ margin: 0 }}>
+                Todavía no hay reflexiones vinculadas a este cambio. Cuando quieras, puedes anotar qué te ayuda o qué te cuesta.
+              </p>
+            )}
+          </section>
+        );
+      })()}
 
       {hasDirectionStatement ? (
         <details className="mk-plans-fold mk-mx-surface">
@@ -521,6 +595,27 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         onSaved={() => {
           invalidatePlansListCache();
           reload();
+        }}
+      />
+
+      <DailyReflectionSheet
+        open={reflectionOpen}
+        day={todayIso}
+        initial={{
+          id: '',
+          day: todayIso,
+          feeling: null,
+          note: null,
+          followUp: null,
+          linkedPlanId: planId,
+          createdAt: '',
+          updatedAt: '',
+        }}
+        plans={[{ id: summary.id, label: summary.title }]}
+        onClose={() => setReflectionOpen(false)}
+        onSaved={(saved) => {
+          if (!saved) return;
+          setPlanReflections((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
         }}
       />
     </div>
