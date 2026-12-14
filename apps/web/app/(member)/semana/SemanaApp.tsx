@@ -1,24 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { fetchAuthed, refreshAccessOnce } from '@/lib/api';
+import { refreshAccessOnce } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
-import { MemberError, MemberLoading } from '@/components/member/MemberState';
+import { MemberError } from '@/components/member/MemberState';
 import { foundationPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
-import { addIsoDays, lifeErrorCopy, mondayOf } from '@/lib/life-week';
+import { getLife, getLifeShared, postLife } from '@/lib/life-client';
+import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life-overlay';
+import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
+import { addIsoDays, isoFromWeekday, lifeErrorCopy, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
 import { ConflictSheet } from '@/app/prototipos/vida/v4/ConflictSheet';
 import { InsightScreen } from '@/app/prototipos/vida/v4/InsightScreen';
 import { InventoryScreen } from '@/app/prototipos/vida/v4/InventoryScreen';
 import { suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
 import styles from '@/app/prototipos/vida/v4/Fundacion.module.css';
-import type { Incorporation, Schedule, WeekView } from '@/app/prototipos/vida/v4/model';
-import { analyzeWeek, formatMinutes, type ConflictPair } from '@/app/prototipos/vida/v4/time';
+import type { Incorporation, Schedule } from '@/app/prototipos/vida/v4/model';
+import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
+import { analyzeWeek, type ConflictPair } from '@/app/prototipos/vida/v4/time';
 import { LineSheet, type Draft } from '@/app/prototipos/vida/LineSheet';
-import { RealWeek } from '@/app/prototipos/vida/RealWeek';
-import { WeekBoard } from '@/app/prototipos/vida/v4/WeekBoard';
+import { SessionEditor } from '@/components/life/SessionEditor';
+import { WeekSkeleton, WeekSurface, type Period, type Presentation } from '@/components/life/WeekSurface';
 import type {
   DatedWeekResponse,
   OccurrenceView,
@@ -28,31 +32,25 @@ import type {
 } from '@/app/prototipos/vida/life-types';
 import { commandKey, defaultSchedule, toInventoryActivity } from '@/app/prototipos/vida/present';
 
+type CommitResult = {
+  ok: boolean;
+  status: number;
+  code?: string;
+  unknown: boolean;
+  body: Record<string, unknown> | null;
+};
+
 type Surface = 'habitual' | 'dated' | 'analysis' | 'inventory';
 
 async function api(path: string, token: string, init?: RequestInit) {
-  const response = await fetchAuthed(token, `/api/v1${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
-  const body = await response.json().catch(() => ({}));
-  return { status: response.status, body };
-}
-
-function weekFigures(activities: SnapshotResponse['activities']) {
-  return activities
-    .filter((row) => !row.archivedAt)
-    .reduce(
-      (sum, row) => ({
-        reservedMinutes: sum.reservedMinutes + row.figures.reservedMinutes,
-        estimatedMinutes: sum.estimatedMinutes + row.figures.estimatedMinutes,
-        totalMinutes: sum.totalMinutes + row.figures.totalMinutes,
-      }),
-      { reservedMinutes: 0, estimatedMinutes: 0, totalMinutes: 0 },
-    );
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const payload = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+  const result = method === 'POST' ? await postLife(token, path, payload) : await getLife(token, path);
+  return {
+    status: result.unknown ? 0 : result.status,
+    unknown: result.unknown,
+    body: result.body as { code?: string; message?: string },
+  };
 }
 
 function virtualAsSnapshot(week: DatedWeekResponse, template: TemplateResponse): SnapshotResponse {
@@ -105,13 +103,19 @@ export function SemanaApp() {
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [dated, setDated] = useState<SnapshotResponse | null>(null);
   const [datedMode, setDatedMode] = useState<'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT' | null>(null);
-  const [surface, setSurface] = useState<Surface>(lifeWeek || vista === 'reloj' ? 'dated' : 'habitual');
-  const [view, setView] = useState<WeekView>('day');
+  const [surface, setSurface] = useState<Surface>(lifeWeek || vista === 'reloj' ? 'dated' : searchParams.get('anadir') === '1' ? 'inventory' : 'habitual');
+  const [period, setPeriod] = useState<Period>('day');
+  const [presentation, setPresentation] = useState<Presentation>('list');
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
   const [conflict, setConflict] = useState<ConflictPair | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [weekMissing, setWeekMissing] = useState<string | null>(null);
+  const [pendingControl, setPendingControl] = useState<string | null>(null);
+  const [sessionConflict, setSessionConflict] = useState(false);
+  const [attemptKey, setAttemptKey] = useState<string | null>(null);
+  const [attemptBody, setAttemptBody] = useState<string | null>(null);
   const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>('loading');
   const [datedStatus, setDatedStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [datedTick, setDatedTick] = useState(0);
@@ -135,19 +139,22 @@ export function SemanaApp() {
           setGate('mismatch');
           return;
         }
-        if (habit.status >= 400) {
+        if (habit.status >= 400 || habit.status === 0) {
           setError(lifeErrorCopy(habit.body.code, habit.body.message ?? 'No se pudo leer la plantilla.'));
-          setGate('error');
-          return;
-        }
-        const snap = await api('/life/snapshot', access, { method: 'GET' });
-        if (snap.status >= 400) {
-          setError(lifeErrorCopy(snap.body.code, snap.body.message ?? 'No se pudo leer la semana.'));
-          setGate('error');
+          setGate(habit.status === 0 ? 'error' : 'error');
           return;
         }
         setTemplate(habit.body as TemplateResponse);
+        setGate('ok');
+        const snap = await getLifeShared(access, '/life/snapshot');
+        if (snap.status >= 400 || snap.status === 0) {
+          setSnapshot(null);
+          setWeekMissing('No pudimos leer esta semana. Tu rutina sigue disponible.');
+          setGate('ok');
+          return;
+        }
         setSnapshot(snap.body as SnapshotResponse);
+        setWeekMissing(null);
         setGate('ok');
         setError(null);
       } catch {
@@ -226,22 +233,45 @@ export function SemanaApp() {
     };
   }, [token, template, selectedMonday, currentMonday, datedTick]);
 
+  const flight = useRef<string | null>(null);
+  const openedOnce = useRef(false);
+  const openKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!template || openedOnce.current) return;
+    openedOnce.current = true;
+    const requested = searchParams.get('lifeDia');
+    setFocusDay(requested && /^[1-7]$/.test(requested) ? Number(requested) : weekdayFromIso(template.today));
+  }, [template, searchParams]);
+
+  async function commit(control: string, path: string, body: Record<string, unknown>, opts?: { skipTemplate?: boolean }): Promise<CommitResult> {
+    if (!token || flight.current) return { ok: false, status: 0, unknown: false, body: null };
+    flight.current = control;
+    setPendingControl(control);
+    try {
+      const result = await api(path, token, { method: 'POST', body: JSON.stringify(body) });
+      if (result.unknown || result.status === 0) {
+        setError('No pudimos confirmar el guardado. Comprueba la conexión antes de reintentar.');
+        return { ok: false, status: 0, unknown: true, body: null };
+      }
+      if (result.status >= 400) {
+        setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo guardar.'));
+        return { ok: false, status: result.status, code: result.body.code, unknown: false, body: null };
+      }
+      const saved = result.body && typeof result.body === 'object' && 'mode' in result.body ? (result.body as unknown as SnapshotResponse) : null;
+      if (saved) setSnapshot(saved);
+      if (!opts?.skipTemplate) await refresh(token);
+      setError(null);
+      return { ok: true, status: result.status, unknown: false, body: result.body as unknown as Record<string, unknown> };
+    } finally {
+      flight.current = null;
+      setPendingControl(null);
+    }
+  }
+
   async function mutate(path: string, body: Record<string, unknown>, opts?: { skipTemplate?: boolean }) {
-    if (!token) return null;
-    setBusy(true);
-    const result = await api(path, token, { method: 'POST', body: JSON.stringify(body) });
-    if (result.status >= 400) {
-      setBusy(false);
-      setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo guardar.'));
-      return null;
-    }
-    if (result.body && typeof result.body === 'object' && 'mode' in result.body) {
-      setSnapshot(result.body as SnapshotResponse);
-    }
-    if (!opts?.skipTemplate) await refresh(token);
-    setBusy(false);
-    setError(null);
-    return result.body;
+    const result = await commit('save', path, body, opts);
+    return result.ok ? result.body : null;
   }
 
   const activities = (template?.activities ?? []).filter((row) => !row.archivedAt);
@@ -262,7 +292,15 @@ export function SemanaApp() {
           : 'Semana actual';
 
   async function createActivity(title: string, typeKey: string, incorporation: Incorporation, catalogKey: string | null) {
-    const created = await mutate('/life/activities', {
+    if (typeKey === 'sleep' || catalogKey === 'sleep') {
+      const existing = activities.find((row) => row.catalogKey === 'sleep' || row.policy?.typeKey === 'sleep');
+      if (existing) {
+        setEditingId(existing.id);
+        setSurface('inventory');
+        return;
+      }
+    }
+    const created = (await mutate('/life/activities', {
       commandKey: commandKey('create'),
       catalogKey,
       title,
@@ -271,7 +309,7 @@ export function SemanaApp() {
       tracking: catalogKey === 'gym' ? 'OPTIONAL' : 'NONE',
       incorporation,
       schedule: defaultSchedule(typeKey, catalogKey, incorporation),
-    });
+    })) as { activities?: { id: string; policy?: { title?: string } }[] } | null;
     const id =
       created?.activities?.find((row: { policy?: { title?: string } }) => row.policy?.title === title)?.id ??
       created?.activities?.at(-1)?.id;
@@ -290,10 +328,114 @@ export function SemanaApp() {
     setSurface(nextSurface);
   }
 
+  const incorporated = inventory.filter((row) => row.incorporation === 'INCORPORATED');
+  const shown = surface === 'dated' ? overlayWeek(incorporated, liveSnapshot) : incorporated;
+  const projection = projectAgenda(shown);
+  const sessions = weekSessions(incorporated, surface === 'dated' ? liveSnapshot : null);
+  const openSession = sessions.find((row) => row.id === sessionId) ?? null;
+  const freeSessions = sessions.filter((row) => row.day === null && row.status !== 'CANCELLED');
+
+  function dayPreview(source: typeof shown, day: number) {
+    const slice = projectAgenda(source).days[day - 1];
+    if (!slice) return null;
+    return { clocked: slice.clockedMinutes, open: slice.openMinutes, undescribed: slice.undescribedMinutes };
+  }
+
+  async function prepareWeek() {
+    if (!token || !liveSnapshot || flight.current) return;
+    if (!openKey.current) openKey.current = commandKey('open');
+    const result = await commit('open', '/life/weeks/open', {
+      commandKey: openKey.current,
+      weekStart: liveSnapshot.weekStart,
+    });
+    const saved = result.body && 'mode' in result.body ? (result.body as unknown as SnapshotResponse) : null;
+    if (saved?.mode === 'REALIZED') {
+      openKey.current = null;
+      return;
+    }
+    if (result.unknown) {
+      const fresh = await getLife(token, '/life/snapshot');
+      const snap = fresh.body as unknown as SnapshotResponse;
+      if (!fresh.unknown && fresh.status < 400 && snap.mode === 'REALIZED') {
+        setSnapshot(snap);
+        openKey.current = null;
+      }
+    }
+  }
+
+  async function writePlace(session: WeekSession, draft: { day: number; start: string | null }, control: 'save' | 'replace' | 'clear-hour') {
+    if (!liveSnapshot) return;
+    const iso = isoFromWeekday(liveSnapshot.weekStart, draft.day);
+    const end = draft.start ? clockAfter(draft.start, session.minutes) : null;
+    const payload = {
+      expectedRevision: session.revision,
+      day: iso,
+      exception: true,
+      ...(draft.start ? { start: draft.start } : {}),
+    };
+    const serialized = JSON.stringify(payload);
+    const key = commandKeyForAttempt(attemptKey, control !== 'save' || attemptBody !== serialized, commandKey('place'));
+    setAttemptKey(key);
+    setAttemptBody(serialized);
+    const result = await commit(control, `/life/occurrences/${session.id}/place`, { commandKey: key, ...payload }, { skipTemplate: true });
+    if (result.status === 409) {
+      setSessionConflict(true);
+      return;
+    }
+    const read = result.body && 'activities' in result.body ? (result.body as unknown as SnapshotResponse) : null;
+    const confirmed = Boolean(read && occurrenceApplied(read, session.id, { day: iso, start: draft.start }));
+    if (result.ok && !confirmed) setError('El servidor respondió, pero el cambio no quedó en la sesión.');
+    if (!confirmed && result.unknown && token) {
+      const fresh = await getLife(token, '/life/snapshot');
+      const snap = fresh.body as unknown as SnapshotResponse;
+      if (!fresh.unknown && fresh.status < 400 && occurrenceApplied(snap, session.id, { day: iso, start: draft.start })) {
+        setSnapshot(snap);
+        setSessionId(null);
+        setSessionConflict(false);
+        setAttemptKey(null);
+        return;
+      }
+    }
+    if (editorAfterAttempt(confirmed ? 'confirmed' : 'absent', !result.ok || !confirmed) === 'close') {
+      setSessionId(null);
+      setSessionConflict(false);
+      setAttemptKey(null);
+    }
+  }
+
+  async function writeSimple(session: WeekSession, path: 'unanchor' | 'cancel', expect: { day: string | null; start: string | null; status?: string }) {
+    const result = await commit(path, `/life/occurrences/${session.id}/${path}`, {
+      commandKey: commandKey(path),
+      expectedRevision: session.revision,
+    }, { skipTemplate: true });
+    if (result.status === 409) {
+      setSessionConflict(true);
+      return;
+    }
+    const read = result.body && 'activities' in result.body ? (result.body as unknown as SnapshotResponse) : null;
+    const confirmed = Boolean(read && occurrenceApplied(read, session.id, expect));
+    if (editorAfterAttempt(confirmed ? 'confirmed' : 'absent', !confirmed) === 'close') {
+      setSessionId(null);
+      setSessionConflict(false);
+    }
+  }
+
+  function onAgendaRow(row: AgendaRow) {
+    if (surface === 'dated') {
+      const session = sessions.find((item) => item.id === row.sourceId);
+      if (session) {
+        setSessionConflict(false);
+        setSessionId(session.id);
+        return;
+      }
+    }
+    setEditingId(row.activityId);
+  }
+
   if (gate === 'loading' || gate === 'blocked' || gate === 'guest') {
     return (
       <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate={gate}>
-        <MemberLoading label="Cargando tu semana" />
+        <WeekSkeleton />
       </div>
     );
   }
@@ -319,25 +461,17 @@ export function SemanaApp() {
   }
 
   return (
-    <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={busy ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface}>
+    <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={pendingControl ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface} data-sessions={sessions.length}>
       <header className={styles.top}>
-        <div className={styles.tabs} role="tablist" aria-label="Alcance de la semana">
-          <button type="button" role="tab" aria-selected={surface === 'habitual'} className={surface === 'habitual' ? styles.tabOn : styles.tab} onClick={() => goWeek(null, 'habitual')}>
-            Rutina habitual
-          </button>
-          <button type="button" role="tab" aria-selected={surface === 'dated'} className={surface === 'dated' ? styles.tabOn : styles.tab} onClick={() => goWeek(currentMonday, 'dated')}>
-            Esta semana
-          </button>
-        </div>
         <details className={styles.weekMore}>
           <summary>Más</summary>
           <ButtonLink variant="ghost" href="/semana/acciones">Acciones de planes</ButtonLink>
           <button type="button" className={styles.rename} onClick={() => setSurface('analysis')}>Tiempo</button>
-          <button type="button" className={styles.rename} onClick={() => setSurface('inventory')}>Actividades</button>
+          <button type="button" className={styles.rename} onClick={() => setSurface('inventory')}>Añadir</button>
         </details>
       </header>
       <main className={styles.main}>
-        {surface === 'dated' ? (
+        {surface === 'dated' && !viewingCurrent ? (
           <nav className={styles.segment} aria-label="Navegación temporal">
             <button
               type="button"
@@ -361,72 +495,60 @@ export function SemanaApp() {
         {surface === 'dated' && !viewingCurrent && datedMode ? (
           <p className={styles.muted}>
             {datedMode === 'VIRTUAL'
-              ? 'Semana pasada no materializada. Consulta sin crear ocurrencias.'
+              ? 'Esta semana pasada no se preparó. Puedes mirarla, no cambiarla.'
               : datedMode === 'FORECAST'
-                ? 'Previsión futura de solo lectura. No se materializa ni se edita.'
-                : 'Semana persistida.'}{' '}
-            Las 168 horas de la rutina habitual no son la duración civil de una semana con cambio de hora.
+                ? 'Esta semana todavía no llega. Puedes mirarla, no cambiarla.'
+                : 'Semana ya guardada.'}
           </p>
         ) : null}
-        {surface === 'habitual' && template ? (
-          <WeekBoard
-            view={view}
+        {(surface === 'habitual' || surface === 'dated') && template ? (
+          <WeekSurface
+            scope={surface}
+            absent={Boolean(liveSnapshot && liveSnapshot.mode === 'ABSENT')}
+            readOnly={surface === 'dated' && (readOnly || !viewingCurrent)}
+            weekStart={liveSnapshot?.weekStart ?? template.weekStart}
+            today={template.today}
             focusDay={focusDay}
-            activities={inventory.filter((row) => row.incorporation === 'INCORPORATED')}
-            report={report}
-            sessionEdit={false}
-            onView={(next, day) => {
-              setView(next);
-              if (day) setFocusDay(day);
-            }}
-            onEdit={setEditingId}
-            onOpenConflict={setConflict}
+            period={period}
+            presentation={presentation}
+            activities={shown}
+            projection={projection}
+            pendingControl={pendingControl}
+            weekError={surface === 'dated' ? weekMissing : null}
+            onPeriod={setPeriod}
+            onPresentation={setPresentation}
+            onFocusDay={setFocusDay}
+            onScope={(next) => goWeek(next === 'dated' ? currentMonday : null, next)}
+            onShiftWeek={
+              surface === 'dated' && selectedMonday
+                ? (delta) => goWeek(addIsoDays(selectedMonday, delta * 7), 'dated')
+                : undefined
+            }
+            onPrepare={surface === 'dated' && liveSnapshot?.mode === 'ABSENT' && viewingCurrent ? () => void prepareWeek() : undefined}
+            onRetryWeek={() => token && void refresh(token)}
+            onRow={onAgendaRow}
             onAdd={() => setSurface('inventory')}
-            onOrganizeWeek={() => goWeek(currentMonday, 'dated')}
-            onSchedule={(id, schedule: Schedule) => {
-              const row = activities.find((item) => item.id === id);
-              if (!row?.policy || schedule.kind === 'weekly_count') return;
-              void mutate(`/life/activities/${id}/policy`, {
-                commandKey: commandKey('policy'),
-                expectedPolicyRevision: row.policyRevision,
-                schedule: mergeV4IntoDoc(row.policy.schedule, schedule),
-              });
+            onGap={(day, minute) => {
+              const free = freeSessions[0];
+              if (!free) {
+                setSurface('inventory');
+                return;
+              }
+              setSessionId(free.id);
             }}
+            freeSessions={freeSessions.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes, type: row.type }))}
           />
         ) : null}
-        {surface === 'habitual' && template ? (
-          <dl className={styles.dayStats} data-testid="template-figures">
-            <div>
-              <b data-testid="reserved" data-minutes={template.figures.reservedMinutes}>
-                {formatMinutes(template.figures.reservedMinutes)}
-              </b>
-              <span>Con horario</span>
-            </div>
-            <div>
-              <b data-testid="estimated" data-minutes={template.figures.estimatedMinutes}>
-                {formatMinutes(template.figures.estimatedMinutes)}
-              </b>
-              <span>Flexibles</span>
-            </div>
-            <div>
-              <b data-testid="total" data-minutes={template.figures.totalMinutes}>
-                {formatMinutes(template.figures.totalMinutes)}
-              </b>
-              <span>Total estimado</span>
-            </div>
-            <div>
-              <b data-testid="unblocked" data-minutes={template.figures.unblockedMinutes ?? 0}>
-                {formatMinutes(template.figures.unblockedMinutes ?? 0)}
-              </b>
-              <span>Sin horario definido</span>
-            </div>
-          </dl>
-        ) : null}
-        {surface === 'habitual' && template ? (
-          <p data-testid="counts" data-incorporated={template.incorporatedCount} data-wishes={template.wishCount} className={styles.muted}>
-            {template.incorporatedCount} incorporadas, {template.wishCount === 1 ? '1 deseo' : `${template.wishCount} deseos`}. La rutina habitual es el patrón. Las sesiones sin día se asignan en esta semana.
-          </p>
-        ) : null}
+        <p
+          hidden
+          data-testid="projection"
+          data-clocked={projection.clockedMinutes}
+          data-open={projection.unscheduledMinutes}
+          data-undescribed={projection.undescribedMinutes}
+          data-described={projection.describedMinutes}
+          data-monday-clocked={projection.days[0]?.clockedMinutes ?? 0}
+          data-monday-open={projection.days[0]?.openMinutes ?? 0}
+        />
         {surface === 'habitual' && metrics.length > 0 ? (
           <div className={styles.panel} data-testid="metrics">
             <h2 className={styles.sectionTitle}>Indicadores</h2>
@@ -443,7 +565,7 @@ export function SemanaApp() {
           </div>
         ) : null}
         {surface === 'dated' && !viewingCurrent && datedStatus === 'loading' && !dated ? (
-          <MemberLoading label="Cargando esa semana" lines={2} />
+          <WeekSkeleton />
         ) : null}
         {surface === 'dated' && datedStatus === 'error' && !dated ? (
           <MemberError
@@ -452,58 +574,58 @@ export function SemanaApp() {
             onRetry={() => setDatedTick((tick) => tick + 1)}
           />
         ) : null}
-        {surface === 'dated' && liveSnapshot && (viewingCurrent || dated) ? (
-          <RealWeek
-            snapshot={liveSnapshot}
-            templateActivities={activities}
-            busy={busy}
-            readOnly={readOnly || !viewingCurrent}
-            modeLabel={modeLabel}
-            figures={viewingCurrent ? weekFigures(liveSnapshot.activities) : undefined}
-            onOpenWeek={() =>
-              mutate('/life/weeks/open', {
-                commandKey: commandKey('open'),
-                weekStart: liveSnapshot.weekStart,
-              })
-            }
-            onPlace={(occ, day, start) =>
-              occ.id
-                ? mutate(
-                    `/life/occurrences/${occ.id}/place`,
-                    { commandKey: commandKey('place'), expectedRevision: occ.revision, day, start, exception: true },
-                    { skipTemplate: true },
-                  )
-                : Promise.resolve()
-            }
-            onMove={(occ, day, start) =>
-              occ.id
-                ? mutate(
-                    `/life/occurrences/${occ.id}/move`,
-                    { commandKey: commandKey('move'), expectedRevision: occ.revision, day, start, exception: true },
-                    { skipTemplate: true },
-                  )
-                : Promise.resolve()
-            }
-            onUnanchor={(occ) =>
-              occ.id
-                ? mutate(
-                    `/life/occurrences/${occ.id}/unanchor`,
-                    { commandKey: commandKey('unanchor'), expectedRevision: occ.revision },
-                    { skipTemplate: true },
-                  )
-                : Promise.resolve()
-            }
-            onCancel={(occ: OccurrenceView) =>
-              occ.id
-                ? mutate(
-                    `/life/occurrences/${occ.id}/cancel`,
-                    { commandKey: commandKey('cancel'), expectedRevision: occ.revision },
-                    { skipTemplate: true },
-                  )
-                : Promise.resolve()
-            }
-          />
-        ) : null}
+        <SessionEditor
+          session={openSession}
+          weekStart={liveSnapshot?.weekStart ?? template?.weekStart ?? ''}
+          pending={pendingControl}
+          error={sessionConflict ? null : error}
+          conflict={sessionConflict}
+          before={openSession?.day ? dayPreview(shown, openSession.day) : focusDay ? dayPreview(shown, focusDay) : null}
+          previewFor={(day, start) => {
+            if (!liveSnapshot || !openSession) return null;
+            const iso = isoFromWeekday(liveSnapshot.weekStart, day);
+            const end = start ? clockAfter(start, openSession.minutes) : null;
+            const next = overlayWeek(incorporated, draftSnapshot(liveSnapshot, openSession.id, {
+              day: iso,
+              start,
+              end: end?.end ?? null,
+              spansNextDay: end?.spansNextDay ?? false,
+            }));
+            return dayPreview(next, day);
+          }}
+          onDismiss={() => {
+            setSessionId(null);
+            setSessionConflict(false);
+            setError(null);
+          }}
+          onSave={(draft) => openSession && void writePlace(openSession, draft, 'save')}
+          onClearHour={(day) => openSession && void writePlace(openSession, { day, start: null }, 'clear-hour')}
+          onClearDay={() => openSession && void writeSimple(openSession, 'unanchor', { day: null, start: null })}
+          onOmit={() => openSession && void writeSimple(openSession, 'cancel', { day: openSession.iso, start: openSession.start, status: 'CANCELLED' })}
+          onLoadAccepted={() => {
+            if (!token) return;
+            void getLife(token, '/life/snapshot').then((fresh) => {
+              if (fresh.unknown || fresh.status >= 400) return;
+              setSnapshot(fresh.body as unknown as SnapshotResponse);
+              setSessionConflict(false);
+              setAttemptKey(null);
+              setError(null);
+            });
+          }}
+          onReplace={(draft) => {
+            if (!token || !openSession) return;
+            void getLife(token, '/life/snapshot').then(async (fresh) => {
+              if (fresh.unknown || fresh.status >= 400) return;
+              const snap = fresh.body as unknown as SnapshotResponse;
+              setSnapshot(snap);
+              const current = weekSessions(incorporated, snap).find((row) => row.id === openSession.id);
+              if (!current) return;
+              setAttemptKey(null);
+              setAttemptBody(null);
+              await writePlace(current, draft, 'replace');
+            });
+          }}
+        />
         {surface === 'analysis' ? (
           <InsightScreen
             activities={inventory}
@@ -569,7 +691,7 @@ export function SemanaApp() {
       </main>
       <LineSheet
         activity={editing}
-        busy={busy}
+        busy={pendingControl !== null}
         onClose={() => setEditingId(null)}
         onSave={(draft: Draft) => {
           if (!editing) return;
