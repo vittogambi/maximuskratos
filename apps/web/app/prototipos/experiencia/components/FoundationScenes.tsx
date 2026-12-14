@@ -58,6 +58,7 @@ import {
 } from '../experience-model';
 import { CompactClock, DaySelector, DurationPillsEditor, FrequencyCounter, NightIntervalBar } from './TimeControls';
 import { TimeDistributionChart, WeeklyTimeBudget, WeeklyTimeline } from './Visualizations';
+import { AnimatedMinutes, RevealBlock } from '@/components/motion/MkMotion';
 import styles from './FoundationTokens.module.css';
 
 /* ─── Shared Foundation Header ─── */
@@ -1821,6 +1822,7 @@ export function InsightScene(props: {
   onNext: () => void;
 }) {
   const [tab, setTab] = useState<BreakdownTab>('activities');
+  const [focusSeg, setFocusSeg] = useState<string | null>(null);
   const blocked = props.excess > 0 && !props.draft.overloadAccepted;
   const configured = props.draft.activities
     .filter((item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED')
@@ -1868,6 +1870,18 @@ export function InsightScene(props: {
             load={props.load}
             undescribed={props.undescribed}
             excess={props.excess}
+            segments={
+              tab === 'activities' && overlapGap === 0 && props.excess === 0
+                ? configured.map(({ item, declared }) => ({
+                    id: item.id,
+                    label: presentActivityName(item),
+                    minutes: declared,
+                    color: typeColor(item.type),
+                  }))
+                : undefined
+            }
+            activeId={tab === 'activities' && overlapGap === 0 ? focusSeg : null}
+            onSelect={tab === 'activities' && overlapGap === 0 ? setFocusSeg : undefined}
           />
 
           {/* Relational Insight 1: Joint Rest + Work (only when overlap does not distort sum) */}
@@ -1972,9 +1986,29 @@ export function InsightScene(props: {
               {configured.map(({ item, declared }) => {
                 const color = typeColor(item.type);
                 const pct = Math.min(100, (declared / WEEK_MINUTES) * 100);
+                const highlighted = focusSeg === item.id;
                 return (
-                  <li key={item.id} className={styles.breakdownItem}>
-                    <button type="button" className={styles.breakdownBtn} onClick={() => props.onEdit(item.id)}>
+                  <li
+                    key={item.id}
+                    className={styles.breakdownItem}
+                    onMouseEnter={() => setFocusSeg(item.id)}
+                    onMouseLeave={() => setFocusSeg(null)}
+                    style={
+                      highlighted
+                        ? {
+                            borderColor: `color-mix(in srgb, ${color} 55%, rgba(255,255,255,0.14))`,
+                            background: `color-mix(in srgb, ${color} 10%, var(--v3-surface))`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      className={styles.breakdownBtn}
+                      onFocus={() => setFocusSeg(item.id)}
+                      onBlur={() => setFocusSeg(null)}
+                      onClick={() => props.onEdit(item.id)}
+                    >
                       <span className={styles.breakdownLeft}>
                         <span style={{ color, display: 'inline-flex' }}>
                           <TypeMark type={item.type} catalogKey={item.catalogKey} size={17} />
@@ -2207,51 +2241,126 @@ export function ReviewScene({
 export function DoneScene({
   count,
   loadMinutes,
+  flexibleMinutes,
+  activities = [],
   onNext,
 }: {
   count: number;
   loadMinutes: number;
+  flexibleMinutes?: number;
+  activities?: Activity[];
   onNext: () => void;
 }) {
+  const projection = activities.length > 0 ? projectAgenda(activities) : null;
+  const flex = flexibleMinutes ?? (projection ? projection.unscheduledMinutes : 0);
+  const legendTypes = Array.from(
+    new Map(
+      activities
+        .filter((a) => a.configured && a.incorporation === 'INCORPORATED' && a.role !== 'metric' && a.schedule.kind === 'clock')
+        .map((a) => [a.type, { label: presentActivityName(a), color: typeColor(a.type) }]),
+    ).values(),
+  ).slice(0, 4);
+
   return (
     <section className={`${styles.scene} ${styles.doneScene}`}>
-      <img src="/brand/mk-shield.png" alt="" width={40} height={43} />
+      <RevealBlock delay={0}>
+        <div className={styles.brandRow} style={{ justifyContent: 'center' }}>
+          <img src="/brand/mk-shield.png" alt="" width={28} height={30} />
+          <span className={styles.brandWord}>Maximus Kratos</span>
+        </div>
+      </RevealBlock>
 
-      <p className={styles.kicker}>Rutina habitual lista</p>
-      <h1 className={styles.heroTitle}>Tu semana es el comienzo.</h1>
-      <p className={styles.lead}>
-        Ya tienes una representación de cómo vives hoy. Desde aquí puedes organizar tus días y decidir qué quieres transformar.
-      </p>
+      <RevealBlock delay={0.08}>
+        <p className={styles.kicker}>Tu punto de partida</p>
+        <h1 className={styles.heroTitle} style={{ marginTop: '6px' }}>
+          Tu semana es el comienzo.
+        </h1>
+        <p className={styles.lead} style={{ marginTop: '8px' }}>
+          Ya tienes una representación de tu realidad. Ahora puedes adaptarla y comenzar a decidir qué quieres transformar.
+        </p>
+      </RevealBlock>
 
-      <div className={styles.doneStats}>
+      {projection ? (
+        <RevealBlock delay={0.18} className={styles.weekPreviewCard}>
+          <div className={styles.weekPreviewHead}>
+            <strong className={styles.weekPreviewTitle}>
+              <AnimatedMinutes minutes={loadMinutes} durationMs={640} />
+            </strong>
+            <span className={styles.weekPreviewSub}>de 168 horas descritas</span>
+          </div>
+          <div className={styles.weekPreviewCols} aria-label="Resumen visual de tu semana construida">
+            {projection.days.map((day) => (
+              <div key={day.day} className={styles.weekPreviewCol}>
+                <span className={styles.weekPreviewDay}>{DAY_SHORT[day.day]}</span>
+                <div className={styles.weekPreviewTrack}>
+                  {day.clock.map((row) => {
+                    const act = activities.find((a) => a.id === row.activityId);
+                    const color = typeColor(act?.type ?? 'other');
+                    const top = Math.max(0, Math.min(100, (row.order / 1440) * 100));
+                    const height = Math.max(4, Math.min(100 - top, (row.minutes / 1440) * 100));
+                    return (
+                      <i
+                        key={row.key}
+                        className={styles.weekPreviewBlock}
+                        style={{ top: `${top}%`, height: `${height}%`, background: color }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          {legendTypes.length > 0 ? (
+            <div className={styles.weekPreviewLegend}>
+              {legendTypes.map((entry) => (
+                <span key={entry.label}>
+                  <i style={{ background: entry.color }} />
+                  {entry.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </RevealBlock>
+      ) : null}
+
+      <RevealBlock delay={0.28} className={styles.doneStats}>
         <div className={styles.doneStatCard}>
           <strong>{count}</strong>
           <span>Actividades habituales</span>
         </div>
         <div className={styles.doneStatCard}>
-          <strong>{formatMinutes(loadMinutes)}</strong>
-          <span>de 168 horas representadas</span>
+          <strong>{flex > 0 ? formatMinutes(flex) : formatMinutes(loadMinutes)}</strong>
+          <span>{flex > 0 ? 'Sin horario fijo' : 'de 168 horas representadas'}</span>
         </div>
-      </div>
+      </RevealBlock>
 
-      <ul className={styles.doneList}>
-        <li>
-          <Calendar size={16} aria-hidden="true" />
-          <span>Consulta tu día y prepara semanas concretas sin alterar tu rutina habitual.</span>
-        </li>
-        <li>
-          <Compass size={16} aria-hidden="true" />
-          <span>Explora tus ámbitos y profundiza en tu perfil cuando lo elijas.</span>
-        </li>
-        <li>
-          <Sparkles size={16} aria-hidden="true" />
-          <span>Diseña planes que tengan un lugar real dentro de tu tiempo.</span>
-        </li>
-      </ul>
+      <RevealBlock delay={0.36}>
+        <ul className={styles.doneList}>
+          <li>
+            <Calendar size={16} aria-hidden="true" />
+            <span>
+              <strong>Organiza tus próximos días</strong>
+              <br />
+              Tu rutina es el punto de partida para cada semana concreta.
+            </span>
+          </li>
+          <li>
+            <Compass size={16} aria-hidden="true" />
+            <span>
+              <strong>Descubre qué quieres transformar</strong>
+              <br />
+              Explora los ámbitos, tu dirección y diseña cambios a tu ritmo.
+            </span>
+          </li>
+        </ul>
+      </RevealBlock>
 
-      <Button variant="primary" size="lg" block onClick={onNext}>
-        Ir a mi inicio
-      </Button>
+      <RevealBlock delay={0.44} className={styles.actionDock}>
+        <Button variant="primary" size="lg" block onClick={onNext}>
+          Entrar a Maximus Kratos
+          <ArrowRight size={17} aria-hidden="true" />
+        </Button>
+      </RevealBlock>
     </section>
   );
 }

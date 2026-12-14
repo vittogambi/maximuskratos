@@ -1,0 +1,746 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
+import { activityFromSuggestion, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button } from '@/components/ui/Button';
+import type { Activity, Schedule } from '@/app/prototipos/vida/v4/model';
+import {
+  analyzeWeek,
+  excessMinutes,
+  formatMinutes,
+  remainingMinutes,
+  scheduleContribution,
+  weekLoadMinutes,
+} from '@/app/prototipos/vida/v4/time';
+import { inventoryReady } from '@/app/prototipos/vida/v4/progression';
+import { isDraftPayload, payloadToState } from '@/app/prototipos/vida/draft-map';
+import { type FlushResult } from '@/app/prototipos/vida/foundation-draft-saver';
+import {
+  foundationFetch,
+  foundationUserMessage,
+  saveStatusLabel,
+  type FoundationSaveKind,
+} from '@/app/prototipos/vida/life-foundation-client';
+import {
+  createFoundationIntegrationAdapter,
+  prototypeStateToDraft,
+} from '@/app/prototipos/experiencia/foundation-adapter';
+import {
+  applySchedule,
+  askFromSaved,
+  currentActivity,
+  ensureSleep,
+  freshDraft,
+  initialAsk,
+  lifeSuggestions,
+  queueFromPicks,
+  scheduleFromAsk,
+  sleepActivity,
+  type Draft,
+  type Scene,
+} from '@/app/prototipos/experiencia/experience-model';
+import {
+  ActivityConfigureScene,
+  ActivityPickScene,
+  DoneScene,
+  InsightScene,
+  MapScene,
+  ReviewScene,
+  SleepClockScene,
+  SleepFlexScene,
+  SleepModeScene,
+  WelcomeScene,
+} from '@/app/prototipos/experiencia/components/FoundationScenes';
+import { WeeklyTimeBudget, WeeklyTimeline } from '@/app/prototipos/experiencia/components/Visualizations';
+import styles from '@/app/prototipos/experiencia/components/FoundationTokens.module.css';
+import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
+
+const RAIL_STAGES = ['Descanso', 'Actividades', 'Tiempos', 'Mapa', 'Comprensión'] as const;
+
+const SCENE_ORDER: Record<Scene, number> = {
+  welcome: 0,
+  hours: 1,
+  'sleep-mode': 1,
+  'sleep-clock': 2,
+  'sleep-flex': 2,
+  pick: 3,
+  activity: 4,
+  map: 5,
+  insight: 6,
+  review: 7,
+  done: 8,
+  home: 9,
+  day: 9,
+  agenda: 9,
+};
+
+function sceneIndex(scene: Scene): number {
+  if (scene === 'hours' || scene === 'sleep-mode' || scene === 'sleep-clock' || scene === 'sleep-flex') return 0;
+  if (scene === 'pick') return 1;
+  if (scene === 'activity') return 2;
+  if (scene === 'map') return 3;
+  return 4;
+}
+
+function timeProgress(draft: Draft): { index: number; total: number } {
+  const life = draft.activities.filter((item) => item.incorporation === 'INCORPORATED' && item.role === 'life');
+  const done = life.filter((item) => item.configured && !draft.queue.includes(item.id)).length;
+  return { index: done + (draft.queue.length ? 1 : 0), total: Math.max(life.length, done + draft.queue.length) };
+}
+
+function needsModeStep(item: Activity): boolean {
+  if (item.configured) return false;
+  return item.type === 'work' || item.type === 'learning' || item.type === 'transit' || item.type === 'care';
+}
+
+export function FoundationV4App({
+  onConfirmed,
+  onContinue,
+}: {
+  token: string;
+  onConfirmed: () => void;
+  onContinue?: () => void;
+}) {
+  const [draft, setDraft] = useState<Draft>(() => freshDraft());
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [ready, setReady] = useState(false);
+  const [extras, setExtras] = useState<'off' | 'wish' | 'metric'>('off');
+  const [query, setQuery] = useState('');
+  const [sleepPreview, setSleepPreview] = useState<Schedule | null>(null);
+  const [saveKind, setSaveKind] = useState<FoundationSaveKind>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [conflictRemote, setConflictRemote] = useState<{ revision: number; draft: Draft | null } | null>(null);
+
+  const skipSave = useRef(true);
+  const confirmKeyRef = useRef<string | null>(null);
+  const onConfirmedRef = useRef(onConfirmed);
+  onConfirmedRef.current = onConfirmed;
+
+  const adapterRef = useRef(
+    createFoundationIntegrationAdapter(async ({ expectedRevision, payload }) =>
+      foundationFetch('/life/foundation/draft', {
+        method: 'PUT',
+        body: JSON.stringify({ expectedRevision, payload }),
+      }),
+    ),
+  );
+  const adapter = adapterRef.current;
+
+  const applyFlush = useCallback(
+    async (result: FlushResult) => {
+      if (result.ok) {
+        setError(null);
+        setSaveKind(adapter.saver.hasUnsaved ? 'pending' : 'saved');
+        return result;
+      }
+      setSaveKind(result.kind);
+      if (result.kind === 'conflict') {
+        const latest = await foundationFetch('/life/foundation', { method: 'GET' });
+        const remoteDraft = isDraftPayload(latest.body.payload)
+          ? prototypeStateToDraft(payloadToState(latest.body.payload))
+          : null;
+        const remoteRev = Number(latest.body.revision ?? result.remoteRevision ?? adapter.saver.revision);
+        setConflictRemote({ revision: remoteRev, draft: remoteDraft });
+        setError(result.message);
+        return result;
+      }
+      setError(result.message);
+      return result;
+    },
+    [adapter],
+  );
+
+  const persist = useCallback(
+    async (next: Draft) => {
+      if (adapter.saver.sessionLocked) {
+        setSaveKind('session');
+        setError('Tu sesión ha expirado. Inicia sesión nuevamente para seguir guardando tu semana.');
+        return null;
+      }
+      setSaveKind('saving');
+      const result = await adapter.saveDraft(next);
+      return applyFlush(result);
+    },
+    [adapter, applyFlush],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void foundationFetch('/life/foundation', { method: 'GET' }).then((result) => {
+      if (cancelled) return;
+      if (result.status === 401) {
+        adapter.saver.sessionLocked = true;
+        const msg = foundationUserMessage(401, String(result.body.message ?? ''));
+        setSaveKind(msg.kind);
+        setError(msg.text);
+        setReady(true);
+        return;
+      }
+      if (result.status >= 400 || result.status === 0) {
+        const msg = foundationUserMessage(result.status, String(result.body.message ?? ''));
+        setSaveKind(msg.kind);
+        setError(msg.text);
+        setReady(true);
+        return;
+      }
+      if (result.body.confirmed) {
+        onConfirmedRef.current();
+        return;
+      }
+      skipSave.current = true;
+      const rev = Number(result.body.revision ?? 0);
+      const hash = (result.body.planningHash as string | null) ?? null;
+      if (isDraftPayload(result.body.payload) && result.body.payload.activities.length > 0) {
+        const hydrated = adapter.hydrateFromRemote(rev, hash, result.body.payload);
+        setDraft(hydrated);
+      } else {
+        const empty = freshDraft();
+        adapter.saver.hydrate(rev, hash, {
+          step: 0,
+          view: 'day',
+          focusDay: 1,
+          activities: [],
+          skippedGroups: [],
+          confirmed: false,
+          overloadAccepted: false,
+          nextId: 1,
+        });
+        setDraft(empty);
+      }
+      setReady(true);
+      setSaveKind('saved');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter]);
+
+  useEffect(() => {
+    if (!ready || draft.confirmed || draft.scene === 'done') return;
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    if (conflictRemote) return;
+    if (draft.activities.length === 0) return;
+    void persist(draft);
+  }, [draft, ready, persist, conflictRemote]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [draft.scene]);
+
+  const report = useMemo(() => analyzeWeek(draft.activities), [draft.activities]);
+  const load = weekLoadMinutes(report);
+  const undescribed = remainingMinutes(report);
+  const excess = excessMinutes(report);
+  const activity = currentActivity(draft);
+  const pendingSchedule = activity && draft.ask && !draft.modeStep ? scheduleFromAsk(draft.ask) : null;
+
+  const previewActivities = useMemo(() => {
+    if (draft.scene === 'activity' && activity && pendingSchedule) {
+      return draft.activities.map((item) => (item.id === activity.id ? applySchedule(item, pendingSchedule) : item));
+    }
+    if (draft.scene === 'sleep-clock' && sleepPreview) {
+      const base = ensureSleep(draft);
+      return base.activities.map((item) => (item.role === 'rest' ? applySchedule(item, sleepPreview) : item));
+    }
+    if (draft.scene === 'sleep-flex') {
+      const base = ensureSleep(draft);
+      const flexSchedule: Schedule = { kind: 'weekly_hours', minutes: Math.max(60, draft.sleepFlexMinutes) * 7 };
+      return base.activities.map((item) => (item.role === 'rest' ? applySchedule(item, flexSchedule) : item));
+    }
+    return draft.activities;
+  }, [draft, activity, pendingSchedule, sleepPreview]);
+
+  const previewReport = useMemo(() => analyzeWeek(previewActivities), [previewActivities]);
+
+  function patch(partial: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...partial }));
+  }
+
+  function go(scene: Scene) {
+    setDraft((current) => {
+      setDirection((SCENE_ORDER[scene] ?? 0) >= (SCENE_ORDER[current.scene] ?? 0) ? 1 : -1);
+      return { ...current, scene, editorId: null };
+    });
+  }
+
+  function saveSleepSchedule(schedule: Schedule) {
+    setDirection(1);
+    setDraft((current) => {
+      const base = ensureSleep(current);
+      const rest = base.activities.find((item) => item.role === 'rest');
+      if (!rest) return base;
+      const activities = base.activities.map((item) => (item.id === rest.id ? applySchedule(item, schedule) : item));
+      return {
+        ...base,
+        sleepMode: schedule.kind === 'clock' ? 'clock' : 'flex',
+        scene: base.resume ?? 'pick',
+        resume: null,
+        activities,
+      };
+    });
+  }
+
+  function saveSleepFlex() {
+    setDirection(1);
+    setDraft((current) => {
+      const base = ensureSleep(current);
+      const rest = base.activities.find((item) => item.role === 'rest');
+      if (!rest) return base;
+      const schedule: Schedule = { kind: 'weekly_hours', minutes: Math.max(60, base.sleepFlexMinutes) * 7 };
+      const activities = base.activities.map((item) => (item.id === rest.id ? applySchedule(item, schedule) : item));
+      return {
+        ...base,
+        sleepMode: 'flex',
+        scene: base.resume ?? 'pick',
+        resume: null,
+        activities,
+      };
+    });
+  }
+
+  function toggleFrequent(key: string) {
+    setDraft((current) => {
+      const found = current.activities.find((item) => item.catalogKey === key && item.incorporation === 'INCORPORATED');
+      if (found) {
+        return { ...current, activities: current.activities.filter((item) => item.id !== found.id) };
+      }
+      const suggestion = suggestionByKey(key);
+      if (!suggestion) return current;
+      const created = activityFromSuggestion(suggestion, `act-${current.nextId}`, 'INCORPORATED');
+      return { ...current, activities: [...current.activities, created], nextId: current.nextId + 1 };
+    });
+  }
+
+  function removeActivityById(id: string) {
+    setDraft((current) => ({
+      ...current,
+      activities: current.activities.filter((item) => item.id !== id),
+      queue: current.queue.filter((item) => item !== id),
+    }));
+  }
+
+  function addCustom(name: string) {
+    const trimmed = name.trim();
+    if (trimmed.length < 2) return;
+    const match = lifeSuggestions().find((item) => item.name.toLowerCase() === trimmed.toLowerCase());
+    if (match) {
+      toggleFrequent(match.key);
+      setQuery('');
+      return;
+    }
+    setDraft((current) => {
+      const created: Activity = {
+        id: `act-${current.nextId}`,
+        catalogKey: null,
+        name: trimmed,
+        type: 'other',
+        reviewGroup: 'transit_other',
+        placement: 'flex',
+        role: 'life',
+        commitment: 'DESIRED',
+        tracking: 'NONE',
+        incorporation: 'INCORPORATED',
+        schedule: { kind: 'unset' },
+        exclusive: true,
+        compatibleWith: [],
+        territory: null,
+        configured: false,
+        existingActivityId: null,
+      };
+      return { ...current, activities: [...current.activities, created], nextId: current.nextId + 1 };
+    });
+    setQuery('');
+  }
+
+  function startTimes() {
+    setDirection(1);
+    setDraft((current) => {
+      const queue = queueFromPicks(current.activities);
+      const first = current.activities.find((item) => item.id === queue[0]);
+      return {
+        ...current,
+        scene: queue.length ? 'activity' : 'map',
+        queue,
+        ask: first ? (askFromSaved(first) ?? initialAsk(first)) : null,
+        modeStep: Boolean(first && needsModeStep(first)),
+      };
+    });
+  }
+
+  function jumpToActivity(id: string) {
+    setDraft((current) => {
+      const target = current.activities.find((item) => item.id === id);
+      if (!target) return current;
+      const rest = current.queue.filter((item) => item !== id);
+      return {
+        ...current,
+        scene: 'activity',
+        queue: [id, ...rest],
+        ask: askFromSaved(target) ?? initialAsk(target),
+        modeStep: false,
+      };
+    });
+  }
+
+  function commitAsk() {
+    setDirection(1);
+    setDraft((current) => {
+      const target = currentActivity(current);
+      if (!target || !current.ask) return current;
+      const schedule = scheduleFromAsk(current.ask);
+      if (!schedule) return current;
+      const activities = current.activities.map((item) => (item.id === target.id ? applySchedule(item, schedule) : item));
+      const rest = current.queue.slice(1);
+      if (current.resume) {
+        return { ...current, activities, queue: [], ask: null, modeStep: false, scene: current.resume, resume: null };
+      }
+      const next = activities.find((item) => item.id === rest[0]);
+      return {
+        ...current,
+        activities,
+        queue: rest,
+        scene: next ? 'activity' : 'map',
+        ask: next ? (askFromSaved(next) ?? initialAsk(next)) : null,
+        modeStep: Boolean(next && needsModeStep(next)),
+      };
+    });
+  }
+
+  function editActivity(id: string, resume: Scene) {
+    setDirection(-1);
+    setDraft((current) => {
+      const item = current.activities.find((row) => row.id === id);
+      if (!item) return current;
+      if (item.role === 'rest') {
+        return {
+          ...current,
+          resume,
+          scene: item.schedule.kind === 'weekly_hours' ? 'sleep-flex' : 'sleep-clock',
+        };
+      }
+      return {
+        ...current,
+        resume,
+        queue: [item.id],
+        ask: askFromSaved(item) ?? initialAsk(item),
+        modeStep: false,
+        scene: 'activity',
+      };
+    });
+  }
+
+  async function confirmRoutine() {
+    if (confirming) return;
+    setConfirming(true);
+    setError(null);
+    const saved = await persist(draft);
+    if (!saved || !saved.ok) {
+      setConfirming(false);
+      return;
+    }
+    if (!confirmKeyRef.current) {
+      confirmKeyRef.current = `f-v4-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const res = await foundationFetch('/life/foundation/confirm', {
+      method: 'POST',
+      body: JSON.stringify({
+        commandKey: confirmKeyRef.current,
+        expectedRevision: adapter.saver.revision,
+      }),
+    });
+    setConfirming(false);
+    if (res.status >= 400 || res.status === 0) {
+      const msg = foundationUserMessage(res.status, String(res.body.message ?? ''));
+      setError(msg.text);
+      setSaveKind(msg.kind);
+      return;
+    }
+    setDirection(1);
+    setDraft((current) => ({ ...current, confirmed: true, scene: 'done' }));
+  }
+
+  const rest = sleepActivity(draft);
+  const restPart = rest ? scheduleContribution(rest) : { reserved: 0, estimated: 0 };
+  const restHoursText = restPart.reserved + restPart.estimated > 0 ? formatMinutes(restPart.reserved + restPart.estimated) : null;
+  const others = draft.activities.filter((item) => item.role === 'life' && item.incorporation === 'INCORPORATED');
+  const selected = new Set(others.map((item) => item.catalogKey).filter((item): item is string => Boolean(item)));
+  const canPick = inventoryReady(draft.activities);
+
+  const headerSave = saveStatusLabel(saveKind, adapter.saver.hasUnsaved && saveKind === 'saved');
+  const isWelcome = draft.scene === 'welcome';
+  const isWide = isWelcome || draft.scene === 'map' || draft.scene === 'insight';
+  const showRail = !isWelcome && draft.scene !== 'done';
+  const showContextPanel =
+    draft.scene === 'sleep-clock' ||
+    draft.scene === 'sleep-flex' ||
+    draft.scene === 'pick' ||
+    draft.scene === 'activity';
+  const activeStageIndex = sceneIndex(draft.scene);
+  const progress = timeProgress(draft);
+
+  if (!ready) {
+    return (
+      <main data-ready="0" className={styles.page} style={{ display: 'grid', placeItems: 'center' }}>
+        <p className={styles.note}>Preparando tu fundación…</p>
+      </main>
+    );
+  }
+
+  return (
+    <MkMotionProvider>
+      <div className={styles.page} data-ready="1" data-mk-surface="member" data-save={saveKind}>
+        <div className={styles.banner}>
+          <span
+            className={styles.bannerDot}
+            style={{ background: saveKind === 'error' || saveKind === 'conflict' ? '#c4252e' : '#7ac99c' }}
+            aria-hidden="true"
+          />
+          <span>{headerSave}</span>
+          {saveKind === 'error' ? (
+            <button
+              type="button"
+              className={styles.inlineToggleBtn}
+              style={{ marginLeft: '10px', minHeight: '28px', padding: '0 8px' }}
+              onClick={() => void persist(draft)}
+            >
+              Reintentar
+            </button>
+          ) : null}
+        </div>
+
+        {error && !conflictRemote ? (
+          <div style={{ maxWidth: 680, margin: '8px auto 0', padding: '0 16px' }}>
+            <div className={styles.alertBox} role="alert">
+              <span>{error}</span>
+            </div>
+          </div>
+        ) : null}
+
+        <div className={`${styles.shell} ${isWide ? styles.shellWide : ''} ${!showRail ? styles.shellCentered : ''}`}>
+          {showRail ? (
+            <aside className={styles.rail} aria-label="Etapas de Fundación">
+              <div className={styles.brandRow}>
+                <img src="/brand/mk-shield.png" alt="" width={24} height={26} />
+                <span className={styles.brandWord}>Maximus Kratos</span>
+              </div>
+              <ol className={styles.railSteps}>
+                {RAIL_STAGES.map((label, idx) => {
+                  const done = idx < activeStageIndex;
+                  const current = idx === activeStageIndex;
+                  return (
+                    <li
+                      key={label}
+                      className={`${styles.railItem} ${current ? styles.railItemActive : ''} ${done ? styles.railItemDone : ''}`}
+                    >
+                      <span className={styles.railNum}>
+                        {done ? <Check size={12} aria-hidden="true" /> : idx + 1}
+                      </span>
+                      <span>{label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </aside>
+          ) : null}
+
+          <main className={styles.main} data-screen={draft.scene}>
+            <DirectionalStage stageKey={`${draft.scene}-${activity?.id ?? ''}`} direction={direction}>
+              {draft.scene === 'welcome' ? <WelcomeScene onStart={() => go('sleep-mode')} /> : null}
+
+              {draft.scene === 'hours' || draft.scene === 'sleep-mode' ? (
+                <SleepModeScene
+                  mode={draft.sleepMode}
+                  onSelectMode={(sleepMode) =>
+                    patch({ sleepMode, scene: sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex' })
+                  }
+                  onBack={() => go('welcome')}
+                />
+              ) : null}
+
+              {draft.scene === 'sleep-clock' ? (
+                <SleepClockScene
+                  draft={draft}
+                  before={report}
+                  after={previewReport}
+                  onBack={() => go(draft.resume ?? 'sleep-mode')}
+                  onSwitchFlex={() => patch({ sleepMode: 'flex', scene: 'sleep-flex' })}
+                  onSave={saveSleepSchedule}
+                  onPreview={setSleepPreview}
+                />
+              ) : null}
+
+              {draft.scene === 'sleep-flex' ? (
+                <SleepFlexScene
+                  minutesPerDay={draft.sleepFlexMinutes}
+                  before={report}
+                  after={previewReport}
+                  onMinutes={(sleepFlexMinutes) =>
+                    patch({ sleepFlexMinutes, sleepHours: Math.round(sleepFlexMinutes / 60) })
+                  }
+                  onBack={() => go(draft.resume ?? 'sleep-mode')}
+                  onSwitchClock={() => patch({ sleepMode: 'clock', scene: 'sleep-clock' })}
+                  onSave={saveSleepFlex}
+                />
+              ) : null}
+
+              {draft.scene === 'pick' ? (
+                <ActivityPickScene
+                  selected={selected}
+                  count={others.length}
+                  query={query}
+                  extras={extras}
+                  canContinue={canPick && Boolean(rest)}
+                  restHours={restHoursText ?? ''}
+                  chosen={others}
+                  onQuery={setQuery}
+                  onToggle={toggleFrequent}
+                  onRemoveById={removeActivityById}
+                  onCustom={() => addCustom(query)}
+                  onRename={(id, name) =>
+                    setDraft((current) => ({
+                      ...current,
+                      activities: current.activities.map((item) => (item.id === id ? { ...item, name } : item)),
+                    }))
+                  }
+                  onExtras={setExtras}
+                  onBack={() => go(draft.sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex')}
+                  onNext={startTimes}
+                />
+              ) : null}
+
+              {draft.scene === 'activity' && activity && draft.ask ? (
+                <ActivityConfigureScene
+                  activity={activity}
+                  allLife={others}
+                  ask={draft.ask}
+                  modeStep={draft.modeStep}
+                  index={progress.index}
+                  total={progress.total}
+                  before={report}
+                  after={previewReport}
+                  onJump={jumpToActivity}
+                  onAsk={(ask) => patch({ ask })}
+                  onMode={(ask) => patch({ ask, modeStep: false })}
+                  onChangeMode={() => patch({ modeStep: true })}
+                  onBack={() => {
+                    if (!draft.modeStep && needsModeStep({ ...activity, configured: false })) {
+                      patch({ modeStep: true });
+                      return;
+                    }
+                    if (draft.resume) {
+                      go(draft.resume);
+                      return;
+                    }
+                    go('pick');
+                  }}
+                  onNext={commitAsk}
+                />
+              ) : null}
+
+              {draft.scene === 'map' ? (
+                <MapScene
+                  draft={draft}
+                  onEdit={(id) => editActivity(id, 'map')}
+                  onBack={() => go('pick')}
+                  onNext={() => go('insight')}
+                />
+              ) : null}
+
+              {draft.scene === 'insight' ? (
+                <InsightScene
+                  draft={draft}
+                  report={report}
+                  load={load}
+                  undescribed={undescribed}
+                  excess={excess}
+                  onAccept={(overloadAccepted) => patch({ overloadAccepted })}
+                  onEdit={(id) => editActivity(id, 'insight')}
+                  onBack={() => go('map')}
+                  onNext={() => go('review')}
+                />
+              ) : null}
+
+              {draft.scene === 'review' ? (
+                <ReviewScene
+                  draft={draft}
+                  excess={excess}
+                  onEdit={(id) => editActivity(id, 'review')}
+                  onAccept={(overloadAccepted) => patch({ overloadAccepted })}
+                  onBack={() => go('insight')}
+                  onNext={() => void confirmRoutine()}
+                />
+              ) : null}
+
+              {draft.scene === 'done' ? (
+                <DoneScene
+                  count={draft.activities.filter((item) => item.incorporation === 'INCORPORATED' && item.configured).length}
+                  loadMinutes={load}
+                  flexibleMinutes={report.estimatedMinutes}
+                  activities={draft.activities}
+                  onNext={() => (onContinue ? onContinue() : onConfirmed())}
+                />
+              ) : null}
+            </DirectionalStage>
+          </main>
+
+          {showContextPanel ? (
+            <aside className={styles.context} aria-label="Semana en construcción">
+              <WeeklyTimeBudget before={report} after={previewReport} />
+              <WeeklyTimeline activities={previewActivities} compact />
+            </aside>
+          ) : null}
+        </div>
+
+        <BottomSheet
+          open={conflictRemote !== null}
+          title="Tu rutina cambió en otra sesión"
+          onOpenChange={(open) => {
+            if (!open) setConflictRemote(null);
+          }}
+        >
+          <div style={{ display: 'grid', gap: '12px' }}>
+            <p className={styles.note}>
+              Otra pestaña guardó cambios más recientes. Elige si cargar la versión guardada o mantener tu edición actual.
+            </p>
+            <Button
+              variant="primary"
+              block
+              onClick={() => {
+                if (!conflictRemote) return;
+                if (conflictRemote.draft) {
+                  skipSave.current = true;
+                  setDraft(conflictRemote.draft);
+                }
+                adapter.saver.revision = conflictRemote.revision;
+                setConflictRemote(null);
+                setError(null);
+                setSaveKind('saved');
+              }}
+            >
+              Cargar la versión guardada
+            </Button>
+            <Button
+              variant="secondary"
+              block
+              onClick={() => {
+                if (!conflictRemote) return;
+                adapter.saver.revision = conflictRemote.revision;
+                setConflictRemote(null);
+                setError(null);
+                void persist(draft);
+              }}
+            >
+              Seguir con lo mío
+            </Button>
+          </div>
+        </BottomSheet>
+      </div>
+    </MkMotionProvider>
+  );
+}

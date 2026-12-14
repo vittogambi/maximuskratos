@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DurationParts } from '@/app/prototipos/vida/v4/ClockField';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type ActivityType } from '@/app/prototipos/vida/v4/model';
 import { formatMinutes, parseClock } from '@/app/prototipos/vida/v4/time';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
+import { AnimatedNumber, CollapseMotion } from '@/components/motion/MkMotion';
+import { MK_SPRING_CHIP, MK_SPRING_TACTILE } from '@/components/motion/tokens';
 import { spansNextDay } from '../experience-model';
 import styles from './FoundationTokens.module.css';
 
@@ -211,41 +214,64 @@ export function FrequencyCounter({
 }) {
   const color = typeColor(type);
   const pipCount = Math.min(times, 7);
+  const reduced = useReducedMotion();
 
   return (
-    <div className={styles.stepperCard}>
+    <div
+      className={styles.stepperCard}
+      style={{
+        background: `radial-gradient(110% 100% at 50% 0%, color-mix(in srgb, ${color} 16%, transparent) 0%, transparent 72%), var(--v3-surface)`,
+        borderColor: `color-mix(in srgb, ${color} 26%, rgba(255, 255, 255, 0.08))`,
+      }}
+    >
       <div className={styles.stepperControls}>
-        <button
+        <motion.button
           type="button"
           className={styles.stepBtn}
           aria-label="Menos veces"
           disabled={times <= min}
+          whileTap={reduced || times <= min ? undefined : { scale: 0.92 }}
+          transition={MK_SPRING_TACTILE}
           onClick={() => onChange(Math.max(min, times - 1))}
         >
           −
-        </button>
-        <strong className={styles.stepValue}>{times}</strong>
-        <button
+        </motion.button>
+        <strong className={styles.stepValue}>
+          <AnimatedNumber value={times} durationMs={260} />
+        </strong>
+        <motion.button
           type="button"
           className={styles.stepBtn}
           aria-label="Más veces"
           disabled={times >= max}
+          whileTap={reduced || times >= max ? undefined : { scale: 0.92 }}
+          transition={MK_SPRING_TACTILE}
           onClick={() => onChange(Math.min(max, times + 1))}
         >
           +
-        </button>
+        </motion.button>
       </div>
       <span className={styles.stepCaption}>{times === 1 ? singular : plural}</span>
       <div className={styles.pipRow} aria-hidden="true">
-        {Array.from({ length: pipCount }, (_, index) => (
-          <span
-            key={index}
-            className={styles.pip}
-            style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
-          >
-            <TypeMark type={type} catalogKey={catalogKey} size={13} />
-          </span>
-        ))}
+        <AnimatePresence initial={false}>
+          {Array.from({ length: pipCount }, (_, index) => (
+            <motion.span
+              key={index}
+              className={styles.pip}
+              initial={reduced ? { opacity: 1 } : { opacity: 0, scale: 0.55 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.55 }}
+              transition={reduced ? { duration: 0.01 } : MK_SPRING_CHIP}
+              style={{
+                background: `color-mix(in srgb, ${color} 20%, transparent)`,
+                border: `1px solid color-mix(in srgb, ${color} 32%, transparent)`,
+                color,
+              }}
+            >
+              <TypeMark type={type} catalogKey={catalogKey} size={13} />
+            </motion.span>
+          ))}
+        </AnimatePresence>
         {times > 7 ? (
           <span className={styles.stepCaption} style={{ alignSelf: 'center', marginLeft: '4px' }}>
             +{times - 7}
@@ -302,11 +328,11 @@ export function DurationPillsEditor({
           );
         })}
       </div>
-      {customOpen ? (
+      <CollapseMotion open={customOpen}>
         <div className={`${styles.panel} ${styles.panelCompact}`}>
           <DurationParts label={label} minutes={minutes} onChange={onChange} maxHours={maxHours} />
         </div>
-      ) : null}
+      </CollapseMotion>
     </div>
   );
 }

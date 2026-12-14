@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { FoundationApp } from '@/app/prototipos/vida/FoundationApp';
+import { FoundationV4App } from './FoundationV4App';
 import { useAuthSession } from '@/components/auth-session-provider';
 import { safeNextPath } from '@/lib/auth-redirect';
 import { getAccessToken } from '@/lib/auth-storage';
@@ -105,5 +106,11 @@ export function FundacionEntry() {
     );
   }
 
-  return <FoundationApp token={token} onConfirmed={goConfirmed} onContinue={goContinue} />;
+  const useLegacy = searchParams.get('legacy') === '1';
+
+  if (useLegacy) {
+    return <FoundationApp token={token} onConfirmed={goConfirmed} onContinue={goContinue} />;
+  }
+
+  return <FoundationV4App token={token} onConfirmed={goConfirmed} onContinue={goContinue} />;
 }

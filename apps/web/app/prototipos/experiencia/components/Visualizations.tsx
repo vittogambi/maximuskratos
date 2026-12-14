@@ -12,6 +12,8 @@ import {
 } from '@/app/prototipos/vida/v4/time';
 import { TYPE_LABEL } from '@/app/prototipos/vida/v4/catalog';
 import { typeColor } from '@/app/prototipos/vida/v4/TypeMark';
+import { AnimatedMinutes } from '@/components/motion/MkMotion';
+import { SegmentedDonut, type DonutSegment } from '@/components/motion/SegmentedDonut';
 import { compareReports, deltaCopy } from '../week-compare';
 import styles from './FoundationTokens.module.css';
 
@@ -72,9 +74,11 @@ export function WeeklyTimeBudget({
       ) : null}
       <div className={styles.budgetTopRow}>
         <div>
-          <p className={styles.kicker}>Tu semana</p>
+          <p className={styles.kicker}>Tu semana va tomando forma</p>
           <p className={styles.budgetHeadline}>
-            <strong className={styles.budgetValue}>{formatMinutes(afterLoad)}</strong>
+            <strong className={styles.budgetValue}>
+              <AnimatedMinutes minutes={afterLoad} durationMs={380} />
+            </strong>
             <span className={styles.budgetDenom}>de 168 h</span>
           </p>
         </div>
@@ -140,79 +144,41 @@ export function TimeDistributionChart({
   load,
   undescribed,
   excess,
+  segments,
+  activeId,
+  onSelect,
 }: {
   occupied: number;
   estimated: number;
   load: number;
   undescribed: number;
   excess: number;
+  segments?: DonutSegment[];
+  activeId?: string | null;
+  onSelect?: (id: string | null) => void;
 }) {
-  const base = Math.max(load, WEEK_MINUTES, 1);
-  const radius = 84;
-  const stroke = 17;
-  const circ = 2 * Math.PI * radius;
-  const occLen = (Math.min(occupied, base) / base) * circ;
-  const estLen = (Math.min(estimated, Math.max(0, base - occupied)) / base) * circ;
-  const shareNum = load > 0 ? (Math.min(load, WEEK_MINUTES) / WEEK_MINUTES) * 100 : 0;
-  const shareFormatted = shareNum.toLocaleString('es-CL', { maximumFractionDigits: 1 });
-  const figureText = formatMinutes(load);
-  const compact = figureText.length > 6;
+  const defaultSegments: DonutSegment[] = [
+    { id: 'clock', label: 'Con horario', minutes: occupied, color: '#ebe6dc' },
+    { id: 'flex', label: 'Sin horario fijo', minutes: estimated, color: '#ddb878' },
+  ];
+  if (excess > 0) {
+    defaultSegments.push({ id: 'excess', label: 'Exceso', minutes: excess, color: '#c4252e' });
+  }
+  const shownSegments = segments && segments.length > 0 ? segments : defaultSegments;
 
   return (
     <div className={styles.donutCard}>
-      <div className={styles.donutWrap}>
-        <svg viewBox="0 0 212 212" role="img" aria-label={`Tiempo descrito: ${figureText} de 168 horas`}>
-          <circle cx="106" cy="106" r={radius} fill="none" stroke="#2c313b" strokeWidth={stroke} />
-          {occLen > 0 ? (
-            <circle
-              cx="106"
-              cy="106"
-              r={radius}
-              fill="none"
-              stroke="#ebe6dc"
-              strokeWidth={stroke}
-              strokeDasharray={`${occLen} ${circ - occLen}`}
-              transform="rotate(-90 106 106)"
-            />
-          ) : null}
-          {estLen > 0 ? (
-            <circle
-              cx="106"
-              cy="106"
-              r={radius}
-              fill="none"
-              stroke="#ddb878"
-              strokeWidth={stroke}
-              strokeDasharray={`${estLen} ${circ - estLen}`}
-              strokeDashoffset={-occLen}
-              transform="rotate(-90 106 106)"
-            />
-          ) : null}
-          {excess > 0 ? (
-            <circle
-              cx="106"
-              cy="106"
-              r={radius}
-              fill="none"
-              stroke="#c4252e"
-              strokeWidth={stroke}
-              strokeDasharray={`${(excess / base) * circ} ${circ}`}
-              strokeDashoffset={-(occLen + estLen - (excess / base) * circ)}
-              transform="rotate(-90 106 106)"
-            />
-          ) : null}
-        </svg>
-        <div className={styles.donutCenter}>
-          <span className={styles.donutEyebrow}>Tiempo descrito</span>
-          <strong className={`${styles.donutFigure} ${compact ? styles.donutFigureCompact : ''}`}>
-            {figureText}
-          </strong>
-          <span className={styles.donutDenom}>de 168 horas</span>
-          <em className={`${styles.donutShare} ${excess > 0 ? styles.donutShareOver : ''}`}>
-            {excess > 0 ? `Supera en ${formatMinutes(excess)}` : `${shareFormatted}%`}
-          </em>
-        </div>
-      </div>
+      <SegmentedDonut
+        segments={shownSegments}
+        totalDescribedMinutes={load}
+        denomMinutes={Math.max(load, WEEK_MINUTES)}
+        activeId={activeId ?? null}
+        onSelect={onSelect}
+        size={220}
+        strokeWidth={20}
+        eyebrow="Tiempo descrito"
+        subtitle={excess > 0 ? `Supera 168 h en ${formatMinutes(excess)}` : 'de 168 horas'}
+      />
 
       <ul className={styles.budgetLegend}>
         <li>

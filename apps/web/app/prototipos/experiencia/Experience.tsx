@@ -44,6 +44,7 @@ import {
   WelcomeScene,
 } from './components/FoundationScenes';
 import { WeeklyTimeBudget, WeeklyTimeline } from './components/Visualizations';
+import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 import styles from './components/FoundationTokens.module.css';
 
 /* Aligned 1:1 with mobile 5-stage progress (1 de 5 .. 5 de 5) */
@@ -579,10 +580,11 @@ export function Experience() {
   const restHoursText = formatMinutes(restPart.reserved + restPart.estimated);
 
   return (
-    <div
-      className={styles.page}
-      data-mk-surface="member"
-      data-ready={ready ? '1' : '0'}
+    <MkMotionProvider>
+      <div
+        className={styles.page}
+        data-mk-surface="member"
+        data-ready={ready ? '1' : '0'}
       data-scene={draft.scene}
     >
       <p className={styles.protoBar}>
@@ -614,6 +616,7 @@ export function Experience() {
         ) : null}
 
         <main className={styles.main}>
+          <DirectionalStage stageKey={`${draft.scene}-${activity?.id ?? ''}`}>
           {draft.scene === 'welcome' ? (
             <WelcomeScene onStart={() => go('sleep-mode')} />
           ) : null}
@@ -746,9 +749,12 @@ export function Experience() {
             <DoneScene
               count={draft.activities.filter((item) => item.incorporation === 'INCORPORATED' && item.configured).length}
               loadMinutes={load}
+              flexibleMinutes={report.estimatedMinutes}
+              activities={draft.activities}
               onNext={() => setDraft((current) => enterDaily(current))}
             />
           ) : null}
+          </DirectionalStage>
         </main>
 
         {showContextPanel ? (
@@ -759,6 +765,7 @@ export function Experience() {
         ) : null}
       </div>
     </div>
+    </MkMotionProvider>
   );
 }
 
