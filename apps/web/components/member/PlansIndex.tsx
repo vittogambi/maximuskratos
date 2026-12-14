@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, ChevronRight, Compass, Plus, Sparkles, Target } from 'lucide-react';
+import { Calendar, ChevronRight, Plus, Target } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { ActivePlanWidget } from '@/components/widgets';
 import { PlanLibrarySection } from './PlanLibrarySection';
@@ -198,7 +198,7 @@ export function PlansIndex() {
         </section>
       ) : null}
       {inTerritory.length === 0 ? (
-        <div style={{ display: 'grid', gap: '18px' }}>
+        <div className={styles.emptyStack}>
           <section className={styles.emptyCard} aria-labelledby="plans-empty-title">
             <div className={styles.emptyHeroTop}>
               <span className={styles.emptyBadge} aria-hidden="true">
@@ -213,60 +213,24 @@ export function PlansIndex() {
             </div>
             <p className="mk-m-muted" style={{ margin: 0 }}>
               {territoryFilter
-                ? `En ${territoryDisplayLabel(territoryFilter)} define qué quieres cambiar, qué resultado buscas y cómo incorporarlo a tu semana.`
-                : 'Define qué quieres cambiar, qué resultado buscas y cómo vas a construirlo en tu vida cotidiana.'}
+                ? `En ${territoryDisplayLabel(territoryFilter)} define qué quieres transformar, qué resultado buscas y qué acciones incorporarás a tu semana.`
+                : 'Define qué quieres transformar, qué resultado buscas y qué acciones tendrán un lugar real en tu semana.'}
             </p>
-            <ButtonLink
-              variant="primary"
-              size="lg"
-              block
-              href={territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar'}
-            >
-              Crear un plan →
-            </ButtonLink>
-          </section>
-
-          <section aria-labelledby="plans-steps-title">
-            <h2 id="plans-steps-title" className={styles.sectionHeading} style={{ marginTop: 0 }}>
-              De la intención a la acción
-            </h2>
-            <ul className={styles.stepsCard}>
-              {[
-                { step: 'Paso 1', title: 'El cambio', hint: 'Qué quieres transformar', icon: Compass },
-                { step: 'Paso 2', title: 'El resultado', hint: 'Qué significaría avanzar', icon: Target },
-                { step: 'Paso 3', title: 'La estrategia', hint: 'Cómo quieres conseguirlo', icon: Sparkles },
-                { step: 'Paso 4', title: 'Las acciones', hint: 'Qué incorporarás a tu vida', icon: Calendar },
-              ].map((item) => {
-                const Icon = item.icon;
-                const href = territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar';
-                return (
-                  <li key={item.step}>
-                    <Link href={href} className={styles.stepRow}>
-                      <span className={styles.stepIcon} aria-hidden="true">
-                        <Icon size={18} />
-                      </span>
-                      <span>
-                        <span className={styles.stepKicker}>{item.step}</span>
-                        <span className={styles.stepTitle}>{item.title}</span>
-                        <span className={styles.stepHint}>{item.hint}</span>
-                      </span>
-                      <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <Link href="/semana" className={styles.weekBridge}>
-              <span className={styles.stepIcon} aria-hidden="true">
-                <Calendar size={18} />
-              </span>
-              <span>
-                <span className={styles.stepTitle}>Tu semana como punto de partida</span>
-                <span className={styles.stepHint}>Consulta tu tiempo antes de incorporar cambios.</span>
-              </span>
-              <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
-            </Link>
+            <div className={styles.emptyActions}>
+              <ButtonLink
+                variant="primary"
+                size="lg"
+                block
+                href={territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar'}
+              >
+                Diseñar un cambio →
+              </ButtonLink>
+              <Link href="/semana" className={styles.weekBridgeCompact}>
+                <Calendar size={16} aria-hidden="true" />
+                <span>Revisar mi semana antes de planificar</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
           </section>
         </div>
       ) : null}

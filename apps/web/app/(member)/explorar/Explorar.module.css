@@ -1,110 +1,160 @@
 .page {
-  width: min(48rem, 100%);
-  margin-inline: auto;
   display: grid;
   gap: 24px;
-  padding-block: 18px 56px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-bottom: 32px;
 }
 
 .header {
   display: grid;
   gap: 6px;
+  max-width: 640px;
 }
 
 .kicker {
   margin: 0;
   font-size: 11px;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--mk-gold, #d7b26d);
+  color: var(--mk-gold, #ddb878);
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.85rem, 5vw, 2.35rem);
+  font-family: var(--font-sans, "Geist", sans-serif);
+  font-size: clamp(28px, 6vw, 38px);
   font-weight: 680;
   letter-spacing: -0.03em;
-  line-height: 1.08;
+  line-height: 1.06;
   color: var(--color-text, #f3f1ed);
 }
 
 .lead {
-  margin: 0;
-  color: var(--color-text-secondary, #a6a9b2);
-  font-size: 0.96rem;
+  margin: 2px 0 0;
+  font-size: 14.5px;
   line-height: 1.5;
-  max-width: 56ch;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+/* Top Composition: Mobile stacked, Desktop 2-col (Mandala left + 2x2 territories right) */
+.topComposition {
+  display: grid;
+  gap: 20px;
+}
+
+.mandalaCard {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(156, 158, 230, 0.09) 0%, rgba(20, 22, 26, 0.96) 66%);
+}
+
+.mandalaEyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-weight: 680;
+  color: var(--mk-gold, #ddb878);
+}
+
+.mandalaFoot {
+  display: grid;
+  gap: 4px;
+}
+
+.mandalaTitle {
+  font-size: 16px;
+  font-weight: 640;
+  color: var(--color-text, #f3f1ed);
+}
+
+.mandalaSub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.territoriesWrap {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.sectionTitleMobile {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--color-text, #f3f1ed);
 }
 
 .territoryGrid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-}
-
-@media (max-width: 359px) {
-  .territoryGrid {
-    grid-template-columns: 1fr;
-  }
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .territoryCard {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 174px;
+  display: grid;
+  gap: 12px;
+  align-content: space-between;
+  min-height: 166px;
   padding: 16px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: var(--mk-surface, #14161a);
-  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   text-decoration: none;
-  transition: border-color 150ms ease, transform 110ms ease, background-color 150ms ease;
+  color: inherit;
+  transition: border-color 160ms ease, transform 130ms ease, box-shadow 160ms ease;
 }
 
 .territoryCard:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
 }
 
 .territoryCard:active {
   transform: scale(0.985);
 }
 
-.territoryCard:focus-visible {
-  outline: 2px solid var(--color-focus, #e4ca95);
-  outline-offset: 2px;
-}
-
 .territoryMentalidad {
-  background: radial-gradient(120% 95% at 0% 0%, rgba(156, 158, 230, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
-  border-color: rgba(156, 158, 230, 0.24);
+  background: radial-gradient(110% 90% at 15% 0%, rgba(156, 158, 230, 0.14) 0%, #14161a 72%);
 }
-
-.territoryFinanzas {
-  background: radial-gradient(120% 95% at 0% 0%, rgba(215, 178, 109, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
-  border-color: rgba(215, 178, 109, 0.24);
+.territoryMentalidad:hover {
+  border-color: rgba(156, 158, 230, 0.42);
 }
 
 .territoryRelaciones {
-  background: radial-gradient(120% 95% at 0% 0%, rgba(214, 134, 168, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
-  border-color: rgba(214, 134, 168, 0.24);
+  background: radial-gradient(110% 90% at 15% 0%, rgba(213, 146, 169, 0.14) 0%, #14161a 72%);
+}
+.territoryRelaciones:hover {
+  border-color: rgba(213, 146, 169, 0.42);
+}
+
+.territoryFinanzas {
+  background: radial-gradient(110% 90% at 15% 0%, rgba(221, 184, 120, 0.14) 0%, #14161a 72%);
+}
+.territoryFinanzas:hover {
+  border-color: rgba(221, 184, 120, 0.42);
 }
 
 .territorySalud {
-  background: radial-gradient(120% 95% at 0% 0%, rgba(122, 201, 156, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
-  border-color: rgba(122, 201, 156, 0.24);
+  background: radial-gradient(110% 90% at 15% 0%, rgba(122, 201, 156, 0.14) 0%, #14161a 72%);
+}
+.territorySalud:hover {
+  border-color: rgba(122, 201, 156, 0.42);
 }
 
 .cardTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
 }
 
 .cardIcon {
@@ -118,72 +168,85 @@
 
 .cardBody {
   display: grid;
-  gap: 5px;
+  gap: 4px;
 }
 
 .cardTitle {
-  font-size: 1.08rem;
-  font-weight: 660;
+  font-size: 16.5px;
+  font-weight: 650;
   color: var(--color-text, #f3f1ed);
-  letter-spacing: -0.015em;
 }
 
 .cardLine {
-  font-size: 0.84rem;
+  font-size: 12.8px;
   line-height: 1.4;
   color: var(--color-text-secondary, #a6a9b2);
 }
 
-.cardAction {
-  font-size: 0.82rem;
-  font-weight: 620;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.cardStatus {
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.section {
+/* Bottom Bridges */
+.bottomGrid {
+  display: grid;
+  gap: 16px;
+}
+
+.bridgeCard {
   display: grid;
   gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--mk-surface, #14161a);
+}
+
+.bridgeHead {
+  display: grid;
+  gap: 3px;
 }
 
 .sectionTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 17px;
   font-weight: 650;
-  letter-spacing: -0.015em;
   color: var(--color-text, #f3f1ed);
 }
 
+.bridgeSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
 .journeyList {
-  list-style: none;
+  display: grid;
   margin: 0;
   padding: 0;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: var(--mk-surface, #14161a);
-  overflow: hidden;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.journeyList > li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .journeyLink {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
-  min-height: 68px;
-  padding: 14px 16px;
-  color: inherit;
+  padding: 12px 2px;
   text-decoration: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.065);
-  transition: background-color 140ms ease;
-}
-
-.journeyList li:first-child .journeyLink {
-  border-top: 0;
+  color: inherit;
+  min-height: 58px;
+  transition: opacity 140ms ease;
 }
 
 .journeyLink:hover {
-  background: rgba(255, 255, 255, 0.035);
+  opacity: 0.92;
 }
 
 .journeyIcon {
@@ -196,21 +259,33 @@
 
 .journeyTitle {
   display: block;
-  font-size: 0.96rem;
+  font-size: 14.5px;
   font-weight: 620;
   color: var(--color-text, #f3f1ed);
 }
 
 .journeyHint {
   display: block;
-  font-size: 0.84rem;
+  font-size: 12.5px;
   color: var(--color-text-secondary, #a6a9b2);
-  margin-top: 2px;
 }
 
-.honestNote {
-  margin: 0;
-  font-size: 0.83rem;
-  color: var(--color-text-secondary, #a6a9b2);
-  line-height: 1.45;
+@media (min-width: 960px) {
+  .topComposition {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: stretch;
+  }
+
+  .sectionTitleMobile {
+    display: none;
+  }
+
+  .territoriesWrap,
+  .territoryGrid {
+    height: 100%;
+  }
+
+  .bottomGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

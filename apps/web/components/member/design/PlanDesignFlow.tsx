@@ -19,6 +19,7 @@ import { StepChange } from './StepChange';
 import { StepResult } from './StepResult';
 import { StepReview } from './StepReview';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
+import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 import { StepStrategy } from './StepStrategy';
 import styles from './PlanDesignFlow.module.css';
 
@@ -199,44 +200,48 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
   }
 
   return (
-    <div className="mk-ds-card mk-dp mk-dn-flow">
-      <FlowBar
-        step={step}
-        territory={territory}
-        onGo={navigate}
-        onClose={() => requestLeave(() => router.push('/planes'))}
-        onBackToPicker={() => requestLeave(() => router.push('/disenar?elegir=1'))}
-        plansLink={step !== 1 && Boolean(user)}
-      />
-      <div key={step} className={`mk-dn-step${step === 1 ? ' mk-dn-step--change' : ''}${step === 2 ? ' mk-dn-step--result' : ''}`}>
-      {step === 1 ? (
-        <StepChange
+    <MkMotionProvider>
+      <div className="mk-ds-card mk-dp mk-dn-flow">
+        <FlowBar
+          step={step}
           territory={territory}
-          context={context}
-          design={design}
-          onSaved={(view, meta) => {
-            if (meta?.advance === false) {
-              setDesign(view);
-              setContext(view.context);
-              if (!planId) {
-                router.replace(`/disenar/${view.planId}?paso=1&territorio=${view.territory}`, { scroll: false });
-              }
-              if (meta.leaveTo) router.push(meta.leaveTo);
-              return;
-            }
-            if (!planId) {
-              router.push(`/disenar/${view.planId}?paso=2&territorio=${view.territory}`);
-              return;
-            }
-            saved(view, 2);
-          }}
+          onGo={navigate}
+          onClose={() => requestLeave(() => router.push('/planes'))}
+          onBackToPicker={() => requestLeave(() => router.push('/disenar?elegir=1'))}
+          plansLink={step !== 1 && Boolean(user)}
         />
-      ) : null}
-      {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} /> : null}
-      {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} /> : null}
-      {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} /> : null}
-      {design && step === 5 ? <StepReview design={design} onGo={navigate} onReload={() => void load()} /> : null}
+        <DirectionalStage stageKey={`design-step-${step}`} direction={1}>
+          <div className={`mk-dn-step${step === 1 ? ' mk-dn-step--change' : ''}${step === 2 ? ' mk-dn-step--result' : ''}`}>
+            {step === 1 ? (
+              <StepChange
+                territory={territory}
+                context={context}
+                design={design}
+                onSaved={(view, meta) => {
+                  if (meta?.advance === false) {
+                    setDesign(view);
+                    setContext(view.context);
+                    if (!planId) {
+                      router.replace(`/disenar/${view.planId}?paso=1&territorio=${view.territory}`, { scroll: false });
+                    }
+                    if (meta.leaveTo) router.push(meta.leaveTo);
+                    return;
+                  }
+                  if (!planId) {
+                    router.push(`/disenar/${view.planId}?paso=2&territorio=${view.territory}`);
+                    return;
+                  }
+                  saved(view, 2);
+                }}
+              />
+            ) : null}
+            {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} /> : null}
+            {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} /> : null}
+            {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} /> : null}
+            {design && step === 5 ? <StepReview design={design} onGo={navigate} onReload={() => void load()} /> : null}
+          </div>
+        </DirectionalStage>
       </div>
-    </div>
+    </MkMotionProvider>
   );
 }

@@ -18,6 +18,9 @@ import { TerritoryOverview } from './profile/TerritoryOverview';
 import { PillarTerritoryMatrix } from './profile/PillarTerritoryMatrix';
 import { DirectionSummary } from './profile/DirectionSummary';
 import { ActiveChangesSummary } from './profile/ActiveChangesSummary';
+import { Eye } from 'lucide-react';
+import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { LifeMandala, type TerritoryCode } from '@/components/member/visuals/MasteryArt';
 import { ProfileEvolution } from './profile/ProfileEvolution';
 import { ProfileMethodology } from './profile/ProfileMethodology';
 import styles from './MasterProfileScreen.module.css';
@@ -191,52 +194,89 @@ export function MasterProfileScreen() {
   );
 
   const showEvolutionSection = composed.showEvolution || composed.showKnowing;
+  const exploredMandala: Partial<Record<TerritoryCode, boolean>> = {
+    MENTALIDAD: (data.territories.find((t) => t.territory.toUpperCase() === 'MENTALIDAD')?.coverage.settled ?? 0) > 0,
+    RELACIONES: (data.territories.find((t) => t.territory.toUpperCase() === 'RELACIONES')?.coverage.settled ?? 0) > 0,
+    FINANZAS: (data.territories.find((t) => t.territory.toUpperCase() === 'FINANZAS')?.coverage.settled ?? 0) > 0,
+    SALUD_FISICA: (data.territories.find((t) => t.territory.toUpperCase() === 'SALUD_FISICA')?.coverage.settled ?? 0) > 0,
+  };
 
   return (
-    <MemberPage title="Perfil Maestro" className={styles.widePage}>
-      <div className={styles.layout}>
-        <div className={styles.mainCol}>
-          <ProfileHero
-            headline={headline}
-            headlineVariant={headlineVariant}
-            support={support}
-            readOnlyNote={composed.readOnlyNote}
-            primary={primary}
-            secondary={secondary}
-            hidePrimaryAction={primaryInWidget}
-            savingCut={savingCut}
-            onSaveCut={() => void handleSaveCut()}
-            cutMessage={cutMessage}
-            cutError={cutError}
-          />
+    <MkMotionProvider>
+      <MemberPage
+        eyebrow="AUTOCONOCIMIENTO"
+        title="Tu Perfil Maestro."
+        intro="Una representación que evoluciona a medida que te conoces mejor."
+        className={styles.widePage}
+      >
+        <div className={styles.layout}>
+          <div className={styles.mainCol}>
+            <RevealBlock delay={0} className={styles.mandalaHeroCard}>
+              <div className={styles.mandalaHeroHead}>
+                <span className={styles.mandalaBadge} aria-hidden="true">
+                  <Eye size={18} />
+                </span>
+                <div>
+                  <h2 className={styles.mandalaHeroTitle}>Tu realidad, en construcción.</h2>
+                  <p className={styles.mandalaHeroSub}>
+                    Tus respuestas reales, lecturas y reflexiones organizadas en un solo lugar.
+                  </p>
+                </div>
+              </div>
+              <LifeMandala explored={exploredMandala} compact />
+            </RevealBlock>
 
-          {composed.showExplorationWidget ? (
-            <ExplorationWidget
-              settled={totals.settled}
-              required={totals.required}
-              exceptions={totals.exceptions}
-              ctaLabel={primaryInWidget ? primary.label : undefined}
-              ctaHref={primaryInWidget ? primary.href : undefined}
-              ctaVariant="primary"
-            />
-          ) : null}
+            <RevealBlock delay={0.05}>
+              <ProfileHero
+                headline={headline}
+                headlineVariant={headlineVariant}
+                support={support}
+                readOnlyNote={composed.readOnlyNote}
+                primary={primary}
+                secondary={secondary}
+                hidePrimaryAction={primaryInWidget}
+                savingCut={savingCut}
+                onSaveCut={() => void handleSaveCut()}
+                cutMessage={cutMessage}
+                cutError={cutError}
+              />
+            </RevealBlock>
 
-          {composed.showKnowing ? (
-            <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
-          ) : null}
+            {composed.showExplorationWidget ? (
+              <RevealBlock delay={0.09}>
+                <ExplorationWidget
+                  settled={totals.settled}
+                  required={totals.required}
+                  exceptions={totals.exceptions}
+                  ctaLabel={primaryInWidget ? primary.label : undefined}
+                  ctaHref={primaryInWidget ? primary.href : undefined}
+                  ctaVariant="primary"
+                />
+              </RevealBlock>
+            ) : null}
 
-          <TerritoryOverview territories={data.territories} />
+            {composed.showKnowing ? (
+              <RevealBlock delay={0.12}>
+                <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
+              </RevealBlock>
+            ) : null}
 
-          {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
-            <PillarTerritoryMatrix matrix={data.matrix} />
-          ) : null}
-        </div>
+            <RevealBlock delay={0.15}>
+              <TerritoryOverview territories={data.territories} />
+            </RevealBlock>
 
-        <aside className={styles.sideCol} aria-label="Dirección, actividad y recorrido">
-          <ActiveChangesSummary life={data.life} />
+            {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
+              <RevealBlock delay={0.18}>
+                <PillarTerritoryMatrix matrix={data.matrix} />
+              </RevealBlock>
+            ) : null}
+          </div>
 
-          <DirectionSummary
-            direction={data.life?.direction ?? null}
+          <aside className={styles.sideCol} aria-label="Dirección, actividad y recorrido">
+            <ActiveChangesSummary life={data.life} />
+
+            <DirectionSummary
+              direction={data.life?.direction ?? null}
             purposeSheet={data.purposeSheet}
             depth={data.depth}
           />
@@ -255,5 +295,6 @@ export function MasterProfileScreen() {
         </aside>
       </div>
     </MemberPage>
+    </MkMotionProvider>
   );
 }

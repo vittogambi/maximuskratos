@@ -9,12 +9,20 @@ import { fetchDesignContext, type Reading } from '@/lib/intervention-api';
 import { apiDiagnosticStartTerritory } from '@/lib/api';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import { preparingPlanHref } from '@/lib/design-resume';
+import { ArrowRight, Brain, ChevronRight, HeartPulse, Target, Users, Wallet } from 'lucide-react';
 import { planStageLabel, territoryCoverageLabel, territoryCoveragePercent } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
 import { MemberLoading } from '@/components/member/MemberState';
-import { ButtonLink } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { StatusDot, type StatusDotTone } from '@/components/ui/StatusDot';
-import { DiagnosticCoverageWidget, PersonalReadingWidget } from '@/components/widgets';
+import { PersonalReadingWidget } from '@/components/widgets';
+import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import {
+  normalizeTerritory,
+  TERRITORY_META,
+  TerritoryEmblem,
+  type TerritoryCode,
+} from '@/components/member/visuals/MasteryArt';
 import { MemberPage } from './MemberPage';
 import styles from './TerritoryScreen.module.css';
 
@@ -157,7 +165,7 @@ export function TerritoryScreen({ territory }: Props) {
     [payload],
   );
   const explored = payload?.coverage?.state === 'EXPLORED';
-  const emptyDiscover = Boolean(payload) && (fase === null || fase === 'descubre') && !explored && !cuestionarioHint && !showExceptions;
+  const emptyDiscover = Boolean(payload) && fase === 'descubre' && !explored && !cuestionarioHint && !showExceptions;
   const emptyDesign = Boolean(payload) && fase === 'disena' && plans.length === 0;
   const openAct = Boolean(payload) && fase === 'actua' && !cuestionarioHint && plans.some((plan) => plan.stage !== 'PREPARING');
 
@@ -185,18 +193,22 @@ export function TerritoryScreen({ territory }: Props) {
   }, [payload, emptyDiscover, emptyDesign, openAct, cuestionarioHint, territory, router]);
 
   const label = typeof payload?.label === 'string' ? payload.label : territory;
+  const code: TerritoryCode = normalizeTerritory(territory);
+  const meta = TERRITORY_META[code];
+  const TerritoryIcon =
+    code === 'MENTALIDAD' ? Brain : code === 'RELACIONES' ? Users : code === 'FINANZAS' ? Wallet : HeartPulse;
   const coverage = payload?.coverage;
   const settled = coverage?.settled ?? 0;
   const required = coverage?.required ?? 0;
   const percent = useMemo(() => territoryCoveragePercent(settled, required), [settled, required]);
   const stateLabel = territoryCoverageLabel(coverage?.state);
-  const back = <Link href="/panel" className="mk-mx__textlink mk-plans-back">← Inicio</Link>;
+  const back = <Link href="/explorar" className="mk-mx__textlink mk-plans-back">← Mi vida</Link>;
 
   if (error) {
     return (
       <MemberPage back={back} title="Ámbito" intro={error}>
-        <ButtonLink href="/panel" block>
-          Volver al inicio
+        <ButtonLink href="/explorar" block>
+          Volver a Mi vida
         </ButtonLink>
       </MemberPage>
     );
@@ -229,122 +241,202 @@ export function TerritoryScreen({ territory }: Props) {
   const exceptionsHref = `/ambito/${encodeURIComponent(territory)}${showExceptions ? '' : '?excepciones=1'}`;
 
   return (
-    <MemberPage back={back} eyebrow="MK · ÁMBITO" title={label}>
-      {cuestionarioNotice ? (
-        <p className={styles.notice} role="status">
-          {cuestionarioNotice}
-        </p>
-      ) : null}
+    <MkMotionProvider>
+      <div className={`mk-mx-wrap ${styles.territoryPage}`}>
+        <div className={styles.backRow}>{back}</div>
 
-      <div className={styles.heroGrid}>
-        <DiagnosticCoverageWidget
-          settled={settled}
-          required={required}
-          percent={percent}
-          state={coverage?.state}
-          stateLabel={stateLabel}
-          onContinue={!explored ? () => { left.current = true; openQuestionnaire(); } : undefined}
-          continueDisabled={starting}
-          exceptionsCount={exceptions.length}
-          showExceptions={showExceptions}
-          exceptionsHref={exceptionsHref}
-        />
+        {cuestionarioNotice ? (
+          <p className={styles.notice} role="status">
+            {cuestionarioNotice}
+          </p>
+        ) : null}
 
-        <section className={styles.nextCard} aria-labelledby="mk-ambito-next">
-          <div className={styles.nextHeader}>
-            <p className={styles.nextEyebrow}>Tu siguiente paso</p>
-            {focus ? (
-              <span className={styles.stageBadge} data-tone={planStageTone(focus.stage)}>
-                <StatusDot tone={stageDotTone(focus.stage)} />
-                {planStageLabel(focus.stage)}
-              </span>
-            ) : null}
-          </div>
-          <h2 id="mk-ambito-next" className={styles.nextTitle}>{next.title}</h2>
-          <p className={styles.nextBody}>{next.body}</p>
-          <div className={styles.nextActions}>
-            <ButtonLink variant="primary" href={next.href}>
-              {next.cta}
-            </ButtonLink>
-            {next.secondary ? (
-              <Link href={next.secondary.href} className={styles.secondaryLink}>{next.secondary.label}</Link>
-            ) : null}
-          </div>
-        </section>
-      </div>
-
-      {showExceptions ? (
-        <section className="mk-m-section" aria-labelledby="mk-ambito-exceptions">
-          <h2 id="mk-ambito-exceptions" className="mk-m-section-title">Excepciones guardadas</h2>
-          <p className="mk-m-field-help">Una excepción no cuenta como un sí ni como un no.</p>
-          {exceptions.length > 0 ? (
-            <ul className={styles.exceptionsList}>
-              {exceptions.map((row) => (
-                <li key={row.sourceRef} className={styles.exceptionItem}>
-                  <p className={styles.exceptionPrompt}>{row.prompt}</p>
-                  <span className={styles.exceptionChip}>{EXCEPTION_LABEL[row.kind]}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mk-m-empty">No hay excepciones guardadas en este ámbito.</p>
-          )}
-        </section>
-      ) : null}
-
-      {readings === null || !explored ? null : (
-        <section className="mk-m-section" aria-labelledby="mk-ambito-readings">
-          <h2 id="mk-ambito-readings" className="mk-m-section-title">Lo que vimos en tus respuestas</h2>
-          {shownReadings.length ? (
-            <>
-              <p className={styles.readingsLead}>
-                Lecturas posibles basadas en tus respuestas, no conclusiones definitivas. Al diseñar un plan puedes decir o cambiar si te representan, y solo entra al plan lo que eliges.
-              </p>
-              <ul className={styles.readingsGrid}>
-                {shownReadings.map((reading) => {
-                  const known = recognitionLine(reading);
-                  const evidence = reading.declared.map((line) => ({
-                    raw: line,
-                    ...declaredParts(line),
-                  }));
-                  return (
-                    <li key={reading.id}>
-                      <PersonalReadingWidget
-                        interpretation={reading.interpretation}
-                        evidence={evidence}
-                        recognition={known}
-                        defaultOpen={false}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          ) : (
-            <p className="mk-m-empty">
-              {hasAnswers || settled > 0
-                ? 'Por ahora tus respuestas de este ámbito no abren lecturas para un plan. Puedes diseñar uno igual.'
-                : 'Todavía no hay respuestas en este ámbito.'}
+        {/* 1. Differentiated Territory Hero Banner with unique geometric SVG */}
+        <RevealBlock delay={0}>
+          <header
+            className={styles.territoryHero}
+            style={{
+              background: `radial-gradient(120% 95% at 50% 0%, ${meta.bgGlow} 0%, #14161a 72%)`,
+              borderColor: meta.borderTint,
+            }}
+          >
+            <div className={styles.emblemWrap}>
+              <TerritoryEmblem territory={code} />
+            </div>
+            <p className={styles.heroEyebrow} style={{ color: meta.accent }}>
+              {`Mi vida / ${meta.short}`}
             </p>
-          )}
-        </section>
-      )}
+            <h1 className={styles.heroHeading}>{`${label}.`}</h1>
+            <p className={styles.heroTagline}>{meta.tagline}</p>
+          </header>
+        </RevealBlock>
 
-      {otherPlans.length ? (
-        <section className="mk-m-section" aria-labelledby="mk-ambito-plans">
-          <h2 id="mk-ambito-plans" className="mk-m-section-title">Otros planes en {label}</h2>
-          <ul className={styles.planList}>
-            {otherPlans.map((plan) => (
-              <li key={plan.id}>
-                <Link href={`/planes/${plan.id}`} className={styles.planCard}>
-                  <span className={styles.planTitle}>{plan.title}</span>
-                  <span className={styles.planMeta}>{planStageLabel(plan.stage)}</span>
+        <div className={styles.contentColumns}>
+          {/* 2. Explora tu realidad — Real Diagnostic Entry & Coverage */}
+          <RevealBlock delay={0.06} className={styles.sectionBlock}>
+            <h2 className={styles.sectionHeading}>Explora tu realidad</h2>
+            <div className={styles.actionCard}>
+              <div className={styles.actionCardTop}>
+                <span className={styles.iconPill} style={{ background: meta.bgGlow, color: meta.accent }}>
+                  <TerritoryIcon size={18} aria-hidden="true" />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h3 className={styles.cardHeading}>Diagnósticos y herramientas</h3>
+                  <p className={styles.cardSub}>
+                    {required > 0 && settled > 0
+                      ? `${stateLabel}: ${settled} de ${required} respuestas registradas (${percent}%).`
+                      : 'Conoce las preguntas reales disponibles en este ámbito.'}
+                  </p>
+                </div>
+              </div>
+
+              {required > 0 && settled > 0 ? (
+                <div className={styles.coverageTrack} aria-hidden="true">
+                  <i className={styles.coverageFill} style={{ width: `${percent}%`, background: meta.accent }} />
+                </div>
+              ) : null}
+
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                disabled={starting}
+                onClick={() => {
+                  left.current = true;
+                  openQuestionnaire();
+                }}
+              >
+                <span>{explored ? 'Revisar o actualizar diagnóstico' : settled > 0 ? 'Continuar diagnóstico' : 'Explorar herramientas'}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+
+              {exceptions.length > 0 ? (
+                <Link href={exceptionsHref} className={styles.goldInlineLink}>
+                  {showExceptions ? 'Ocultar excepciones guardadas' : `Ver ${exceptions.length} ${exceptions.length === 1 ? 'excepción guardada' : 'excepciones guardadas'}`}
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </MemberPage>
+              ) : null}
+            </div>
+
+            {showExceptions ? (
+              <div className={styles.exceptionsBox} aria-labelledby="mk-ambito-exceptions">
+                <h3 id="mk-ambito-exceptions" className={styles.cardHeading}>Excepciones guardadas</h3>
+                <p className={styles.cardSub}>Una excepción no cuenta como un sí ni como un no.</p>
+                {exceptions.length > 0 ? (
+                  <ul className={styles.exceptionsList}>
+                    {exceptions.map((row) => (
+                      <li key={row.sourceRef} className={styles.exceptionItem}>
+                        <p className={styles.exceptionPrompt}>{row.prompt}</p>
+                        <span className={styles.exceptionChip}>{EXCEPTION_LABEL[row.kind]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className={styles.cardSub}>No hay excepciones guardadas en este ámbito.</p>
+                )}
+              </div>
+            ) : null}
+          </RevealBlock>
+
+          {/* 3. Lo que conoces sobre ti + De comprender a transformar */}
+          <div className={styles.rightStack}>
+            <RevealBlock delay={0.12} className={styles.sectionBlock}>
+              <h2 className={styles.sectionHeading}>Lo que conoces sobre ti</h2>
+              <div className={styles.discoveryCard}>
+                {shownReadings.length > 0 ? (
+                  <>
+                    <h3 className={styles.cardHeading}>Lecturas basadas en tus respuestas</h3>
+                    <p className={styles.cardSub}>
+                      Observaciones derivadas de lo que respondiste. Al diseñar un cambio tú decides si te representan.
+                    </p>
+                    <ul className={styles.readingsGrid}>
+                      {shownReadings.map((reading) => {
+                        const known = recognitionLine(reading);
+                        const evidence = reading.declared.map((line) => ({
+                          raw: line,
+                          ...declaredParts(line),
+                        }));
+                        return (
+                          <li key={reading.id}>
+                            <PersonalReadingWidget
+                              interpretation={reading.interpretation}
+                              evidence={evidence}
+                              recognition={known}
+                              defaultOpen={false}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    <h3 className={styles.cardHeading}>Tus descubrimientos</h3>
+                    <p className={styles.cardSub}>
+                      {hasAnswers || settled > 0
+                        ? 'Tus respuestas de este ámbito quedan disponibles en tu Perfil Maestro para consultarlas cuando quieras.'
+                        : 'Consulta aquí las respuestas y resultados reales que registres en este ámbito.'}
+                    </p>
+                  </>
+                )}
+                <Link href="/perfil" className={styles.goldInlineLink}>
+                  Consultar Perfil Maestro →
+                </Link>
+              </div>
+            </RevealBlock>
+
+            <RevealBlock delay={0.16} className={styles.sectionBlock}>
+              <h2 className={styles.sectionHeading}>De comprender a transformar</h2>
+              {focus ? (
+                <div className={styles.nextCard}>
+                  <div className={styles.nextHeader}>
+                    <p className={styles.nextEyebrow}>Plan en este ámbito</p>
+                    <span className={styles.stageBadge} data-tone={planStageTone(focus.stage)}>
+                      <StatusDot tone={stageDotTone(focus.stage)} />
+                      {planStageLabel(focus.stage)}
+                    </span>
+                  </div>
+                  <h3 className={styles.nextTitle}>{next.title}</h3>
+                  <p className={styles.nextBody}>{next.body}</p>
+                  <div className={styles.nextActions}>
+                    <ButtonLink variant="secondary" href={next.href}>
+                      {next.cta}
+                    </ButtonLink>
+                    {next.secondary ? (
+                      <Link href={next.secondary.href} className={styles.secondaryLink}>{next.secondary.label}</Link>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <Link href={`/disenar?territorio=${encodeURIComponent(territory)}`} className={styles.transformLink}>
+                  <span className={styles.iconPill} style={{ background: 'rgba(221, 184, 120, 0.14)', color: '#ddb878' }}>
+                    <Target size={18} aria-hidden="true" />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <strong className={styles.cardHeading}>Diseñar un cambio</strong>
+                    <span className={styles.cardSub} style={{ display: 'block' }}>
+                      Convierte una decisión de {label.toLowerCase()} en un plan concreto.
+                    </span>
+                  </span>
+                  <ChevronRight size={18} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                </Link>
+              )}
+
+              {otherPlans.length > 0 ? (
+                <ul className={styles.planList}>
+                  {otherPlans.map((plan) => (
+                    <li key={plan.id}>
+                      <Link href={`/planes/${plan.id}`} className={styles.planCard}>
+                        <span className={styles.planTitle}>{plan.title}</span>
+                        <span className={styles.planMeta}>{planStageLabel(plan.stage)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </RevealBlock>
+          </div>
+        </div>
+      </div>
+    </MkMotionProvider>
   );
 }

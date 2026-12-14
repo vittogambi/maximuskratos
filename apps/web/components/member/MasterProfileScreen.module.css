@@ -1,3 +1,44 @@
+.mandalaHeroCard {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(156, 158, 230, 0.09) 0%, #14161a 68%);
+}
+
+.mandalaHeroHead {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.mandalaBadge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(156, 158, 230, 0.14);
+  color: #9c9ee6;
+}
+
+.mandalaHeroTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.mandalaHeroSub {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
 .layout {
   display: flex;
   flex-direction: column;

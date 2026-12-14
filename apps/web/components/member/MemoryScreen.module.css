@@ -1,3 +1,97 @@
+/* V5 Narrative Filters & Story Rail */
+.filterPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filterPill,
+.filterPillOn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #14161a;
+  color: var(--color-text-secondary, #a6a9b2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.filterPillOn {
+  border-color: rgba(221, 184, 120, 0.56);
+  background: rgba(221, 184, 120, 0.12);
+  color: var(--mk-gold, #ddb878);
+}
+
+.storyRailCard {
+  display: grid;
+  gap: 10px;
+  padding-left: 18px;
+  border-left: 1px solid rgba(221, 184, 120, 0.25);
+  position: relative;
+}
+
+.storyRailMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.storyRailDot {
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--mk-gold, #ddb878);
+  box-shadow: 0 0 0 4px rgba(221, 184, 120, 0.16);
+}
+
+.storyCardBody {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: var(--mk-surface, #14161a);
+}
+
+.storyCardTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 660;
+  color: var(--color-text, #f3f1ed);
+}
+
+.storyBigMetric {
+  margin: 0;
+  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-size: clamp(32px, 7vw, 42px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text, #f3f1ed);
+  font-variant-numeric: tabular-nums;
+}
+
+.storyGoldLink {
+  width: fit-content;
+  margin-top: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mk-gold, #ddb878);
+  text-decoration: none;
+}
+
+.storyGoldLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Memoria — Narrative personal timeline & longitudinal evolution (Human Mastery) */
 
 .emptyCard {

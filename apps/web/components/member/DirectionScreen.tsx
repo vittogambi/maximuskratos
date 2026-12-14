@@ -26,7 +26,8 @@ import { cardClassName } from '@/components/ui/Card';
 import { TextAreaField } from '@/components/ui/Field';
 import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
 import { cn } from '@/lib/cn';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { DirectionCompass } from '@/components/member/visuals/MasteryArt';
 import styles from './Direction.module.css';
 import { DirectionExplorationWizard } from './DirectionExplorationWizard';
 import { DirectionUnknownWelcome } from './DirectionUnknownWelcome';
@@ -358,6 +359,7 @@ export function DirectionScreen() {
   const [saving, setSaving] = useState(false);
   const [modeChangeOpen, setModeChangeOpen] = useState(false);
   const [pendingMode, setPendingMode] = useState<DirectionMode | null>(null);
+  const [pickedMode, setPickedMode] = useState<DirectionMode | null>(null);
   const [backToChoosePending, setBackToChoosePending] = useState(false);
   const [unknownExploring, setUnknownExploring] = useState(false);
   const [skipWizardIntro, setSkipWizardIntro] = useState(false);
@@ -647,57 +649,66 @@ export function DirectionScreen() {
             </Button>
           ) : null}
           <header className={styles.hero} style={{ alignItems: 'flex-start', textAlign: 'left' }}>
-            <p className={styles.eyebrow} style={{ color: 'var(--mk-gold, #d7b26d)', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '11px', fontWeight: 700 }}>
+            <p className={styles.eyebrow} style={{ color: 'var(--mk-gold, #ddb878)', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '11px', fontWeight: 700 }}>
               Mi dirección
             </p>
             <h1 ref={chooseHeadingRef} className={styles.heroTitle} tabIndex={-1}>
-              ¿Qué quieres transformar?
+              ¿Hacia dónde quieres construir tu vida?
             </h1>
             <p className={styles.heroSubtitle}>
-              Tu dirección nace de lo que conoces sobre ti y de aquello que realmente importa.
+              No necesitas tener todas las respuestas. Empieza desde donde estás hoy.
             </p>
           </header>
 
-          <section className={styles.v4HeroCard} aria-label="Explorar tu dirección">
-            <div className={styles.emblem} aria-hidden="true">
-              <MkIcon concept="pillar.espiritu" size={36} strokeWidth={1.4} />
-            </div>
-            <h2 className={styles.v4HeroHeading}>Explora tu dirección</h2>
-            <p className={styles.v4HeroCopy}>
-              Un espacio para reflexionar antes de elegir los cambios que quieres construir.
-            </p>
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              onClick={() => openDevelopWithMode('CLEAR')}
-            >
-              Definir mi dirección →
-            </Button>
+          <section className={styles.v5CompassCard} aria-label="Construye desde lo que importa">
+            <DirectionCompass angleDeg={pickedMode === 'EXPLORE' ? 28 : pickedMode === 'UNKNOWN' ? -32 : 0} />
+            <h2 className={styles.v5CompassTitle}>Construye desde lo que importa.</h2>
           </section>
 
-          <section aria-label="Puntos de partida">
-            <h2 className={styles.v4ToolsTitle}>Elige desde dónde empezar</h2>
-            <ul className={styles.modeGroup}>
-              {MODES.map((row) => (
-                <li key={row.id} className={styles.modeItem}>
-                  <button
-                    type="button"
-                    className={styles.modeRow}
-                    onClick={() => openDevelopWithMode(row.id)}
-                  >
-                    <span className={styles.iconBadge}>
-                      <MkIcon concept={row.icon} size={20} />
-                    </span>
-                    <span className={styles.modeText}>
-                      <span className={styles.modeTitle}>{row.title}</span>
-                      <span className={styles.modeHint}>{row.hint}</span>
-                    </span>
-                    <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
+          <section aria-label="Puntos de partida" className={styles.v5ModesSection}>
+            <h2 className={styles.v4ToolsTitle}>¿Desde dónde quieres empezar?</h2>
+            <ul className={styles.v5ModeList}>
+              {MODES.map((row) => {
+                const selected = pickedMode === row.id;
+                return (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      className={selected ? styles.v5ModeBtnOn : styles.v5ModeBtn}
+                      aria-pressed={selected}
+                      onClick={() => setPickedMode(row.id)}
+                    >
+                      <span className={styles.iconBadge}>
+                        <MkIcon concept={row.icon} size={20} />
+                      </span>
+                      <span className={styles.modeText}>
+                        <span className={styles.modeTitle}>{row.title}</span>
+                        <span className={styles.modeHint}>{row.hint}</span>
+                      </span>
+                      <span className={selected ? styles.v5CheckOn : styles.v5CheckOff} aria-hidden="true">
+                        {selected ? <Check size={14} strokeWidth={2.5} /> : null}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
+            {pickedMode ? (
+              <div className={styles.v5ContinueWrap}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  block
+                  onClick={() => openDevelopWithMode(pickedMode)}
+                >
+                  {pickedMode === 'CLEAR'
+                    ? 'Expresar mi dirección →'
+                    : pickedMode === 'EXPLORE'
+                      ? 'Continuar reflexión →'
+                      : 'Comenzar exploración →'}
+                </Button>
+              </div>
+            ) : null}
           </section>
 
           <nav className={styles.secondarySection} aria-label="Herramientas para conocerte">
@@ -752,11 +763,6 @@ export function DirectionScreen() {
                   <span className={styles.modeHint}>Visión, valores e IKIGAI que ya guardaste.</span>
                 </span>
                 <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-              </Link>
-            ) : null}
-            {!data.statement ? (
-              <Link href="/disenar" className={styles.skipLink}>
-                Continuar sin definir mi dirección
               </Link>
             ) : null}
           </nav>

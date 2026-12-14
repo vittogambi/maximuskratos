@@ -18,8 +18,14 @@ import {
   type ClosedWeekInput,
 } from '@/components/widgets';
 import { directionStatusLabel, savedDateLabel } from '@/lib/direction-ui';
+import { getLife } from '@/lib/life-client';
+import { toInventoryActivity } from '@/app/prototipos/vida/present';
+import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
+import { formatMinutes } from '@/app/prototipos/vida/v4/time';
+import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
 import { MemberPage } from './MemberPage';
 import styles from './MemoryScreen.module.css';
 
@@ -103,12 +109,16 @@ function groupCuts(snaps: MemorySnapshot[]): Array<{ fingerprint: string; items:
   return groups;
 }
 
+type MemoryFilter = 'all' | 'reflections' | 'routine' | 'history';
+
 export function MemoryScreen() {
   const searchParams = useSearchParams();
   const documentsRequested = searchParams.get('vista') === 'documentos';
   const [data, setData] = useState<MemoryView | null>(null);
   const [closedWeeks, setClosedWeeks] = useState<ClosedWeekInput[]>([]);
   const [intelligence, setIntelligence] = useState<MemberIntelligenceView | null>(null);
+  const [routineSummary, setRoutineSummary] = useState<{ describedMinutes: number; activityCount: number; weekStart: string } | null>(null);
+  const [filter, setFilter] = useState<MemoryFilter>('all');
   const [error, setError] = useState<string | null>(null);
   const [showAllCuts, setShowAllCuts] = useState(false);
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
@@ -131,6 +141,23 @@ export function MemoryScreen() {
     fetchMemberIntelligence(token)
       .then(setIntelligence)
       .catch(() => setIntelligence(null));
+    getLife(token, '/life/template')
+      .then((res) => {
+        if (res.unknown || res.status >= 400 || !res.body) return;
+        const tpl = res.body as unknown as TemplateResponse;
+        const incorporated = (tpl.activities ?? [])
+          .map(toInventoryActivity)
+          .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
+        if (incorporated.length > 0) {
+          const proj = projectAgenda(incorporated);
+          setRoutineSummary({
+            describedMinutes: proj.describedMinutes,
+            activityCount: incorporated.length,
+            weekStart: tpl.weekStart,
+          });
+        }
+      })
+      .catch(() => setRoutineSummary(null));
   }, []);
 
   useEffect(() => {
@@ -162,6 +189,7 @@ export function MemoryScreen() {
   const hasPurposeWork = workedPurpose.length > 0;
   const hasClosed = closedPlans.length > 0;
   const hasWeeks = closedWeeks.length > 0;
+  const hasRoutine = Boolean(routineSummary && routineSummary.describedMinutes > 0);
   const isGlobalEmpty =
     !hasContract &&
     !hasDirectionHistory &&
@@ -171,7 +199,8 @@ export function MemoryScreen() {
     !hasOrgHistory &&
     !hasOutcomes &&
     !hasCuts &&
-    !hasPurposeWork;
+    !hasPurposeWork &&
+    !hasRoutine;
   const destination = memoryDestination(data.plans);
 
   const summaryItems = [
@@ -186,15 +215,71 @@ export function MemoryScreen() {
   const cutGroups = groupCuts(visibleCuts);
   const visibleOutcomes = showAllOutcomes ? outcomeHistory : outcomeHistory.slice(0, 3);
 
-  return (
-    <MemberPage title="Mi recorrido" className="mk-memory">
-      {documentsRequested ? (
-        <p className="mk-m-callout" role="status">
-          No hay una vista de documentos ni un perfil. Esta pantalla muestra dirección guardada y planes cerrados.
-        </p>
-      ) : null}
+  const showReflections = filter === 'all' || filter === 'reflections';
+  const showRoutine = filter === 'all' || filter === 'routine';
+  const showHistory = filter === 'all' || filter === 'history';
 
-      {isGlobalEmpty && !documentsRequested ? (
+  return (
+    <MkMotionProvider>
+      <MemberPage
+        eyebrow="MI RECORRIDO"
+        title="Tu historia en MK."
+        intro="Vuelve a las decisiones, respuestas, rutina y reflexiones que has registrado."
+        className="mk-memory"
+      >
+        {documentsRequested ? (
+          <p className="mk-m-callout" role="status">
+            No hay una vista de documentos ni un perfil. Esta pantalla muestra dirección guardada y planes cerrados.
+          </p>
+        ) : null}
+
+        {!isGlobalEmpty ? (
+          <div className={styles.filterPills} role="tablist" aria-label="Filtrar recorrido">
+            {(
+              [
+                ['all', 'Todo'],
+                ['reflections', 'Reflexiones'],
+                ['routine', 'Rutina'],
+                ['history', 'Historial'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={filter === key}
+                className={filter === key ? styles.filterPillOn : styles.filterPill}
+                onClick={() => setFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {hasRoutine && routineSummary && showRoutine ? (
+          <RevealBlock delay={0.04} className={styles.section}>
+            <div className={styles.storyRailCard}>
+              <div className={styles.storyRailMeta}>
+                <span className={styles.storyRailDot} aria-hidden="true" />
+                <span>Rutina habitual confirmada</span>
+              </div>
+              <div className={styles.storyCardBody}>
+                <h2 className={styles.storyCardTitle}>Mi punto de partida</h2>
+                <p className={styles.storyBigMetric}>{formatMinutes(routineSummary.describedMinutes)}</p>
+                <p className={styles.meta}>
+                  Tiempo descrito de tu semana habitual ({routineSummary.activityCount}{' '}
+                  {routineSummary.activityCount === 1 ? 'actividad' : 'actividades'}).
+                </p>
+                <Link href="/semana" className={styles.storyGoldLink}>
+                  Consultar distribución →
+                </Link>
+              </div>
+            </div>
+          </RevealBlock>
+        ) : null}
+
+        {isGlobalEmpty && !documentsRequested ? (
         <>
           <section className={styles.emptyCard} aria-labelledby="memory-empty">
             <h2 id="memory-empty" className="mk-m-section-title">Aún no tienes aprendizajes guardados</h2>
@@ -226,7 +311,7 @@ export function MemoryScreen() {
         </div>
       ) : null}
 
-      {!isGlobalEmpty && hasCuts ? (
+      {!isGlobalEmpty && hasCuts && showHistory ? (
         <section className={styles.section} aria-labelledby="memory-cuts">
           <div className={styles.sectionHead}>
             <h2 id="memory-cuts" className="mk-m-section-title">Registros de evolución</h2>
@@ -371,7 +456,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasDirectionHistory ? (
+      {!isGlobalEmpty && hasDirectionHistory && showReflections ? (
         <section className={styles.section} aria-labelledby="memory-direction">
           <h2 id="memory-direction" className="mk-m-section-title">Tu dirección en el tiempo</h2>
           <ul className={styles.timeline}>
@@ -468,5 +553,6 @@ export function MemoryScreen() {
         </nav>
       ) : null}
     </MemberPage>
+    </MkMotionProvider>
   );
 }

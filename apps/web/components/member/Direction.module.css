@@ -392,6 +392,91 @@
   color: var(--color-text-secondary, #a6a9b2);
 }
 
+/* V5 Editorial Compass & Non-redundant Selector */
+.v5CompassCard {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 26px 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(221, 184, 120, 0.22);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(221, 184, 120, 0.12) 0%, #14161a 72%);
+  text-align: center;
+}
+
+.v5CompassTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.v5ModesSection {
+  display: grid;
+  gap: 12px;
+}
+
+.v5ModeList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v5ModeBtn,
+.v5ModeBtnOn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 24px;
+  gap: 12px;
+  align-items: center;
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: var(--mk-surface, #14161a);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 72px;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 110ms ease;
+}
+
+.v5ModeBtn:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #181b21;
+}
+
+.v5ModeBtnOn {
+  border-color: rgba(221, 184, 120, 0.62);
+  background: radial-gradient(110% 100% at 0% 50%, rgba(221, 184, 120, 0.13) 0%, #17191e 76%);
+}
+
+.v5CheckOff {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+}
+
+.v5CheckOn {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #e5c485;
+  color: #14161a;
+  display: grid;
+  place-items: center;
+}
+
+.v5ContinueWrap {
+  padding-top: 4px;
+}
+
 /* Legacy shared classes kept for DirectionExplorationWizard and Answers */
 .option {
   display: flex;
