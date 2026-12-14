@@ -1128,6 +1128,30 @@
   gap: 20px;
 }
 
+.home .row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.home .when {
+  color: var(--color-text-secondary, #a6a9b2);
+  font-size: 13px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 44px;
+}
+
+.home .name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text, #f3f1ed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .home h2 {
   margin: 0;
   font-size: 1.5rem;
