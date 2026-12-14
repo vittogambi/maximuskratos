@@ -293,8 +293,10 @@ export function JourneyMatrix({
     };
   }, [syncScroll, rows.length]);
 
-  const actEmptyHint =
-    'Cuando actives un plan, podrás seguir tus acciones y visualizar tu progreso desde aquí.';
+  const hasAnyActivePlan = rows.some((row) => Boolean(actHref(row)));
+  const actEmptyHint = hasAnyActivePlan
+    ? 'En los ámbitos sin plan activo, aquí verás tus acciones cuando pongas uno en marcha.'
+    : 'Cuando actives un plan, podrás seguir tus acciones y visualizar tu progreso desde aquí.';
   const actFootnoteNeeded = rows.some((row) => !actHref(row));
 
   return (
