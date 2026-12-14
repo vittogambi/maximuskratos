@@ -205,3 +205,40 @@ export const MOTION_SESSION = {
   heroBeamSeen: 'mk_hero_beam_seen',
   dashboardEntrance: 'mk_dashboard_entrance',
 } as const;
+
+/* ─── V4 Human Mastery Living Experience Motion Tokens ─── */
+export const MK_EASE_OUT = [0.22, 1, 0.36, 1] as const;
+export const MK_EASE_IO = [0.4, 0, 0.2, 1] as const;
+
+export const MK_DURATION = {
+  press: 0.1,
+  select: 0.18,
+  scene: 0.26,
+  sheet: 0.3,
+  number: 0.42,
+  chart: 0.52,
+  reveal: 0.64,
+} as const;
+
+export const MK_SPRING_TACTILE = {
+  type: 'spring' as const,
+  stiffness: 460,
+  damping: 32,
+  mass: 0.7,
+};
+
+export const MK_SPRING_CHIP = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 26,
+  mass: 0.65,
+};
+
+export const MK_TRANSITION = {
+  press: { duration: MK_DURATION.press, ease: MK_EASE_OUT },
+  select: { duration: MK_DURATION.select, ease: MK_EASE_OUT },
+  scene: { duration: MK_DURATION.scene, ease: MK_EASE_OUT },
+  sheet: { duration: MK_DURATION.sheet, ease: MK_EASE_OUT },
+  chart: { duration: MK_DURATION.chart, ease: MK_EASE_OUT },
+  reveal: { duration: MK_DURATION.reveal, ease: MK_EASE_OUT },
+} as const;
