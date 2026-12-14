@@ -115,6 +115,7 @@ export function MasterProfileScreen() {
   const [savingCut, setSavingCut] = useState(false);
   const [cutMessage, setCutMessage] = useState<string | null>(null);
   const [cutError, setCutError] = useState<string | null>(null);
+  const [showHabitualDetail, setShowHabitualDetail] = useState(false);
   const [habitualWeek, setHabitualWeek] = useState<{
     described: number;
     clocked: number;
@@ -227,12 +228,18 @@ export function MasterProfileScreen() {
   const clockPct = habitualWeek ? Math.min(100, (habitualWeek.clocked / denom) * 100) : 0;
   const flexPct = habitualWeek ? Math.min(100 - clockPct, (habitualWeek.flex / denom) * 100) : 0;
 
+  const heroShowsDirection = Boolean(
+    headlineVariant === 'editorial' &&
+    data.life?.direction?.statement &&
+    headline.trim() === data.life.direction.statement.trim(),
+  );
+
   return (
     <MkMotionProvider>
       <MemberPage
         eyebrow="PERFIL MAESTRO"
         title="Lo que conoces sobre ti."
-        intro="Tu información personal, organizada por significado y origen."
+        intro="Respuestas, reflexiones y decisiones que has construido."
         className={styles.widePage}
       >
         <div className={styles.layout}>
@@ -253,57 +260,74 @@ export function MasterProfileScreen() {
               />
             </RevealBlock>
 
-            {composed.showExplorationWidget ? (
+            {composed.showKnowing ? (
               <RevealBlock delay={0.05}>
+                <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
+              </RevealBlock>
+            ) : null}
+
+            <RevealBlock delay={0.08}>
+              <TerritoryOverview heading="Tus descubrimientos" territories={data.territories} />
+            </RevealBlock>
+
+            {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
+              <RevealBlock delay={0.11}>
+                <PillarTerritoryMatrix matrix={data.matrix} />
+              </RevealBlock>
+            ) : null}
+
+            {composed.showExplorationWidget ? (
+              <RevealBlock delay={0.14}>
                 <ExplorationWidget
                   settled={totals.settled}
                   required={totals.required}
                   exceptions={totals.exceptions}
                   ctaLabel={primaryInWidget ? primary.label : undefined}
                   ctaHref={primaryInWidget ? primary.href : undefined}
-                  ctaVariant="primary"
+                  ctaVariant="secondary"
                 />
               </RevealBlock>
             ) : null}
 
-            {composed.showKnowing ? (
-              <RevealBlock delay={0.08}>
-                <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
-              </RevealBlock>
-            ) : null}
-
-            <RevealBlock delay={0.11}>
-              <TerritoryOverview territories={data.territories} />
-            </RevealBlock>
-
             {habitualWeek ? (
-              <RevealBlock delay={0.14} className={styles.habitualCard}>
+              <RevealBlock delay={0.17} className={styles.habitualCard}>
                 <div className={styles.habitualHead}>
                   <span className={styles.habitualEyebrow}>
                     <Clock size={14} aria-hidden="true" />
                     Tu realidad habitual
                   </span>
-                  <Link href="/semana" className={styles.habitualLink}>
-                    Consultar semana →
-                  </Link>
+                  <button
+                    type="button"
+                    className={styles.habitualLink}
+                    style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
+                    aria-expanded={showHabitualDetail}
+                    onClick={() => setShowHabitualDetail((open) => !open)}
+                  >
+                    {showHabitualDetail ? 'Ocultar distribución' : 'Consultar distribución'}
+                  </button>
                 </div>
-                <div className={styles.habitualRow}>
-                  <strong className={styles.habitualBig}>{formatMinutes(habitualWeek.described)}</strong>
-                  <span className={styles.habitualDenom}>de 168 h descritas</span>
-                </div>
-                <div className={styles.habitualTrack} aria-hidden="true">
-                  {clockPct > 0 ? <i className={styles.habitualClock} style={{ width: `${clockPct}%` }} /> : null}
-                  {flexPct > 0 ? <i className={styles.habitualFlex} style={{ width: `${flexPct}%` }} /> : null}
-                </div>
-                <p className={styles.habitualNote}>
-                  {formatMinutes(habitualWeek.undescribed)} sin describir. No equivale necesariamente a tiempo libre.
-                </p>
-              </RevealBlock>
-            ) : null}
-
-            {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
-              <RevealBlock delay={0.17}>
-                <PillarTerritoryMatrix matrix={data.matrix} />
+                {showHabitualDetail ? (
+                  <>
+                    <div className={styles.habitualRow}>
+                      <strong className={styles.habitualBig}>{formatMinutes(habitualWeek.described)}</strong>
+                      <span className={styles.habitualDenom}>de 168 h descritas</span>
+                    </div>
+                    <div className={styles.habitualTrack} aria-hidden="true">
+                      {clockPct > 0 ? <i className={styles.habitualClock} style={{ width: `${clockPct}%` }} /> : null}
+                      {flexPct > 0 ? <i className={styles.habitualFlex} style={{ width: `${flexPct}%` }} /> : null}
+                    </div>
+                    <p className={styles.habitualNote}>
+                      {formatMinutes(habitualWeek.undescribed)} sin describir.{' '}
+                      <Link href="/semana" className={styles.habitualLink}>
+                        Abrir Semana →
+                      </Link>
+                    </p>
+                  </>
+                ) : (
+                  <p className={styles.habitualNote}>
+                    Tu rutina habitual está disponible en Semana. Puedes consultar el detalle temporal cuando te ayude a decidir.
+                  </p>
+                )}
               </RevealBlock>
             ) : null}
           </div>
@@ -312,10 +336,10 @@ export function MasterProfileScreen() {
             <ActiveChangesSummary life={data.life} />
 
             <DirectionSummary
-              direction={data.life?.direction ?? null}
-            purposeSheet={data.purposeSheet}
-            depth={data.depth}
-          />
+              direction={heroShowsDirection ? null : (data.life?.direction ?? null)}
+              purposeSheet={data.purposeSheet}
+              depth={data.depth}
+            />
 
           {showEvolutionSection ? (
             <ProfileEvolution

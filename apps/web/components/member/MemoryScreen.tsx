@@ -19,6 +19,7 @@ import {
 } from '@/components/widgets';
 import { directionStatusLabel, savedDateLabel } from '@/lib/direction-ui';
 import { getLife } from '@/lib/life-client';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
 import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
 import { formatMinutes } from '@/app/prototipos/vida/v4/time';
@@ -88,13 +89,12 @@ function planClosureLabel(row: MemoryPlanRow): string {
 type MemorySnapshot = NonNullable<NonNullable<MemberIntelligenceView['reevaluation']['snapshots']>>[number];
 
 function cutFingerprint(snap: MemorySnapshot): string {
+  // Group repeated same-day partial exploration snapshots into one clean timeline entry;
+  // full individual snapshots stay accessible inside the expandable details block.
   return [
     snap.createdAt.slice(0, 10),
     snap.territoryScope,
-    snap.completionPct,
-    snap.general ?? 'null',
-    snap.eligible ?? 'null',
-    snap.required ?? 'null',
+    snap.general != null ? `scored:${Math.round(snap.general)}` : 'partial',
   ].join('|');
 }
 
@@ -118,6 +118,7 @@ export function MemoryScreen() {
   const [closedWeeks, setClosedWeeks] = useState<ClosedWeekInput[]>([]);
   const [intelligence, setIntelligence] = useState<MemberIntelligenceView | null>(null);
   const [routineSummary, setRoutineSummary] = useState<{ describedMinutes: number; activityCount: number; weekStart: string } | null>(null);
+  const [dailyReflections, setDailyReflections] = useState<DailyReflectionDto[]>([]);
   const [filter, setFilter] = useState<MemoryFilter>('all');
   const [error, setError] = useState<string | null>(null);
   const [showAllCuts, setShowAllCuts] = useState(false);
@@ -141,6 +142,9 @@ export function MemoryScreen() {
     fetchMemberIntelligence(token)
       .then(setIntelligence)
       .catch(() => setIntelligence(null));
+    fetchDailyReflections(token)
+      .then(setDailyReflections)
+      .catch(() => setDailyReflections([]));
     getLife(token, '/life/template')
       .then((res) => {
         if (res.unknown || res.status >= 400 || !res.body) return;
@@ -189,6 +193,7 @@ export function MemoryScreen() {
   const hasPurposeWork = workedPurpose.length > 0;
   const hasClosed = closedPlans.length > 0;
   const hasWeeks = closedWeeks.length > 0;
+  const hasDailyReflections = dailyReflections.length > 0;
   const hasRoutine = Boolean(routineSummary && routineSummary.describedMinutes > 0);
   const isGlobalEmpty =
     !hasContract &&
@@ -200,6 +205,7 @@ export function MemoryScreen() {
     !hasOutcomes &&
     !hasCuts &&
     !hasPurposeWork &&
+    !hasDailyReflections &&
     !hasRoutine;
   const destination = memoryDestination(data.plans);
 
@@ -299,6 +305,36 @@ export function MemoryScreen() {
                     {row.outcome ? <p className={styles.meta}>Buscas: {row.outcome}</p> : null}
                   </li>
                 ))}
+            </ul>
+          </RevealBlock>
+        ) : null}
+
+        {hasDailyReflections && showReflections ? (
+          <RevealBlock delay={0.07} className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2 className="mk-m-section-title">Reflexiones cotidianas</h2>
+              <span className={styles.countPill}>{dailyReflections.length}</span>
+            </div>
+            <ul className={styles.timeline}>
+              {dailyReflections.map((ref) => {
+                const feelingLabel =
+                  ref.feeling === 'GOOD'
+                    ? 'Día bien vivido'
+                    : ref.feeling === 'NORMAL'
+                      ? 'Día normal'
+                      : ref.feeling === 'DIFFICULT'
+                        ? 'Día exigente'
+                        : 'Reflexión personal';
+                return (
+                  <li key={ref.id} className={styles.node}>
+                    <div className={styles.nodeHead}>
+                      <span className={styles.badgeGold}>{feelingLabel}</span>
+                      <span className={styles.nodeDate}>{savedDateLabel(ref.day)}</span>
+                    </div>
+                    {ref.note ? <p className={styles.editorialQuote}>{ref.note}</p> : null}
+                  </li>
+                );
+              })}
             </ul>
           </RevealBlock>
         ) : null}

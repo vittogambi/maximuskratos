@@ -15,6 +15,8 @@ import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
 import { PlanOutcomeContractEditor } from './PlanOutcomeContractEditor';
 import { PlanLifeBridge } from './PlanLifeBridge';
+import { ActionRecordSheet, type RecordTargetAction } from '@/components/life/ActionRecordSheet';
+import type { PlanActionActivityLinkDto } from '@/lib/life-v7-api';
 import styles from './PlanDetailScreen.module.css';
 
 const LINK_LABELS: Record<string, string> = Object.fromEntries(
@@ -57,7 +59,9 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorFocus, setEditorFocus] = useState<'evidence' | 'general'>('general');
-  const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(true);
+  const [actionLinks, setActionLinks] = useState<PlanActionActivityLinkDto[]>([]);
+  const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
   const toolsPanelId = useId();
   const [resuming, setResuming] = useState(false);
   const [pausing, setPausing] = useState(false);
@@ -207,9 +211,9 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       <div className={styles.workspaceGrid}>
         <div className={styles.strategicCol}>
       <section className="mk-mx-surface mk-plans-block mk-plans-block--summary">
-        <h2 className="mk-plans-section-title">{exploring ? 'Lo que exploras' : 'Lo que buscas'}</h2>
+        <h2 className="mk-plans-section-title">{exploring ? 'Lo que exploras' : 'Mi resultado'}</h2>
         <p className="mk-plans-lead">{summary.outcome}</p>
-        {summary.outcomeCriterion ? (
+        {summary.outcomeCriterion && summary.outcomeCriterion.trim().toLowerCase() !== summary.outcome.trim().toLowerCase() ? (
           <p className="mk-plans-body">{exploring ? 'Quieres saber: ' : 'Lo reconocerás cuando: '}{summary.outcomeCriterion}</p>
         ) : null}
         {(checkLabel || summary.evidenceHint?.trim()) ? (
@@ -258,11 +262,9 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         <h2 className="mk-plans-section-title">
           {stage === 'PREPARING'
             ? 'Lo que quieres hacer'
-            : stage === 'PAUSED'
-              ? 'Las acciones de tu plan'
-              : stage === 'CLOSED'
-                ? 'Lo que trabajaste'
-                : 'Lo que estás haciendo'}
+            : stage === 'CLOSED'
+              ? 'Lo que trabajaste'
+              : 'Tus acciones'}
         </h2>
         {designedActions.length > 0 ? (
           <ol className="mk-plans-actions-list">
@@ -271,10 +273,37 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                 row.occasionsPerWeek ? `${row.occasionsPerWeek} por semana` : null,
                 row.minutesPerOccasion ? `${row.minutesPerOccasion} min` : null,
               ].filter(Boolean);
+              const linked = actionLinks.find((l) => l.planActionId === row.id);
+              const todayIso = new Date().toISOString().slice(0, 10);
               return (
                 <li key={row.id}>
-                  <p className="mk-plans-lead">{row.title}</p>
-                  {loadBits.length ? <p className="mk-plans-meta-label">{loadBits.join(', ')}</p> : null}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                    <p className="mk-plans-lead" style={{ margin: 0 }}>{row.title}</p>
+                    {active ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          setRecordTarget({
+                            actionId: row.id,
+                            planId,
+                            title: row.title,
+                            day: todayIso,
+                            doneWhen: row.doneWhen,
+                          })
+                        }
+                      >
+                        Registrar
+                      </Button>
+                    ) : null}
+                  </div>
+                  {loadBits.length ? (
+                    <p className="mk-plans-meta-label">
+                      {loadBits.join(', ')}
+                      {linked ? ` · Vinculada con ${linked.lifeActivityTitle}` : ''}
+                    </p>
+                  ) : linked ? (
+                    <p className="mk-plans-meta-label">Vinculada con {linked.lifeActivityTitle}</p>
+                  ) : null}
                   <details className="mk-plans-criterion">
                     <summary>Cómo sabrás que la has completado</summary>
                     {row.cue ? <p className="mk-plans-body">Cuándo realizarla: {row.cue}</p> : null}
@@ -478,9 +507,20 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             territory={summary.territory}
             actions={designedActions}
             designedWeeklyMinutes={summary.load?.weeklyMinutes ?? null}
+            onLinksChanged={setActionLinks}
           />
         ) : null}
       </div>
+
+      <ActionRecordSheet
+        open={Boolean(recordTarget)}
+        target={recordTarget}
+        onClose={() => setRecordTarget(null)}
+        onSaved={() => {
+          invalidatePlansListCache();
+          reload();
+        }}
+      />
     </div>
   );
 }

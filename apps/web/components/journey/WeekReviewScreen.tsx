@@ -10,6 +10,7 @@ import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
 import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
 import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';
@@ -41,6 +42,7 @@ export function WeekReviewScreen() {
   const [refreshToken, setRefreshToken] = useState(0);
   const [organizationHref, setOrganizationHref] = useState<string | null>(null);
   const [openOccasions, setOpenOccasions] = useState(0);
+  const [weekReflections, setWeekReflections] = useState<DailyReflectionDto[]>([]);
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -153,6 +155,33 @@ export function WeekReviewScreen() {
   const pausedActions = legacyPlans.flatMap((plan) => plan.actions.filter((a) => a.active !== false && a.pausedAt));
   const hasReview = interventionPlans.length > 0 || legacyPlans.length > 0;
 
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token || !viewedWeek || !weekEnd) return;
+    let cancelled = false;
+    fetchDailyReflections(token, { from: viewedWeek, to: weekEnd })
+      .then((rows) => {
+        if (!cancelled) setWeekReflections(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setWeekReflections([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewedWeek, weekEnd, refreshToken]);
+
+  const weekSummaryCounts = useMemo(() => {
+    if (!data || !viewedWeek || !weekEnd) return null;
+    const actionIds = new Set(scopedPlans.flatMap((p) => p.actions.filter((a) => a.active !== false).map((a) => a.id)));
+    const planned = scopedPlans.flatMap((p) => p.actions.filter((a) => a.active !== false)).reduce((sum, a) => sum + (a.occasionsPerWeek ?? 1), 0);
+    const weekRecs = data.records.filter((r) => actionIds.has(r.actionId) && r.day >= viewedWeek && r.day <= weekEnd);
+    const done = weekRecs.filter((r) => r.status === 'DONE').length;
+    const skipped = weekRecs.filter((r) => r.status === 'SKIPPED').length;
+    const unrecorded = Math.max(0, planned - done - skipped);
+    return { done, skipped, unrecorded, planned };
+  }, [data, scopedPlans, viewedWeek, weekEnd]);
+
   const onWrite = useCallback(() => {
     setRefreshToken((v) => v + 1);
     void load();
@@ -196,15 +225,77 @@ export function WeekReviewScreen() {
       onToday={() => syncWeek(0)}
     >
       <header className={styles.intro}>
-        <p className={styles.kicker}>Revisión del plan</p>
-        <h1 className={styles.introTitle}>{interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Revisión del plan'}</h1>
-        {viewedWeek && weekEnd ? <p className={styles.meta}>{formatWeekRange(viewedWeek, weekEnd)}</p> : null}
+        <p className={styles.kicker}>Revisión semanal</p>
+        <h1 className={styles.introTitle}>
+          {interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Mira atrás para seguir adelante.'}
+        </h1>
+        {viewedWeek && weekEnd ? <p className={styles.meta}>{formatWeekRange(viewedWeek, weekEnd)} · Los registros son un punto de partida, no una nota sobre tu vida.</p> : null}
         {organizationHref ? (
           <ButtonLink variant="ghost" className={styles.alignStart} href={organizationHref}>
             Revisar la organización
           </ButtonLink>
         ) : null}
       </header>
+      {weekSummaryCounts && weekSummaryCounts.planned > 0 ? (
+        <section
+          aria-label="Resumen de registros de la semana"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: '10px',
+            padding: '14px',
+            borderRadius: '16px',
+            border: '1px solid rgba(122, 201, 156, 0.2)',
+            background: 'radial-gradient(120% 90% at 0% 0%, rgba(122, 201, 156, 0.09) 0%, #14161a 70%)',
+          }}
+        >
+          <div style={{ display: 'grid', gap: '3px' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '30px', lineHeight: 1, color: '#8fd4ab' }}>
+              {weekSummaryCounts.done}
+            </strong>
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
+          </div>
+          <div style={{ display: 'grid', gap: '3px' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '30px', lineHeight: 1, color: '#ddb878' }}>
+              {weekSummaryCounts.skipped}
+            </strong>
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
+          </div>
+          <div style={{ display: 'grid', gap: '3px' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '30px', lineHeight: 1, color: '#f3f1ed' }}>
+              {weekSummaryCounts.unrecorded}
+            </strong>
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Sin registro</span>
+          </div>
+        </section>
+      ) : null}
+      {weekReflections.length > 0 ? (
+        <section
+          aria-label="Reflexiones de esta semana"
+          style={{
+            display: 'grid',
+            gap: '10px',
+            padding: '16px',
+            borderRadius: '16px',
+            border: '1px solid rgba(215, 178, 109, 0.22)',
+            background: '#14161a',
+          }}
+        >
+          <p style={{ margin: 0, fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#d7b26d' }}>
+            Lo que escribiste esta semana
+          </p>
+          {weekReflections.map((ref) => (
+            <div key={ref.id} style={{ display: 'grid', gap: '4px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{ref.day}</span>
+              {ref.note ? (
+                <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: '16px', lineHeight: 1.45, color: '#f3f1ed' }}>
+                  “{ref.note}”
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </section>
+      ) : null}
       {error && data ? (
         <MemberNote tone="error">
           <p>{error}</p>
