@@ -700,6 +700,46 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     setPreparingWeek(false);
   }
 
+  // V7-A: Unify Inicio — whenever the member has their real Life template & projection,
+  // ALWAYS render the single living LifeHome (with or without active plans, direction, or diagnostics),
+  // so activating a plan NEVER drops Mi día / agenda or swaps to the legacy matrix board.
+  if (lifeTemplate && lifeProjection) {
+    return (
+      <div className={`mk-mx-wrap ${styles.wrap}`} data-life-access={lifeAccess}>
+        <h1 className="mk-mx-sr-only">Inicio</h1>
+        <div className={`${styles.arrival} ${styles.arrivalLife}`}>
+          {welcomePending ? (
+            <p className={styles.pending} role="status">No pudimos guardar la introducción. Puedes seguir desde aquí.</p>
+          ) : null}
+          <LifeHome
+            today={lifeTemplate.today}
+            weekStart={lifeTemplate.weekStart}
+            absent={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT'}
+            projection={lifeProjection}
+            next={lifeNext}
+            agenda={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT' ? [] : lifeAgenda}
+            pending={lifeSessions.filter((row) => row.day === null).map((row) => ({
+              id: row.id,
+              name: row.name,
+              minutes: row.minutes,
+              type: row.type,
+              href: `/semana?vista=reloj&sesion=${row.id}`,
+            }))}
+            directionStatement={direction ?? null}
+            calendar={calendar}
+            onCalendarRefresh={() => {
+              const token = getAccessToken();
+              if (token) return refreshWeek(token);
+            }}
+            preparing={preparingWeek}
+            weekError={lifeWeekError}
+            onPrepare={!lifeSnapshot || lifeSnapshot.mode === 'ABSENT' ? () => void prepareWeekFromHome() : undefined}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if ((pattern === 'fresh' && next?.kind === 'empty') || (pattern === 'early' && !showMatrix)) {
     const primary = applyLifeWeekEntry(freshPrimary(welcomeIntent), weekAction) ?? freshPrimary(welcomeIntent);
     const isFresh = pattern === 'fresh' && next?.kind === 'empty';

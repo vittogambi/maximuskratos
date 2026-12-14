@@ -1,30 +1,60 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowUpRight,
-  Brain,
+  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  Clock,
-  Compass,
-  LayoutGrid,
+  Dumbbell,
+  SlidersHorizontal,
+  Sun,
   Target,
 } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth-storage';
+import {
+  JourneyApiError,
+  saveRecord,
+  type CalendarPayload,
+  type PlanRow,
+} from '@/lib/journey-api';
 import { fetchPlansList } from '@/lib/plans-cache';
-import type { PlanRow } from '@/lib/journey-api';
-import { planStageLabel } from '@/lib/territory-ui-copy';
-import { Button } from '@/components/ui/Button';
+import {
+  fetchActionLinks,
+  fetchDailyReflections,
+  type DailyReflectionDto,
+  type PlanActionActivityLinkDto,
+} from '@/lib/life-v7-api';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
 import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes } from '@/app/prototipos/vida/v4/time';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import type { ActivityType } from '@/app/prototipos/vida/v4/model';
 import { longCivilDay, shortWeekRange } from '@/lib/life-week';
-import { AnimatedMinutes, CollapseMotion, MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { CollapseMotion, MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import {
+  ActionRecordSheet,
+  type ActionRecordStatus,
+  type RecordTargetAction,
+} from './ActionRecordSheet';
+import { DailyReflectionSheet } from './DailyReflectionSheet';
 import styles from './LifeHomeV4.module.css';
+
+type LocalActionRecord = {
+  actionId: string;
+  day: string;
+  status: ActionRecordStatus;
+  note: string | null;
+  revision?: number;
+};
+
+type FlatPlanAction = PlanRow['actions'][number] & {
+  planId: string;
+  planTitle: string;
+  planTerritory: string | null;
+};
 
 const LABEL_MAP: Record<string, string> = {
   Dormir: 'Descanso',
@@ -36,6 +66,15 @@ const LABEL_MAP: Record<string, string> = {
   'Tiempo en familia': 'Familia',
   Ocio: 'Tiempo personal',
 };
+
+const TERRITORY_LABELS: Record<string, string> = {
+  MENTALIDAD: 'Mentalidad',
+  RELACIONES: 'Relaciones',
+  FINANZAS: 'Finanzas',
+  SALUD_FISICA: 'Salud física',
+};
+
+const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 function cleanName(name: string): string {
   if (LABEL_MAP[name]) return LABEL_MAP[name];
@@ -54,6 +93,11 @@ function weekday(iso: string): number {
   return value === 0 ? 7 : value;
 }
 
+function addIsoDays(iso: string, offset: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+}
+
 function currentMinutesLocal(): number {
   const now = new Date();
   return now.getHours() * 60 + now.getMinutes();
@@ -63,10 +107,10 @@ function guessTypeFromName(name: string): ActivityType {
   const lower = name.toLowerCase();
   if (/dormir|descanso/.test(lower)) return 'sleep';
   if (/trabaj/.test(lower)) return 'work';
-  if (/gimnasio|fútbol|correr|entren|deport/.test(lower)) return 'sport';
+  if (/gimnasio|fútbol|correr|entren|deport|movim/.test(lower)) return 'sport';
   if (/comida|aliment|cocin/.test(lower)) return 'food';
   if (/traslad|viaj/.test(lower)) return 'transit';
-  if (/estudi|leer|curso|piano/.test(lower)) return 'learning';
+  if (/estudi|leer|curso|piano|revisar|organiz/.test(lower)) return 'learning';
   if (/familia|amig|social/.test(lower)) return 'social';
   if (/hogar|casa/.test(lower)) return 'home';
   return 'other';
@@ -77,10 +121,11 @@ export function LifeHome({
   weekStart,
   absent,
   projection,
-  next,
   agenda,
   pending,
   directionStatement,
+  calendar,
+  onCalendarRefresh,
   preparing,
   weekError,
   onPrepare,
@@ -93,39 +138,154 @@ export function LifeHome({
   agenda: AgendaRow[];
   pending: { id: string; name: string; minutes: number; type: ActivityType; href: string }[];
   directionStatement?: string | null;
+  calendar?: CalendarPayload | null;
+  onCalendarRefresh?: () => Promise<void> | void;
   preparing: boolean;
   weekError: boolean;
   onPrepare?: () => void;
 }) {
   const [showEarlier, setShowEarlier] = useState(false);
   const [activePlans, setActivePlans] = useState<PlanRow[]>([]);
+  const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
+  const [todayReflection, setTodayReflection] = useState<DailyReflectionDto | null>(null);
+  const [reflectionOpen, setReflectionOpen] = useState(false);
+  const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
+  const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const [undoState, setUndoState] = useState<{
+    actionId: string;
+    day: string;
+    title: string;
+    previousStatus: ActionRecordStatus;
+    revision: number | null;
+  } | null>(null);
+  const [localRecords, setLocalRecords] = useState<Map<string, LocalActionRecord>>(new Map());
+  const quickLockRef = useRef(false);
 
   useEffect(() => {
     const token = getAccessToken();
     if (!token) return;
     let mounted = true;
-    fetchPlansList(token)
-      .then((rows) => {
-        if (!mounted) return;
-        setActivePlans(
-          rows.filter((p) => {
-            const s = p.stage ?? p.status;
-            return s === 'ACTIVE' || s === 'MAINTENANCE' || s === 'PREPARING';
-          }),
-        );
-      })
-      .catch(() => {
-        if (mounted) setActivePlans([]);
-      });
+    Promise.all([
+      fetchPlansList(token).catch(() => [] as PlanRow[]),
+      fetchActionLinks(token).catch(() => [] as PlanActionActivityLinkDto[]),
+      fetchDailyReflections(token, { from: today, to: today }).catch(() => [] as DailyReflectionDto[]),
+    ]).then(([plans, actionLinks, reflections]) => {
+      if (!mounted) return;
+      setActivePlans(
+        plans.filter((p) => {
+          const s = p.stage ?? p.status;
+          return s === 'ACTIVE' || s === 'MAINTENANCE' || s === 'PREPARING';
+        }),
+      );
+      setLinks(actionLinks);
+      setTodayReflection(reflections.find((r) => r.day === today) ?? null);
+    });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [today]);
+
+  // Keep local optimistic/confirmed records synced when calendar refreshes
+  useEffect(() => {
+    if (!calendar?.records) return;
+    setLocalRecords(new Map());
+  }, [calendar?.records]);
+
+  const weekEnd = useMemo(() => addIsoDays(weekStart, 6), [weekStart]);
+
+  const allRecords = useMemo(() => {
+    const map = new Map<string, LocalActionRecord>();
+    for (const r of calendar?.records ?? []) {
+      map.set(`${r.actionId}|${r.day}`, {
+        actionId: r.actionId,
+        day: r.day,
+        status: r.status as ActionRecordStatus,
+        note: r.note,
+        revision: r.revision,
+      });
+    }
+    for (const [k, r] of localRecords.entries()) {
+      map.set(k, r);
+    }
+    return map;
+  }, [calendar?.records, localRecords]);
+
+  const recordFor = useCallback(
+    (actionId: string, dayIso: string): LocalActionRecord | undefined => allRecords.get(`${actionId}|${dayIso}`),
+    [allRecords],
+  );
+
+  // Active plans from calendar (with their real actions)
+  const activeCalendarPlans = useMemo(
+    () =>
+      (calendar?.plans ?? []).filter((p) => {
+        const s = p.stage ?? p.status;
+        return s === 'ACTIVE' || s === 'MAINTENANCE';
+      }),
+    [calendar?.plans],
+  );
+
+  const allActivePlanActions = useMemo<FlatPlanAction[]>(
+    () =>
+      activeCalendarPlans.flatMap((p) =>
+        (p.actions ?? [])
+          .filter((a) => a.active)
+          .map((a) => ({
+            ...a,
+            planId: p.id,
+            planTitle: p.title,
+            planTerritory: p.territory ?? null,
+          })),
+      ),
+    [activeCalendarPlans],
+  );
+
+  const leadPlan = activeCalendarPlans[0] ?? null;
+  const leadPlanActions = useMemo(() => {
+    if (!leadPlan) return [];
+    return allActivePlanActions.filter((a) => a.planId === leadPlan.id);
+  }, [allActivePlanActions, leadPlan]);
+
+  // Primary multi-session action for session chips widget
+  const leadMultiAction = useMemo(() => {
+    if (!leadPlanActions.length) return null;
+    return (
+      [...leadPlanActions].sort(
+        (a, b) => (b.occasionsPerWeek ?? 1) - (a.occasionsPerWeek ?? 1),
+      )[0] ?? null
+    );
+  }, [leadPlanActions]);
+
+  // Weekly done count for the lead multi-session action (real ActionRecord rows in [weekStart..weekEnd])
+  const leadMultiDoneDays = useMemo(() => {
+    if (!leadMultiAction) return [] as string[];
+    const days: string[] = [];
+    for (const r of allRecords.values()) {
+      if (r.actionId === leadMultiAction.id && r.status === 'DONE' && r.day >= weekStart && r.day <= weekEnd) {
+        days.push(r.day);
+      }
+    }
+    return days.sort();
+  }, [allRecords, leadMultiAction, weekStart, weekEnd]);
+
+  const leadPlannedSessions = Math.max(1, Math.min(7, leadMultiAction?.occasionsPerWeek ?? 1));
+
+  // Linked maps: lifeActivityId -> PlanActionActivityLinkDto and planActionId -> PlanActionActivityLinkDto
+  const linkByActivityId = useMemo(() => {
+    const map = new Map<string, PlanActionActivityLinkDto>();
+    for (const link of links) map.set(link.lifeActivityId, link);
+    return map;
+  }, [links]);
+
+  const linkByActionId = useMemo(() => {
+    const map = new Map<string, PlanActionActivityLinkDto>();
+    for (const link of links) map.set(link.planActionId, link);
+    return map;
+  }, [links]);
 
   const todayNum = weekday(today);
   const day = projection.days.find((row) => row.day === todayNum);
-  const clockedToday = day?.clockedMinutes ?? 0;
-  const openTodayMinutes = day?.openMinutes ?? 0;
   const openTodayRows = !absent && day ? day.open : [];
 
   const nowMin = currentMinutesLocal();
@@ -133,50 +293,154 @@ export function LifeHome({
   const upcomingRows = agenda.filter((row) => row.order + row.minutes > nowMin);
   const earlierMinutes = earlierRows.reduce((sum, row) => sum + row.minutes, 0);
 
-  // Strict temporal hero: only clocked agenda items can appear as "Próxima actividad"
-  const nextClockedRow = upcomingRows[0] ?? null;
-  const temporalHero = nextClockedRow
-    ? {
-        href: `/semana?vista=reloj&lifeDia=${nextClockedRow.day ?? todayNum}&sesion=${nextClockedRow.sourceId}`,
-        title: cleanName(nextClockedRow.name),
-        detail: `${
-          nextClockedRow.piece === 'until'
-            ? `00:00–${nextClockedRow.label.replace(/^Hasta las\s+/i, '')}`
-            : nextClockedRow.piece === 'from'
-              ? `${nextClockedRow.label.replace(/^Desde las\s+/i, '')}–24:00`
-              : nextClockedRow.label.replace(' a ', '–')
-        } · ${formatMinutes(nextClockedRow.minutes)}`,
-        type: guessTypeFromName(nextClockedRow.name),
-      }
-    : next && !/poner hora|sin hora/i.test(next.detail)
-      ? {
-          href: next.href,
-          title: cleanName(next.title),
-          detail: next.detail,
-          type: guessTypeFromName(next.title),
-        }
-      : null;
+  // Deduplicate: which planActionIds are ALREADY represented by a linked habitual row in today's clocked agenda?
+  const representedActionIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of agenda) {
+      const link = linkByActivityId.get(row.activityId);
+      if (link) set.add(link.planActionId);
+    }
+    return set;
+  }, [agenda, linkByActivityId]);
 
-  // Group pending sessions by activity name so counters never mix sessions and activities
-  const pendingGrouped = Array.from(
-    pending.reduce((map, row) => {
-      const key = `${row.name}|${row.minutes}`;
-      const prev = map.get(key);
-      if (prev) {
-        prev.count += 1;
-      } else {
-        map.set(key, { ...row, count: 1 });
-      }
-      return map;
-    }, new Map<string, { id: string; name: string; minutes: number; type: ActivityType; href: string; count: number }>())
-      .values(),
+  const unlinkedTodayPlanActions = useMemo(
+    () =>
+      allActivePlanActions.filter((action) => {
+        if (representedActionIds.has(action.id)) return false;
+        if (action.weekday != null && action.weekday !== todayNum) return false;
+        return true;
+      }),
+    [allActivePlanActions, representedActionIds, todayNum],
   );
 
-  const weeklyFlexTotal = projection.weeklyHours.reduce((sum, row) => sum + row.minutes, 0);
-  const weeklyFlexNames = projection.weeklyHours.map((row) => cleanName(row.name)).join(' y ');
-  const denom = Math.max(WEEK_MINUTES, projection.describedMinutes, 1);
-  const clockPct = Math.min(100, (projection.clockedMinutes / denom) * 100);
-  const flexPct = Math.min(100 - clockPct, (projection.unscheduledMinutes / denom) * 100);
+  // Group pending sessions by activity name
+  const pendingGrouped = useMemo(
+    () =>
+      Array.from(
+        pending
+          .reduce((map, row) => {
+            const key = `${row.name}|${row.minutes}`;
+            const prev = map.get(key);
+            if (prev) prev.count += 1;
+            else map.set(key, { ...row, count: 1 });
+            return map;
+          }, new Map<string, { id: string; name: string; minutes: number; type: ActivityType; href: string; count: number }>())
+          .values(),
+      ),
+    [pending],
+  );
+
+  async function handleQuickToggleDone(actionId: string, title: string, dayIso: string) {
+    const token = getAccessToken();
+    if (!token || quickLockRef.current) return;
+    quickLockRef.current = true;
+    setQuickBusyId(actionId);
+    setRecordError(null);
+    const existing = recordFor(actionId, dayIso);
+    const prevStatus: ActionRecordStatus = existing?.status ?? 'PENDING';
+    const nextStatus: ActionRecordStatus = prevStatus === 'DONE' ? 'PENDING' : 'DONE';
+    const expectedRevision = typeof existing?.revision === 'number' ? existing.revision : null;
+    try {
+      const saved = await saveRecord(token, {
+        actionId,
+        day: dayIso,
+        status: nextStatus,
+        expectedRevision,
+      });
+      setLocalRecords((prev) => {
+        const next = new Map(prev);
+        next.set(`${actionId}|${dayIso}`, {
+          actionId,
+          day: dayIso,
+          status: nextStatus,
+          note: existing?.note ?? null,
+          revision: typeof saved?.revision === 'number' ? saved.revision : (existing?.revision ?? 0) + 1,
+        });
+        return next;
+      });
+      if (nextStatus === 'DONE') {
+        setUndoState({
+          actionId,
+          day: dayIso,
+          title,
+          previousStatus: prevStatus,
+          revision: typeof saved?.revision === 'number' ? saved.revision : null,
+        });
+      } else {
+        setUndoState(null);
+      }
+      await onCalendarRefresh?.();
+    } catch (err) {
+      if (err instanceof JourneyApiError && err.status === 409) {
+        setRecordError('Este registro cambió en otra ventana. Actualizamos tu jornada.');
+        await onCalendarRefresh?.();
+      } else {
+        setRecordError('No se pudo actualizar el registro. Inténtalo de nuevo.');
+      }
+    } finally {
+      quickLockRef.current = false;
+      setQuickBusyId(null);
+    }
+  }
+
+  async function handleUndoQuick() {
+    const token = getAccessToken();
+    if (!token || !undoState || quickLockRef.current) return;
+    quickLockRef.current = true;
+    const prev = undoState;
+    setUndoState(null);
+    try {
+      const saved = await saveRecord(token, {
+        actionId: prev.actionId,
+        day: prev.day,
+        status: prev.previousStatus,
+        expectedRevision: prev.revision,
+      });
+      setLocalRecords((cur) => {
+        const next = new Map(cur);
+        next.set(`${prev.actionId}|${prev.day}`, {
+          actionId: prev.actionId,
+          day: prev.day,
+          status: prev.previousStatus,
+          note: null,
+          revision: typeof saved?.revision === 'number' ? saved.revision : 0,
+        });
+        return next;
+      });
+      await onCalendarRefresh?.();
+    } catch {
+      setRecordError('No se pudo deshacer el registro.');
+    } finally {
+      quickLockRef.current = false;
+    }
+  }
+
+  function openRecordSheetFor(actionId: string) {
+    const action = allActivePlanActions.find((a) => a.id === actionId);
+    if (!action) return;
+    const rec = recordFor(action.id, today);
+    setRecordTarget({
+      actionId: action.id,
+      planId: action.planId,
+      title: action.title,
+      territoryLabel: action.planTerritory ? TERRITORY_LABELS[action.planTerritory] ?? action.planTerritory : null,
+      day: today,
+      doneWhen: action.doneWhen,
+      currentStatus: rec?.status,
+      currentNote: rec?.note,
+      currentRevision: typeof rec?.revision === 'number' ? rec.revision : null,
+    });
+  }
+
+  const weekDays = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const iso = addIsoDays(weekStart, i);
+        const dayNum = Number(iso.slice(8, 10));
+        return { iso, letter: DAY_LETTERS[i], dayNum, isToday: iso === today };
+      }),
+    [weekStart, today],
+  );
 
   const renderTimelineRow = (row: AgendaRow) => {
     const rowType = guessTypeFromName(row.name);
@@ -194,6 +458,60 @@ export function LifeHome({
       startTime = parts[0] ?? row.label;
       endTime = parts[1] ?? '';
     }
+
+    const linked = linkByActivityId.get(row.activityId);
+    const linkedRecord = linked ? recordFor(linked.planActionId, today) : undefined;
+    const isLinkedDone = linkedRecord?.status === 'DONE';
+    const isLinkedSkipped = linkedRecord?.status === 'SKIPPED';
+
+    if (linked) {
+      // Unified single row: habitual activity linked explicitly to a PlanAction (no duplicate!)
+      return (
+        <li key={row.key}>
+          <div className={styles.timeRow}>
+            <span className={styles.timeCol}>
+              <strong>{startTime}</strong>
+              <span>{endTime}</span>
+            </span>
+            <div className={`${styles.timeCard} ${isLinkedDone ? styles.timeCardDone : ''}`}>
+              <span className={styles.rail} style={{ background: '#7ac99c' }} aria-hidden="true" />
+              <span
+                className={styles.iconPill}
+                style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c', width: 32, height: 32 }}
+              >
+                <TypeMark type={rowType} size={15} />
+              </span>
+              <button
+                type="button"
+                className={styles.rowTextBtn}
+                onClick={() => openRecordSheetFor(linked.planActionId)}
+              >
+                <span className={styles.rowTitle}>{linked.actionTitle}</span>
+                <span className={styles.rowMeta}>
+                  {isLinkedDone
+                    ? `Registrada como hecha · ${cleanName(row.name)}`
+                    : isLinkedSkipped
+                      ? `Hoy no realizada · ${cleanName(row.name)}`
+                      : `Vinculada con ${cleanName(row.name)} · Acción de tu plan`}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.checkBtn} ${isLinkedDone ? styles.checkBtnDone : ''}`}
+                aria-label={isLinkedDone ? `Desmarcar ${linked.actionTitle}` : `Marcar ${linked.actionTitle} como hecha`}
+                aria-pressed={isLinkedDone}
+                disabled={quickBusyId === linked.planActionId}
+                onClick={() => void handleQuickToggleDone(linked.planActionId, linked.actionTitle, today)}
+              >
+                {isLinkedDone ? <Check size={15} strokeWidth={2.75} aria-hidden="true" /> : null}
+              </button>
+            </div>
+          </div>
+        </li>
+      );
+    }
+
+    // Pure habitual activity: NO mandatory checkbox!
     return (
       <li key={row.key}>
         <Link href={`/semana?vista=reloj&lifeDia=${row.day ?? todayNum}&sesion=${row.sourceId}`} className={styles.timeRow}>
@@ -212,7 +530,11 @@ export function LifeHome({
             <span style={{ minWidth: 0 }}>
               <span className={styles.rowTitle}>{cleanName(row.name)}</span>
               <span className={styles.rowMeta}>
-                {row.piece === 'from' ? 'Continúa mañana' : row.piece === 'until' ? 'Desde anoche' : formatMinutes(row.minutes)}
+                {row.piece === 'from'
+                  ? 'Actividad habitual · Continúa mañana'
+                  : row.piece === 'until'
+                    ? 'Actividad habitual · Desde anoche'
+                    : `Actividad habitual · ${formatMinutes(row.minutes)}`}
               </span>
             </span>
             <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
@@ -222,13 +544,19 @@ export function LifeHome({
     );
   };
 
+  const primaryUnrecordedAction = useMemo(() => {
+    const firstOpen = allActivePlanActions.find((a) => recordFor(a.id, today)?.status !== 'DONE');
+    return firstOpen ?? allActivePlanActions[0] ?? null;
+  }, [allActivePlanActions, recordFor, today]);
+
   return (
     <MkMotionProvider>
       <section className={styles.wrap} aria-label="Tu día">
         <RevealBlock delay={0}>
           <header className={styles.header}>
             <p className={styles.kicker}>{longCivilDay(today)}</p>
-            <h2 className={styles.title}>Tu día en perspectiva.</h2>
+            <h2 className={styles.title}>Tu día, a tu manera.</h2>
+            <p className={styles.sub}>Organiza lo importante. Adapta lo demás.</p>
           </header>
         </RevealBlock>
 
@@ -238,137 +566,208 @@ export function LifeHome({
           </p>
         ) : null}
 
-        {/* 1. Hero Contextual Card */}
-        <RevealBlock delay={0.05}>
-          {absent && onPrepare ? (
-            <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
-              <div className={styles.heroTop}>
-                <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Tu rutina está lista</span>
-                <span className={styles.sectionCount}>Semana del {shortWeekRange(weekStart)}</span>
-              </div>
-              <p className={styles.sub}>
-                Prepara esta semana concreta desde tu rutina habitual para organizar horas y sesiones sin modificar tu plantilla.
-              </p>
-              <Button variant="primary" size="lg" block loading={preparing} onClick={onPrepare}>
-                {`Usar mi rutina del ${shortWeekRange(weekStart)}`}
-              </Button>
-            </div>
-          ) : temporalHero ? (
-            <Link href={temporalHero.href} className={styles.heroCard}>
-              <div className={styles.heroTop}>
-                <span className={styles.heroEyebrow}>Próxima actividad planificada</span>
-                <span className={styles.heroLink}>
-                  Ver actividad
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </span>
-              </div>
-              <div className={styles.heroBody}>
-                <span
-                  className={styles.heroBadge}
-                  style={{
-                    background: `color-mix(in srgb, ${typeColor(temporalHero.type)} 18%, transparent)`,
-                    color: typeColor(temporalHero.type),
-                  }}
-                >
-                  <TypeMark type={temporalHero.type} size={20} />
-                </span>
-                <div>
-                  <h3 className={styles.heroTitle}>{temporalHero.title}</h3>
-                  <p className={styles.heroDetail}>{temporalHero.detail}</p>
-                </div>
-              </div>
-            </Link>
-          ) : (
-            <Link href="/semana?vista=reloj" className={`${styles.heroCard} ${styles.heroCardWarm}`}>
-              <div className={styles.heroTop}>
-                <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Hoy</span>
-                <span className={styles.goldLink} style={{ minHeight: 'auto' }}>
-                  Ver agenda
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </span>
-              </div>
-              <div className={styles.heroBody}>
-                <div>
-                  <h3 className={styles.heroTitle}>Tu día está en orden</h3>
-                  <p className={styles.heroDetail}>
-                    {openTodayRows.length > 0
-                      ? `Tienes ${openTodayRows.length === 1 ? '1 actividad flexible' : `${openTodayRows.length} actividades flexibles`} por organizar.`
-                      : `Semana del ${shortWeekRange(weekStart)}.`}
-                  </p>
-                </div>
-              </div>
-            </Link>
-          )}
-        </RevealBlock>
-
-        {/* 2. Today Metrics with Micro-Bars (zero duplication with Esta semana) */}
-        <RevealBlock delay={0.1} className={styles.statGrid}>
-          <div className={styles.statCard}>
-            <strong className={styles.statVal}>{formatMinutes(clockedToday)}</strong>
-            <span className={styles.statLabel}>Con horario hoy</span>
-            <div className={styles.microTrack} aria-hidden="true">
-              <i
-                className={styles.microFill}
-                style={{ width: `${Math.min(100, (clockedToday / 1440) * 100)}%`, background: 'var(--mk-gold, #d7b26d)' }}
-              />
-            </div>
-          </div>
-          <div className={styles.statCard}>
-            <strong className={styles.statVal}>{formatMinutes(openTodayMinutes)}</strong>
-            <span className={styles.statLabel}>Sin hora fija hoy</span>
-            <div className={styles.microTrack} aria-hidden="true">
-              <i
-                className={styles.microFill}
-                style={{ width: `${Math.min(100, (openTodayMinutes / 1440) * 100)}%`, background: '#9c9ee6' }}
-              />
-            </div>
-          </div>
-        </RevealBlock>
-
-        {activePlans.length > 0 ? (
-          <RevealBlock delay={0.12} className={styles.card}>
-            <div className={styles.sectionHead}>
-              <h3 className={styles.sectionTitle}>Tus cambios</h3>
-              <Link href="/planes" className={styles.goldLink}>
-                Ver planes
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-            </div>
-            <ul className={styles.actionList}>
-              {activePlans.slice(0, 3).map((plan) => {
-                const st = plan.stage ?? plan.status ?? 'ACTIVE';
-                const href = st === 'PREPARING' ? `/disenar/${plan.id}` : `/planes/${plan.id}`;
-                return (
-                  <li key={plan.id}>
-                    <div className={styles.actionRow}>
-                      <div className={styles.actionLeft}>
-                        <span
-                          className={styles.iconPill}
-                          style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c' }}
-                        >
-                          <Target size={16} aria-hidden="true" />
-                        </span>
-                        <div style={{ minWidth: 0 }}>
-                          <span className={styles.rowTitle}>{plan.title}</span>
-                          <span className={styles.rowMeta}>{planStageLabel(st)}</span>
-                        </div>
-                      </div>
-                      <Link href={href} className={styles.pillAction}>
-                        {st === 'PREPARING' ? 'Continuar' : 'Ver'}
-                      </Link>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </RevealBlock>
+        {recordError ? (
+          <p className={styles.errorNote} role="alert">
+            {recordError}
+          </p>
         ) : null}
 
         <div className={styles.desktopCols}>
-          <div style={{ display: 'grid', gap: '16px' }}>
-            {/* 3. Por organizar hoy (zero duplication with weekly pending) */}
+          {/* LEFT COLUMN: Active change + Mi día + Por organizar hoy */}
+          <div className={styles.colStack}>
+            {/* 1. Primary Hero Card: Active Change OR Prepare Week OR Routine Ready */}
+            <RevealBlock delay={0.04}>
+              {absent && onPrepare ? (
+                <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
+                  <div className={styles.heroTop}>
+                    <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Tu rutina está lista</span>
+                    <span className={styles.sectionCount}>Semana del {shortWeekRange(weekStart)}</span>
+                  </div>
+                  <p className={styles.sub}>
+                    Prepara esta semana concreta desde tu rutina habitual para ubicar horas y sesiones sin modificar tu plantilla.
+                  </p>
+                  <Button variant="primary" size="lg" block loading={preparing} onClick={onPrepare}>
+                    {`Usar mi rutina del ${shortWeekRange(weekStart)}`}
+                  </Button>
+                </div>
+              ) : leadPlan ? (
+                <div className={styles.heroCard}>
+                  <div className={styles.heroTop}>
+                    <span className={styles.heroEyebrow}>Tu cambio en marcha</span>
+                    <Target size={16} color="#8fd4ab" aria-hidden="true" />
+                  </div>
+                  <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
+                  {leadMultiAction ? (
+                    <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
+                      {Array.from({ length: leadPlannedSessions }, (_, idx) => {
+                        const completed = idx < leadMultiDoneDays.length;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
+                            onClick={() => openRecordSheetFor(leadMultiAction.id)}
+                          >
+                            {completed ? (
+                              <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                            ) : (
+                              <Dumbbell size={15} aria-hidden="true" />
+                            )}
+                            <span>{`Sesión ${idx + 1}`}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                  <div className={styles.heroFoot}>
+                    <span className={styles.heroMeta}>
+                      {leadMultiDoneDays.length > 0
+                        ? `${leadMultiDoneDays.length} de ${leadPlannedSessions} sesiones registradas esta semana`
+                        : `${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana`}
+                    </span>
+                    <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
+                      Ver plan
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
+                  <div className={styles.heroTop}>
+                    <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Tu punto de partida</span>
+                  </div>
+                  <h3 className={styles.heroTitle}>Empieza con lo que ya haces.</h3>
+                  <p className={styles.sub}>
+                    Tu rutina está disponible. No necesitas tener un plan para organizar tu día.
+                  </p>
+                  <ButtonLink variant="secondary" block href="/semana?vista=reloj">
+                    Consultar mi semana
+                  </ButtonLink>
+                </div>
+              )}
+            </RevealBlock>
+
+            {/* 2. Mi día — Unified Habitual Agenda + Plan Actions (deduplicated when linked) */}
+            {agenda.length > 0 || unlinkedTodayPlanActions.length > 0 ? (
+              <RevealBlock delay={0.09} className={styles.openSection}>
+                <div className={styles.sectionHead}>
+                  <h3 className={styles.sectionTitle}>Mi día</h3>
+                  <Link href="/semana?vista=reloj" className={styles.goldLink}>
+                    Ver agenda
+                  </Link>
+                </div>
+
+                {earlierRows.length > 0 ? (
+                  <div>
+                    <button
+                      type="button"
+                      className={styles.earlierToggle}
+                      aria-expanded={showEarlier}
+                      onClick={() => setShowEarlier((open) => !open)}
+                    >
+                      <span>
+                        {earlierRows.length === 1
+                          ? `1 actividad anterior · ${formatMinutes(earlierMinutes)} planificadas`
+                          : `${earlierRows.length} actividades anteriores · ${formatMinutes(earlierMinutes)} planificadas`}
+                      </span>
+                      {showEarlier ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+                    </button>
+                    <CollapseMotion open={showEarlier}>
+                      <ul className={styles.timeline} style={{ paddingTop: '8px', paddingBottom: '8px', opacity: 0.85 }}>
+                        {earlierRows.map(renderTimelineRow)}
+                      </ul>
+                    </CollapseMotion>
+                  </div>
+                ) : null}
+
+                {upcomingRows.length > 0 ? (
+                  <ul className={styles.timeline}>{upcomingRows.map(renderTimelineRow)}</ul>
+                ) : null}
+
+                {unlinkedTodayPlanActions.length > 0 ? (
+                  <ul className={styles.timeline}>
+                    {unlinkedTodayPlanActions.map((action) => {
+                      const rec = recordFor(action.id, today);
+                      const isDone = rec?.status === 'DONE';
+                      const isSkipped = rec?.status === 'SKIPPED';
+                      const actionType = guessTypeFromName(action.title);
+                      const linkInfo = linkByActionId.get(action.id);
+                      const minsPerOccasion = (action as { minutesPerOccasion?: number | null }).minutesPerOccasion ?? null;
+                      return (
+                        <li key={action.id}>
+                          <div className={styles.timeRow}>
+                            <span className={styles.timeCol}>
+                              <strong>Sin</strong>
+                              <span>hora</span>
+                            </span>
+                            <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''}`}>
+                              <span
+                                className={styles.rail}
+                                style={{ background: isDone ? '#7ac99c' : 'var(--mk-gold, #d7b26d)' }}
+                                aria-hidden="true"
+                              />
+                              <span
+                                className={styles.iconPill}
+                                style={{
+                                  background: isDone ? 'rgba(122, 201, 156, 0.16)' : 'rgba(215, 178, 109, 0.14)',
+                                  color: isDone ? '#7ac99c' : 'var(--mk-gold, #d7b26d)',
+                                  width: 32,
+                                  height: 32,
+                                }}
+                              >
+                                <TypeMark type={actionType} size={15} />
+                              </span>
+                              <button
+                                type="button"
+                                className={styles.rowTextBtn}
+                                onClick={() => openRecordSheetFor(action.id)}
+                              >
+                                <span className={styles.rowTitle}>{action.title}</span>
+                                <span className={styles.rowMeta}>
+                                  {isDone
+                                    ? 'Registrada como hecha'
+                                    : isSkipped
+                                      ? 'Hoy no realizada'
+                                      : linkInfo
+                                        ? `Vinculada con ${linkInfo.lifeActivityTitle} · Acción de tu plan`
+                                        : minsPerOccasion
+                                          ? `${formatMinutes(minsPerOccasion)} · Acción de tu plan`
+                                          : 'Acción flexible de tu plan'}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                className={`${styles.checkBtn} ${isDone ? styles.checkBtnDone : ''}`}
+                                aria-label={isDone ? `Desmarcar ${action.title}` : `Marcar ${action.title} como hecha`}
+                                aria-pressed={isDone}
+                                disabled={quickBusyId === action.id}
+                                onClick={() => void handleQuickToggleDone(action.id, action.title, today)}
+                              >
+                                {isDone ? <Check size={15} strokeWidth={2.75} aria-hidden="true" /> : null}
+                              </button>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+
+                {primaryUnrecordedAction ? (
+                  <button
+                    type="button"
+                    className={styles.altRecordBtn}
+                    onClick={() => openRecordSheetFor(primaryUnrecordedAction.id)}
+                  >
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    <span>Registrar de otra manera</span>
+                  </button>
+                ) : null}
+              </RevealBlock>
+            ) : null}
+
+            {/* 3. Por organizar hoy — ONLY when relevant open activities exist today */}
             {openTodayRows.length > 0 ? (
-              <RevealBlock delay={0.14} className={styles.card}>
+              <RevealBlock delay={0.13} className={styles.card}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Por organizar hoy</h3>
                   <span className={styles.sectionCount}>
@@ -407,190 +806,137 @@ export function LifeHome({
                 </ul>
               </RevealBlock>
             ) : null}
-
-            {/* 4. Mi día (with collapsible neutral earlier blocks) */}
-            {agenda.length > 0 ? (
-              <RevealBlock delay={0.18} className={styles.card}>
-                <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>Mi día</h3>
-                  <Link href="/semana?vista=reloj" className={styles.goldLink}>
-                    Ver agenda
-                  </Link>
-                </div>
-
-                {earlierRows.length > 0 ? (
-                  <div>
-                    <button
-                      type="button"
-                      className={styles.earlierToggle}
-                      aria-expanded={showEarlier}
-                      onClick={() => setShowEarlier((open) => !open)}
-                    >
-                      <span>
-                        {earlierRows.length === 1
-                          ? `1 actividad anterior · ${formatMinutes(earlierMinutes)} planificadas`
-                          : `${earlierRows.length} actividades anteriores · ${formatMinutes(earlierMinutes)} planificadas`}
-                      </span>
-                      {showEarlier ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-                    </button>
-                    <CollapseMotion open={showEarlier}>
-                      <ul className={styles.timeline} style={{ paddingTop: '8px', paddingBottom: '8px', opacity: 0.82 }}>
-                        {earlierRows.map(renderTimelineRow)}
-                      </ul>
-                    </CollapseMotion>
-                  </div>
-                ) : null}
-
-                {upcomingRows.length > 0 ? (
-                  <>
-                    <div className={styles.nowDivider} aria-hidden="true">
-                      AHORA
-                    </div>
-                    <ul className={styles.timeline}>{upcomingRows.map(renderTimelineRow)}</ul>
-                  </>
-                ) : earlierRows.length > 0 && !showEarlier ? (
-                  <p className={styles.sub}>
-                    Las actividades planificadas de hoy corresponden a franjas anteriores. Despliégalas arriba si quieres revisarlas.
-                  </p>
-                ) : null}
-              </RevealBlock>
-            ) : null}
           </div>
 
-          <div style={{ display: 'grid', gap: '16px' }}>
-            {/* 5. Esta semana */}
-            <RevealBlock delay={0.22} className={styles.card}>
-              <div className={styles.sectionHead}>
-                <h3 className={styles.sectionTitle}>Esta semana</h3>
-                <Link href="/semana?vista=reloj" className={styles.goldLink}>
-                  Ver semana
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
+          {/* RIGHT COLUMN: Daily Reflection + Esta semana strip + Tu dirección */}
+          <div className={styles.colStack}>
+            {/* 4. Un momento para ti (Optional daily reflection) */}
+            <RevealBlock delay={0.14} className={`${styles.card} ${styles.reflectionCard}`}>
+              <div className={styles.reflectionTop}>
+                <span className={styles.reflectionIcon} aria-hidden="true">
+                  <Sun size={18} />
+                </span>
+                <div>
+                  <h3 className={styles.sectionTitle}>Un momento para ti</h3>
+                  <p className={styles.rowMeta}>
+                    {todayReflection ? 'Reflexión de hoy guardada' : '¿Qué quieres recordar de hoy?'}
+                  </p>
+                </div>
               </div>
-              <div className={styles.weekHeadline}>
-                <strong className={styles.weekBig}>
-                  <AnimatedMinutes minutes={projection.describedMinutes} durationMs={460} />
-                </strong>
-                <span className={styles.sub}>de 168 h descritas</span>
-              </div>
-              <div className={styles.stackBar} role="img" aria-label={`Con horario ${formatMinutes(projection.clockedMinutes)}, flexible ${formatMinutes(projection.unscheduledMinutes)}`}>
-                {clockPct > 0 ? <i className={styles.stackClock} style={{ width: `${clockPct}%` }} /> : null}
-                {flexPct > 0 ? <i className={styles.stackFlex} style={{ width: `${flexPct}%` }} /> : null}
-              </div>
-              <p className={styles.weekMetaLine}>
-                {formatMinutes(projection.clockedMinutes)} con horario · {formatMinutes(projection.unscheduledMinutes)} flexibles · {formatMinutes(projection.undescribedMinutes)} sin describir
-              </p>
-
-              {(pendingGrouped.length > 0 || weeklyFlexTotal > 0) ? (
-                <ul className={styles.actionList}>
-                  {pendingGrouped.map((group) => {
-                    const color = typeColor(group.type);
-                    return (
-                      <li key={group.id}>
-                        <div className={styles.actionRow}>
-                          <div className={styles.actionLeft}>
-                            <span
-                              className={styles.iconPill}
-                              style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}
-                            >
-                              <TypeMark type={group.type} size={16} />
-                            </span>
-                            <div style={{ minWidth: 0 }}>
-                              <span className={styles.rowTitle}>
-                                {group.count === 1 ? '1 sesión por distribuir' : `${group.count} sesiones por distribuir`}
-                              </span>
-                              <span className={styles.rowMeta}>
-                                {cleanName(group.name)} · {formatMinutes(group.minutes)}
-                              </span>
-                            </div>
-                          </div>
-                          <Link href={group.href} className={styles.pillAction}>
-                            Organizar
-                          </Link>
-                        </div>
-                      </li>
-                    );
-                  })}
-                  {weeklyFlexTotal > 0 ? (
-                    <li>
-                      <Link href="/semana" className={styles.actionRow}>
-                        <div className={styles.actionLeft}>
-                          <span
-                            className={styles.iconPill}
-                            style={{ background: 'rgba(215, 178, 109, 0.14)', color: 'var(--mk-gold, #d7b26d)' }}
-                          >
-                            <Clock size={16} aria-hidden="true" />
-                          </span>
-                          <div style={{ minWidth: 0 }}>
-                            <span className={styles.rowTitle}>
-                              {formatMinutes(weeklyFlexTotal)} semanales flexibles
-                            </span>
-                            <span className={styles.rowMeta}>{weeklyFlexNames}</span>
-                          </div>
-                        </div>
-                        <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ) : null}
-                </ul>
-              ) : null}
+              {todayReflection?.note ? (
+                <p className={styles.reflectionPreview}>“{todayReflection.note}”</p>
+              ) : (
+                <p className={styles.sub}>Una reflexión breve, cuando tengas ganas.</p>
+              )}
+              <Button variant="secondary" block onClick={() => setReflectionOpen(true)}>
+                {todayReflection ? 'Editar mi reflexión de hoy' : 'Reflexionar sobre mi día'}
+              </Button>
             </RevealBlock>
 
-            {directionStatement ? (
-              <RevealBlock delay={0.25} className={styles.card}>
+            {/* 5. Esta semana (7-day calm selector + Revisar + Abrir semana, NO 168h bar) */}
+            <RevealBlock delay={0.18} className={styles.card}>
+              <div className={styles.sectionHead}>
+                <h3 className={styles.sectionTitle}>Esta semana</h3>
+                <Link href="/semana/revision" className={styles.goldLink}>
+                  Revisar
+                </Link>
+              </div>
+              <div className={styles.dayStrip} aria-label={`Semana del ${shortWeekRange(weekStart)}`}>
+                {weekDays.map((d) => (
+                  <Link
+                    key={d.iso}
+                    href={`/semana?vista=reloj&dia=${d.iso}`}
+                    className={`${styles.dayChip} ${d.isToday ? styles.dayChipToday : ''}`}
+                    aria-current={d.isToday ? 'date' : undefined}
+                  >
+                    <span>{d.letter}</span>
+                    <strong>{d.dayNum}</strong>
+                  </Link>
+                ))}
+              </div>
+              <p className={styles.sub}>
+                {pendingGrouped.length > 0
+                  ? `${pendingGrouped.reduce((s, g) => s + g.count, 0)} sesiones pendientes de organizar. Ajusta lo que cambie.`
+                  : 'Consulta lo organizado y ajusta lo que cambie.'}
+              </p>
+              <ButtonLink variant="secondary" block href="/semana?vista=reloj">
+                Abrir semana
+              </ButtonLink>
+            </RevealBlock>
+
+            {/* 6. Other active/preparing plans if more than 1 */}
+            {activePlans.length > 1 ? (
+              <RevealBlock delay={0.2} className={styles.card}>
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>Tu dirección</h3>
-                  <Link href="/proposito" className={styles.goldLink}>
-                    Revisar
-                    <ArrowUpRight size={14} aria-hidden="true" />
+                  <h3 className={styles.sectionTitle}>Otros cambios</h3>
+                  <Link href="/planes" className={styles.goldLink}>
+                    Ver todos
                   </Link>
                 </div>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: '15px',
-                    lineHeight: 1.5,
-                    color: 'var(--color-text, #f3f1ed)',
-                    fontFamily: 'var(--font-editorial, Georgia, serif)',
-                  }}
-                >
-                  {directionStatement}
-                </p>
+                <ul className={styles.actionList}>
+                  {activePlans
+                    .filter((p) => p.id !== leadPlan?.id)
+                    .slice(0, 2)
+                    .map((plan) => (
+                      <li key={plan.id}>
+                        <Link href={`/planes/${plan.id}`} className={styles.actionRow}>
+                          <span className={styles.rowTitle}>{plan.title}</span>
+                          <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </RevealBlock>
+            ) : null}
+
+            {/* 7. Tu dirección (ONLY when real persisted direction exists) */}
+            {directionStatement ? (
+              <RevealBlock delay={0.22} className={styles.card}>
+                <p className={styles.kicker}>Tu dirección</p>
+                <p className={styles.directionQuote}>{directionStatement}</p>
+                <Link href="/proposito" className={styles.goldLink} style={{ minHeight: 'auto' }}>
+                  Revisar mi dirección
+                </Link>
               </RevealBlock>
             ) : null}
           </div>
         </div>
 
-        {/* 6. Construye con propósito (real routes across MK) */}
-        <RevealBlock delay={0.26} className={styles.purposeSection}>
-          <h3 className={styles.sectionTitle}>Construye con propósito</h3>
-          <nav className={styles.purposeGrid} aria-label="Construye con propósito">
-            <Link href="/perfil" className={styles.purposeTile}>
-              <span className={styles.iconPill} style={{ background: 'rgba(156, 158, 230, 0.16)', color: '#9c9ee6' }}>
-                <Brain size={17} aria-hidden="true" />
-              </span>
-              <span>Conocerme</span>
-            </Link>
-            <Link href="/proposito" className={styles.purposeTile}>
-              <span className={styles.iconPill} style={{ background: 'rgba(215, 178, 109, 0.16)', color: '#d7b26d' }}>
-                <Compass size={17} aria-hidden="true" />
-              </span>
-              <span>Mi dirección</span>
-            </Link>
-            <Link href="/planes" className={styles.purposeTile}>
-              <span className={styles.iconPill} style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c' }}>
-                <Target size={17} aria-hidden="true" />
-              </span>
-              <span>Mis planes</span>
-            </Link>
-            <Link href="/explorar" className={styles.purposeTile}>
-              <span className={styles.iconPill} style={{ background: 'rgba(214, 134, 168, 0.16)', color: '#d686a8' }}>
-                <LayoutGrid size={17} aria-hidden="true" />
-              </span>
-              <span>Mi vida</span>
-            </Link>
-          </nav>
-        </RevealBlock>
+        <ActionRecordSheet
+          open={Boolean(recordTarget)}
+          target={recordTarget}
+          onClose={() => setRecordTarget(null)}
+          onSaved={(saved) => {
+            setLocalRecords((prev) => {
+              const next = new Map(prev);
+              next.set(`${saved.actionId}|${saved.day}`, {
+                actionId: saved.actionId,
+                day: saved.day,
+                status: saved.status,
+                note: saved.note,
+                revision: saved.revision ?? 0,
+              });
+              return next;
+            });
+            void onCalendarRefresh?.();
+          }}
+        />
+
+        <DailyReflectionSheet
+          open={reflectionOpen}
+          day={today}
+          initial={todayReflection}
+          onClose={() => setReflectionOpen(false)}
+          onSaved={(saved) => setTodayReflection(saved)}
+        />
+
+        {undoState ? (
+          <Toast
+            message={`Registrada: ${undoState.title}`}
+            actionLabel="Deshacer"
+            onAction={() => void handleUndoQuick()}
+          />
+        ) : null}
       </section>
     </MkMotionProvider>
   );
