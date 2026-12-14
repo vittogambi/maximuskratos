@@ -9,7 +9,7 @@ import { fetchDesignContext, type Reading } from '@/lib/intervention-api';
 import { apiDiagnosticDeclaredResponses, apiDiagnosticStartTerritory, type DeclaredResponseModule } from '@/lib/api';
 import { getLife } from '@/lib/life-client';
 import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
-import type { ActivityDto, TemplateResponse } from '@/app/prototipos/vida/life-types';
+import type { TemplateActivity, TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import { preparingPlanHref } from '@/lib/design-resume';
 import { ArrowRight, Brain, ChevronRight, HeartPulse, Target, Users, Wallet } from 'lucide-react';
@@ -126,7 +126,7 @@ export function TerritoryScreen({ territory }: Props) {
   const [payload, setPayload] = useState<TerritoryPayload | null>(null);
   const [readings, setReadings] = useState<Reading[] | null>(null);
   const [hasAnswers, setHasAnswers] = useState(false);
-  const [linkedActivities, setLinkedActivities] = useState<ActivityDto[]>([]);
+  const [linkedActivities, setLinkedActivities] = useState<TemplateActivity[]>([]);
   const [linkedReflections, setLinkedReflections] = useState<DailyReflectionDto[]>([]);
   const [declaredModules, setDeclaredModules] = useState<DeclaredResponseModule[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -165,12 +165,13 @@ export function TerritoryScreen({ territory }: Props) {
         setHasAnswers(context.hasAnswers);
       })
       .catch(() => setReadings([]));
-    getLife<TemplateResponse>('/template', token)
+    getLife(token, '/life/template')
       .then((res) => {
-        if (!res.ok || !res.body?.activities) return;
+        if (res.unknown || res.status >= 400 || !res.body) return;
+        const tpl = res.body as unknown as TemplateResponse;
         // Strict canonical/explicit territory association only (never infer by activity name)
-        const matching = res.body.activities.filter(
-          (act) => act.archivedAt == null && act.territory === normalized,
+        const matching = (tpl.activities ?? []).filter(
+          (act) => act.archivedAt == null && act.policy?.territory === normalized,
         );
         setLinkedActivities(matching);
       })
@@ -307,7 +308,7 @@ export function TerritoryScreen({ territory }: Props) {
                     <li key={act.id}>
                       <Link href="/semana?vista=rutina" className={styles.planCard}>
                         <div>
-                          <span className={styles.planTitle} style={{ display: 'block' }}>{act.title}</span>
+                          <span className={styles.planTitle} style={{ display: 'block' }}>{act.policy?.title ?? 'Actividad habitual'}</span>
                           <span className={styles.planMeta}>Actividad habitual relacionada</span>
                         </div>
                         <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />

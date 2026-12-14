@@ -1,0 +1,207 @@
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: #14161a;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #ddb878;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f4f1ea;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #a6a9b2;
+}
+
+.selectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a6a9b2;
+}
+
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1c1f25;
+  color: #f4f1ea;
+  font-size: 16px;
+  font-family: inherit;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.countBox {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.countLabel {
+  font-size: 12.5px;
+  color: #a6a9b2;
+}
+
+.countNum {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f4f1ea;
+  font-variant-numeric: tabular-nums;
+}
+
+.countNumChanged {
+  color: #7ac99c;
+}
+
+.diffTitle {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: #f4f1ea;
+}
+
+.diffList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 4px 14px;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.diffRow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.diffRow + .diffRow {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.diffBadge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a6a9b2;
+}
+
+.badgeAdded {
+  background: rgba(122, 201, 156, 0.14);
+  color: #7ac99c;
+}
+
+.badgeRemoved {
+  background: rgba(213, 146, 169, 0.14);
+  color: #d592a9;
+}
+
+.badgeChanged {
+  background: rgba(221, 184, 120, 0.14);
+  color: #ddb878;
+}
+
+.rowTitle {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: #f4f1ea;
+}
+
+.rowMeta {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #9b9fa9;
+}
+
+.details {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 10px;
+}
+
+.details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  color: #f4f1ea;
+  list-style: none;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.hoursGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(221, 184, 120, 0.24);
+  background: rgba(221, 184, 120, 0.04);
+  font-size: 13px;
+  line-height: 1.48;
+  color: #c2c5ce;
+}
+
+@media (max-width: 420px) {
+  .selectors {
+    grid-template-columns: 1fr;
+  }
+}

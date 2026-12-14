@@ -19,7 +19,15 @@ import {
 } from '@/components/widgets';
 import { directionStatusLabel, savedDateLabel } from '@/lib/direction-ui';
 import { getLife } from '@/lib/life-client';
-import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
+import {
+  fetchDailyReflections,
+  fetchLifeWeekReviews,
+  fetchRoutineSnapshots,
+  type DailyReflectionDto,
+  type LifeWeekReviewDto,
+  type RoutineSnapshotDto,
+} from '@/lib/life-v7-api';
+import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
 import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
 import { formatMinutes } from '@/app/prototipos/vida/v4/time';
@@ -109,7 +117,23 @@ function groupCuts(snaps: MemorySnapshot[]): Array<{ fingerprint: string; items:
   return groups;
 }
 
-type MemoryFilter = 'all' | 'reflections' | 'routine' | 'history';
+type MemoryFilter = 'all' | 'reflections' | 'changes' | 'routine' | 'self';
+
+const DECISION_LABEL: Record<string, string> = {
+  KEEP: 'Decidiste mantener tu organización',
+  ADJUST_NEXT_WEEK: 'Decidiste adaptar tu próxima semana',
+  ADJUST_ROUTINE: 'Decidiste revisar tu rutina habitual',
+  REVIEW_PLAN: 'Decidiste revisar tu plan',
+  NO_CHANGE: 'Revisaste tu semana sin cambios',
+};
+
+function initialFilterFromParam(raw: string | null): MemoryFilter {
+  if (raw === 'reflexiones' || raw === 'reflections') return 'reflections';
+  if (raw === 'cambios' || raw === 'changes') return 'changes';
+  if (raw === 'rutina' || raw === 'routine') return 'routine';
+  if (raw === 'autoconocimiento' || raw === 'self') return 'self';
+  return 'all';
+}
 
 export function MemoryScreen() {
   const searchParams = useSearchParams();
@@ -119,7 +143,9 @@ export function MemoryScreen() {
   const [intelligence, setIntelligence] = useState<MemberIntelligenceView | null>(null);
   const [routineSummary, setRoutineSummary] = useState<{ describedMinutes: number; activityCount: number; weekStart: string } | null>(null);
   const [dailyReflections, setDailyReflections] = useState<DailyReflectionDto[]>([]);
-  const [filter, setFilter] = useState<MemoryFilter>('all');
+  const [weekReviews, setWeekReviews] = useState<LifeWeekReviewDto[]>([]);
+  const [routineSnapshots, setRoutineSnapshots] = useState<RoutineSnapshotDto[]>([]);
+  const [filter, setFilter] = useState<MemoryFilter>(() => initialFilterFromParam(searchParams.get('filtro')));
   const [error, setError] = useState<string | null>(null);
   const [showAllCuts, setShowAllCuts] = useState(false);
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
@@ -145,18 +171,25 @@ export function MemoryScreen() {
     fetchDailyReflections(token)
       .then(setDailyReflections)
       .catch(() => setDailyReflections([]));
+    fetchLifeWeekReviews(token)
+      .then(setWeekReviews)
+      .catch(() => setWeekReviews([]));
+    fetchRoutineSnapshots(token, 25)
+      .then(setRoutineSnapshots)
+      .catch(() => setRoutineSnapshots([]));
     getLife(token, '/life/template')
       .then((res) => {
         if (res.unknown || res.status >= 400 || !res.body) return;
         const tpl = res.body as unknown as TemplateResponse;
-        const incorporated = (tpl.activities ?? [])
+        const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
+        const incorporated = activeActivities
           .map(toInventoryActivity)
           .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (incorporated.length > 0) {
+        if (activeActivities.length > 0) {
           const proj = projectAgenda(incorporated);
           setRoutineSummary({
             describedMinutes: proj.describedMinutes,
-            activityCount: incorporated.length,
+            activityCount: activeActivities.length,
             weekStart: tpl.weekStart,
           });
         }
@@ -194,7 +227,9 @@ export function MemoryScreen() {
   const hasClosed = closedPlans.length > 0;
   const hasWeeks = closedWeeks.length > 0;
   const hasDailyReflections = dailyReflections.length > 0;
-  const hasRoutine = Boolean(routineSummary && routineSummary.describedMinutes > 0);
+  const hasWeekReviews = weekReviews.length > 0;
+  const hasRoutineSnapshots = routineSnapshots.length > 0;
+  const hasRoutine = Boolean(routineSummary && routineSummary.activityCount > 0);
   const isGlobalEmpty =
     !hasContract &&
     !hasDirectionHistory &&
@@ -206,15 +241,19 @@ export function MemoryScreen() {
     !hasCuts &&
     !hasPurposeWork &&
     !hasDailyReflections &&
-    !hasRoutine;
+    !hasWeekReviews &&
+    !hasRoutineSnapshots &&
+    !hasRoutine &&
+    data.plans.length === 0;
   const destination = memoryDestination(data.plans);
 
   const summaryItems = [
+    hasDailyReflections ? { label: 'Reflexiones', value: String(dailyReflections.length) } : null,
+    hasWeekReviews ? { label: 'Revisiones', value: String(weekReviews.length) } : null,
+    hasRoutineSnapshots ? { label: 'Versiones rutina', value: String(routineSnapshots.length) } : null,
     hasWeeks ? { label: 'Semanas cerradas', value: String(closedWeeks.length) } : null,
-    hasCuts ? { label: 'Registros de evolución', value: String(snapshots.length) } : null,
-    hasOutcomes ? { label: 'Comprobaciones', value: String(outcomeHistory.length) } : null,
     hasLearning ? { label: 'Aprendizajes', value: String(learningRows.length) } : null,
-    hasPurposeWork ? { label: 'Componentes propósito', value: `${workedPurpose.length}/9` } : null,
+    hasPurposeWork ? { label: 'Propósito', value: `${workedPurpose.length}/9` } : null,
   ].filter((item): item is { label: string; value: string } => item !== null);
 
   const visibleCuts = showAllCuts ? snapshots : snapshots.slice(0, 6);
@@ -222,15 +261,16 @@ export function MemoryScreen() {
   const visibleOutcomes = showAllOutcomes ? outcomeHistory : outcomeHistory.slice(0, 3);
 
   const showReflections = filter === 'all' || filter === 'reflections';
+  const showChanges = filter === 'all' || filter === 'changes';
   const showRoutine = filter === 'all' || filter === 'routine';
-  const showHistory = filter === 'all' || filter === 'history';
+  const showSelf = filter === 'all' || filter === 'self';
 
   return (
     <MkMotionProvider>
       <MemberPage
         eyebrow="MI RECORRIDO"
-        title="Tu historia en MK."
-        intro="Vuelve a las decisiones, respuestas, rutina y reflexiones que has registrado."
+        title="Tu historia, en construcción."
+        intro="Vuelve a lo que has vivido, aprendido y decidido."
         className="mk-memory"
       >
         {documentsRequested ? (
@@ -245,8 +285,9 @@ export function MemoryScreen() {
               [
                 ['all', 'Todo'],
                 ['reflections', 'Reflexiones'],
+                ['changes', 'Cambios'],
                 ['routine', 'Rutina'],
-                ['history', 'Historial'],
+                ['self', 'Autoconocimiento'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -263,54 +304,8 @@ export function MemoryScreen() {
           </div>
         ) : null}
 
-        {hasRoutine && routineSummary && showRoutine ? (
-          <RevealBlock delay={0.04} className={styles.section}>
-            <div className={styles.storyRailCard}>
-              <div className={styles.storyRailMeta}>
-                <span className={styles.storyRailDot} aria-hidden="true" />
-                <span>Estado vigente · Rutina habitual actual</span>
-              </div>
-              <div className={styles.storyCardBody}>
-                <h2 className={styles.storyCardTitle}>Tu rutina habitual</h2>
-                <p className={styles.storyBigMetric}>{formatMinutes(routineSummary.describedMinutes)}</p>
-                <p className={styles.meta}>
-                  Tiempo descrito actualmente ({routineSummary.activityCount}{' '}
-                  {routineSummary.activityCount === 1 ? 'actividad' : 'actividades'}). Refleja tu configuración vigente, no una fotografía fija del pasado.
-                </p>
-                <Link href="/semana" className={styles.storyGoldLink}>
-                  Consultar origen en Semana →
-                </Link>
-              </div>
-            </div>
-          </RevealBlock>
-        ) : null}
-
-        {data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showHistory ? (
-          <RevealBlock delay={0.06} className={styles.section}>
-            <div className={styles.sectionHead}>
-              <h2 className="mk-m-section-title">Cambios diseñados</h2>
-              <span className={styles.countPill}>{data.plans.filter((p) => p.stage !== 'CLOSED').length}</span>
-            </div>
-            <ul className={styles.timeline}>
-              {data.plans
-                .filter((p) => p.stage !== 'CLOSED')
-                .map((row) => (
-                  <li key={row.id} className={styles.node}>
-                    <div className={styles.nodeHead}>
-                      <span className={styles.badgeGold}>{row.stage === 'PREPARING' ? 'En preparación' : 'Plan activo'}</span>
-                    </div>
-                    <Link href={row.stage === 'PREPARING' ? `/disenar/${row.id}` : `/planes/${row.id}`} className={styles.planLink}>
-                      {row.title}
-                    </Link>
-                    {row.outcome ? <p className={styles.meta}>Buscas: {row.outcome}</p> : null}
-                  </li>
-                ))}
-            </ul>
-          </RevealBlock>
-        ) : null}
-
         {hasDailyReflections && showReflections ? (
-          <RevealBlock delay={0.07} className={styles.section}>
+          <RevealBlock delay={0.04} className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Reflexiones cotidianas</h2>
               <span className={styles.countPill}>{dailyReflections.length}</span>
@@ -324,18 +319,121 @@ export function MemoryScreen() {
                       ? 'Día normal'
                       : ref.feeling === 'DIFFICULT'
                         ? 'Día exigente'
-                        : 'Reflexión personal';
+                        : 'Reflexión';
                 return (
                   <li key={ref.id} className={styles.node}>
                     <div className={styles.nodeHead}>
                       <span className={styles.badgeGold}>{feelingLabel}</span>
                       <span className={styles.nodeDate}>{savedDateLabel(ref.day)}</span>
                     </div>
-                    {ref.note ? <p className={styles.editorialQuote}>{ref.note}</p> : null}
+                    {ref.note ? <p className={styles.editorialQuote}>«{ref.note}»</p> : null}
+                    {ref.deepNote ? <p className={styles.meta}>{ref.deepNote}</p> : null}
+                    {ref.linkedTerritory && TERRITORY_NAME[ref.linkedTerritory] ? (
+                      <p className={styles.meta}>Relacionada con {TERRITORY_NAME[ref.linkedTerritory]}</p>
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
+          </RevealBlock>
+        ) : null}
+
+        {hasWeekReviews && (showReflections || showRoutine) ? (
+          <RevealBlock delay={0.05} className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2 className="mk-m-section-title">Decisiones semanales</h2>
+              <span className={styles.countPill}>{weekReviews.length}</span>
+            </div>
+            <ul className={styles.timeline}>
+              {weekReviews.map((rev) => {
+                const applied = rev.appliedScope === 'NEXT_WEEK' || rev.appliedScope === 'ROUTINE';
+                const heading = applied
+                  ? rev.appliedScope === 'NEXT_WEEK'
+                    ? 'Ajuste aplicado en tu próxima semana'
+                    : 'Ajuste aplicado en tu rutina'
+                  : (rev.decision && DECISION_LABEL[rev.decision]) || 'Revisaste tu semana';
+                return (
+                  <li key={rev.id} className={styles.node}>
+                    <div className={styles.nodeHead}>
+                      <span className={applied ? styles.badgeGold : styles.badgeMuted}>
+                        {applied ? 'Ajuste aplicado' : 'Decisión semanal'}
+                      </span>
+                      <span className={styles.nodeDate}>{savedDateLabel(rev.savedAt)}</span>
+                    </div>
+                    <p className={styles.nodeTitle}>{heading}</p>
+                    {rev.adjustmentSummary ? <p className={styles.meta}>{rev.adjustmentSummary}</p> : null}
+                    {rev.note ? <p className={styles.editorialQuote}>«{rev.note}»</p> : null}
+                    <Link href="/semana/revision" className={styles.storyGoldLink}>
+                      Consultar revisión →
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </RevealBlock>
+        ) : null}
+
+        {hasRoutineSnapshots && showRoutine ? (
+          <RevealBlock delay={0.06} className={styles.section}>
+            <RoutineEvolutionDiff snapshots={routineSnapshots} />
+          </RevealBlock>
+        ) : null}
+
+        {data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
+          <RevealBlock delay={0.07} className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2 className="mk-m-section-title">Cambios diseñados</h2>
+              <span className={styles.countPill}>{data.plans.filter((p) => p.stage !== 'CLOSED').length}</span>
+            </div>
+            <ul className={styles.timeline}>
+              {data.plans
+                .filter((p) => p.stage !== 'CLOSED')
+                .map((row) => (
+                  <li key={row.id} className={styles.node}>
+                    <div className={styles.nodeHead}>
+                      <span className={row.stage === 'PAUSED' ? styles.badgeMuted : styles.badgeGold}>
+                        {row.stage === 'PREPARING'
+                          ? 'Estado actual · En preparación'
+                          : row.stage === 'PAUSED'
+                            ? 'Estado actual · En pausa'
+                            : 'Estado actual · Plan en marcha'}
+                      </span>
+                    </div>
+                    <Link href={row.stage === 'PREPARING' ? `/disenar/${row.id}` : `/planes/${row.id}`} className={styles.planLink}>
+                      {row.title}
+                    </Link>
+                    {row.outcome ? <p className={styles.meta}>Buscas: {row.outcome}</p> : null}
+                  </li>
+                ))}
+            </ul>
+          </RevealBlock>
+        ) : null}
+
+        {hasRoutine && routineSummary && showRoutine ? (
+          <RevealBlock delay={0.08} className={styles.section}>
+            <div className={styles.storyRailCard}>
+              <div className={styles.storyRailMeta}>
+                <span className={styles.storyRailDot} aria-hidden="true" />
+                <span>Estado vigente · Tu rutina habitual</span>
+              </div>
+              <div className={styles.storyCardBody}>
+                <h2 className={styles.storyCardTitle}>Tu rutina vigente</h2>
+                <p className={styles.storyBigMetric}>
+                  {routineSummary.activityCount === 1
+                    ? '1 actividad'
+                    : `${routineSummary.activityCount} actividades`}
+                </p>
+                <p className={styles.meta}>
+                  Estado actual, no una fotografía del pasado.
+                  {routineSummary.describedMinutes > 0
+                    ? ` Tiempo cuantificado actualmente: ${formatMinutes(routineSummary.describedMinutes)}.`
+                    : ''}
+                </p>
+                <Link href="/semana" className={styles.storyGoldLink}>
+                  Consultar Semana →
+                </Link>
+              </div>
+            </div>
           </RevealBlock>
         ) : null}
 
@@ -371,79 +469,80 @@ export function MemoryScreen() {
         </div>
       ) : null}
 
-      {!isGlobalEmpty && hasCuts && showHistory ? (
+      {!isGlobalEmpty && hasCuts && showSelf ? (
         <section className={styles.section} aria-labelledby="memory-cuts">
-          <div className={styles.sectionHead}>
-            <h2 id="memory-cuts" className="mk-m-section-title">Registros de evolución</h2>
-            <span className={styles.countPill}>{snapshots.length}</span>
-          </div>
-          <p className={styles.sectionNote}>
-            {intelligence?.reevaluation.readyForComparison
-              ? 'Hay registros de evolución compatibles disponibles. La diferencia entre dos registros no constituye una tendencia.'
-              : 'Cada registro es puntual. Con menos de dos registros globales compatibles no se calcula diferencia.'}
-          </p>
-          <ul className={styles.timeline}>
-            {cutGroups.map((group) => {
-              const snap = group.items[0];
-              const isTerritory = snap.territoryScope !== 'ALL';
-              const scopeLabel = isTerritory
-                ? `Ámbito: ${TERRITORY_NAME[snap.territoryScope] ?? snap.territoryScope}`
-                : 'Lectura global';
-              return (
-                <li key={group.fingerprint} className={styles.node}>
-                  <div className={styles.nodeHead}>
-                    <span className={isTerritory ? styles.badgeMuted : styles.badgeGold}>{scopeLabel}</span>
-                    <span className={styles.nodeDate}>
-                      {savedDateLabel(snap.createdAt)}
-                      {group.items.length > 1 ? `, ${group.items.length} registros` : ''}
-                    </span>
-                  </div>
-                  {snap.general != null ? (
-                    <div className={styles.metricRow}>
-                      <span className={styles.metricText}>
-                        Alineación {Math.round(snap.general)} de 100
-                        {snap.eligible != null && snap.required != null ? ` (${snap.eligible}/${snap.required} señales)` : ''}
-                      </span>
-                      <span className={styles.miniTrack} aria-hidden="true">
-                        <span className={styles.miniFill} style={{ width: `${Math.max(0, Math.min(100, Math.round(snap.general)))}%` }} />
+          <details className={styles.fold} open={filter === 'self'}>
+            <summary id="memory-cuts" style={{ fontSize: 15, fontWeight: 650, color: '#f4f1ea', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>Lecturas y registros técnicos ({snapshots.length})</span>
+            </summary>
+            <p className={styles.sectionNote} style={{ marginTop: 8 }}>
+              {intelligence?.reevaluation.readyForComparison
+                ? 'Hay registros de evolución compatibles disponibles. La diferencia entre dos registros no constituye una tendencia.'
+                : 'Cada registro es puntual. Con menos de dos registros globales compatibles no se calcula diferencia.'}
+            </p>
+            <ul className={styles.timeline}>
+              {cutGroups.map((group) => {
+                const snap = group.items[0];
+                const isTerritory = snap.territoryScope !== 'ALL';
+                const scopeLabel = isTerritory
+                  ? `Ámbito: ${TERRITORY_NAME[snap.territoryScope] ?? snap.territoryScope}`
+                  : 'Lectura global';
+                return (
+                  <li key={group.fingerprint} className={styles.node}>
+                    <div className={styles.nodeHead}>
+                      <span className={isTerritory ? styles.badgeMuted : styles.badgeGold}>{scopeLabel}</span>
+                      <span className={styles.nodeDate}>
+                        {savedDateLabel(snap.createdAt)}
+                        {group.items.length > 1 ? `, ${group.items.length} registros` : ''}
                       </span>
                     </div>
-                  ) : (
-                    <p className={styles.meta}>
-                      {isTerritory
-                        ? 'Registro de respuestas del ámbito, sin índice numérico propio.'
-                        : `Progreso de exploración ${Math.round(snap.completionPct)}%, sin índice global completo.`}
-                    </p>
-                  )}
-                  {group.items.length > 1 ? (
-                    <details className={styles.fold}>
-                      <summary>Ver los {group.items.length} registros</summary>
+                    {snap.general != null ? (
+                      <div className={styles.metricRow}>
+                        <span className={styles.metricText}>
+                          Alineación {Math.round(snap.general)} de 100
+                          {snap.eligible != null && snap.required != null ? ` (${snap.eligible}/${snap.required} señales)` : ''}
+                        </span>
+                        <span className={styles.miniTrack} aria-hidden="true">
+                          <span className={styles.miniFill} style={{ width: `${Math.max(0, Math.min(100, Math.round(snap.general)))}%` }} />
+                        </span>
+                      </div>
+                    ) : (
                       <p className={styles.meta}>
-                        Comparten fecha, alcance y progreso de exploración. Eso no significa que las respuestas sean las mismas.
+                        {isTerritory
+                          ? 'Registro de respuestas del ámbito, sin índice numérico propio.'
+                          : `Progreso de exploración ${Math.round(snap.completionPct)}%, sin índice global completo.`}
                       </p>
-                      <ul className={styles.foldList}>
-                        {group.items.map((item, index) => (
-                          <li key={item.id}>
-                            Registro {index + 1}, {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}
-                            {item.general != null ? `, alineación ${Math.round(item.general)} de 100` : `, progreso de exploración ${Math.round(item.completionPct)}%`}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          {snapshots.length > 6 ? (
-            <Button variant="ghost" onClick={() => setShowAllCuts((prev) => !prev)}>
-              {showAllCuts ? 'Mostrar menos registros' : `Ver los ${snapshots.length - 6} registros restantes`}
-            </Button>
-          ) : null}
+                    )}
+                    {group.items.length > 1 ? (
+                      <details className={styles.fold}>
+                        <summary>Ver los {group.items.length} registros</summary>
+                        <p className={styles.meta}>
+                          Comparten fecha, alcance y progreso de exploración. Eso no significa que las respuestas sean las mismas.
+                        </p>
+                        <ul className={styles.foldList}>
+                          {group.items.map((item, index) => (
+                            <li key={item.id}>
+                              Registro {index + 1}, {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}
+                              {item.general != null ? `, alineación ${Math.round(item.general)} de 100` : `, progreso de exploración ${Math.round(item.completionPct)}%`}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            {snapshots.length > 6 ? (
+              <Button variant="ghost" onClick={() => setShowAllCuts((prev) => !prev)}>
+                {showAllCuts ? 'Mostrar menos registros' : `Ver los ${snapshots.length - 6} registros restantes`}
+              </Button>
+            ) : null}
+          </details>
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasPurposeWork ? (
+      {!isGlobalEmpty && hasPurposeWork && showSelf ? (
         <section className={styles.section} aria-labelledby="memory-purpose">
           <div className={styles.sectionHead}>
             <h2 id="memory-purpose" className="mk-m-section-title">Elaboración del propósito</h2>
@@ -460,13 +559,13 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasWeeks ? <WeeklyHistoryWidget weeks={closedWeeks} /> : null}
+      {!isGlobalEmpty && hasWeeks && showRoutine ? <WeeklyHistoryWidget weeks={closedWeeks} /> : null}
 
-      {!isGlobalEmpty && hasOrgHistory && intelligence ? (
+      {!isGlobalEmpty && hasOrgHistory && intelligence && showRoutine ? (
         <OrganizationHistoryWidget rows={intelligence.organizationHistory} />
       ) : null}
 
-      {!isGlobalEmpty && hasOutcomes ? (
+      {!isGlobalEmpty && hasOutcomes && showChanges ? (
         <section className={styles.section} aria-labelledby="memory-outcomes">
           <div className={styles.sectionHead}>
             <h2 id="memory-outcomes" className="mk-m-section-title">Comprobaciones y evidencias</h2>
@@ -508,7 +607,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasContract ? (
+      {!isGlobalEmpty && hasContract && showSelf ? (
         <section className={styles.contractCard} aria-labelledby="memory-contract">
           <h2 id="memory-contract" className="mk-m-section-title">Hoja firmada</h2>
           <p className={styles.editorialQuote}>{data.signedContract!.statement}</p>
@@ -516,7 +615,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasDirectionHistory && showReflections ? (
+      {!isGlobalEmpty && hasDirectionHistory && (showReflections || showSelf) ? (
         <section className={styles.section} aria-labelledby="memory-direction">
           <h2 id="memory-direction" className="mk-m-section-title">Tu dirección en el tiempo</h2>
           <ul className={styles.timeline}>
@@ -557,7 +656,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasLearning ? (
+      {!isGlobalEmpty && hasLearning && (showReflections || showChanges) ? (
         <section className={styles.section} aria-labelledby="memory-learning">
           <h2 id="memory-learning" className="mk-m-section-title">Lo que aprendiste</h2>
           <ul className={styles.timeline}>
@@ -573,7 +672,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasClosed ? (
+      {!isGlobalEmpty && hasClosed && showChanges ? (
         <section className={styles.section} aria-labelledby="memory-closed">
           <h2 id="memory-closed" className="mk-m-section-title">Planes cerrados</h2>
           <ul className={styles.timeline}>

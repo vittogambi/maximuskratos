@@ -164,7 +164,10 @@ export function MasterProfileScreen() {
           const proj = projectAgenda(incorporated);
           setHabitualWeek({
             activityCount: activeActivities.length,
-            sampleNames: activeActivities.slice(0, 3).map((a) => a.title),
+            sampleNames: activeActivities
+              .map((a) => a.policy?.title)
+              .filter((t): t is string => Boolean(t))
+              .slice(0, 3),
             described: proj.describedMinutes,
             clocked: proj.clockedMinutes,
             flex: proj.unscheduledMinutes,

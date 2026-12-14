@@ -949,7 +949,7 @@ export function LifeHome({
                     const actTitle = cleanName(act.name);
                     const linked = linkByActivityId.get(act.id);
                     const loggedToday = todayLogs.some(
-                      (log) => log.activityId === act.id || log.title.toLowerCase() === actTitle.toLowerCase(),
+                      (log) => log.lifeActivityId === act.id || log.title.toLowerCase() === actTitle.toLowerCase(),
                     );
                     return (
                       <li key={act.id}>
