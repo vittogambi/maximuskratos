@@ -199,8 +199,8 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
             <li>
               <Eye size={17} aria-hidden="true" />
               <div>
-                <strong>Comprende tu realidad</strong>
-                <span>Descubre cómo distribuyes tus 168 horas.</span>
+                <strong>Empieza por tu realidad</strong>
+                <span>Cuenta lo que ya forma parte de tu semana. Puedes ajustar el resto después.</span>
               </div>
             </li>
             <li>
@@ -234,8 +234,8 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
           <div className={styles.welcomeCard}>
             <div className={styles.welcomeCardTop}>
               <div>
-                <div className={styles.welcomeHours}>168 h</div>
-                <p className={styles.welcomeSub}>Una semana. Tu tiempo.</p>
+                <div className={styles.welcomeHours}>Tu semana</div>
+                <p className={styles.welcomeSub}>Empieza por lo que ya haces.</p>
               </div>
               <Calendar size={19} className={styles.welcomeCalIcon} aria-hidden="true" />
             </div>
@@ -2303,10 +2303,10 @@ export function DoneScene({
       <RevealBlock delay={0.08}>
         <p className={styles.kicker}>Tu punto de partida</p>
         <h1 className={styles.heroTitle} style={{ marginTop: '6px' }}>
-          Tu semana es el comienzo.
+          Tu rutina está lista para empezar.
         </h1>
         <p className={styles.lead} style={{ marginTop: '8px' }}>
-          Ya tienes una representación de tu realidad. Ahora puedes adaptarla y comenzar a decidir qué quieres transformar.
+          Ya tienes una base útil para organizar tus días. Puedes ajustar horarios, añadir actividades o explorar cambios cuando quieras.
         </p>
       </RevealBlock>
 
@@ -2316,7 +2316,7 @@ export function DoneScene({
             <strong className={styles.weekPreviewTitle}>
               <AnimatedMinutes minutes={loadMinutes} durationMs={640} />
             </strong>
-            <span className={styles.weekPreviewSub}>de 168 horas descritas</span>
+            <span className={styles.weekPreviewSub}>organizadas como punto de partida</span>
           </div>
           <div className={styles.weekPreviewCols} aria-label="Resumen visual de tu semana construida">
             {projection.days.map((day) => (
@@ -2360,7 +2360,7 @@ export function DoneScene({
         </div>
         <div className={styles.doneStatCard}>
           <strong>{flex > 0 ? formatMinutes(flex) : formatMinutes(loadMinutes)}</strong>
-          <span>{flex > 0 ? 'Sin horario fijo' : 'de 168 horas representadas'}</span>
+          <span>{flex > 0 ? 'Sin horario fijo' : 'tiempo habitual organizado'}</span>
         </div>
       </RevealBlock>
 

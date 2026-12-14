@@ -29,7 +29,7 @@ export type DayContextBlock = {
   color: string;
 };
 
-const QUICK_STARTS = ['07:00', '09:00', '12:00', '18:00', '19:00', '20:00'];
+const QUICK_STARTS = ['07:00', '18:00', '19:00', '20:00'];
 
 export function SessionEditor({
   session,
@@ -85,8 +85,8 @@ export function SessionEditor({
     setDay(session.day ?? 1);
     setStart(session.start ?? '19:00');
     setWithHour(Boolean(session.start));
-    setHourPickerOpen(Boolean(session.start));
-    setDayPickerOpen(!session.iso);
+    setHourPickerOpen(false);
+    setDayPickerOpen(false);
     setMoreActionsOpen(false);
     setConfirmReplace(false);
   }, [session?.id, session?.revision, session?.day, session?.start, session?.iso]);
@@ -279,9 +279,20 @@ export function SessionEditor({
                 Ya tienes un bloque en este intervalo. Al coincidir ambas actividades, la ocupación horaria no se duplica.
               </p>
             </div>
+          ) : withHour ? (
+            <div
+              className={`${styles.overlapCard} ${styles.overlapCardAllowed}`}
+              style={{ borderColor: 'rgba(122, 201, 156, 0.28)', background: 'rgba(122, 201, 156, 0.08)' }}
+              role="status"
+            >
+              <div className={styles.overlapHead} style={{ color: '#8fd4ab' }}>
+                <span>Sin coincidencias registradas</span>
+              </div>
+              <p className={styles.overlapBody}>No garantiza que tengas tiempo disponible.</p>
+            </div>
           ) : null}
 
-          {/* 3. Time Picker (Compact on demand) */}
+          {/* 3. Quick starts + On-demand Exact Hour & Day Disclosure Rows */}
           {!withHour ? (
             <Button
               variant="secondary"
@@ -289,14 +300,13 @@ export function SessionEditor({
               disabled={busy}
               onClick={() => {
                 setWithHour(true);
-                setHourPickerOpen(true);
               }}
             >
               Elegir hora
             </Button>
-          ) : hourPickerOpen ? (
-            <div style={{ display: 'grid', gap: '8px' }}>
-              <div className={styles.quickHours} role="group" aria-label="Horas habituales">
+          ) : (
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <div className={styles.quickHours} style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="group" aria-label="Horas habituales">
                 {QUICK_STARTS.map((preset) => (
                   <button
                     key={preset}
@@ -309,48 +319,62 @@ export function SessionEditor({
                   </button>
                 ))}
               </div>
-              <ClockField label="Hora de inicio" value={start} onChange={setStart} />
+              <div className={styles.editorDayRow}>
+                <div>
+                  <strong style={{ display: 'block', fontSize: '13.5px' }}>Hora exacta</strong>
+                  <span style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>{start}</span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.editorLinkBtn}
+                  aria-expanded={hourPickerOpen}
+                  onClick={() => setHourPickerOpen((open) => !open)}
+                >
+                  {hourPickerOpen ? 'Ocultar' : 'Cambiar'}
+                </button>
+              </div>
+              <CollapseMotion open={hourPickerOpen}>
+                <div style={{ paddingTop: '4px' }}>
+                  <ClockField label="Hora de inicio" value={start} onChange={setStart} />
+                </div>
+              </CollapseMotion>
             </div>
-          ) : (
-            <button
-              type="button"
-              className={styles.editorLinkBtn}
-              style={{ justifySelf: 'start' }}
-              onClick={() => setHourPickerOpen(true)}
-            >
-              Cambiar horario
-            </button>
           )}
 
-          {/* 4. Contextual Day Selector */}
-          {dayPickerOpen ? (
-            <div className={styles.days} role="group" aria-label="Día de esta semana">
-              {WEEKDAYS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={styles.day}
-                  aria-pressed={item === day}
-                  aria-label={DAY_LABEL[item]}
-                  onClick={() => setDay(item)}
-                >
-                  <small>{DAY_SHORT[item]}</small>
-                  <span>{weekStart ? isoFromWeekday(weekStart, item).slice(8) : item}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
+          {/* 4. Contextual Day Selector (on-demand disclosure) */}
+          <div style={{ display: 'grid', gap: '8px' }}>
             <div className={styles.editorDayRow}>
-              <span>{longCivilDay(iso)}</span>
+              <div>
+                <strong style={{ display: 'block', fontSize: '13.5px' }}>Día de la sesión</strong>
+                <span style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>{longCivilDay(iso)}</span>
+              </div>
               <button
                 type="button"
                 className={styles.editorLinkBtn}
-                onClick={() => setDayPickerOpen(true)}
+                aria-expanded={dayPickerOpen}
+                onClick={() => setDayPickerOpen((open) => !open)}
               >
-                Cambiar día
+                {dayPickerOpen ? 'Ocultar' : 'Cambiar'}
               </button>
             </div>
-          )}
+            <CollapseMotion open={dayPickerOpen}>
+              <div className={styles.days} role="group" aria-label="Día de esta semana">
+                {WEEKDAYS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={styles.day}
+                    aria-pressed={item === day}
+                    aria-label={DAY_LABEL[item]}
+                    onClick={() => setDay(item)}
+                  >
+                    <small>{DAY_SHORT[item]}</small>
+                    <span>{weekStart ? isoFromWeekday(weekStart, item).slice(8) : item}</span>
+                  </button>
+                ))}
+              </div>
+            </CollapseMotion>
+          </div>
 
           {/* 5. Compact Impact Preview (fits cleanly with zero clipping) */}
           {before && after ? (

@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, Check, ChevronRight, Sparkles } from 'lucide-react';
+import { Calendar, Check, ChevronRight, Clock, Link2, Plus, Sparkles, Unlink } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { getLife, postLife } from '@/lib/life-client';
+import {
+  fetchActionLinks,
+  linkPlanActionToActivity,
+  unlinkPlanActionActivity,
+  type PlanActionActivityLinkDto,
+} from '@/lib/life-v7-api';
 import { commandKey, toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
-import { formatMinutes, scheduleContribution, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes, scheduleContribution } from '@/app/prototipos/vida/v4/time';
 import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -22,13 +28,10 @@ type PlanActionSummary = {
 
 type HabitualSummary = {
   describedMinutes: number;
-  clockedMinutes: number;
-  unscheduledMinutes: number;
-  undescribedMinutes: number;
   activities: Array<{ id: string; name: string; minutes: number }>;
 };
 
-type IncorporationChoice = 'calendar' | 'add_habitual' | 'keep_unorganized';
+type IncorporationChoice = 'link_existing' | 'add_habitual' | 'calendar' | 'keep_unorganized';
 
 function actionWeeklyMinutes(action: PlanActionSummary): number {
   const freq = action.occasionsPerWeek ?? 0;
@@ -41,53 +44,59 @@ export function PlanLifeBridge({
   territory,
   actions,
   designedWeeklyMinutes,
+  onLinksChanged,
 }: {
   planId: string;
   territory?: string | null;
   actions: PlanActionSummary[];
   designedWeeklyMinutes: number | null;
+  onLinksChanged?: (links: PlanActionActivityLinkDto[]) => void;
 }) {
   const [habitual, setHabitual] = useState<HabitualSummary | null>(null);
+  const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedActionId, setSelectedActionId] = useState<string>(actions[0]?.id ?? '');
-  const [choice, setChoice] = useState<IncorporationChoice>('calendar');
+  const [selectedActivityId, setSelectedActivityId] = useState<string>('');
+  const [choice, setChoice] = useState<IncorporationChoice>('link_existing');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadHabitual = () => {
+  const loadData = useCallback(() => {
     const token = getAccessToken();
     if (!token) return;
-    getLife(token, '/life/template')
-      .then((res) => {
-        if (res.unknown || res.status >= 400 || !res.body) return;
+    Promise.all([
+      getLife(token, '/life/template').catch(() => null),
+      fetchActionLinks(token).catch(() => [] as PlanActionActivityLinkDto[]),
+    ]).then(([res, actionLinks]) => {
+      setLinks(actionLinks);
+      onLinksChanged?.(actionLinks);
+      if (res && !res.unknown && res.status < 400 && res.body) {
         const tpl = res.body as unknown as TemplateResponse;
         const incorporated = (tpl.activities ?? [])
           .map(toInventoryActivity)
           .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (incorporated.length === 0) return;
-        const proj = projectAgenda(incorporated);
-        setHabitual({
-          describedMinutes: proj.describedMinutes,
-          clockedMinutes: proj.clockedMinutes,
-          unscheduledMinutes: proj.unscheduledMinutes,
-          undescribedMinutes: proj.undescribedMinutes,
-          activities: incorporated.map((item) => {
+        if (incorporated.length > 0) {
+          const proj = projectAgenda(incorporated);
+          const list = incorporated.map((item) => {
             const part = scheduleContribution(item);
-            return {
-              id: item.id,
-              name: item.name,
-              minutes: part.reserved + part.estimated,
-            };
-          }),
-        });
-      })
-      .catch(() => setHabitual(null));
-  };
+            return { id: item.id, name: item.name, minutes: part.reserved + part.estimated };
+          });
+          setHabitual({ describedMinutes: proj.describedMinutes, activities: list });
+          setSelectedActivityId((prev) => {
+            if (prev && list.some((a) => a.id === prev)) return prev;
+            // Default to non-sleep/non-work activity if one exists, otherwise first
+            const nonCore = list.find((a) => !/dormir|descanso|trabaj/i.test(a.name));
+            return (nonCore ?? list[0]).id;
+          });
+        }
+      }
+    });
+  }, [onLinksChanged]);
 
   useEffect(() => {
-    loadHabitual();
-  }, []);
+    loadData();
+  }, [loadData]);
 
   useEffect(() => {
     if (!selectedActionId && actions[0]) setSelectedActionId(actions[0].id);
@@ -95,6 +104,59 @@ export function PlanLifeBridge({
 
   const activeAction = actions.find((a) => a.id === selectedActionId) ?? actions[0] ?? null;
   const activeActionMins = activeAction ? actionWeeklyMinutes(activeAction) : 0;
+  const currentLink = useMemo(
+    () => (activeAction ? links.find((l) => l.planActionId === activeAction.id) ?? null : null),
+    [activeAction, links],
+  );
+  const selectedActivity = useMemo(
+    () => habitual?.activities.find((a) => a.id === selectedActivityId) ?? habitual?.activities[0] ?? null,
+    [habitual, selectedActivityId],
+  );
+
+  const planLinks = useMemo(
+    () => links.filter((l) => l.planId === planId),
+    [links, planId],
+  );
+
+  const totalSessionsPerWeek = useMemo(
+    () => actions.reduce((sum, a) => sum + (a.occasionsPerWeek ?? 1), 0),
+    [actions],
+  );
+
+  async function handleConfirmLink() {
+    if (!activeAction || !selectedActivity) return;
+    const token = getAccessToken();
+    if (!token) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    const res = await linkPlanActionToActivity(token, activeAction.id, selectedActivity.id);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.message ?? 'No se pudo vincular la actividad.');
+      return;
+    }
+    setLinks(res.links);
+    onLinksChanged?.(res.links);
+    setFeedback(`«${activeAction.title}» quedó vinculada con «${selectedActivity.name}» sin duplicar horas ni sesiones.`);
+    setSheetOpen(false);
+  }
+
+  async function handleUnlink(linkId: string, label: string) {
+    const token = getAccessToken();
+    if (!token) return;
+    setBusy(true);
+    setError(null);
+    const res = await unlinkPlanActionActivity(token, linkId);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.message ?? 'No se pudo desvincular.');
+      return;
+    }
+    setLinks(res.links);
+    onLinksChanged?.(res.links);
+    setFeedback(`Se desvinculó «${label}». Tu actividad habitual y tu plan siguen intactos.`);
+  }
 
   async function handleConfirmHabitualAdd() {
     if (!activeAction) return;
@@ -128,7 +190,7 @@ export function PlanLifeBridge({
         setError('No pudimos incorporar esta actividad a tu rutina habitual. Inténtalo nuevamente.');
       } else {
         setFeedback(`«${activeAction.title}» quedó incorporada como actividad semanal (${freq} × ${mins} min). Ya puedes organizarla en Semana.`);
-        loadHabitual();
+        loadData();
         setSheetOpen(false);
       }
     } catch {
@@ -138,42 +200,64 @@ export function PlanLifeBridge({
     }
   }
 
-  const denom = Math.max(WEEK_MINUTES, habitual?.describedMinutes ?? 0, 1);
-  const clockPct = habitual ? Math.min(100, (habitual.clockedMinutes / denom) * 100) : 0;
-  const flexPct = habitual ? Math.min(100 - clockPct, (habitual.unscheduledMinutes / denom) * 100) : 0;
-
   return (
     <aside className={styles.bridgeWrap} aria-label="Relación con tu semana">
-      {habitual ? (
-        <section className={styles.card}>
-          <div className={styles.cardTop}>
-            <p className={styles.eyebrow}>Tu realidad habitual</p>
-            <span className={styles.denom}>de 168 h descritas</span>
-          </div>
-          <p className={styles.bigMetric}>{formatMinutes(habitual.describedMinutes)}</p>
-          <div className={styles.stackBar} role="img" aria-label={`Con horario ${formatMinutes(habitual.clockedMinutes)}, flexible ${formatMinutes(habitual.unscheduledMinutes)}`}>
-            {clockPct > 0 ? <i className={styles.segClock} style={{ width: `${clockPct}%` }} /> : null}
-            {flexPct > 0 ? <i className={styles.segFlex} style={{ width: `${flexPct}%` }} /> : null}
-          </div>
-          <p className={styles.mutedNote}>
-            {formatMinutes(habitual.undescribedMinutes)} sin describir. No equivale necesariamente a tiempo libre.
-          </p>
-          {designedWeeklyMinutes && designedWeeklyMinutes > 0 ? (
-            <div className={styles.dedicationDivider}>
-              <strong className={styles.dedicationVal}>{formatMinutes(designedWeeklyMinutes)}</strong>
-              <span className={styles.mutedNote}>
-                Dedicación diseñada en este plan. No se suma automáticamente a tu rutina.
-              </span>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
       <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Llévalo a tu vida</h2>
-        <p className={styles.mutedNote}>
-          Revisa si estas acciones corresponden a actividades que ya haces o si quieres organizarlas en tu semana concreta.
-        </p>
+        <p className={styles.eyebrow}>En tu vida</p>
+        <div className={styles.lifeRows}>
+          <button
+            type="button"
+            className={styles.lifeActionRow}
+            onClick={() => {
+              setChoice(habitual && habitual.activities.length > 0 ? 'link_existing' : 'calendar');
+              setSheetOpen(true);
+            }}
+          >
+            <span className={styles.lifeRowIcon} style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c' }}>
+              <Link2 size={16} aria-hidden="true" />
+            </span>
+            <span className={styles.lifeRowText}>
+              <strong>Relacionar con mi rutina</strong>
+              <span>Evita representar lo mismo dos veces</span>
+            </span>
+            <span className={styles.goldTag}>Ver</span>
+          </button>
+
+          <Link href="/semana?vista=reloj" className={styles.lifeActionRow}>
+            <span className={styles.lifeRowIcon} style={{ background: 'rgba(122, 168, 201, 0.16)', color: '#8ab5d6' }}>
+              <Calendar size={16} aria-hidden="true" />
+            </span>
+            <span className={styles.lifeRowText}>
+              <strong>Organizar mis acciones</strong>
+              <span>Fechas concretas o flexibles en tu semana</span>
+            </span>
+            <span className={styles.goldTag}>Abrir</span>
+          </Link>
+        </div>
+
+        {planLinks.length > 0 ? (
+          <div className={styles.linkedList}>
+            <p className={styles.eyebrow}>Vínculos activos</p>
+            {planLinks.map((link) => (
+              <div key={link.id} className={styles.linkedPill}>
+                <div className={styles.linkedPillText}>
+                  <strong>{link.actionTitle}</strong>
+                  <span>Vinculada con {link.lifeActivityTitle} · Sin añadir horas</span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.unlinkBtn}
+                  disabled={busy}
+                  aria-label={`Desvincular ${link.actionTitle} de ${link.lifeActivityTitle}`}
+                  onClick={() => void handleUnlink(link.id, link.actionTitle)}
+                >
+                  <Unlink size={13} aria-hidden="true" />
+                  Desvincular
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         {feedback ? (
           <p className={styles.successBanner} role="status">
@@ -181,36 +265,47 @@ export function PlanLifeBridge({
           </p>
         ) : null}
 
-        <div className={styles.actionsCol}>
-          {actions.length > 0 ? (
-            <Button variant="primary" size="lg" block onClick={() => setSheetOpen(true)}>
-              ¿Cómo encaja en mi semana?
-            </Button>
-          ) : null}
-          <ButtonLink variant="secondary" block href={`/semana/acciones?planId=${encodeURIComponent(planId)}`}>
-            <Calendar size={16} aria-hidden="true" />
-            Abrir calendario de acciones
-          </ButtonLink>
-          <Link href="/semana" className={styles.inlineLink}>
-            <span>Consultar mi semana habitual</span>
+        <ButtonLink variant="primary" size="lg" block href={`/semana/revision?planId=${encodeURIComponent(planId)}`}>
+          Revisar cómo estoy avanzando
+        </ButtonLink>
+      </section>
+
+      {designedWeeklyMinutes && designedWeeklyMinutes > 0 ? (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>Dedicación diseñada</p>
+          <p className={styles.bigMetric}>{formatMinutes(designedWeeklyMinutes)}</p>
+          <p className={styles.mutedNote}>
+            No se suma automáticamente a tu rutina. {actions.length}{' '}
+            {actions.length === 1 ? 'acción definida' : 'acciones definidas'} · {totalSessionsPerWeek}{' '}
+            {totalSessionsPerWeek === 1 ? 'sesión prevista' : 'sesiones previstas'} por semana.
+          </p>
+          <Link href="/semana?vista=reloj" className={styles.inlineLink}>
+            <span>Comprender mi tiempo en Semana</span>
             <ChevronRight size={15} aria-hidden="true" />
           </Link>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <BottomSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        title="¿Cómo encaja este cambio?"
-        description="No necesitas duplicar lo que ya forma parte de tu vida. Tú decides cómo representarlo."
+        title="Una acción, una sola vez."
+        description="Elige cómo quieres representar este cambio sin duplicar tu vida."
         actions={
-          choice === 'calendar' ? (
+          choice === 'link_existing' && selectedActivity ? (
             <>
-              <ButtonLink variant="primary" size="lg" block href={`/semana/acciones?planId=${encodeURIComponent(planId)}`}>
-                Organizar en calendario de acciones
-              </ButtonLink>
-              <Button variant="ghost" block onClick={() => setSheetOpen(false)}>
-                Cerrar
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                loading={busy}
+                loadingLabel="Vinculando…"
+                onClick={() => void handleConfirmLink()}
+              >
+                Vincular con {selectedActivity.name}
+              </Button>
+              <Button variant="ghost" block disabled={busy} onClick={() => setSheetOpen(false)}>
+                Volver al plan
               </Button>
             </>
           ) : choice === 'add_habitual' ? (
@@ -229,9 +324,18 @@ export function PlanLifeBridge({
                 Cancelar
               </Button>
             </>
+          ) : choice === 'calendar' ? (
+            <>
+              <ButtonLink variant="primary" size="lg" block href={`/semana/acciones?planId=${encodeURIComponent(planId)}`}>
+                Organizar solo esta semana
+              </ButtonLink>
+              <Button variant="ghost" block onClick={() => setSheetOpen(false)}>
+                Volver al plan
+              </Button>
+            </>
           ) : (
             <Button variant="primary" size="lg" block onClick={() => setSheetOpen(false)}>
-              Mantener sin modificar mi rutina
+              Conservar en el plan por ahora
             </Button>
           )
         }
@@ -255,46 +359,96 @@ export function PlanLifeBridge({
           ) : null}
 
           {activeAction ? (
-            <div className={styles.compareBox}>
-              <div className={styles.compareHead}>
+            <div className={styles.sideCompare}>
+              <div className={styles.sideBox}>
+                <span className={styles.sideEyebrow}>Acción del plan</span>
                 <strong>{activeAction.title}</strong>
                 {activeActionMins > 0 ? (
-                  <span className={styles.badge}>
+                  <span className={styles.mutedNote}>
                     {activeAction.occasionsPerWeek} × {activeAction.minutesPerOccasion} min
                   </span>
                 ) : null}
               </div>
-              {habitual && habitual.activities.length > 0 ? (
-                <p className={styles.mutedNote}>
-                  En tu rutina ya tienes registradas: {habitual.activities.slice(0, 5).map((a) => a.name).join(', ')}.
-                  Revisa si esta acción se relaciona con alguna antes de añadir tiempo nuevo.
-                </p>
-              ) : null}
+
+              <div className={styles.sideBox}>
+                <span className={styles.sideEyebrow}>Rutina habitual</span>
+                {habitual && habitual.activities.length > 0 ? (
+                  <>
+                    <label className="mk-mx-sr-only" htmlFor="mk-v7-habitual-pick">
+                      Elegir actividad habitual existente
+                    </label>
+                    <select
+                      id="mk-v7-habitual-pick"
+                      className={styles.activitySelect}
+                      value={selectedActivity?.id ?? ''}
+                      onChange={(e) => setSelectedActivityId(e.target.value)}
+                    >
+                      {habitual.activities.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name} ({formatMinutes(a.minutes)}/sem)
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <span className={styles.mutedNote}>Sin actividades habituales cargadas</span>
+                )}
+              </div>
             </div>
           ) : null}
 
-          <div className={styles.choices} role="radiogroup" aria-label="Opciones de incorporación">
+          {currentLink ? (
+            <div className={styles.currentLinkNotice}>
+              <span>
+                Actualmente vinculada con <strong>{currentLink.lifeActivityTitle}</strong>.
+              </span>
+              <button
+                type="button"
+                className={styles.unlinkBtn}
+                disabled={busy}
+                onClick={() => void handleUnlink(currentLink.id, currentLink.actionTitle)}
+              >
+                <Unlink size={13} aria-hidden="true" />
+                Desvincular
+              </button>
+            </div>
+          ) : null}
+
+          <div className={styles.choices} role="radiogroup" aria-label="Cómo representar esta acción">
             {(
               [
-                {
-                  id: 'calendar' as const,
-                  title: 'Organizar en calendario de acciones',
-                  hint: 'Planifica fechas concretas sin duplicar ni alterar tu rutina habitual.',
-                },
+                ...(selectedActivity
+                  ? [
+                      {
+                        id: 'link_existing' as const,
+                        icon: <Link2 size={15} aria-hidden="true" />,
+                        title: `Relacionar con ${selectedActivity.name}`,
+                        hint: 'Usar una actividad que ya existe sin duplicar sesiones ni horas.',
+                      },
+                    ]
+                  : []),
                 {
                   id: 'add_habitual' as const,
-                  title: 'Incorporar como actividad nueva en mi semana',
+                  icon: <Plus size={15} aria-hidden="true" />,
+                  title: 'Incorporar una actividad nueva',
                   hint:
                     activeActionMins > 0
-                      ? `Añade explícitamente ${formatMinutes(activeActionMins)} semanales a tu rutina habitual.`
-                      : 'Añade explícitamente esta actividad a tu inventario semanal.',
+                      ? `Solo si representa ${formatMinutes(activeActionMins)} semanales adicionales.`
+                      : 'Solo si representa una actividad adicional en tu rutina.',
+                },
+                {
+                  id: 'calendar' as const,
+                  icon: <Calendar size={15} aria-hidden="true" />,
+                  title: 'Organizar solo esta semana',
+                  hint: 'No cambia tu rutina habitual.',
                 },
                 {
                   id: 'keep_unorganized' as const,
-                  title: 'Dejarla por organizar por ahora',
-                  hint: 'Conserva la acción dentro del plan sin modificar tu semana.',
+                  icon: <Clock size={15} aria-hidden="true" />,
+                  title: 'Decidir más adelante',
+                  hint: 'Conservar la acción en el plan sin tocar tu semana.',
                 },
-              ] as const
+              ]
             ).map((opt) => {
               const on = choice === opt.id;
               return (
@@ -306,6 +460,7 @@ export function PlanLifeBridge({
                   className={on ? styles.choiceCardOn : styles.choiceCard}
                   onClick={() => setChoice(opt.id)}
                 >
+                  <span className={styles.choiceIcon}>{opt.icon}</span>
                   <div>
                     <strong className={styles.choiceTitle}>{opt.title}</strong>
                     <span className={styles.choiceHint}>{opt.hint}</span>
@@ -317,6 +472,13 @@ export function PlanLifeBridge({
               );
             })}
           </div>
+
+          {choice === 'link_existing' ? (
+            <div className={styles.safeLinkNote}>
+              <strong>Sin añadir horas automáticamente</strong>
+              <span>Vincular no confirma ejecución ni satisface por sí solo el criterio de la acción.</span>
+            </div>
+          ) : null}
 
           {habitual && choice === 'add_habitual' && activeActionMins > 0 ? (
             <div className={styles.impactNotice}>

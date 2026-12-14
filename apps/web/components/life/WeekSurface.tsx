@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { WeekPlanPanel } from './WeekPlanPanel';
 import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
 import { blocksOnDay } from '@/app/prototipos/vida/v4/blocks';
 import { TYPE_LABEL } from '@/app/prototipos/vida/v4/catalog';
@@ -408,10 +409,6 @@ export function WeekSurface({
       </div>
 
       <aside className={styles.context}>
-        <WeekFigures projection={projection} />
-        {!(period === 'week' && presentation === 'grid') ? (
-          <HourMap activities={activities} projection={projection} focusDay={focusDay} onFocus={onFocusDay} />
-        ) : null}
         <PendingList
           projection={projection}
           freeSessions={freeSessions}
@@ -419,6 +416,13 @@ export function WeekSurface({
           onAdd={onAdd}
           dated={scope === 'dated' && !absent && !readOnly}
         />
+        <WeekPlanPanel
+          selectedDayIso={weekStart ? isoFromWeekday(weekStart, focusDay) : ''}
+          timeAnalysisNode={<WeekFigures projection={projection} />}
+        />
+        {!(period === 'week' && presentation === 'grid') ? (
+          <HourMap activities={activities} projection={projection} focusDay={focusDay} onFocus={onFocusDay} />
+        ) : null}
       </aside>
     </div>
   );
