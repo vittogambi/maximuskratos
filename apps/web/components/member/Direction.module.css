@@ -58,6 +58,44 @@
   height: 76px;
   margin-block: 4px 8px;
   color: var(--mk-gold, #ddb878);
+  border-radius: 999px;
+  border: 1px solid rgba(215, 178, 109, 0.28);
+  background: radial-gradient(circle at 50% 35%, rgba(215, 178, 109, 0.16), rgba(215, 178, 109, 0.04));
+}
+
+.v4HeroCard {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 24px 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(215, 178, 109, 0.24);
+  background: radial-gradient(110% 90% at 50% 0%, rgba(215, 178, 109, 0.13) 0%, rgba(20, 22, 26, 0.96) 68%);
+}
+
+.v4HeroHeading {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 660;
+  color: var(--color-text, #f3f1ed);
+  letter-spacing: -0.02em;
+}
+
+.v4HeroCopy {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.v4ToolsTitle {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--color-text, #f3f1ed);
+  letter-spacing: -0.015em;
 }
 
 .heroTitle {

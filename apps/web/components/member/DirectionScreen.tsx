@@ -646,20 +646,38 @@ export function DirectionScreen() {
               Volver a tu dirección
             </Button>
           ) : null}
-          <header className={styles.hero}>
-            <p className={styles.eyebrow}>Tu dirección</p>
-            <div className={styles.emblem} aria-hidden="true">
-              <MkIcon concept="pillar.espiritu" size={44} strokeWidth={1.35} />
-            </div>
+          <header className={styles.hero} style={{ alignItems: 'flex-start', textAlign: 'left' }}>
+            <p className={styles.eyebrow} style={{ color: 'var(--mk-gold, #d7b26d)', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '11px', fontWeight: 700 }}>
+              Mi dirección
+            </p>
             <h1 ref={chooseHeadingRef} className={styles.heroTitle} tabIndex={-1}>
-              ¿Hacia dónde quieres ir?
+              ¿Qué quieres transformar?
             </h1>
             <p className={styles.heroSubtitle}>
-              Empieza desde donde estás. La hoja de propósito y IKIGAI quedan disponibles si quieres usarlas. No hacen falta para guardar una dirección.
+              Tu dirección nace de lo que conoces sobre ti y de aquello que realmente importa.
             </p>
           </header>
 
+          <section className={styles.v4HeroCard} aria-label="Explorar tu dirección">
+            <div className={styles.emblem} aria-hidden="true">
+              <MkIcon concept="pillar.espiritu" size={36} strokeWidth={1.4} />
+            </div>
+            <h2 className={styles.v4HeroHeading}>Explora tu dirección</h2>
+            <p className={styles.v4HeroCopy}>
+              Un espacio para reflexionar antes de elegir los cambios que quieres construir.
+            </p>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              onClick={() => openDevelopWithMode('CLEAR')}
+            >
+              Definir mi dirección →
+            </Button>
+          </section>
+
           <section aria-label="Puntos de partida">
+            <h2 className={styles.v4ToolsTitle}>Elige desde dónde empezar</h2>
             <ul className={styles.modeGroup}>
               {MODES.map((row) => (
                 <li key={row.id} className={styles.modeItem}>
@@ -682,7 +700,38 @@ export function DirectionScreen() {
             </ul>
           </section>
 
-          <nav className={styles.secondarySection} aria-label="Herramientas complementarias">
+          <nav className={styles.secondarySection} aria-label="Herramientas para conocerte">
+            <h2 className={styles.v4ToolsTitle}>Herramientas para conocerte</h2>
+            <Link href="/ikigai" className={styles.toolRow}>
+              <span className={styles.toolIcon}>
+                <MkIcon concept="tool.proposito" size={20} />
+              </span>
+              <span className={styles.modeText}>
+                <span className={styles.modeTitle}>Explorar mi IKIGAI</span>
+                <span className={styles.modeHint}>Encuentra conexiones entre lo que te importa.</span>
+              </span>
+              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+            </Link>
+            <Link href="/perfil" className={styles.toolRow}>
+              <span className={styles.toolIcon}>
+                <MkIcon concept="tool.recorrido" size={20} />
+              </span>
+              <span className={styles.modeText}>
+                <span className={styles.modeTitle}>Consultar Perfil Maestro</span>
+                <span className={styles.modeHint}>Vuelve a lo que has descubierto sobre ti.</span>
+              </span>
+              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+            </Link>
+            <Link href="/disenar" className={styles.toolRow}>
+              <span className={styles.toolIcon}>
+                <MkIcon concept="tool.idea" size={20} />
+              </span>
+              <span className={styles.modeText}>
+                <span className={styles.modeTitle}>Diseñar un cambio</span>
+                <span className={styles.modeHint}>Lleva una decisión a un plan concreto.</span>
+              </span>
+              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+            </Link>
             <Link href="/proposito/hoja" className={styles.toolRow}>
               <span className={styles.toolIcon}>
                 <MkIcon concept="tool.proposito" size={20} />

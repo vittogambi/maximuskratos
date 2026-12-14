@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Calendar, ChevronRight, Compass, Plus, Sparkles, Target } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { ActivePlanWidget } from '@/components/widgets';
 import { PlanLibrarySection } from './PlanLibrarySection';
@@ -149,7 +149,13 @@ export function PlansIndex() {
   return (
     <div className="mk-plans-wrap mk-plans-wrap--ux1">
       <header className="mk-plans-head mk-plans-head--ux1">
-        <h1 className="mk-plans-head__title">Tus planes</h1>
+        <div>
+          <p className={styles.pageKicker}>Mis planes</p>
+          <h1 className="mk-plans-head__title">Construye cambios con propósito.</h1>
+          <p className={styles.pageLead}>
+            Convierte aquello que quieres transformar en decisiones que tengan un lugar real en tu vida.
+          </p>
+        </div>
         {plans.length > 0 ? (
           <ButtonLink variant="primary" href="/disenar">
             <Plus size={18} aria-hidden="true" />
@@ -192,20 +198,77 @@ export function PlansIndex() {
         </section>
       ) : null}
       {inTerritory.length === 0 ? (
-        <section className={styles.emptyCard} aria-labelledby="plans-empty-title">
-          <h2 id="plans-empty-title" className="mk-m-section-title">Todavía no hay un plan</h2>
-          <p className="mk-m-muted">
-            {territoryFilter
-              ? `En ${territoryDisplayLabel(territoryFilter)} puedes abrir un diseño nuevo y elegir resultado y acción para la semana.`
-              : 'Elige un ámbito, un resultado y una acción para la semana. El diseño guarda borrador si lo dejas a medias.'}
-          </p>
-          <ButtonLink
-            variant="primary"
-            href={territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar'}
-          >
-            Crear mi primer plan
-          </ButtonLink>
-        </section>
+        <div style={{ display: 'grid', gap: '18px' }}>
+          <section className={styles.emptyCard} aria-labelledby="plans-empty-title">
+            <div className={styles.emptyHeroTop}>
+              <span className={styles.emptyBadge} aria-hidden="true">
+                <Target size={20} />
+              </span>
+              <div>
+                <p className={styles.emptyKicker}>Diseño de cambios</p>
+                <h2 id="plans-empty-title" className={styles.emptyHeroTitle}>
+                  Tu próximo cambio
+                </h2>
+              </div>
+            </div>
+            <p className="mk-m-muted" style={{ margin: 0 }}>
+              {territoryFilter
+                ? `En ${territoryDisplayLabel(territoryFilter)} define qué quieres cambiar, qué resultado buscas y cómo incorporarlo a tu semana.`
+                : 'Define qué quieres cambiar, qué resultado buscas y cómo vas a construirlo en tu vida cotidiana.'}
+            </p>
+            <ButtonLink
+              variant="primary"
+              size="lg"
+              block
+              href={territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar'}
+            >
+              Crear un plan →
+            </ButtonLink>
+          </section>
+
+          <section aria-labelledby="plans-steps-title">
+            <h2 id="plans-steps-title" className={styles.sectionHeading} style={{ marginTop: 0 }}>
+              De la intención a la acción
+            </h2>
+            <ul className={styles.stepsCard}>
+              {[
+                { step: 'Paso 1', title: 'El cambio', hint: 'Qué quieres transformar', icon: Compass },
+                { step: 'Paso 2', title: 'El resultado', hint: 'Qué significaría avanzar', icon: Target },
+                { step: 'Paso 3', title: 'La estrategia', hint: 'Cómo quieres conseguirlo', icon: Sparkles },
+                { step: 'Paso 4', title: 'Las acciones', hint: 'Qué incorporarás a tu vida', icon: Calendar },
+              ].map((item) => {
+                const Icon = item.icon;
+                const href = territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar';
+                return (
+                  <li key={item.step}>
+                    <Link href={href} className={styles.stepRow}>
+                      <span className={styles.stepIcon} aria-hidden="true">
+                        <Icon size={18} />
+                      </span>
+                      <span>
+                        <span className={styles.stepKicker}>{item.step}</span>
+                        <span className={styles.stepTitle}>{item.title}</span>
+                        <span className={styles.stepHint}>{item.hint}</span>
+                      </span>
+                      <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <Link href="/semana" className={styles.weekBridge}>
+              <span className={styles.stepIcon} aria-hidden="true">
+                <Calendar size={18} />
+              </span>
+              <span>
+                <span className={styles.stepTitle}>Tu semana como punto de partida</span>
+                <span className={styles.stepHint}>Consulta tu tiempo antes de incorporar cambios.</span>
+              </span>
+              <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+            </Link>
+          </section>
+        </div>
       ) : null}
       {grouped ? (
         grouped.map((section) => (

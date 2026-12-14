@@ -1,24 +1,31 @@
 .page {
-  width: min(40rem, 100%);
+  width: min(48rem, 100%);
   margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding-block: 16px 48px;
+  display: grid;
+  gap: 24px;
+  padding-block: 18px 56px;
 }
 
 .header {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 6px;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--mk-gold, #d7b26d);
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.65rem, 4.5vw, 2.15rem);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
+  font-size: clamp(1.85rem, 5vw, 2.35rem);
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   color: var(--color-text, #f3f1ed);
 }
 
@@ -27,80 +34,183 @@
   color: var(--color-text-secondary, #a6a9b2);
   font-size: 0.96rem;
   line-height: 1.5;
+  max-width: 56ch;
 }
 
-.list {
+.territoryGrid {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 359px) {
+  .territoryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.territoryCard {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-panel, 16px);
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 174px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
   background: var(--mk-surface, #14161a);
-  box-shadow: var(--mk-elev-1, inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08));
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 150ms ease, transform 110ms ease, background-color 150ms ease;
+}
+
+.territoryCard:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.territoryCard:active {
+  transform: scale(0.985);
+}
+
+.territoryCard:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
+.territoryMentalidad {
+  background: radial-gradient(120% 95% at 0% 0%, rgba(156, 158, 230, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
+  border-color: rgba(156, 158, 230, 0.24);
+}
+
+.territoryFinanzas {
+  background: radial-gradient(120% 95% at 0% 0%, rgba(215, 178, 109, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
+  border-color: rgba(215, 178, 109, 0.24);
+}
+
+.territoryRelaciones {
+  background: radial-gradient(120% 95% at 0% 0%, rgba(214, 134, 168, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
+  border-color: rgba(214, 134, 168, 0.24);
+}
+
+.territorySalud {
+  background: radial-gradient(120% 95% at 0% 0%, rgba(122, 201, 156, 0.16) 0%, rgba(20, 22, 26, 0.97) 70%);
+  border-color: rgba(122, 201, 156, 0.24);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.cardBody {
+  display: grid;
+  gap: 5px;
+}
+
+.cardTitle {
+  font-size: 1.08rem;
+  font-weight: 660;
+  color: var(--color-text, #f3f1ed);
+  letter-spacing: -0.015em;
+}
+
+.cardLine {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.cardAction {
+  font-size: 0.82rem;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--color-text, #f3f1ed);
+}
+
+.journeyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--mk-surface, #14161a);
   overflow: hidden;
 }
 
-.link {
+.journeyLink {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
   min-height: 68px;
   padding: 14px 16px;
   color: inherit;
   text-decoration: none;
-  border-top: 1px solid rgba(243, 241, 237, 0.07);
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
   transition: background-color 140ms ease;
 }
 
-.list li:first-child .link {
+.journeyList li:first-child .journeyLink {
   border-top: 0;
 }
 
-.link:focus-visible {
-  outline: 2px solid var(--color-focus, #e8cc98);
-  outline-offset: -2px;
+.journeyLink:hover {
+  background: rgba(255, 255, 255, 0.035);
 }
 
-.icon {
-  width: 40px;
-  height: 40px;
+.journeyIcon {
+  width: 38px;
+  height: 38px;
   border-radius: 11px;
   display: grid;
   place-items: center;
-  background: rgba(243, 241, 237, 0.05);
+}
+
+.journeyTitle {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 620;
   color: var(--color-text, #f3f1ed);
 }
 
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.name {
+.journeyHint {
   display: block;
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--color-text, #f3f1ed);
-}
-
-.line {
-  display: block;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: var(--color-text-secondary, #a6a9b2);
-  line-height: 1.4;
+  margin-top: 2px;
 }
 
-.arrow {
-  color: var(--color-text-muted, #8b909c);
-  flex: 0 0 auto;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .link:hover {
-    background: var(--mk-elevated, #1c1f25);
-  }
+.honestNote {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--color-text-secondary, #a6a9b2);
+  line-height: 1.45;
 }
