@@ -19,8 +19,9 @@ import { PillarTerritoryMatrix } from './profile/PillarTerritoryMatrix';
 import { DirectionSummary } from './profile/DirectionSummary';
 import { ActiveChangesSummary } from './profile/ActiveChangesSummary';
 import Link from 'next/link';
-import { Clock } from 'lucide-react';
+import { Calendar, Clock } from 'lucide-react';
 import { getLife } from '@/lib/life-client';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
 import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
 import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
@@ -116,7 +117,10 @@ export function MasterProfileScreen() {
   const [cutMessage, setCutMessage] = useState<string | null>(null);
   const [cutError, setCutError] = useState<string | null>(null);
   const [showHabitualDetail, setShowHabitualDetail] = useState(false);
+  const [latestReflection, setLatestReflection] = useState<DailyReflectionDto | null>(null);
   const [habitualWeek, setHabitualWeek] = useState<{
+    activityCount: number;
+    sampleNames: string[];
     described: number;
     clocked: number;
     flex: number;
@@ -152,12 +156,15 @@ export function MasterProfileScreen() {
       .then((res) => {
         if (res.unknown || res.status >= 400 || !res.body) return;
         const tpl = res.body as unknown as TemplateResponse;
-        const incorporated = (tpl.activities ?? [])
+        const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
+        const incorporated = activeActivities
           .map(toInventoryActivity)
           .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (incorporated.length > 0) {
+        if (activeActivities.length > 0) {
           const proj = projectAgenda(incorporated);
           setHabitualWeek({
+            activityCount: activeActivities.length,
+            sampleNames: activeActivities.slice(0, 3).map((a) => a.title),
             described: proj.describedMinutes,
             clocked: proj.clockedMinutes,
             flex: proj.unscheduledMinutes,
@@ -166,6 +173,14 @@ export function MasterProfileScreen() {
         }
       })
       .catch(() => setHabitualWeek(null));
+    fetchDailyReflections(token)
+      .then((rows) => {
+        const withNote = rows
+          .filter((r) => Boolean(r.note?.trim()))
+          .sort((a, b) => b.day.localeCompare(a.day) || b.updatedAt.localeCompare(a.updatedAt));
+        setLatestReflection(withNote[0] ?? null);
+      })
+      .catch(() => setLatestReflection(null));
   }, []);
 
   useEffect(() => {
@@ -260,14 +275,12 @@ export function MasterProfileScreen() {
               />
             </RevealBlock>
 
-            {composed.showKnowing ? (
-              <RevealBlock delay={0.05}>
-                <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
-              </RevealBlock>
-            ) : null}
+            <RevealBlock delay={0.05}>
+              <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
+            </RevealBlock>
 
             <RevealBlock delay={0.08}>
-              <TerritoryOverview heading="Tus descubrimientos" territories={data.territories} />
+              <TerritoryOverview heading="Lo que has explorado" territories={data.territories} />
             </RevealBlock>
 
             {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
@@ -288,25 +301,96 @@ export function MasterProfileScreen() {
                 />
               </RevealBlock>
             ) : null}
+          </div>
+
+          <aside className={styles.sideCol} aria-label="Aprendizajes, cambios, rutina y recorrido">
+            {latestReflection ? (
+              <RevealBlock delay={0.04}>
+                <section aria-label="Lo que estás aprendiendo" style={{ display: 'grid', gap: 10 }}>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 650, color: '#f4f1ea' }}>
+                    Lo que estás aprendiendo
+                  </h3>
+                  <blockquote
+                    style={{
+                      margin: 0,
+                      padding: '16px 18px',
+                      borderRadius: 16,
+                      border: '1px solid rgba(221, 184, 120, 0.28)',
+                      background: 'linear-gradient(160deg, rgba(221, 184, 120, 0.06) 0%, #14161a 72%)',
+                      display: 'grid',
+                      gap: 10,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        letterSpacing: '0.1em',
+                        textTransform: 'uppercase',
+                        fontWeight: 700,
+                        color: '#ddb878',
+                      }}
+                    >
+                      {`TU REFLEXIÓN · ${formatNaturalDate(latestReflection.day).toUpperCase()}`}
+                    </span>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontFamily: 'var(--font-display, Georgia, serif)',
+                        fontSize: 18,
+                        lineHeight: 1.4,
+                        color: '#f4f1ea',
+                      }}
+                    >
+                      «{latestReflection.note}»
+                    </p>
+                    <footer style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ fontSize: 12.5, color: '#9b9fa9' }}>
+                        Escrito por ti
+                        {latestReflection.linkedTerritory && TERRITORY_SHORT[latestReflection.linkedTerritory]
+                          ? `, ${TERRITORY_SHORT[latestReflection.linkedTerritory]}`
+                          : ''}
+                      </span>
+                      <Link href="/memoria?filtro=reflexiones" className={styles.habitualLink}>
+                        Ver todas →
+                      </Link>
+                    </footer>
+                  </blockquote>
+                </section>
+              </RevealBlock>
+            ) : null}
+
+            <ActiveChangesSummary life={data.life} />
 
             {habitualWeek ? (
-              <RevealBlock delay={0.17} className={styles.habitualCard}>
+              <RevealBlock delay={0.1} className={styles.habitualCard}>
                 <div className={styles.habitualHead}>
                   <span className={styles.habitualEyebrow}>
-                    <Clock size={14} aria-hidden="true" />
+                    <Calendar size={14} aria-hidden="true" />
                     Tu realidad habitual
                   </span>
-                  <button
-                    type="button"
-                    className={styles.habitualLink}
-                    style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
-                    aria-expanded={showHabitualDetail}
-                    onClick={() => setShowHabitualDetail((open) => !open)}
-                  >
-                    {showHabitualDetail ? 'Ocultar distribución' : 'Consultar distribución'}
-                  </button>
+                  {habitualWeek.described > 0 ? (
+                    <button
+                      type="button"
+                      className={styles.habitualLink}
+                      style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
+                      aria-expanded={showHabitualDetail}
+                      onClick={() => setShowHabitualDetail((open) => !open)}
+                    >
+                      {showHabitualDetail ? 'Ocultar distribución' : 'Consultar horas'}
+                    </button>
+                  ) : null}
                 </div>
-                {showHabitualDetail ? (
+                <p style={{ margin: '2px 0 4px', fontSize: 16, fontWeight: 650, color: '#f4f1ea' }}>
+                  {habitualWeek.activityCount === 1
+                    ? '1 actividad reconocida'
+                    : `${habitualWeek.activityCount} actividades reconocidas`}
+                </p>
+                <p className={styles.habitualNote}>
+                  {habitualWeek.sampleNames.length > 0
+                    ? `${habitualWeek.sampleNames.join(', ')}${habitualWeek.activityCount > habitualWeek.sampleNames.length ? ' y otras actividades de tu rutina.' : '.'}`
+                    : 'Consulta cómo organizas tu semana cuando lo necesites.'}
+                </p>
+                {showHabitualDetail && habitualWeek.described > 0 ? (
                   <>
                     <div className={styles.habitualRow}>
                       <strong className={styles.habitualBig}>{formatMinutes(habitualWeek.described)}</strong>
@@ -316,30 +400,38 @@ export function MasterProfileScreen() {
                       {clockPct > 0 ? <i className={styles.habitualClock} style={{ width: `${clockPct}%` }} /> : null}
                       {flexPct > 0 ? <i className={styles.habitualFlex} style={{ width: `${flexPct}%` }} /> : null}
                     </div>
-                    <p className={styles.habitualNote}>
-                      {formatMinutes(habitualWeek.undescribed)} sin describir.{' '}
-                      <Link href="/semana" className={styles.habitualLink}>
-                        Abrir Semana →
-                      </Link>
-                    </p>
                   </>
-                ) : (
-                  <p className={styles.habitualNote}>
-                    Tu rutina habitual está disponible en Semana. Puedes consultar el detalle temporal cuando te ayude a decidir.
-                  </p>
-                )}
+                ) : null}
+                <Link href="/semana" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
+                  Consultar Semana →
+                </Link>
               </RevealBlock>
             ) : null}
-          </div>
-
-          <aside className={styles.sideCol} aria-label="Dirección, actividad y recorrido">
-            <ActiveChangesSummary life={data.life} />
 
             <DirectionSummary
               direction={heroShowsDirection ? null : (data.life?.direction ?? null)}
+              shownInHero={heroShowsDirection}
               purposeSheet={data.purposeSheet}
               depth={data.depth}
             />
+
+            <RevealBlock delay={0.14} className={styles.habitualCard}>
+              <div className={styles.habitualHead}>
+                <span className={styles.habitualEyebrow}>
+                  <Clock size={14} aria-hidden="true" />
+                  Tu historia
+                </span>
+              </div>
+              <p style={{ margin: '2px 0 4px', fontSize: 15.5, fontWeight: 650, color: '#f4f1ea' }}>
+                Decisiones y experiencias
+              </p>
+              <p className={styles.habitualNote}>
+                Vuelve a lo que has vivido, aprendido y decidido.
+              </p>
+              <Link href="/memoria" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
+                Abrir Mi recorrido →
+              </Link>
+            </RevealBlock>
 
           {showEvolutionSection ? (
             <ProfileEvolution
