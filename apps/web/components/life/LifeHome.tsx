@@ -828,12 +828,12 @@ export function LifeHome({
               {isFuture ? (
                 <div style={{ display: 'grid', gap: 10 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                    <ButtonLink variant="primary" size="lg" block href={`/semana?dia=${encodeURIComponent(selectedDate)}`}>
+                    <ButtonLink variant="primary" size="lg" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
                       Organizar día
                     </ButtonLink>
-                    <Button variant="secondary" size="lg" block onClick={() => setCalView((v) => (v === 'month' ? 'week' : 'month'))}>
-                      {calView === 'month' ? 'Ver semana' : 'Ver mes'}
-                    </Button>
+                    <ButtonLink variant="secondary" size="lg" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
+                      Consultar semana
+                    </ButtonLink>
                   </div>
                   <p className={styles.futureNotice} role="status">
                     Podrás registrar lo ocurrido cuando llegue este día.
@@ -858,7 +858,7 @@ export function LifeHome({
                 <div className={styles.heroCard}>
                   <div className={styles.heroTop}>
                     <span className={styles.heroEyebrow}>
-                      {activeCalendarPlans.length > 1 ? 'Un cambio para hoy' : 'Tu cambio en marcha'}
+                      {activeCalendarPlans.length > 1 ? 'Tu cambio esta semana' : 'Tu cambio en marcha'}
                     </span>
                     <span className={styles.heroTerritory}>
                       {leadPlan.territory ? TERRITORY_LABELS[leadPlan.territory] ?? leadPlan.territory : (
@@ -1078,7 +1078,7 @@ export function LifeHome({
                 {isPast && !hasVerifiableHistoricalPlan ? (
                   <div className={styles.historicalNotice}>
                     <p className={styles.historicalNoticeText}>
-                      No hay planificación guardada para esta fecha. Tu rutina vigente no se proyecta hacia atrás.
+                      No tenemos una planificación guardada para este día. Puedes registrar lo que recuerdes.
                     </p>
                     <button
                       type="button"
@@ -1502,9 +1502,9 @@ export function LifeHome({
                     ? 'Tu rutina está disponible. Puedes organizar fechas concretas cuando quieras.'
                     : 'Consulta lo organizado y ajusta lo que cambie.'}
               </p>
-              {absent && onPrepare ? (
+              {absent && onPrepare && !isPast ? (
                 <div style={{ display: 'grid', gap: 8 }}>
-                  <ButtonLink variant="secondary" block href="/semana?vista=reloj">
+                  <ButtonLink variant="secondary" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
                     Consultar semana
                   </ButtonLink>
                   <Button variant="ghost" block loading={preparing} onClick={onPrepare}>
@@ -1512,8 +1512,8 @@ export function LifeHome({
                   </Button>
                 </div>
               ) : (
-                <ButtonLink variant="secondary" block href="/semana?vista=reloj">
-                  Abrir semana
+                <ButtonLink variant="secondary" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
+                  {isPast ? 'Consultar semana' : 'Abrir semana'}
                 </ButtonLink>
               )}
             </RevealBlock>

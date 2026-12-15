@@ -1436,6 +1436,294 @@
   color: var(--color-text, #f3f0ea);
 }
 
+.frameWide {
+  max-width: none;
+}
+
+.framePanelClosed {
+  grid-template-areas:
+    'head'
+    'agenda' !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.leftControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inlineNavGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.compactNavBtn,
+.compactTodayBtn,
+.compactMonthBtn,
+.panelToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 240, 234, 0.12);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.compactNavBtn {
+  min-width: 36px;
+  padding: 0;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.compactTodayActive {
+  border-color: rgba(217, 184, 123, 0.56);
+  color: var(--mk-gold, #d9b87b);
+  background: rgba(217, 184, 123, 0.1);
+}
+
+.gridHeaderRow {
+  display: grid;
+  grid-template-columns: 52px repeat(var(--days, 7), minmax(0, 1fr));
+  border-bottom: 1px solid rgba(243, 240, 234, 0.085);
+  background: var(--mk-surface, #17191c);
+  border-radius: 14px 14px 0 0;
+}
+
+.gridHeaderCorner {
+  min-height: 62px;
+  border-right: 1px solid rgba(243, 240, 234, 0.06);
+}
+
+.gridDayHeaderBtn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 64px;
+  padding: 6px 4px;
+  border: 0;
+  border-right: 1px solid rgba(243, 240, 234, 0.05);
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.gridDayHeaderBtn:last-child {
+  border-right: 0;
+}
+
+.gridDayHeaderBtn:hover {
+  background: rgba(243, 240, 234, 0.03);
+}
+
+.gridDayHeaderToday {
+  background: rgba(217, 184, 123, 0.07);
+}
+
+.gridDayHeaderSelected {
+  background: rgba(217, 184, 123, 0.12);
+  border-bottom-color: var(--mk-gold, #d9b87b);
+}
+
+.gridDayDow {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #b8bac0);
+  line-height: 1;
+}
+
+.gridDayHeaderSelected .gridDayDow,
+.gridDayHeaderToday .gridDayDow {
+  color: var(--mk-gold, #d9b87b);
+}
+
+.gridDayNum {
+  font-size: 16px;
+  font-weight: 680;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gridDayMarks {
+  min-height: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hdrDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.hdrDotBlue { background: #83abc9; }
+.hdrDotGreen { background: #80c5a5; }
+.hdrDotViolet { background: #aba5e4; }
+.hdrDotGold { background: #d9b87b; }
+.hdrDotRose { background: #d6a0b4; }
+
+.hdrDone { color: #80c5a5; }
+.hdrPartial { color: #d9b87b; }
+.hdrMuted { color: #92959d; }
+.hdrExtra { font-size: 9.5px; color: var(--color-text-secondary, #b8bac0); }
+
+.gridScroll {
+  height: min(66vh, 620px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  position: relative;
+}
+
+.grid24 {
+  display: grid;
+  grid-template-columns: 52px repeat(var(--days, 7), minmax(0, 1fr));
+  min-width: 0;
+  height: 1152px;
+}
+
+.gutter24 {
+  position: relative;
+  height: 1152px;
+  border-right: 1px solid rgba(243, 240, 234, 0.06);
+}
+
+.hour24 {
+  position: absolute;
+  right: 8px;
+  font-size: 11px;
+  color: var(--color-text-muted, #92959d);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+.track24 {
+  position: relative;
+  height: 1152px;
+  border-right: 1px solid rgba(243, 240, 234, 0.05);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 47px,
+      rgba(243, 240, 234, 0.055) 47px,
+      rgba(243, 240, 234, 0.055) 48px
+    );
+}
+
+.track24:last-child {
+  border-right: 0;
+}
+
+.track24Today {
+  background:
+    linear-gradient(to bottom, rgba(217, 184, 123, 0.03), rgba(217, 184, 123, 0.015)),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 47px,
+      rgba(243, 240, 234, 0.055) 47px,
+      rgba(243, 240, 234, 0.055) 48px
+    );
+}
+
+.nowBar24 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-action, #be202d);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.block24 {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 28px;
+  border: 1px solid color-mix(in srgb, var(--block-accent, #83abc9) 34%, transparent);
+  border-left: 3px solid var(--block-accent, #83abc9);
+  border-radius: 9px;
+  padding: 6px 8px;
+  overflow: hidden;
+  text-align: left;
+  background: color-mix(in srgb, var(--block-accent, #83abc9) 18%, #17191c);
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  cursor: pointer;
+  z-index: 2;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.block24:hover {
+  border-color: color-mix(in srgb, var(--block-accent, #83abc9) 62%, transparent);
+  background: color-mix(in srgb, var(--block-accent, #83abc9) 24%, #17191c);
+}
+
+.block24Name {
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.22;
+  color: var(--color-text, #f3f0ea);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.block24Time {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #b8bac0);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gridFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(243, 240, 234, 0.06);
+  font-size: 11.5px;
+  color: var(--color-text-muted, #92959d);
+}
+
+.gridFooterLegend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.gridFooterMeta {
+  color: var(--color-text-muted, #92959d);
+}
+
 .moveScopeNote {
   margin: 0;
   font-size: 12.5px;

@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, PanelRight, Plus, SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { WeekPlanPanel } from './WeekPlanPanel';
 import { WeekLivedView } from './WeekLivedView';
 import { LivingDateStrip } from '@/components/calendar/LivingDateStrip';
@@ -22,6 +23,42 @@ import { formatMinutes, scheduleContribution } from '@/app/prototipos/vida/v4/ti
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
 import styles from './WeekLive.module.css';
+
+function gridDotClass(category: string): string {
+  switch (category) {
+    case 'sport':
+    case 'salud_fisica':
+      return styles.hdrDotGreen;
+    case 'sleep':
+    case 'mentalidad':
+      return styles.hdrDotViolet;
+    case 'finanzas':
+    case 'plan':
+    case 'food':
+      return styles.hdrDotGold;
+    case 'social':
+    case 'relaciones':
+      return styles.hdrDotRose;
+    default:
+      return styles.hdrDotBlue;
+  }
+}
+
+function buildGridDayAria(iso: string, todayIso: string, summary?: DayActivitySummaryDto): string {
+  const base = longCivilDay(iso);
+  const rel = iso === todayIso ? 'Hoy' : iso > todayIso ? 'Fecha futura' : 'Fecha pasada';
+  if (!summary) return `${base}, ${rel}`;
+  const parts: string[] = [base, rel];
+  if (summary.plannedCount > 0) parts.push(`${summary.plannedCount} previstas`);
+  if (summary.canRecord) {
+    if (summary.completedCount > 0) parts.push(`${summary.completedCount} realizadas`);
+    if (summary.partialCount > 0) parts.push(`${summary.partialCount} parciales`);
+    if (summary.skippedCount > 0) parts.push(`${summary.skippedCount} no realizadas`);
+    if (summary.notApplicableCount > 0) parts.push(`${summary.notApplicableCount} no correspondía`);
+    if (summary.unrecordedCount > 0) parts.push(`${summary.unrecordedCount} sin registro`);
+  }
+  return parts.join(', ');
+}
 
 export type Period = 'day' | 'span' | 'week';
 export type Presentation = 'list' | 'grid' | 'summary';
@@ -179,6 +216,34 @@ export function WeekSurface({
   const [now, setNow] = useState<number | null>(null);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [weekMode, setWeekMode] = useState<'organized' | 'lived'>('organized');
+  const [panelOpen, setPanelOpen] = useState<boolean>(false);
+  const [panelDrawerOpen, setPanelDrawerOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('mk_week_panel_open');
+      if (saved === '1') setPanelOpen(true);
+      else if (saved === '0') setPanelOpen(false);
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
+
+  const togglePanel = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1340) {
+      setPanelDrawerOpen((v) => !v);
+      return;
+    }
+    setPanelOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('mk_week_panel_open', next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (scope === 'habitual') setWeekMode('organized');
@@ -251,8 +316,34 @@ export function WeekSurface({
     onFocusDay(dow);
   };
 
+  const unifiedGridMode = Boolean(
+    scope === 'dated' && weekMode === 'organized' && presentation === 'grid' && period === 'week',
+  );
+  const showSidePanelInline = !unifiedGridMode || panelOpen;
+
+  const contextContent = (
+    <>
+      {!(scope === 'dated' && weekMode === 'lived') ? (
+        <PendingList
+          projection={projection}
+          freeSessions={freeSessions}
+          onRow={onRow}
+          onAdd={onAdd}
+          dated={scope === 'dated' && !absent && !readOnly}
+        />
+      ) : null}
+      <WeekPlanPanel
+        selectedDayIso={weekStart ? isoFromWeekday(weekStart, focusDay) : ''}
+        timeAnalysisNode={<WeekFigures projection={projection} />}
+      />
+      {!(period === 'week' && presentation === 'grid') && !(scope === 'dated' && weekMode === 'lived') ? (
+        <HourMap activities={activities} projection={projection} focusDay={focusDay} onFocus={onFocusDay} />
+      ) : null}
+    </>
+  );
+
   return (
-    <div className={styles.frame}>
+    <div className={`${styles.frame} ${unifiedGridMode ? styles.frameWide : ''} ${unifiedGridMode && !showSidePanelInline ? styles.framePanelClosed : ''}`}>
       <header className={styles.head}>
         <div className={styles.topRow}>
           <div className={styles.titleBlock}>
@@ -265,7 +356,7 @@ export function WeekSurface({
                   ? 'Lo que registraste y reflexionaste en estas fechas.'
                   : absent
                     ? 'Vista previa de tu rutina para estas fechas.'
-                    : 'Semana concreta. Editar aquí no modifica tu rutina habitual.'}
+                    : 'Organiza fechas concretas sin cambiar tu rutina habitual.'}
             </p>
           </div>
           <div className={styles.headActions}>
@@ -302,16 +393,16 @@ export function WeekSurface({
         </div>
 
         <div className={styles.controlsRow}>
-          <div className={styles.scope} role="tablist" aria-label="Alcance">
-            <button type="button" role="tab" aria-selected={scope === 'habitual'} onClick={() => onScope('habitual')}>
-              Rutina habitual
-            </button>
-            <button type="button" role="tab" aria-selected={scope === 'dated'} onClick={() => onScope('dated')}>
-              Esta semana
-            </button>
-          </div>
+          <div className={styles.leftControls}>
+            <div className={styles.scope} role="tablist" aria-label="Alcance">
+              <button type="button" role="tab" aria-selected={scope === 'habitual'} onClick={() => onScope('habitual')}>
+                Rutina habitual
+              </button>
+              <button type="button" role="tab" aria-selected={scope === 'dated'} onClick={() => onScope('dated')}>
+                Esta semana
+              </button>
+            </div>
 
-          <div className={styles.switchers}>
             {scope === 'dated' ? (
               <div className={styles.scope} role="tablist" aria-label="Perspectiva de la semana">
                 <button
@@ -332,6 +423,50 @@ export function WeekSurface({
                 </button>
               </div>
             ) : null}
+          </div>
+
+          <div className={styles.switchers}>
+            {unifiedGridMode ? (
+              <div className={styles.inlineNavGroup} aria-label="Navegación de semana">
+                {onShiftWeek ? (
+                  <button
+                    type="button"
+                    className={styles.compactNavBtn}
+                    aria-label="Semana anterior"
+                    onClick={() => onShiftWeek(-1)}
+                  >
+                    <ChevronLeft size={15} aria-hidden="true" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={`${styles.compactTodayBtn} ${selectedIso === today ? styles.compactTodayActive : ''}`}
+                  onClick={() => handleSelectCalendarIso(today)}
+                >
+                  Hoy
+                </button>
+                {onShiftWeek ? (
+                  <button
+                    type="button"
+                    className={styles.compactNavBtn}
+                    aria-label="Semana siguiente"
+                    onClick={() => onShiftWeek(1)}
+                  >
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={`${styles.compactMonthBtn} ${calView === 'month' ? styles.viewMenuToggleOpen : ''}`}
+                  aria-pressed={calView === 'month'}
+                  aria-label={calView === 'month' ? 'Ocultar mes' : 'Ver mes'}
+                  onClick={() => setCalView((v) => (v === 'month' ? 'week' : 'month'))}
+                >
+                  <CalendarDays size={14} aria-hidden="true" />
+                  <span>Mes</span>
+                </button>
+              </div>
+            ) : null}
 
             {!(scope === 'dated' && weekMode === 'lived') ? (
               <div className={styles.viewMenuWrap}>
@@ -344,10 +479,23 @@ export function WeekSurface({
                   onClick={() => setViewMenuOpen((v) => !v)}
                 >
                   <SlidersHorizontal size={13} aria-hidden="true" />
-                  <span>{`Vista · ${period === 'day' ? 'Día' : period === 'span' ? '3 días' : 'Semana'} / ${presentLabel}`}</span>
+                  <span>{`${period === 'day' ? 'Día' : period === 'span' ? '3 días' : 'Semana'} · ${presentLabel}`}</span>
                   <ChevronDown size={13} aria-hidden="true" />
                 </button>
               </div>
+            ) : null}
+
+            {unifiedGridMode ? (
+              <button
+                type="button"
+                className={`${styles.panelToggleBtn} ${panelOpen || panelDrawerOpen ? styles.viewMenuToggleOpen : ''}`}
+                aria-expanded={panelOpen || panelDrawerOpen}
+                aria-label="Panel contextual de planes y tiempo"
+                onClick={togglePanel}
+              >
+                <PanelRight size={14} aria-hidden="true" />
+                <span>Panel</span>
+              </button>
             ) : null}
           </div>
         </div>
@@ -405,19 +553,23 @@ export function WeekSurface({
           </div>
         ) : null}
 
-        {scope === 'dated' ? (
+        {/* Single date header: in desktop Week+Grid mode, TimeGrid renders the unified marker header; show LivingDateStrip only when Month is toggled or in list/day/lived views */}
+        {scope === 'dated' && (!unifiedGridMode || calView === 'month') ? (
           <div style={{ marginTop: 4 }}>
             <LivingDateStrip
               todayIso={today}
               selectedDate={selectedIso}
-              onSelectDate={handleSelectCalendarIso}
+              onSelectDate={(iso) => {
+                handleSelectCalendarIso(iso);
+                if (unifiedGridMode && calView === 'month') setCalView('week');
+              }}
               summaries={calSummaries}
               layoutContext="week-surface"
               viewMode={calView}
               onViewModeChange={setCalView}
             />
           </div>
-        ) : period !== 'week' && presentation !== 'summary' ? (
+        ) : scope === 'habitual' && period !== 'week' && presentation !== 'summary' ? (
           <div className={styles.days} role="group" aria-label="Día">
             {WEEKDAYS.map((day) => (
               <button
@@ -477,9 +629,11 @@ export function WeekSurface({
               <TimeGrid
                 days={days}
                 weekStart={weekStart}
+                todayIso={today}
                 focusDay={focusDay}
                 activities={activities}
                 projection={projection}
+                summaries={scope === 'dated' ? calSummaries : undefined}
                 now={showNow ? now : null}
                 canDrag={Boolean(scope === 'dated' && weekMode === 'organized' && !readOnly && !absent && onProposeMove)}
                 onFocus={onFocusDay}
@@ -517,24 +671,22 @@ export function WeekSurface({
         </div>
       </div>
 
-      <aside className={styles.context}>
-        {!(scope === 'dated' && weekMode === 'lived') ? (
-          <PendingList
-            projection={projection}
-            freeSessions={freeSessions}
-            onRow={onRow}
-            onAdd={onAdd}
-            dated={scope === 'dated' && !absent && !readOnly}
-          />
-        ) : null}
-        <WeekPlanPanel
-          selectedDayIso={weekStart ? isoFromWeekday(weekStart, focusDay) : ''}
-          timeAnalysisNode={<WeekFigures projection={projection} />}
-        />
-        {!(period === 'week' && presentation === 'grid') && !(scope === 'dated' && weekMode === 'lived') ? (
-          <HourMap activities={activities} projection={projection} focusDay={focusDay} onFocus={onFocusDay} />
-        ) : null}
-      </aside>
+      {showSidePanelInline ? (
+        <aside className={styles.context} aria-label="Contexto de la semana">
+          {contextContent}
+        </aside>
+      ) : null}
+
+      <BottomSheet
+        open={panelDrawerOpen}
+        onOpenChange={setPanelDrawerOpen}
+        title="Contexto de tu semana"
+        description="Acciones de tus planes, revisión y análisis opcional."
+      >
+        <div style={{ display: 'grid', gap: 14 }}>
+          {contextContent}
+        </div>
+      </BottomSheet>
     </div>
   );
 }
@@ -687,9 +839,11 @@ function Now() {
 function TimeGrid({
   days,
   weekStart,
+  todayIso,
   focusDay,
   activities,
   projection,
+  summaries,
   now,
   canDrag = false,
   onFocus,
@@ -698,9 +852,11 @@ function TimeGrid({
 }: {
   days: number[];
   weekStart: string;
+  todayIso: string;
   focusDay: number;
   activities: Activity[];
   projection: AgendaProjection;
+  summaries?: Record<string, DayActivitySummaryDto>;
   now: number | null;
   canDrag?: boolean;
   onFocus: (day: number) => void;
@@ -708,8 +864,12 @@ function TimeGrid({
   onProposeMove?: (proposal: DragMoveProposal) => void;
 }) {
   const reduced = useReducedMotion();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const autoScrolledWeekRef = useRef<string | null>(null);
   const trackRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const suppressNextClickRef = useRef(false);
+  const autoscrollRafRef = useRef<number | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const [dragState, setDragState] = useState<{
     sourceId: string;
     label: string;
@@ -736,7 +896,16 @@ function TimeGrid({
     suppressClick: boolean;
   } | null>(null);
 
+  const stopAutoscroll = () => {
+    if (autoscrollRafRef.current !== null) {
+      cancelAnimationFrame(autoscrollRafRef.current);
+      autoscrollRafRef.current = null;
+    }
+  };
+
   const cancelDrag = () => {
+    stopAutoscroll();
+    lastPointerRef.current = null;
     const cur = pendingDragRef.current;
     if (cur?.timer) window.clearTimeout(cur.timer);
     if (cur?.active) {
@@ -750,6 +919,31 @@ function TimeGrid({
     setDragState(null);
   };
 
+  // Smart one-shot initial scroll near first relevant daytime activity or current hour (all 24h remain consultable)
+  useEffect(() => {
+    const key = `${weekStart}:${days.length}`;
+    if (autoScrolledWeekRef.current === key) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    autoScrolledWeekRef.current = key;
+    let firstDaytimeMin = Infinity;
+    for (const day of days) {
+      for (const b of blocksOnDay(activities, day)) {
+        if (b.span.start >= 300 && b.span.start < firstDaytimeMin) {
+          firstDaytimeMin = b.span.start;
+        }
+      }
+    }
+    const anchorMin =
+      Number.isFinite(firstDaytimeMin)
+        ? Math.max(0, firstDaytimeMin - 60)
+        : now !== null
+          ? Math.max(0, now - 120)
+          : 450; // 07:30 default
+    const pxPerMin = 1152 / 1440;
+    scroller.scrollTop = Math.max(0, Math.round(anchorMin * pxPerMin));
+  }, [weekStart, days, activities, now]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (pendingDragRef.current || dragState)) {
@@ -762,6 +956,7 @@ function TimeGrid({
     window.addEventListener('keydown', onKey);
     window.addEventListener('blur', onBlur);
     return () => {
+      stopAutoscroll();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('blur', onBlur);
     };
@@ -796,6 +991,45 @@ function TimeGrid({
     return { toDay: bestDay, toStart: clamped };
   };
 
+  const ensureAutoscroll = () => {
+    if (autoscrollRafRef.current !== null) return;
+    const step = () => {
+      const info = pendingDragRef.current;
+      const ptr = lastPointerRef.current;
+      const scroller = scrollRef.current;
+      if (!info || !info.active || !ptr || !scroller) {
+        autoscrollRafRef.current = null;
+        return;
+      }
+      const rect = scroller.getBoundingClientRect();
+      const zone = 54;
+      let delta = 0;
+      if (ptr.y < rect.top + zone) {
+        delta = -Math.max(3, Math.round(((rect.top + zone - ptr.y) / zone) * 10));
+      } else if (ptr.y > rect.bottom - zone) {
+        delta = Math.max(3, Math.round(((ptr.y - (rect.bottom - zone)) / zone) * 10));
+      }
+      if (delta !== 0) {
+        const before = scroller.scrollTop;
+        scroller.scrollTop += delta;
+        if (scroller.scrollTop !== before) {
+          const target = computeTarget(ptr.x, ptr.y, info.minutes, info.fromDay);
+          setDragState({
+            sourceId: info.sourceId,
+            label: info.label,
+            fromDay: info.fromDay,
+            fromStart: info.fromStart,
+            minutes: info.minutes,
+            toDay: target.toDay,
+            toStart: target.toStart,
+          });
+        }
+      }
+      autoscrollRafRef.current = requestAnimationFrame(step);
+    };
+    autoscrollRafRef.current = requestAnimationFrame(step);
+  };
+
   const legendTypes = new Map<ActivityType, string>();
   for (const day of days) {
     for (const block of blocksOnDay(activities, day)) {
@@ -805,73 +1039,110 @@ function TimeGrid({
     }
   }
 
+  const hours24 = Array.from({ length: 24 }, (_, h) => h);
+
   return (
     <div className={styles.gridCard}>
-      <div className={styles.grid} style={{ ['--days' as string]: String(days.length) }}>
-        <div className={styles.gutter} aria-hidden="true">
-          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((hour) => (
-            <span key={hour} className={styles.hour} style={{ top: `${(hour / 24) * 100}%` }}>
-              {String(hour).padStart(2, '0')}:00
-            </span>
-          ))}
-        </div>
-
+      {/* Unified Sticky Calendar Header Row (replaces duplicate date strip on desktop week grid) */}
+      <div className={styles.gridHeaderRow} style={{ ['--days' as string]: String(days.length) }}>
+        <div className={styles.gridHeaderCorner} aria-hidden="true" />
         {days.map((day) => {
-          const dayBlocks = blocksOnDay(activities, day);
-          // Compute side-by-side overlap lanes
-          const laidOut: { block: (typeof dayBlocks)[number]; lane: number; lanes: number }[] = [];
-          for (const block of dayBlocks) {
-            const overlapping = laidOut.filter(
-              (item) => item.block.span.start < block.span.end && item.block.span.end > block.span.start,
-            );
-            const used = new Set(overlapping.map((item) => item.lane));
-            let lane = 0;
-            while (used.has(lane)) lane += 1;
-            laidOut.push({ block, lane, lanes: 1 });
-          }
-          for (const entry of laidOut) {
-            const group = laidOut.filter(
-              (item) =>
-                item.block.span.start < entry.block.span.end && item.block.span.end > entry.block.span.start,
-            );
-            entry.lanes = Math.max(...group.map((item) => item.lane), 0) + 1;
-          }
-
+          const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
+          const isToday = Boolean(iso && iso === todayIso);
+          const isSelected = day === focusDay;
+          const isFuture = Boolean(iso && iso > todayIso);
+          const summary = iso && summaries ? summaries[iso] : undefined;
+          const plannedDots = summary ? summary.plannedCategories.slice(0, 3) : [];
+          const extraDots = summary ? Math.max(0, summary.plannedCategories.length - 3) : 0;
+          const hasExecution =
+            Boolean(summary && summary.canRecord && !isFuture) &&
+            (summary!.completedCount > 0 ||
+              summary!.partialCount > 0 ||
+              summary!.skippedCount > 0 ||
+              summary!.notApplicableCount > 0 ||
+              summary!.unrecordedCount > 0 ||
+              summary!.reflectionCount > 0);
           return (
-            <div key={day} className={styles.gridCol}>
-              <button
-                type="button"
-                className={styles.gridDayBtn}
-                aria-pressed={day === focusDay}
-                aria-label={DAY_LABEL[day]}
-                onClick={() => onFocus(day)}
-              >
-                <span>{DAY_SHORT[day]}</span>
-                <span>{weekStart ? isoFromWeekday(weekStart, day).slice(8) : ''}</span>
-              </button>
+            <button
+              key={`hdr-${day}`}
+              type="button"
+              className={`${styles.gridDayHeaderBtn} ${isSelected ? styles.gridDayHeaderSelected : ''} ${isToday ? styles.gridDayHeaderToday : ''}`}
+              aria-pressed={isSelected}
+              aria-current={isToday ? 'date' : undefined}
+              aria-label={iso ? buildGridDayAria(iso, todayIso, summary) : DAY_LABEL[day]}
+              onClick={() => onFocus(day)}
+            >
+              <span className={styles.gridDayDow}>{DAY_SHORT[day]}</span>
+              <strong className={styles.gridDayNum}>{iso ? Number(iso.slice(8)) : day}</strong>
+              <span className={styles.gridDayMarks} aria-hidden="true">
+                {plannedDots.map((cat, idx) => (
+                  <i key={`${cat}-${idx}`} className={`${styles.hdrDot} ${gridDotClass(cat)}`} />
+                ))}
+                {extraDots > 0 ? <span className={styles.hdrExtra}>{`+${extraDots}`}</span> : null}
+                {hasExecution && summary ? (
+                  <>
+                    {summary.completedCount > 0 ? <span className={styles.hdrDone}>✓</span> : null}
+                    {summary.partialCount > 0 ? <span className={styles.hdrPartial}>◐</span> : null}
+                    {summary.skippedCount > 0 ? <span className={styles.hdrMuted}>−</span> : null}
+                    {summary.unrecordedCount > 0 ? <span className={styles.hdrMuted}>◌</span> : null}
+                  </>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Scrollable 24-hour proportional canvas */}
+      <div className={styles.gridScroll} ref={scrollRef}>
+        <div className={styles.grid24} style={{ ['--days' as string]: String(days.length) }}>
+          <div className={styles.gutter24} aria-hidden="true">
+            {hours24.map((hour) => (
+              <span key={hour} className={styles.hour24} style={{ top: `${(hour / 24) * 100}%` }}>
+                {String(hour).padStart(2, '0')}:00
+              </span>
+            ))}
+          </div>
+
+          {days.map((day) => {
+            const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
+            const dayBlocks = blocksOnDay(activities, day);
+            const laidOut: { block: (typeof dayBlocks)[number]; lane: number; lanes: number }[] = [];
+            for (const block of dayBlocks) {
+              const overlapping = laidOut.filter(
+                (item) => item.block.span.start < block.span.end && item.block.span.end > block.span.start,
+              );
+              const used = new Set(overlapping.map((item) => item.lane));
+              let lane = 0;
+              while (used.has(lane)) lane += 1;
+              laidOut.push({ block, lane, lanes: 1 });
+            }
+            for (const entry of laidOut) {
+              const group = laidOut.filter(
+                (item) =>
+                  item.block.span.start < entry.block.span.end && item.block.span.end > entry.block.span.start,
+              );
+              entry.lanes = Math.max(...group.map((item) => item.lane), 0) + 1;
+            }
+
+            return (
               <div
-                className={styles.track}
+                key={day}
+                className={`${styles.track24} ${iso === todayIso ? styles.track24Today : ''}`}
                 data-day-col={day}
                 ref={(el) => {
                   if (el) trackRefs.current.set(day, el);
                   else trackRefs.current.delete(day);
                 }}
               >
-                {now !== null && day === focusDay ? (
+                {now !== null && iso === todayIso ? (
                   <i
-                    style={{
-                      position: 'absolute',
-                      top: `${(now / 1440) * 100}%`,
-                      left: 0,
-                      right: 0,
-                      height: '2px',
-                      background: 'var(--color-action, #be202d)',
-                      zIndex: 2,
-                    }}
+                    className={styles.nowBar24}
+                    style={{ top: `${(now / 1440) * 100}%` }}
+                    aria-hidden="true"
                   />
                 ) : null}
 
-                {/* Ghost drop preview on target column */}
                 {dragState && dragState.toDay === day ? (
                   <div
                     className={`${styles.dragGhost} ${reduced ? styles.dragGhostReduced : ''}`}
@@ -882,7 +1153,7 @@ function TimeGrid({
                     aria-live="polite"
                   >
                     <span className={styles.dragGhostLabel}>
-                      {`${DAY_SHORT[day]} ${weekStart ? Number(isoFromWeekday(weekStart, day).slice(8)) : ''} · ${clockText(dragState.toStart)}`}
+                      {`${DAY_SHORT[day]} ${iso ? Number(iso.slice(8)) : ''} · ${clockText(dragState.toStart)}`}
                     </span>
                   </div>
                 ) : null}
@@ -901,15 +1172,15 @@ function TimeGrid({
                     <button
                       key={`${block.activity.id}-${block.span.start}-${block.span.end}`}
                       type="button"
-                      className={`${styles.block} ${draggable ? styles.blockDraggable : ''} ${isBeingDragged ? styles.blockDragging : ''}`}
+                      className={`${styles.block24} ${draggable ? styles.blockDraggable : ''} ${isBeingDragged ? styles.blockDragging : ''}`}
                       data-on={day === focusDay ? 'true' : 'false'}
                       data-session-id={match?.sourceId ?? undefined}
                       style={{
                         top: `${block.top}%`,
                         height: `${block.height}%`,
-                        left: `calc(${left}% + 2px)`,
-                        width: `calc(${width}% - 4px)`,
-                        background: color,
+                        left: `calc(${left}% + 3px)`,
+                        width: `calc(${width}% - 6px)`,
+                        ['--block-accent' as string]: color,
                       }}
                       title={`${labelOf(block.activity.name)}, ${clockText(block.span.start)} a ${clockText(block.span.end)}${draggable ? ' · Arrastra o pulsa para mover' : ''}`}
                       onPointerDown={(e) => {
@@ -940,6 +1211,8 @@ function TimeGrid({
                             } catch {
                               /* ignore */
                             }
+                            lastPointerRef.current = { x: info.startX, y: info.startY };
+                            ensureAutoscroll();
                             setDragState({
                               sourceId: info.sourceId,
                               label: info.label,
@@ -961,7 +1234,6 @@ function TimeGrid({
                         const dist = Math.hypot(dx, dy);
                         if (!info.active) {
                           if (info.pointerType === 'touch') {
-                            // Respect native scroll: cancel long-press if finger moves > 9px before activation
                             if (dist > 9) cancelDrag();
                             return;
                           }
@@ -974,6 +1246,8 @@ function TimeGrid({
                             /* ignore */
                           }
                         }
+                        lastPointerRef.current = { x: e.clientX, y: e.clientY };
+                        ensureAutoscroll();
                         const target = computeTarget(e.clientX, e.clientY, info.minutes, info.fromDay);
                         setDragState({
                           sourceId: info.sourceId,
@@ -988,6 +1262,8 @@ function TimeGrid({
                       onPointerUp={(e) => {
                         const info = pendingDragRef.current;
                         if (!info || info.pointerId !== e.pointerId) return;
+                        stopAutoscroll();
+                        lastPointerRef.current = null;
                         if (info.timer) window.clearTimeout(info.timer);
                         const wasActive = info.active;
                         if (wasActive) {
@@ -1029,9 +1305,9 @@ function TimeGrid({
                         if (match) onRow(match);
                       }}
                     >
-                      {block.height >= 3.8 ? <span className={styles.blockName}>{labelOf(block.activity.name)}</span> : null}
-                      {block.height >= 9 && lanes === 1 ? (
-                        <span className={styles.blockTime}>
+                      <span className={styles.block24Name}>{labelOf(block.activity.name)}</span>
+                      {block.height >= 2.8 ? (
+                        <span className={styles.block24Time}>
                           {clockText(block.span.start)}–{clockText(block.span.end)}
                         </span>
                       ) : null}
@@ -1039,16 +1315,22 @@ function TimeGrid({
                   );
                 })}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      {canDrag ? (
-        <p className={styles.dragHint}>
-          Arrastra una sesión para proponer un nuevo horario, o selecciónala para moverla con precisión. Nada se guarda hasta confirmar.
-        </p>
-      ) : null}
+      <div className={styles.gridFooter}>
+        <span className={styles.gridFooterLegend} aria-hidden="true">
+          <span><b style={{ color: '#83abc9' }}>●</b> Prevista</span>
+          <span><b style={{ color: '#80c5a5' }}>✓</b> Realizada</span>
+          <span><b style={{ color: '#d9b87b' }}>◐</b> Parcial</span>
+          <span><b style={{ color: '#92959d' }}>◌</b> Sin registro</span>
+        </span>
+        <span className={styles.gridFooterMeta}>
+          {canDrag ? 'Arrastra o selecciona una sesión · ' : ''}24 horas consultables
+        </span>
+      </div>
 
       {/* Direct access to day-without-hour (open) activities from the weekly grid */}
       {days.some((day) => (projection.days[day - 1]?.open.length ?? 0) > 0) ? (

@@ -936,7 +936,7 @@ export function SemanaApp() {
                 </p>
               )}
               <p className={weekLiveStyles.moveScopeNote}>
-                Solo esta sesión. Tu rutina habitual y tu historial no cambian.
+                Solo cambia la planificación de esta sesión. Los registros ya guardados y tu rutina habitual no cambian.
               </p>
               {moveError ? (
                 <p className={weekLiveStyles.moveScopeNote} style={{ color: '#e87979' }} role="alert">
