@@ -214,11 +214,7 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
         </div>
         <div className={styles.countBox}>
           <span className={styles.countLabel}>Actividades habituales</span>
-          <strong
-            className={`${styles.countNum} ${
-              effectiveAfter.activityCount !== effectiveBefore.activityCount ? styles.countNumChanged : ''
-            }`}
-          >
+          <strong className={styles.countNum}>
             {effectiveAfter.activityCount}
           </strong>
         </div>

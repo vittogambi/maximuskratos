@@ -55,6 +55,13 @@ function StatusBadge({ status }: { status: string }) {
   return null;
 }
 
+function shortDayEs(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  const dt = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short' }).format(dt);
+}
+
 export function WeekLivedView({ weekStart, focusDay, period }: Props) {
   const [logs, setLogs] = useState<LifeActivityLogDto[]>([]);
   const [reflections, setReflections] = useState<DailyReflectionDto[]>([]);
@@ -124,7 +131,7 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
   return (
     <section aria-label="Semana vivida" style={{ display: 'grid', gap: 14, marginTop: 8 }}>
       <h2 style={{ margin: 0, fontSize: 16, fontWeight: 650, color: 'var(--color-text)' }}>
-        {period === 'day' ? `Lo que registraste · ${longCivilDay(focusIso)}` : 'Lo que registraste esta semana'}
+        {period === 'day' ? `Lo que viviste el ${longCivilDay(focusIso).toLowerCase()}` : 'Lo que viviste esta semana'}
       </h2>
 
       {!hasEntries ? (
@@ -174,7 +181,8 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
                 <div style={{ minWidth: 0, display: 'grid', gap: 3 }}>
                   <strong style={{ fontSize: 14.5, color: 'var(--color-text)' }}>{info.title}</strong>
                   <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-                    {rec.day} · Acción de plan ·{' '}
+                    {period !== 'day' ? `${shortDayEs(rec.day)}, ` : ''}
+                    Acción de{' '}
                     <Link href={`/planes/${info.planId}`} style={{ color: '#ddb878', textDecoration: 'none' }}>
                       {info.planTitle}
                     </Link>
@@ -204,8 +212,9 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
               <div style={{ minWidth: 0, display: 'grid', gap: 3 }}>
                 <strong style={{ fontSize: 14.5, color: 'var(--color-text)' }}>{log.title}</strong>
                 <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-                  {log.day} · {log.source === 'HABITUAL' ? 'Actividad habitual' : 'Actividad espontánea'}
-                  {log.actualMinutes ? ` · ${log.actualMinutes} min` : ' · Sin hora registrada'}
+                  {period !== 'day' ? `${shortDayEs(log.day)}, ` : ''}
+                  {log.source === 'HABITUAL' ? 'Actividad habitual' : 'Espontánea'}
+                  {log.actualMinutes ? `, ${log.actualMinutes} min` : ', sin hora'}
                 </span>
                 {log.note ? (
                   <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
@@ -244,11 +253,11 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
             }}
           >
             <BookOpen size={13} aria-hidden="true" />
-            Tu reflexión · {ref.day}
+            {`Tu reflexión, ${shortDayEs(ref.day)}`}
           </span>
           {ref.note ? (
-            <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: 17, lineHeight: 1.45, color: '#f4f1ea' }}>
-              “{ref.note}”
+            <p style={{ margin: 0, fontFamily: 'var(--font-editorial)', fontSize: 17, lineHeight: 1.48, color: '#f4f1ea' }}>
+              «{ref.note}»
             </p>
           ) : null}
           {ref.deepNote ? (

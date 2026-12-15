@@ -71,6 +71,13 @@ function declaredParts(declared: string): { question: string | null; answer: str
   return { question: null, answer: declared };
 }
 
+function formatShortDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  const dt = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short' }).format(dt);
+}
+
 function recognitionLine(reading: Reading): string | null {
   if (reading.recognition === 'REPRESENTS') return reading.status === 'TO_CONFIRM' ? 'Dijiste que te pasa ahora.' : 'Dijiste que te representa.';
   if (reading.recognition === 'PARTIAL') return reading.status === 'TO_CONFIRM' ? 'Dijiste que te pasa a veces.' : 'Dijiste que te representa en parte.';
@@ -462,16 +469,16 @@ export function TerritoryScreen({ territory }: Props) {
                         <p
                           style={{
                             margin: '0 0 6px',
-                            fontFamily: 'var(--font-display, Georgia, serif)',
-                            fontSize: 15,
-                            lineHeight: 1.45,
+                            fontFamily: 'var(--font-editorial)',
+                            fontSize: 16,
+                            lineHeight: 1.5,
                             color: '#f3f1ed',
                           }}
                         >
                           «{ref.note}»
                         </p>
                         <footer className={styles.cardSub}>
-                          Escrito por ti, {ref.day}
+                          Escrito por ti, {formatShortDay(ref.day)}
                         </footer>
                       </blockquote>
                     ))}

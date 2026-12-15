@@ -43,6 +43,19 @@ function isFivePointNumericScale(item: DeclaredResponseItem): number | null {
 }
 
 /**
+ * Presentation-only separation when canonical prompt text ends with inline scale anchors ("1 = ... 5 = ...").
+ * Never alters stored text; returns original prompt untouched if separation is uncertain.
+ */
+function presentQuestionText(promptEs: string, isScale5: boolean): { question: string; inlineAnchors: string | null } {
+  if (!isScale5) return { question: promptEs, inlineAnchors: null };
+  const match = promptEs.match(/^([\s\S]+?[?.!])\s+(1\s*=\s*[\s\S]+5\s*=\s*[\s\S]+)$/);
+  if (match && match[1].trim().length >= 12) {
+    return { question: match[1].trim(), inlineAnchors: match[2].trim() };
+  }
+  return { question: promptEs, inlineAnchors: null };
+}
+
+/**
  * Stored-answers synthesis screen after the questionnaire completes.
  * Groups exact declared answers by original catalog module with provenance and original scale anchors.
  * Strictly separates declared answers from methodological readings (zero invented scores or insights).
@@ -169,9 +182,10 @@ export function DiagnosticStoredScreen() {
                       <div className={styles.moduleBody}>
                         {mod.items.map((item) => {
                           const scaleVal = isFivePointNumericScale(item);
+                          const presented = presentQuestionText(item.promptEs, scaleVal != null);
                           return (
                             <article key={item.questionId} className={styles.itemCard}>
-                              <p className={styles.itemPrompt}>{item.promptEs}</p>
+                              <p className={styles.itemPrompt}>{presented.question}</p>
 
                               {item.exceptionKind ? (
                                 <span className={styles.exceptionBadge}>
@@ -183,7 +197,8 @@ export function DiagnosticStoredScreen() {
                                 <>
                                   <div
                                     className={styles.scaleRow}
-                                    aria-label={`Escala 1 a 5, tu respuesta declarada es ${scaleVal}`}
+                                    role="img"
+                                    aria-label={`Escala 1 a 5 en lectura, tu respuesta declarada es ${scaleVal}`}
                                   >
                                     {[1, 2, 3, 4, 5].map((n) => (
                                       <span
@@ -201,6 +216,11 @@ export function DiagnosticStoredScreen() {
                                   </p>
                                   <details className={styles.scaleDetails}>
                                     <summary>Significado de la escala +</summary>
+                                    {presented.inlineAnchors ? (
+                                      <p className={styles.itemMeta} style={{ marginTop: 6 }}>
+                                        {presented.inlineAnchors}
+                                      </p>
+                                    ) : null}
                                     <ul className={styles.anchorList}>
                                       {item.options.map((opt) => (
                                         <li key={opt.id}>

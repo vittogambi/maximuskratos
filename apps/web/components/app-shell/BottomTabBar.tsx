@@ -26,29 +26,43 @@ import styles from './BottomTabBar.module.css';
 
 type Icon = ComponentType<LucideProps>;
 
-const TABS: { href: string; label: string; icon: Icon }[] = [
+type TabSpec = { href: string; label: string; icon: Icon; externalNote?: string };
+
+const TABS: TabSpec[] = [
   { href: '/panel', label: 'Inicio', icon: House },
   { href: '/semana', label: 'Semana', icon: Calendar },
   { href: '/planes', label: 'Planes', icon: LayoutGrid },
 ];
 
-const MORE_LINKS: { href: string; label: string; icon: Icon }[] = [
-  { href: '/perfil', label: 'Perfil Maestro', icon: Compass },
+const MORE_LINKS: TabSpec[] = [
+  { href: '/explorar', label: 'Mi vida', icon: Compass },
+  { href: '/perfil', label: 'Perfil Maestro', icon: UserCheck },
+  { href: '/proposito', label: 'Mi dirección', icon: Target },
   { href: '/memoria', label: 'Mi recorrido', icon: Fingerprint },
   { href: '/disenar', label: 'Diseñar', icon: MapIcon },
-  { href: '/proposito', label: 'Propósito', icon: Target },
   { href: '/cuenta', label: 'Cuenta', icon: UserCheck },
 ];
 
-export function BottomTabBar() {
+export function BottomTabBar({
+  tabs = TABS,
+  moreLinks = MORE_LINKS,
+  activePath,
+  onSelect,
+}: {
+  tabs?: TabSpec[];
+  moreLinks?: TabSpec[];
+  activePath?: string;
+  onSelect?: (href: string) => boolean;
+} = {}) {
   const pathname = usePathname();
+  const currentPath = activePath ?? pathname;
   const reduced = useReducedMotion();
   const container = useSurfaceContainer();
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  const moreActive = MORE_LINKS.some((link) => isMemberNavActive(pathname, link.href));
+  const moreActive = moreLinks.some((link) => isMemberNavActive(currentPath, link.href));
 
   function close(focusButton = true) {
     setOpen(false);
@@ -96,8 +110,8 @@ export function BottomTabBar() {
 
   return (
     <nav className="mk-bottom-tabs" aria-label="Navegación principal">
-      {TABS.map((tab) => {
-        const active = isMemberNavActive(pathname, tab.href);
+      {tabs.map((tab) => {
+        const active = isMemberNavActive(currentPath, tab.href);
         const TabIcon = tab.icon;
         return (
           <Link
@@ -105,7 +119,11 @@ export function BottomTabBar() {
             href={tab.href}
             className={cn(styles.tab, active && styles.active)}
             aria-current={active ? 'page' : undefined}
-            onClick={() => setOpen(false)}
+            aria-label={tab.externalNote ? `${tab.label}. ${tab.externalNote}` : undefined}
+            onClick={(event) => {
+              setOpen(false);
+              if (onSelect?.(tab.href)) event.preventDefault();
+            }}
           >
             {active ? <span className={styles.indicator} aria-hidden="true" /> : null}
             <TabIcon size={22} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
@@ -138,8 +156,8 @@ export function BottomTabBar() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduced ? 0 : APP_MOTION.duration.panel, ease: MOTION_EASE.standard }}
             >
-              {MORE_LINKS.map((link) => {
-                const active = isMemberNavActive(pathname, link.href);
+              {moreLinks.map((link) => {
+                const active = isMemberNavActive(currentPath, link.href);
                 const LinkIcon = link.icon;
                 return (
                   <Link
@@ -147,10 +165,14 @@ export function BottomTabBar() {
                     href={link.href}
                     className={styles.sheetLink}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => close(false)}
+                    aria-label={link.externalNote ? `${link.label}. ${link.externalNote}` : undefined}
+                    onClick={(event) => {
+                      close(false);
+                      if (onSelect?.(link.href)) event.preventDefault();
+                    }}
                   >
                     <LinkIcon size={20} aria-hidden="true" />
-                    <span>{link.label}</span>
+                    <span>{link.label}{link.externalNote ? <small className={styles.note}>{link.externalNote}</small> : null}</span>
                   </Link>
                 );
               })}

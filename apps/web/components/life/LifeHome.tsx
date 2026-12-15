@@ -14,8 +14,8 @@ import {
   SlidersHorizontal,
   Sun,
   Target,
-  Trash2,
 } from 'lucide-react';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
   JourneyApiError,
@@ -582,6 +582,35 @@ export function LifeHome({
     return firstOpen ?? allActivePlanActions[0] ?? null;
   }, [allActivePlanActions, recordFor, today]);
 
+  // G0.1: Presentation-only deduplication when an unquantified habitual activity has a single
+  // HABITUAL log today — show it once inside "Lo que forma parte de tu vida" with its real state
+  // while keeping spontaneous logs and multiple distinct occurrences untouched.
+  const singleUnquantifiedLogByActivity = useMemo(() => {
+    const map = new Map<string, LifeActivityLogDto>();
+    for (const act of unquantifiedActivities) {
+      const actTitle = cleanName(act.name).toLowerCase();
+      const matching = todayLogs.filter(
+        (log) =>
+          log.source === 'HABITUAL' &&
+          (log.lifeActivityId === act.id || (!log.lifeActivityId && log.title.toLowerCase() === actTitle)),
+      );
+      if (matching.length === 1) {
+        map.set(act.id, matching[0]);
+      }
+    }
+    return map;
+  }, [unquantifiedActivities, todayLogs]);
+
+  const representedLogIds = useMemo(
+    () => new Set(Array.from(singleUnquantifiedLogByActivity.values()).map((l) => l.id)),
+    [singleUnquantifiedLogByActivity],
+  );
+
+  const visibleAgendaLogs = useMemo(
+    () => todayLogs.filter((l) => !representedLogIds.has(l.id)),
+    [todayLogs, representedLogIds],
+  );
+
   return (
     <MkMotionProvider>
       <section className={styles.wrap} aria-label="Tu día">
@@ -715,7 +744,7 @@ export function LifeHome({
             ) : null}
 
             {/* 3. Mi día — Unified Habitual Agenda + Plan Actions + Logged Activities */}
-            {agenda.length > 0 || unlinkedTodayPlanActions.length > 0 || todayLogs.length > 0 ? (
+            {agenda.length > 0 || unlinkedTodayPlanActions.length > 0 || visibleAgendaLogs.length > 0 ? (
               <RevealBlock delay={0.09} className={styles.openSection}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>{absent ? 'Tu día habitual' : 'Mi día'}</h3>
@@ -825,9 +854,9 @@ export function LifeHome({
                   </ul>
                 ) : null}
 
-                {todayLogs.length > 0 ? (
+                {visibleAgendaLogs.length > 0 ? (
                   <ul className={styles.timeline} aria-label="Actividades registradas hoy">
-                    {todayLogs.map((log) => (
+                    {visibleAgendaLogs.map((log) => (
                       <li key={`log-${log.id}`}>
                         <div className={styles.timeRow}>
                           <span className={styles.timeCol}>
@@ -850,29 +879,32 @@ export function LifeHome({
                               <span className={styles.rowTitle}>{log.title}</span>
                               <span className={styles.rowMeta}>
                                 {log.status === 'PARTIAL'
-                                  ? 'Parcial'
+                                  ? 'Hice una parte'
                                   : log.status === 'SKIPPED'
-                                    ? 'No realizada'
-                                    : 'Realizada'}
-                                {log.source === 'SPONTANEOUS' ? ' · Actividad espontánea' : ' · Actividad habitual'}
-                                {log.note ? ` · ${log.note}` : ''}
+                                    ? 'Hoy no la hice'
+                                    : 'Registrada hoy'}
+                                {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
+                                {log.note ? `, ${log.note}` : ''}
                               </span>
                             </div>
-                            <button
-                              type="button"
-                              className={styles.checkBtn}
-                              aria-label={`Quitar registro ${log.title}`}
-                              onClick={async () => {
-                                const token = getAccessToken();
-                                if (!token) return;
-                                const res = await deleteLifeActivityLog(token, log.id);
-                                if (res.ok) {
-                                  setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
-                                }
-                              }}
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                            </button>
+                            <ActionMenu
+                              label={`Opciones de ${log.title}`}
+                              items={[
+                                {
+                                  label: 'Retirar este registro',
+                                  destructive: true,
+                                  onSelect: () => {
+                                    const token = getAccessToken();
+                                    if (!token) return;
+                                    void deleteLifeActivityLog(token, log.id).then((res) => {
+                                      if (res.ok) {
+                                        setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
+                                      }
+                                    });
+                                  },
+                                },
+                              ]}
+                            />
                           </div>
                         </div>
                       </li>
@@ -948,9 +980,17 @@ export function LifeHome({
                     const color = typeColor(act.type);
                     const actTitle = cleanName(act.name);
                     const linked = linkByActivityId.get(act.id);
-                    const loggedToday = todayLogs.some(
-                      (log) => log.lifeActivityId === act.id || log.title.toLowerCase() === actTitle.toLowerCase(),
-                    );
+                    const singleLog = singleUnquantifiedLogByActivity.get(act.id);
+                    const loggedToday = Boolean(singleLog);
+                    const rowStateCopy = linked
+                      ? `Vinculada con ${linked.actionTitle}`
+                      : singleLog?.status === 'PARTIAL'
+                        ? 'Hice una parte'
+                        : singleLog?.status === 'SKIPPED'
+                          ? 'Hoy no la hice'
+                          : singleLog
+                            ? 'Registrada hoy'
+                            : 'Actividad habitual';
                     return (
                       <li key={act.id}>
                         <div className={styles.actionRow}>
@@ -963,34 +1003,66 @@ export function LifeHome({
                             </span>
                             <div style={{ minWidth: 0 }}>
                               <span className={styles.rowTitle}>{actTitle}</span>
-                              <span className={styles.rowMeta}>
-                                {linked
-                                  ? `Vinculada con ${linked.actionTitle}`
-                                  : loggedToday
-                                    ? 'Registrada hoy'
-                                    : 'Actividad habitual'}
-                              </span>
+                              <span className={styles.rowMeta}>{rowStateCopy}</span>
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            className={`${styles.checkBtn} ${loggedToday ? styles.checkBtnDone : ''}`}
-                            aria-label={`Registrar ${actTitle}`}
-                            onClick={() => {
-                              if (linked) {
-                                openRecordSheetFor(linked.planActionId);
-                              } else {
-                                setQuickActivity({ id: act.id, name: actTitle });
-                                setCaptureOpen(true);
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            {singleLog ? (
+                              <ActionMenu
+                                label={`Opciones de ${actTitle}`}
+                                items={[
+                                  {
+                                    label: 'Registrar otra experiencia',
+                                    onSelect: () => {
+                                      setQuickActivity({ id: act.id, name: actTitle });
+                                      setCaptureOpen(true);
+                                    },
+                                  },
+                                  {
+                                    label: 'Retirar registro de hoy',
+                                    destructive: true,
+                                    onSelect: () => {
+                                      const token = getAccessToken();
+                                      if (!token) return;
+                                      void deleteLifeActivityLog(token, singleLog.id).then((res) => {
+                                        if (res.ok) {
+                                          setTodayLogs((prev) => prev.filter((item) => item.id !== singleLog.id));
+                                        }
+                                      });
+                                    },
+                                  },
+                                ]}
+                              />
+                            ) : null}
+                            <button
+                              type="button"
+                              className={`${styles.checkBtn} ${loggedToday && singleLog?.status === 'DONE' ? styles.checkBtnDone : ''}`}
+                              style={
+                                singleLog?.status === 'PARTIAL'
+                                  ? { borderColor: 'rgba(221, 184, 120, 0.55)', color: '#ddb878' }
+                                  : undefined
                               }
-                            }}
-                          >
-                            {loggedToday ? (
-                              <Check size={15} strokeWidth={2.75} aria-hidden="true" />
-                            ) : (
-                              <Circle size={15} aria-hidden="true" />
-                            )}
-                          </button>
+                              aria-label={`Registrar ${actTitle}`}
+                              onClick={() => {
+                                if (linked) {
+                                  openRecordSheetFor(linked.planActionId);
+                                } else {
+                                  setQuickActivity({ id: act.id, name: actTitle });
+                                  setCaptureOpen(true);
+                                }
+                              }}
+                            >
+                              {singleLog?.status === 'DONE' ? (
+                                <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                              ) : singleLog?.status === 'PARTIAL' ? (
+                                <Clock size={15} aria-hidden="true" />
+                              ) : singleLog?.status === 'SKIPPED' ? (
+                                <Minus size={15} aria-hidden="true" />
+                              ) : (
+                                <Circle size={15} aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </li>
                     );

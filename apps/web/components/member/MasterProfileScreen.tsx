@@ -341,9 +341,9 @@ export function MasterProfileScreen() {
                     <p
                       style={{
                         margin: 0,
-                        fontFamily: 'var(--font-display, Georgia, serif)',
+                        fontFamily: 'var(--font-editorial)',
                         fontSize: 18,
-                        lineHeight: 1.4,
+                        lineHeight: 1.48,
                         color: '#f4f1ea',
                       }}
                     >
