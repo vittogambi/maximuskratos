@@ -139,7 +139,17 @@ export function LivingDateStrip({
   return (
     <div className={styles.wrap} aria-label="Calendario de días">
       <div className={styles.bar}>
-        <span className={styles.monthEyebrow}>{formatMonthYearUpper(selectedDate)}</span>
+        {(() => {
+          const full = formatMonthYearUpper(selectedDate);
+          const parts = full.split(' ');
+          const abbr = parts.length >= 2 ? `${parts[0]!.slice(0, 3)} ${parts[parts.length - 1]}` : full;
+          return (
+            <span className={styles.monthEyebrow} aria-label={full}>
+              <span className={styles.monthFull}>{full}</span>
+              <span className={styles.monthShort} aria-hidden="true">{abbr}</span>
+            </span>
+          );
+        })()}
         <div className={styles.controls}>
           <button
             type="button"

@@ -17,6 +17,20 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--mk-gold, #d9b77b);
+  white-space: nowrap;
+}
+
+.monthShort {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .monthFull {
+    display: none;
+  }
+  .monthShort {
+    display: inline;
+  }
 }
 
 .controls {

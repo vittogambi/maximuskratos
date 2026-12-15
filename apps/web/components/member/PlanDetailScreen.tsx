@@ -142,6 +142,10 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [pausing, setPausing] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const pauseTriggerRef = useRef<HTMLButtonElement>(null);
+  const [closing, setClosing] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [closeNote, setCloseNote] = useState('');
+  const closeTriggerRef = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const latest = useRef(0);
 
@@ -449,7 +453,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                               title: leadRecurringAction.title,
                               territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
                               day: rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
-                              occurrenceKey: occKey ?? (idx > 0 && recs.some((r) => r.day === selectedDate) ? `slot-${idx + 1}` : undefined),
+                              occurrenceKey: occKey ?? (idx === 0 ? 'default' : `slot-${idx + 1}`),
                               doneWhen: leadRecurringAction.doneWhen,
                               currentStatus: rec?.status,
                               currentNote: rec?.note,
@@ -940,14 +944,24 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           ) : null}
         </div>
         ) : null}
-        {open ? (
-          <div className={styles.pauseRow}>
+        {open || paused ? (
+          <div className={styles.pauseRow} style={{ display: 'grid', gap: '8px' }}>
+            {open ? (
+              <Button
+                ref={pauseTriggerRef}
+                block
+                onClick={() => { setMessage(null); setPauseOpen(true); }}
+              >
+                Pausar el plan
+              </Button>
+            ) : null}
             <Button
-              ref={pauseTriggerRef}
+              ref={closeTriggerRef}
+              variant="ghost"
               block
-              onClick={() => { setMessage(null); setPauseOpen(true); }}
+              onClick={() => { setMessage(null); setCloseNote(''); setCloseOpen(true); }}
             >
-              Pausar el plan
+              Cerrar el plan
             </Button>
           </div>
         ) : null}
@@ -995,6 +1009,74 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         )}
       >
         {message ? <p className="mk-m-error" role="alert">{message}</p> : null}
+      </BottomSheet>
+
+      <BottomSheet
+        open={closeOpen}
+        onOpenChange={(next) => {
+          if (next || closing) return;
+          setCloseOpen(false);
+          setMessage(null);
+        }}
+        finalFocus={closeTriggerRef}
+        title="¿Cerrar este plan?"
+        description="El historial, el origen y todos tus registros se conservan. Cerrar el plan no implica haber comprobado su resultado."
+        actions={(
+          <>
+            <Button
+              variant="primary"
+              block
+              loading={closing}
+              loadingLabel="Cerrando…"
+              onClick={() => {
+                const token = getAccessToken();
+                if (!token) return;
+                setClosing(true);
+                void transitionPlanStage(token, planId, {
+                  toStage: 'CLOSED',
+                  reason: 'OTHER',
+                  learningNote: closeNote.trim() || null,
+                })
+                  .then(() => {
+                    setCloseOpen(false);
+                    invalidatePlansListCache();
+                    reload();
+                  })
+                  .catch(() => setMessage('No pudimos cerrar el plan. Inténtalo nuevamente.'))
+                  .finally(() => setClosing(false));
+              }}
+            >
+              Confirmar cierre
+            </Button>
+            <Button block disabled={closing} onClick={() => { setCloseOpen(false); setMessage(null); }}>
+              Cancelar
+            </Button>
+          </>
+        )}
+      >
+        <div style={{ display: 'grid', gap: '8px' }}>
+          <label htmlFor="mk-close-plan-note" style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+            Qué te llevas de este ciclo (opcional)
+          </label>
+          <textarea
+            id="mk-close-plan-note"
+            rows={3}
+            value={closeNote}
+            onChange={(e) => setCloseNote(e.target.value)}
+            placeholder="Un aprendizaje o motivo de cierre…"
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              borderRadius: '10px',
+              border: '1px solid rgba(244, 240, 232, 0.14)',
+              background: '#111214',
+              color: 'var(--color-text)',
+              fontSize: '16px',
+              fontFamily: 'inherit',
+            }}
+          />
+          {message ? <p className="mk-m-error" role="alert">{message}</p> : null}
+        </div>
       </BottomSheet>
         </div>
 
