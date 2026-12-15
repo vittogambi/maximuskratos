@@ -281,9 +281,9 @@ export function DiagnosticStoredScreen() {
               </>
             ) : (
               <>
-                <p className={styles.cardHeadline}>Tu lectura integral todavía no está disponible</p>
+                <p className={styles.cardHeadline}>Lectura integral aún no disponible</p>
                 <p className={styles.cardSub}>
-                  Puedes consultar lo que ya compartiste en este módulo o en tu Perfil Maestro cuando quieras.
+                  Podrás consultar lo que has respondido en este módulo o en tu Perfil Maestro aunque no completes otros ámbitos.
                 </p>
               </>
             )}

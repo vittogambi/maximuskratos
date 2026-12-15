@@ -336,7 +336,9 @@ export function SleepModeScene({
         ) : null}
       </div>
 
-      <p className={styles.note}>Podrás añadir horarios distintos según la noche o cambiar de modalidad cuando quieras.</p>
+      <p className={styles.note}>
+        Podrás añadir horarios distintos según la noche o cambiar de modalidad cuando quieras. No necesitas describir las 168 horas de tu semana.
+      </p>
     </section>
   );
 }
@@ -2320,22 +2322,80 @@ export function DoneScene({
       </RevealBlock>
 
       <RevealBlock delay={0.08}>
-        <p className={styles.kicker}>Tu punto de partida</p>
+        <p className={styles.kicker}>Ya tienes un punto de partida</p>
         <h1 className={styles.heroTitle} style={{ marginTop: '6px' }}>
           Tu rutina está lista para empezar.
         </h1>
         <p className={styles.lead} style={{ marginTop: '8px' }}>
-          Ya tienes una base útil para organizar tus días. Puedes ajustar horarios, añadir actividades o explorar cambios cuando quieras.
+          Reconociste actividades que forman parte de tu vida. Puedes ajustar horarios, añadir actividades o explorar cambios cuando quieras.
         </p>
       </RevealBlock>
 
-      {projection ? (
-        <RevealBlock delay={0.18} className={styles.weekPreviewCard}>
+      {activities.length > 0 ? (() => {
+        const recognized = activities.filter(
+          (a) => a.configured && a.incorporation === 'INCORPORATED' && a.role !== 'metric',
+        );
+        const hasQuantified = loadMinutes > 0;
+        return (
+          <RevealBlock delay={0.14} className={styles.weekPreviewCard}>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '10px' }} aria-label="Actividades reconocidas">
+              {recognized.slice(0, 6).map((act) => {
+                const part = scheduleContribution(act);
+                const mins = part.reserved + part.estimated;
+                const displayName =
+                  act.role === 'rest' && mins === 0 ? 'Descanso irregular' : presentActivityName(act);
+                return (
+                  <li
+                    key={act.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      fontSize: '14.5px',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', color: 'var(--color-text, #f3f0ea)', fontWeight: 600 }}>
+                      <Check size={15} color="#80c5a5" strokeWidth={2.5} aria-hidden="true" />
+                      {displayName}
+                    </span>
+                    {mins > 0 ? (
+                      <span style={{ fontSize: '12.5px', color: 'var(--color-text-secondary, #b8bac0)', fontVariantNumeric: 'tabular-nums' }}>
+                        {formatMinutes(mins)}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            {recognized.length > 6 ? (
+              <p className={styles.note} style={{ margin: '6px 0 0' }}>
+                {`Y ${recognized.length - 6} actividades más en tu rutina habitual.`}
+              </p>
+            ) : null}
+            {!hasQuantified ? (
+              <p
+                className={styles.note}
+                style={{
+                  margin: '10px 0 0',
+                  paddingTop: '10px',
+                  borderTop: '1px solid rgba(243, 240, 234, 0.08)',
+                }}
+              >
+                Sin duración indicada. Puedes organizar fechas cuando quieras.
+              </p>
+            ) : null}
+          </RevealBlock>
+        );
+      })() : null}
+
+      {projection && loadMinutes > 0 ? (
+        <RevealBlock delay={0.2} className={styles.weekPreviewCard}>
           <div className={styles.weekPreviewHead}>
             <strong className={styles.weekPreviewTitle}>
               <AnimatedMinutes minutes={loadMinutes} durationMs={640} />
             </strong>
-            <span className={styles.weekPreviewSub}>organizadas como punto de partida</span>
+            <span className={styles.weekPreviewSub}>descritas como punto de partida</span>
           </div>
           <div className={styles.weekPreviewCols} aria-label="Resumen visual de tu semana construida">
             {projection.days.map((day) => (
@@ -2372,16 +2432,18 @@ export function DoneScene({
         </RevealBlock>
       ) : null}
 
-      <RevealBlock delay={0.28} className={styles.doneStats}>
-        <div className={styles.doneStatCard}>
-          <strong>{count}</strong>
-          <span>Actividades habituales</span>
-        </div>
-        <div className={styles.doneStatCard}>
-          <strong>{flex > 0 ? formatMinutes(flex) : formatMinutes(loadMinutes)}</strong>
-          <span>{flex > 0 ? 'Sin horario fijo' : 'tiempo habitual organizado'}</span>
-        </div>
-      </RevealBlock>
+      {loadMinutes > 0 ? (
+        <RevealBlock delay={0.28} className={styles.doneStats}>
+          <div className={styles.doneStatCard}>
+            <strong>{count}</strong>
+            <span>Actividades habituales</span>
+          </div>
+          <div className={styles.doneStatCard}>
+            <strong>{flex > 0 ? formatMinutes(flex) : formatMinutes(loadMinutes)}</strong>
+            <span>{flex > 0 ? 'Sin horario fijo' : 'con horario o duración'}</span>
+          </div>
+        </RevealBlock>
+      ) : null}
 
       <RevealBlock delay={0.36}>
         <ul className={styles.doneList}>

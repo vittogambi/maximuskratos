@@ -112,20 +112,22 @@ export function ProgressRail({
       )}
 
       <div className={styles.meter}>
-        <span>Progreso total</span>
-        <span>{progress.amount}</span>
+        <span>{hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}` : 'Progreso total'}</span>
+        <span>{hasCounter ? `${progress.amount} global` : progress.amount}</span>
       </div>
       <div
         className={styles.track}
         role="progressbar"
-        aria-valuenow={progress.width}
+        aria-valuenow={hasCounter ? Math.round((questionIndex! / questionTotal!) * 100) : progress.width}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={progress.text}
+        aria-label={hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}, ${progress.text}` : progress.text}
       >
         <div
           className={cn(styles.fill, pulse && styles.pulse)}
-          style={{ width: `${progress.width}%` }}
+          style={{
+            width: `${hasCounter ? Math.min(100, Math.max(4, (questionIndex! / questionTotal!) * 100)) : progress.width}%`,
+          }}
         />
       </div>
     </div>
