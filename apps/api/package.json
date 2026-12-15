@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "nest build",
+    "build": "node ../../scripts/stamp-build-meta.mjs && nest build",
     "build:test": "nest build -c nest-cli.test.json",
     "dev:audit": "nest start --watch -c nest-cli.audit.json",
     "dev": "sh ../../scripts/free-api-port.sh && nest start --watch",

@@ -28,11 +28,41 @@ export function CuentaContent() {
   const subscription = user?.subscription;
   const status = subscription?.status;
   const [commercial, setCommercial] = useState<MembershipView | null>(null);
+  const [buildInfo, setBuildInfo] = useState<{
+    webCommit: string;
+    buildId: string;
+    apiCommit: string | null;
+    clockMode: string | null;
+    civilToday: string | null;
+  } | null>(null);
   useEffect(() => {
     const token = getAccessToken();
     if (!token) return;
     void fetchMyMembership(token).then(setCommercial).catch(() => setCommercial(null));
   }, [user?.id]);
+  useEffect(() => {
+    const isLocalAcceptance =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    if (!isLocalAcceptance) return;
+    let cancelled = false;
+    void Promise.all([
+      fetch('/api/build-info', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/v1/health/build', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([web, api]) => {
+      if (cancelled || !web) return;
+      setBuildInfo({
+        webCommit: String(web.commit ?? 'unknown'),
+        buildId: String(web.buildId ?? 'dev'),
+        apiCommit: api ? String(api.commit ?? '') : null,
+        clockMode: api ? String(api.clockMode ?? '') : null,
+        civilToday: api ? String(api.civilToday ?? '') : null,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const earlyAccess = commercial ? commercial.entitlement.state === 'EARLY_ACCESS' : isEarlyAccessMode();
   /** Trial clock only runs after launch; until then there is no end date to show. */
   const trialPending = status === 'TRIAL' && (earlyAccess || !subscription?.trialEnd);
@@ -160,6 +190,11 @@ export function CuentaContent() {
           Cerrar sesión
         </Button>
         <p className="mk-cuenta-note">Maximus Kratos · {new Date().getFullYear()}</p>
+        {buildInfo ? (
+          <p className="mk-cuenta-note" data-testid="local-build-identity" style={{ fontSize: 11, opacity: 0.7 }}>
+            {`Build local · Web ${buildInfo.webCommit} (${buildInfo.buildId.slice(0, 8)})${buildInfo.apiCommit ? ` · API ${buildInfo.apiCommit}` : ''}${buildInfo.civilToday ? ` · ${buildInfo.clockMode === 'deterministic' ? 'Reloj pruebas' : 'Reloj real'} ${buildInfo.civilToday}` : ''}`}
+          </p>
+        ) : null}
       </div>
       </AppReveal>
     </div>

@@ -1,4 +1,17 @@
+import { execSync } from 'node:child_process';
 import type { NextConfig } from 'next';
+
+function stampGit(cmd: string, fallback = 'unknown'): string {
+  try {
+    return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const buildCommit = stampGit('git rev-parse --short HEAD');
+const buildDirty = stampGit('git status --porcelain -- apps packages', '') !== '' ? 'dirty' : 'clean';
+const buildTime = new Date().toISOString();
 
 const apiOrigin = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 const useLocalProxy =
@@ -9,6 +22,11 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   output: 'standalone',
   devIndicators: false,
+  env: {
+    NEXT_PUBLIC_MK_BUILD_COMMIT: buildCommit,
+    NEXT_PUBLIC_MK_BUILD_DIRTY: buildDirty,
+    NEXT_PUBLIC_MK_BUILD_TIME: buildTime,
+  },
   async rewrites() {
     if (!useLocalProxy) return [];
     return [
