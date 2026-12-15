@@ -3,25 +3,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { refreshAccessOnce } from '@/lib/api';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
 import { MemberError } from '@/components/member/MemberState';
 import { foundationPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
 import { getLife, getLifeShared, postLife } from '@/lib/life-client';
 import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
-import { addIsoDays, isoFromWeekday, lifeErrorCopy, mondayOf, weekdayFromIso } from '@/lib/life-week';
+import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
 import { ConflictSheet } from '@/app/prototipos/vida/v4/ConflictSheet';
 import { InsightScreen } from '@/app/prototipos/vida/v4/InsightScreen';
 import { InventoryScreen } from '@/app/prototipos/vida/v4/InventoryScreen';
 import { suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
 import styles from '@/app/prototipos/vida/v4/Fundacion.module.css';
+import weekLiveStyles from '@/components/life/WeekLive.module.css';
 import type { Incorporation, Schedule } from '@/app/prototipos/vida/v4/model';
 import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import { analyzeWeek, type ConflictPair } from '@/app/prototipos/vida/v4/time';
+import { analyzeWeek, formatMinutes, type ConflictPair } from '@/app/prototipos/vida/v4/time';
 import { LineSheet, type Draft } from '@/app/prototipos/vida/LineSheet';
 import { SessionEditor } from '@/components/life/SessionEditor';
-import { WeekSkeleton, WeekSurface, type Period, type Presentation } from '@/components/life/WeekSurface';
+import {
+  WeekSkeleton,
+  WeekSurface,
+  type DragMoveProposal,
+  type Period,
+  type Presentation,
+} from '@/components/life/WeekSurface';
 import type {
   DatedWeekResponse,
   OccurrenceView,
@@ -125,6 +135,21 @@ export function SemanaApp() {
   const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>('loading');
   const [datedStatus, setDatedStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [datedTick, setDatedTick] = useState(0);
+  const [summaryBump, setSummaryBump] = useState(0);
+  const [moveProposal, setMoveProposal] = useState<{
+    session: WeekSession;
+    fromDay: number;
+    fromStart: string;
+    toDay: number;
+    toStart: string;
+  } | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [undoMove, setUndoMove] = useState<{
+    sessionId: string;
+    title: string;
+    prevDay: number;
+    prevStart: string | null;
+  } | null>(null);
 
   const currentMonday = template ? mondayOf(template.today) : null;
   const selectedMonday =
@@ -416,7 +441,55 @@ export function SemanaApp() {
       setSessionId(null);
       setSessionConflict(false);
       setAttemptKey(null);
+      setSummaryBump((n) => n + 1);
+      return true;
     }
+    return false;
+  }
+
+  function handleProposeMove(proposal: DragMoveProposal) {
+    if (surface !== 'dated' || readOnly || liveSnapshot?.mode === 'ABSENT') return;
+    const targetSession = sessions.find((row) => row.id === proposal.sourceId);
+    if (!targetSession) return;
+    setMoveError(null);
+    setMoveProposal({
+      session: targetSession,
+      fromDay: proposal.fromDay,
+      fromStart: proposal.fromStart,
+      toDay: proposal.toDay,
+      toStart: proposal.toStart,
+    });
+  }
+
+  async function confirmMoveProposal() {
+    if (!moveProposal) return;
+    const { session, fromDay, fromStart, toDay, toStart } = moveProposal;
+    setMoveError(null);
+    const ok = await writePlace(session, { day: toDay, start: toStart }, 'save');
+    if (ok) {
+      setMoveProposal(null);
+      setFocusDay(toDay);
+      setUndoMove({
+        sessionId: session.id,
+        title: session.name,
+        prevDay: fromDay,
+        prevStart: fromStart,
+      });
+    } else {
+      setMoveError('No pudimos confirmar el movimiento. Tu sesión sigue en su horario anterior.');
+    }
+  }
+
+  async function handleUndoMove() {
+    if (!undoMove) return;
+    const latestSession = sessions.find((row) => row.id === undoMove.sessionId);
+    const target = undoMove;
+    setUndoMove(null);
+    if (!latestSession) {
+      setError('La sesión cambió. Ábrela para moverla de nuevo.');
+      return;
+    }
+    await writePlace(latestSession, { day: target.prevDay, start: target.prevStart }, 'save');
   }
 
   async function writeSimple(session: WeekSession, path: 'unanchor' | 'cancel', expect: { day: string | null; start: string | null; status?: string }) {
@@ -502,6 +575,7 @@ export function SemanaApp() {
             projection={projection}
             pendingControl={pendingControl}
             weekError={surface === 'dated' ? weekMissing : null}
+            summaryBump={summaryBump}
             onPeriod={setPeriod}
             onPresentation={setPresentation}
             onFocusDay={setFocusDay}
@@ -514,6 +588,7 @@ export function SemanaApp() {
             onPrepare={surface === 'dated' && liveSnapshot?.mode === 'ABSENT' && viewingCurrent ? () => void prepareWeek() : undefined}
             onRetryWeek={() => token && void refresh(token)}
             onRow={onAgendaRow}
+            onProposeMove={surface === 'dated' && !readOnly && liveSnapshot?.mode !== 'ABSENT' ? handleProposeMove : undefined}
             onAdd={() => setSurface('inventory')}
             onGap={(day, minute) => {
               const free = freeSessions[0];
@@ -774,6 +849,113 @@ export function SemanaApp() {
           });
         }}
       />
+      {moveProposal && liveSnapshot ? (() => {
+        const { session, fromDay, fromStart, toDay, toStart } = moveProposal;
+        const fromIso = isoFromWeekday(liveSnapshot.weekStart, fromDay);
+        const toIso = isoFromWeekday(liveSnapshot.weekStart, toDay);
+        const fromEnd = clockAfter(fromStart, session.minutes).end;
+        const toEnd = clockAfter(toStart, session.minutes).end;
+        const [sh, sm] = toStart.split(':').map(Number);
+        const targetStartMin = sh * 60 + sm;
+        const targetEndMin = targetStartMin + session.minutes;
+        const targetDayRow = projection.days.find((d) => d.day === toDay);
+        const overlapHits = (targetDayRow?.clock ?? []).filter(
+          (r) => r.sourceId !== session.id && r.order < targetEndMin && r.order + r.minutes > targetStartMin,
+        );
+        return (
+          <BottomSheet
+            open
+            onOpenChange={(open) => {
+              if (!open && pendingControl === null) {
+                setMoveProposal(null);
+                setMoveError(null);
+              }
+            }}
+            title={`Revisar movimiento · ${session.name}`}
+            description={`${formatMinutes(session.minutes)}. Nada cambia hasta que confirmes.`}
+            actions={
+              <>
+                <Button
+                  variant="primary"
+                  block
+                  loading={pendingControl === 'save'}
+                  disabled={pendingControl !== null && pendingControl !== 'save'}
+                  onClick={() => void confirmMoveProposal()}
+                >
+                  Confirmar movimiento
+                </Button>
+                <Button
+                  variant="secondary"
+                  block
+                  disabled={pendingControl !== null}
+                  onClick={() => {
+                    const id = session.id;
+                    setMoveProposal(null);
+                    setMoveError(null);
+                    setSessionId(id);
+                  }}
+                >
+                  Ajustar en editor
+                </Button>
+                <Button
+                  variant="ghost"
+                  block
+                  disabled={pendingControl !== null}
+                  onClick={() => {
+                    setMoveProposal(null);
+                    setMoveError(null);
+                  }}
+                >
+                  Cancelar
+                </Button>
+              </>
+            }
+          >
+            <div style={{ display: 'grid', gap: 12 }}>
+              <div className={weekLiveStyles.moveCompareGrid}>
+                <div className={weekLiveStyles.moveBox}>
+                  <span className={weekLiveStyles.moveBoxLabel}>Antes</span>
+                  <span className={weekLiveStyles.moveBoxDay}>{longCivilDay(fromIso)}</span>
+                  <span className={weekLiveStyles.moveBoxTime}>{`${fromStart}–${fromEnd}`}</span>
+                </div>
+                <div className={`${weekLiveStyles.moveBox} ${weekLiveStyles.moveBoxProposed}`}>
+                  <span className={weekLiveStyles.moveBoxLabel}>Propuesta</span>
+                  <span className={weekLiveStyles.moveBoxDay}>{longCivilDay(toIso)}</span>
+                  <span className={weekLiveStyles.moveBoxTime}>{`${toStart}–${toEnd}`}</span>
+                </div>
+              </div>
+              {overlapHits.length > 0 ? (
+                <div className={weekLiveStyles.overlapCard} role="alert">
+                  <p className={weekLiveStyles.moveScopeNote} style={{ color: '#f3f0ea' }}>
+                    {`Coincide con ${overlapHits.map((h) => h.name).join(', ')} en esta franja.`}
+                  </p>
+                </div>
+              ) : (
+                <p className={weekLiveStyles.moveScopeNote}>
+                  Sin coincidencias registradas en esta franja.
+                </p>
+              )}
+              <p className={weekLiveStyles.moveScopeNote}>
+                Solo esta sesión. Tu rutina habitual y tu historial no cambian.
+              </p>
+              {moveError ? (
+                <p className={weekLiveStyles.moveScopeNote} style={{ color: '#e87979' }} role="alert">
+                  {moveError}
+                </p>
+              ) : null}
+            </div>
+          </BottomSheet>
+        );
+      })() : null}
+
+      {undoMove ? (
+        <Toast
+          message={`Movida: ${undoMove.title}`}
+          actionLabel="Deshacer"
+          onAction={() => void handleUndoMove()}
+        />
+      ) : null}
+
       <ConflictSheet
         pair={conflict}
         activities={inventory}

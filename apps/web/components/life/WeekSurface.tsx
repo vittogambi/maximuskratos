@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/Button';
 import { WeekPlanPanel } from './WeekPlanPanel';
 import { WeekLivedView } from './WeekLivedView';
@@ -112,6 +113,14 @@ function weekRangeHeadline(weekStart: string): string {
   return `Semana del ${startDay} al ${endDay}`;
 }
 
+export type DragMoveProposal = {
+  sourceId: string;
+  fromDay: number;
+  fromStart: string;
+  toDay: number;
+  toStart: string;
+};
+
 export function WeekSurface({
   scope,
   absent,
@@ -126,6 +135,7 @@ export function WeekSurface({
   projection,
   pendingControl,
   weekError,
+  summaryBump = 0,
   onPeriod,
   onPresentation,
   onFocusDay,
@@ -133,6 +143,7 @@ export function WeekSurface({
   onPrepare,
   onRetryWeek,
   onRow,
+  onProposeMove,
   onAdd,
   onGap,
   onShiftWeek,
@@ -151,6 +162,7 @@ export function WeekSurface({
   projection: AgendaProjection;
   pendingControl: string | null;
   weekError: string | null;
+  summaryBump?: number;
   onPeriod: (period: Period) => void;
   onPresentation: (presentation: Presentation) => void;
   onFocusDay: (day: number) => void;
@@ -158,6 +170,7 @@ export function WeekSurface({
   onPrepare?: () => void;
   onRetryWeek?: () => void;
   onRow: (row: AgendaRow) => void;
+  onProposeMove?: (proposal: DragMoveProposal) => void;
   onAdd: () => void;
   onGap?: (day: number, minute: number) => void;
   onShiftWeek?: (delta: number) => void;
@@ -221,7 +234,7 @@ export function WeekSurface({
     return () => {
       cancelled = true;
     };
-  }, [selectedIso, calView, weekStart]);
+  }, [selectedIso, calView, weekStart, summaryBump]);
 
   const handleSelectCalendarIso = (iso: string) => {
     const [y, m, d] = iso.split('-').map(Number);
@@ -468,8 +481,10 @@ export function WeekSurface({
                 activities={activities}
                 projection={projection}
                 now={showNow ? now : null}
+                canDrag={Boolean(scope === 'dated' && weekMode === 'organized' && !readOnly && !absent && onProposeMove)}
                 onFocus={onFocusDay}
                 onRow={onRow}
+                onProposeMove={onProposeMove}
               />
               <div className={styles.gridFallback}>
                 <DayList
@@ -676,8 +691,10 @@ function TimeGrid({
   activities,
   projection,
   now,
+  canDrag = false,
   onFocus,
   onRow,
+  onProposeMove,
 }: {
   days: number[];
   weekStart: string;
@@ -685,9 +702,100 @@ function TimeGrid({
   activities: Activity[];
   projection: AgendaProjection;
   now: number | null;
+  canDrag?: boolean;
   onFocus: (day: number) => void;
   onRow: (row: AgendaRow) => void;
+  onProposeMove?: (proposal: DragMoveProposal) => void;
 }) {
+  const reduced = useReducedMotion();
+  const trackRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const suppressNextClickRef = useRef(false);
+  const [dragState, setDragState] = useState<{
+    sourceId: string;
+    label: string;
+    fromDay: number;
+    fromStart: number;
+    minutes: number;
+    toDay: number;
+    toStart: number;
+  } | null>(null);
+
+  const pendingDragRef = useRef<{
+    pointerId: number;
+    pointerType: string;
+    el: HTMLButtonElement;
+    startX: number;
+    startY: number;
+    sourceId: string;
+    label: string;
+    fromDay: number;
+    fromStart: number;
+    minutes: number;
+    active: boolean;
+    timer: number | null;
+    suppressClick: boolean;
+  } | null>(null);
+
+  const cancelDrag = () => {
+    const cur = pendingDragRef.current;
+    if (cur?.timer) window.clearTimeout(cur.timer);
+    if (cur?.active) {
+      try {
+        cur.el.releasePointerCapture(cur.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
+    pendingDragRef.current = null;
+    setDragState(null);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && (pendingDragRef.current || dragState)) {
+        cancelDrag();
+      }
+    };
+    const onBlur = () => {
+      if (pendingDragRef.current || dragState) cancelDrag();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [dragState]);
+
+  const computeTarget = (clientX: number, clientY: number, minutes: number, fallbackDay: number) => {
+    let bestDay = fallbackDay;
+    let bestDist = Infinity;
+    let targetRect: DOMRect | null = null;
+    for (const day of days) {
+      const el = trackRefs.current.get(day);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (clientX >= rect.left && clientX <= rect.right) {
+        bestDay = day;
+        targetRect = rect;
+        break;
+      }
+      const center = (rect.left + rect.right) / 2;
+      const dist = Math.abs(clientX - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestDay = day;
+        targetRect = rect;
+      }
+    }
+    if (!targetRect) return { toDay: fallbackDay, toStart: 0 };
+    const ratio = Math.max(0, Math.min(1, (clientY - targetRect.top) / Math.max(1, targetRect.height)));
+    const rawMin = ratio * 1440;
+    const snapped = Math.round(rawMin / 15) * 15;
+    const clamped = Math.max(0, Math.min(Math.max(0, 1440 - minutes), snapped));
+    return { toDay: bestDay, toStart: clamped };
+  };
+
   const legendTypes = new Map<ActivityType, string>();
   for (const day of days) {
     for (const block of blocksOnDay(activities, day)) {
@@ -741,7 +849,14 @@ function TimeGrid({
                 <span>{DAY_SHORT[day]}</span>
                 <span>{weekStart ? isoFromWeekday(weekStart, day).slice(8) : ''}</span>
               </button>
-              <div className={styles.track}>
+              <div
+                className={styles.track}
+                data-day-col={day}
+                ref={(el) => {
+                  if (el) trackRefs.current.set(day, el);
+                  else trackRefs.current.delete(day);
+                }}
+              >
                 {now !== null && day === focusDay ? (
                   <i
                     style={{
@@ -750,21 +865,45 @@ function TimeGrid({
                       left: 0,
                       right: 0,
                       height: '2px',
-                      background: 'var(--color-action, #c4252e)',
+                      background: 'var(--color-action, #be202d)',
                       zIndex: 2,
                     }}
                   />
                 ) : null}
+
+                {/* Ghost drop preview on target column */}
+                {dragState && dragState.toDay === day ? (
+                  <div
+                    className={`${styles.dragGhost} ${reduced ? styles.dragGhostReduced : ''}`}
+                    style={{
+                      top: `${(dragState.toStart / 1440) * 100}%`,
+                      height: `${Math.max(2.6, (dragState.minutes / 1440) * 100)}%`,
+                    }}
+                    aria-live="polite"
+                  >
+                    <span className={styles.dragGhostLabel}>
+                      {`${DAY_SHORT[day]} ${weekStart ? Number(isoFromWeekday(weekStart, day).slice(8)) : ''} · ${clockText(dragState.toStart)}`}
+                    </span>
+                  </div>
+                ) : null}
+
                 {laidOut.map(({ block, lane, lanes }) => {
                   const width = 100 / lanes;
                   const left = lane * width;
                   const color = typeColor(block.activity.type);
+                  const match = projection.days[day - 1]?.clock.find(
+                    (row) => row.activityId === block.activity.id && row.order === block.span.start,
+                  );
+                  const draggable = Boolean(canDrag && match && match.sourceId && match.piece === 'whole');
+                  const isBeingDragged = Boolean(dragState && match && dragState.sourceId === match.sourceId);
+
                   return (
                     <button
                       key={`${block.activity.id}-${block.span.start}-${block.span.end}`}
                       type="button"
-                      className={styles.block}
+                      className={`${styles.block} ${draggable ? styles.blockDraggable : ''} ${isBeingDragged ? styles.blockDragging : ''}`}
                       data-on={day === focusDay ? 'true' : 'false'}
+                      data-session-id={match?.sourceId ?? undefined}
                       style={{
                         top: `${block.top}%`,
                         height: `${block.height}%`,
@@ -772,11 +911,121 @@ function TimeGrid({
                         width: `calc(${width}% - 4px)`,
                         background: color,
                       }}
-                      title={`${labelOf(block.activity.name)}, ${clockText(block.span.start)} a ${clockText(block.span.end)}`}
-                      onClick={() => {
-                        const match = projection.days[day - 1]?.clock.find(
-                          (row) => row.activityId === block.activity.id && row.order === block.span.start,
-                        );
+                      title={`${labelOf(block.activity.name)}, ${clockText(block.span.start)} a ${clockText(block.span.end)}${draggable ? ' · Arrastra o pulsa para mover' : ''}`}
+                      onPointerDown={(e) => {
+                        if (!draggable || !match || e.button !== 0) return;
+                        const el = e.currentTarget;
+                        const info = {
+                          pointerId: e.pointerId,
+                          pointerType: e.pointerType,
+                          el,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          sourceId: match.sourceId,
+                          label: labelOf(block.activity.name),
+                          fromDay: day,
+                          fromStart: block.span.start,
+                          minutes: match.minutes,
+                          active: false,
+                          timer: null as number | null,
+                          suppressClick: false,
+                        };
+                        if (e.pointerType === 'touch') {
+                          info.timer = window.setTimeout(() => {
+                            if (pendingDragRef.current !== info) return;
+                            info.active = true;
+                            info.suppressClick = true;
+                            try {
+                              el.setPointerCapture(info.pointerId);
+                            } catch {
+                              /* ignore */
+                            }
+                            setDragState({
+                              sourceId: info.sourceId,
+                              label: info.label,
+                              fromDay: info.fromDay,
+                              fromStart: info.fromStart,
+                              minutes: info.minutes,
+                              toDay: info.fromDay,
+                              toStart: info.fromStart,
+                            });
+                          }, 300);
+                        }
+                        pendingDragRef.current = info;
+                      }}
+                      onPointerMove={(e) => {
+                        const info = pendingDragRef.current;
+                        if (!info || info.pointerId !== e.pointerId) return;
+                        const dx = e.clientX - info.startX;
+                        const dy = e.clientY - info.startY;
+                        const dist = Math.hypot(dx, dy);
+                        if (!info.active) {
+                          if (info.pointerType === 'touch') {
+                            // Respect native scroll: cancel long-press if finger moves > 9px before activation
+                            if (dist > 9) cancelDrag();
+                            return;
+                          }
+                          if (dist < 6) return;
+                          info.active = true;
+                          info.suppressClick = true;
+                          try {
+                            info.el.setPointerCapture(info.pointerId);
+                          } catch {
+                            /* ignore */
+                          }
+                        }
+                        const target = computeTarget(e.clientX, e.clientY, info.minutes, info.fromDay);
+                        setDragState({
+                          sourceId: info.sourceId,
+                          label: info.label,
+                          fromDay: info.fromDay,
+                          fromStart: info.fromStart,
+                          minutes: info.minutes,
+                          toDay: target.toDay,
+                          toStart: target.toStart,
+                        });
+                      }}
+                      onPointerUp={(e) => {
+                        const info = pendingDragRef.current;
+                        if (!info || info.pointerId !== e.pointerId) return;
+                        if (info.timer) window.clearTimeout(info.timer);
+                        const wasActive = info.active;
+                        if (wasActive) {
+                          suppressNextClickRef.current = true;
+                          window.setTimeout(() => {
+                            suppressNextClickRef.current = false;
+                          }, 80);
+                          try {
+                            info.el.releasePointerCapture(info.pointerId);
+                          } catch {
+                            /* ignore */
+                          }
+                          const target = computeTarget(e.clientX, e.clientY, info.minutes, info.fromDay);
+                          setDragState(null);
+                          pendingDragRef.current = null;
+                          if (
+                            onProposeMove &&
+                            (target.toDay !== info.fromDay || target.toStart !== info.fromStart)
+                          ) {
+                            onProposeMove({
+                              sourceId: info.sourceId,
+                              fromDay: info.fromDay,
+                              fromStart: clockText(info.fromStart),
+                              toDay: target.toDay,
+                              toStart: clockText(target.toStart),
+                            });
+                          }
+                          return;
+                        }
+                        pendingDragRef.current = null;
+                      }}
+                      onPointerCancel={() => cancelDrag()}
+                      onClick={(e) => {
+                        if (suppressNextClickRef.current) {
+                          suppressNextClickRef.current = false;
+                          e.preventDefault();
+                          return;
+                        }
                         if (match) onRow(match);
                       }}
                     >
@@ -794,6 +1043,12 @@ function TimeGrid({
           );
         })}
       </div>
+
+      {canDrag ? (
+        <p className={styles.dragHint}>
+          Arrastra una sesión para proponer un nuevo horario, o selecciónala para moverla con precisión. Nada se guarda hasta confirmar.
+        </p>
+      ) : null}
 
       {/* Direct access to day-without-hour (open) activities from the weekly grid */}
       {days.some((day) => (projection.days[day - 1]?.open.length ?? 0) > 0) ? (
