@@ -534,20 +534,22 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                     <span className={styles.secondaryAction}>
                       <Button
                         variant="ghost"
-                        onClick={() =>
+                        disabled={isFuturePreview}
+                        onClick={() => {
+                          if (isFuturePreview) return;
                           setRecordTarget({
                             actionId: act.id,
                             planId,
                             title: act.title,
                             territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                            day: latestRec?.day ?? todayIso,
+                            day: latestRec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
                             occurrenceKey: (latestRec as { occurrenceKey?: string } | undefined)?.occurrenceKey,
                             doneWhen: act.doneWhen,
                             currentStatus: latestRec?.status,
                             currentNote: latestRec?.note,
                             currentRevision: typeof latestRec?.revision === 'number' ? latestRec.revision : null,
-                          })
-                        }
+                          });
+                        }}
                       >
                         Registrar
                       </Button>
@@ -573,7 +575,9 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         ) : null}
         {!exploring ? (
           <p className={styles.evidenceDistinction}>
-            La ejecución de acciones no confirma por sí sola el resultado.
+            {summary.achievedAt
+              ? 'Resultado confirmado por ti.'
+              : 'Resultado aún sin comprobar. La ejecución de acciones no confirma por sí sola el resultado.'}
           </p>
         ) : null}
         {canEditOutcome && !editorOpen ? (

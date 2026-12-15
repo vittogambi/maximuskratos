@@ -350,7 +350,7 @@ export function WeekReviewScreen() {
           </div>
         </section>
       ) : null}
-      {weekReflections.length > 0 ? (
+      {planIdParam && weekReflections.length > 0 ? (
         <section
           aria-label="Reflexiones de esta semana"
           style={{
@@ -398,22 +398,22 @@ export function WeekReviewScreen() {
       ) : null}
       {!hasReview ? (
         <section
-          aria-label="Revisión de tu semana"
+          aria-label="01 Lo que ocurrió"
           style={{
             display: 'grid',
-            gap: '16px',
+            gap: '14px',
             padding: '18px',
             borderRadius: '18px',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            background: '#14161a',
+            border: '1px solid rgba(243, 240, 234, 0.085)',
+            background: '#17191c',
           }}
         >
           <div style={{ display: 'grid', gap: '4px' }}>
-            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
-              Paso 1 · Lo que ocurrió
+            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#d9b87b' }}>
+              01 · Lo que ocurrió
             </span>
-            <h2 style={{ margin: 0, fontSize: '20px', color: '#f3f1ed' }}>Una semana vivida.</h2>
-            <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-secondary)' }}>
+            <h2 style={{ margin: 0, fontSize: '19px', color: '#f3f0ea' }}>Una semana vivida.</h2>
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--color-text-secondary)' }}>
               Reconoce lo ocurrido y decide cómo quieres seguir, sin necesidad de tener un plan activo.
             </p>
           </div>
@@ -425,146 +425,32 @@ export function WeekReviewScreen() {
               gap: '10px',
               padding: '14px',
               borderRadius: '14px',
-              background: '#0c0d10',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
+              background: '#101113',
+              border: '1px solid rgba(243, 240, 234, 0.06)',
             }}
           >
             <div style={{ display: 'grid', gap: '2px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#8ec8aa' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#80c5a5', fontVariantNumeric: 'tabular-nums' }}>
                 {generalLogCounts.done}
               </strong>
               <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
             </div>
             <div style={{ display: 'grid', gap: '2px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#ddb878' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#d9b87b', fontVariantNumeric: 'tabular-nums' }}>
                 {generalLogCounts.partial}
               </strong>
               <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Parciales</span>
             </div>
             <div style={{ display: 'grid', gap: '2px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#a6a9b2' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#b8bac0', fontVariantNumeric: 'tabular-nums' }}>
                 {generalLogCounts.skipped}
               </strong>
               <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
             </div>
           </div>
-
-          <label style={{ display: 'grid', gap: '6px' }}>
-            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
-              Paso 2 · Lo que aprendiste
-            </span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#f3f1ed' }}>¿Qué aprendiste esta semana?</span>
-            <textarea
-              rows={3}
-              maxLength={2000}
-              placeholder="Algo que funcionó bien, algo que quieres ajustar…"
-              value={reviewNote}
-              onChange={(event) => setReviewNote(event.target.value)}
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                borderRadius: '14px',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                background: '#0c0d10',
-                color: '#f3f1ed',
-                padding: '12px 14px',
-                fontSize: '16px',
-                fontFamily: 'inherit',
-              }}
-            />
-          </label>
-
-          <div style={{ display: 'grid', gap: '8px' }} role="radiogroup" aria-label="Cómo quieres seguir">
-            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
-              Paso 3 · Cómo quieres seguir
-            </span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#f3f1ed' }}>¿Cómo quieres seguir?</span>
-            {(
-              [
-                { value: 'KEEP', label: 'Mantener lo que funciona', desc: 'Conservar tu organización actual.' },
-                {
-                  value: 'ADJUST_NEXT_WEEK',
-                  label: 'Ajustar algo para la próxima semana',
-                  desc: 'Alcance: solo la próxima semana. No altera tu rutina habitual ni el pasado.',
-                },
-                {
-                  value: 'ADJUST_ROUTINE',
-                  label: 'Cambiar mi rutina habitual',
-                  desc: 'Alcance: futuras semanas desde tu plantilla. El historial queda intacto.',
-                },
-                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: 'Guardar la reflexión sin modificar actividades.' },
-              ] as const
-            ).map((opt) => {
-              const active = reviewDecision === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setReviewDecision(opt.value)}
-                  style={{
-                    textAlign: 'left',
-                    padding: '12px 14px',
-                    borderRadius: '14px',
-                    border: active ? '1px solid #ddb878' : '1px solid rgba(255, 255, 255, 0.08)',
-                    background: active ? 'rgba(221, 184, 120, 0.08)' : '#0c0d10',
-                    color: '#f3f1ed',
-                    display: 'grid',
-                    gap: '3px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <strong style={{ fontSize: '14px' }}>{opt.label}</strong>
-                  <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{opt.desc}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {reviewDecision === 'ADJUST_NEXT_WEEK' && viewedWeek ? (
-            <NextWeekAdjustCard
-              viewedWeek={viewedWeek}
-              reviewNote={reviewNote}
-              onApplied={(summary) => {
-                setReviewSavedMsg(summary);
-                setRefreshToken((n) => n + 1);
-              }}
-              onSavedOnly={(summary) => {
-                setReviewSavedMsg(summary);
-                setRefreshToken((n) => n + 1);
-              }}
-            />
-          ) : null}
-
-          {reviewSavedMsg ? (
-            <p style={{ margin: 0, fontSize: '13px', color: '#8ec8aa' }} role="status">
-              {reviewSavedMsg}
-            </p>
-          ) : null}
-
-          <div style={{ display: 'grid', gap: '8px' }}>
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              disabled={!reviewNote.trim() && !reviewDecision}
-              loading={reviewBusy}
-              loadingLabel="Guardando…"
-              onClick={() => void handleSaveGeneralReview()}
-            >
-              Guardar revisión semanal
-            </Button>
-            {lifeReview?.decision === 'ADJUST_NEXT_WEEK' ? (
-              <ButtonLink variant="secondary" block href={`/semana?semana=${encodeURIComponent(addDays(viewedWeek, 7))}`}>
-                Preparar la próxima semana
-              </ButtonLink>
-            ) : lifeReview?.decision === 'ADJUST_ROUTINE' ? (
-              <ButtonLink variant="secondary" block href="/semana?vista=rutina">
-                Ajustar mi rutina habitual
-              </ButtonLink>
-            ) : null}
-          </div>
+          <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--color-text-muted)' }}>
+            Sin registro no significa incumplimiento.
+          </p>
         </section>
       ) : null}
       <div className={styles.flow}>
@@ -702,48 +588,177 @@ export function WeekReviewScreen() {
       {viewedWeek ? (
         <InterventionWeekApplyPanel weekStart={viewedWeek} refreshToken={refreshToken} openOccasions={openOccasions} onApplied={() => void load()} />
       ) : null}
-      {hasReview && !planIdParam && viewedWeek ? (
+      {!planIdParam && viewedWeek ? (
         <section
-          aria-label="Adaptar próxima semana"
+          aria-label="02 Lo que aprendiste y 03 Cómo quieres seguir"
           style={{
             display: 'grid',
-            gap: 12,
-            padding: 16,
-            borderRadius: 16,
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            background: '#14161a',
+            gap: 18,
+            padding: 18,
+            borderRadius: 18,
+            border: '1px solid rgba(243, 240, 234, 0.085)',
+            background: '#17191c',
             minWidth: 0,
             maxWidth: '100%',
             boxSizing: 'border-box',
           }}
         >
-          <div style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
-              Paso 4 · Aplicar un ajuste (opcional)
+          {/* 02 · Lo que aprendiste */}
+          <div style={{ display: 'grid', gap: 10 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
+              02 · Lo que aprendiste
             </span>
-            <h2 style={{ margin: 0, fontSize: 18, color: '#f4f1ea' }}>Ajustar una sesión de la próxima semana</h2>
-            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
-              Si decides mover una actividad concreta, ábrelo aquí. Tu plantilla habitual y tu historial no cambian.
-            </p>
+            {weekReflections.length > 0 ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {weekReflections.map((ref) => (
+                  <blockquote
+                    key={`learn-${ref.id}`}
+                    style={{
+                      margin: 0,
+                      padding: '12px 14px',
+                      borderRadius: 12,
+                      background: '#101113',
+                      border: '1px solid rgba(217, 184, 123, 0.18)',
+                      display: 'grid',
+                      gap: 4,
+                    }}
+                  >
+                    {ref.note ? (
+                      <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: 16, lineHeight: 1.48, color: '#f3f0ea' }}>
+                        «{ref.note}»
+                      </p>
+                    ) : null}
+                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                      {`Tu reflexión · ${longCivilDay(ref.day)}`}
+                    </span>
+                  </blockquote>
+                ))}
+              </div>
+            ) : null}
+            <label style={{ display: 'grid', gap: 6 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: '#f3f0ea' }}>
+                ¿Qué quieres recordar? <small style={{ fontWeight: 400, color: 'var(--color-text-muted)' }}>Opcional</small>
+              </span>
+              <textarea
+                rows={3}
+                maxLength={2000}
+                placeholder="Algo que funcionó bien o que quieras conservar…"
+                value={reviewNote}
+                onChange={(event) => setReviewNote(event.target.value)}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  borderRadius: 14,
+                  border: '1px solid rgba(243, 240, 234, 0.12)',
+                  background: '#101113',
+                  color: '#f3f0ea',
+                  padding: '12px 14px',
+                  fontSize: 16,
+                  fontFamily: 'inherit',
+                }}
+              />
+            </label>
           </div>
-          {!showAdjustPanel ? (
-            <Button variant="secondary" block onClick={() => setShowAdjustPanel(true)}>
-              Ajustar una sesión de la próxima semana
+
+          {/* 03 · Cómo quieres seguir */}
+          <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Cómo quieres seguir">
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
+              03 · Cómo quieres seguir
+            </span>
+            {(
+              [
+                { value: 'KEEP', label: 'Mantener lo que funciona', desc: 'Conservar tu organización actual.' },
+                {
+                  value: 'ADJUST_NEXT_WEEK',
+                  label: 'Adaptar la próxima semana',
+                  desc: 'Alcance: solo fechas concretas futuras. No altera tu rutina habitual ni el pasado.',
+                },
+                {
+                  value: 'ADJUST_ROUTINE',
+                  label: 'Cambiar mi rutina habitual',
+                  desc: 'Alcance: próximas semanas desde tu plantilla. El historial queda intacto.',
+                },
+                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: 'Guardar la reflexión sin modificar actividades.' },
+              ] as const
+            ).map((opt) => {
+              const active = reviewDecision === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setReviewDecision(opt.value)}
+                  style={{
+                    textAlign: 'left',
+                    padding: '12px 14px',
+                    borderRadius: 14,
+                    border: active ? '1px solid #d9b87b' : '1px solid rgba(243, 240, 234, 0.085)',
+                    background: active ? 'rgba(217, 184, 123, 0.1)' : '#101113',
+                    color: '#f3f0ea',
+                    display: 'grid',
+                    gap: 3,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <strong style={{ fontSize: 14 }}>{opt.label}</strong>
+                  <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{opt.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 04 · Ajuste opcional (solo si se elige adaptar o se despliega explícitamente) */}
+          {(reviewDecision === 'ADJUST_NEXT_WEEK' || showAdjustPanel) ? (
+            <div style={{ display: 'grid', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(243, 240, 234, 0.08)' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
+                04 · Ajuste opcional
+              </span>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                Mover una sesión puntual solo modifica la próxima semana. Tu plantilla habitual y tu historial no cambian.
+              </p>
+              <NextWeekAdjustCard
+                viewedWeek={viewedWeek}
+                reviewNote={reviewNote}
+                onApplied={(summary) => {
+                  setReviewSavedMsg(summary);
+                  setRefreshToken((n) => n + 1);
+                }}
+                onSavedOnly={(summary) => {
+                  setReviewSavedMsg(summary);
+                  setRefreshToken((n) => n + 1);
+                }}
+              />
+            </div>
+          ) : null}
+
+          {reviewSavedMsg ? (
+            <p style={{ margin: 0, fontSize: 13, color: '#80c5a5' }} role="status">
+              {reviewSavedMsg}
+            </p>
+          ) : null}
+
+          <div style={{ display: 'grid', gap: 8 }}>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              disabled={!reviewNote.trim() && !reviewDecision}
+              loading={reviewBusy}
+              loadingLabel="Guardando…"
+              onClick={() => void handleSaveGeneralReview()}
+            >
+              Guardar revisión
             </Button>
-          ) : (
-            <NextWeekAdjustCard
-              viewedWeek={viewedWeek}
-              reviewNote={reviewNote}
-              onApplied={(summary) => {
-                setReviewSavedMsg(summary);
-                setRefreshToken((n) => n + 1);
-              }}
-              onSavedOnly={(summary) => {
-                setReviewSavedMsg(summary);
-                setRefreshToken((n) => n + 1);
-              }}
-            />
-          )}
+            <p style={{ margin: 0, textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)' }}>
+              No necesitas cambiar ninguna actividad para guardar tu revisión.
+            </p>
+            {lifeReview?.decision === 'ADJUST_ROUTINE' ? (
+              <ButtonLink variant="secondary" block href="/semana?vista=habitual">
+                Ir al editor de mi rutina habitual
+              </ButtonLink>
+            ) : null}
+          </div>
         </section>
       ) : null}
       </div>
