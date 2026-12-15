@@ -1,101 +1,53 @@
-# RELEASE READINESS — Maximus Kratos V11.3 (Final Acceptance & Pre-Staging)
+# RELEASE READINESS — Maximus Kratos V11.4 (Release Integration Gate)
 
-Fecha de evaluación: 15 de diciembre de 2026
-Worktree: `/Users/vittoriogambi/maximuskratos-life-progression`
-Rama: `life/foundation-progression`
-Tags de recuperación: `recovery/v11-1-baseline` (`b250979`), `recovery/v11-2-baseline` (`685dc47`)
-Ruta canónica de *Mi recorrido*: **`/memoria`** (referencias heredadas a `/ruta` corregidas).
+Fecha: 15 de diciembre de 2026 · Worktree: `/Users/vittoriogambi/maximuskratos-life-progression` · Rama: `life/foundation-progression`
+Tags de recuperación: `recovery/v11-1-baseline` (`b250979`), `recovery/v11-2-baseline` (`685dc47`), `recovery/v11-3-baseline` (`07d3464`)
 
 ---
 
-## 1. Variables de entorno requeridas (solo nombres, sin secretos)
+## 1. Contrato de Release Gate (`RELEASE_GATE_CONTRACT.md`)
 
-### API (`apps/api`)
-- `DATABASE_URL` — Cadena PostgreSQL del entorno objetivo.
-- `JWT_ACCESS_SECRET` — Secreto de firma para access tokens JWT (obligatorio en arranque; `ConfigService.getOrThrow`).
-- `JWT_REFRESH_SECRET` — Secreto de firma para refresh tokens JWT.
-- `PORT` — Puerto HTTP NestJS (default `4000`; aislado local `4072`).
-- `NODE_ENV` — `production` en staging/producción (desactiva Swagger `/api/v1/docs` y activa guardias de reloj).
-- `CORS_ORIGINS` — Lista separada por comas de orígenes permitidos para credenciales del frontend (ej. `https://staging.maximuskratos.com`).
-- `WEB_URL` / `APP_URL` — URL pública del frontend para enlaces de correo.
-- `MP_WEBHOOK_SECRET` — Secreto de firma de webhooks Mercado Pago (obligatorio antes de habilitar cobros).
-- `MK_LIFE_SLICE` — `1` para activar el bloque de Fundación/Semana.
-- `MK_LIFE_DATABASE` — Nombre esperado de la base autorizada por el gate de vida (ver bloqueo P0 en §4).
-- `MK_THROTTLE_DEFAULT_LIMIT` — Límite de rate limiting (default `100`).
-- `MK_WORKER_DISABLED` — `true` para desactivar workers de notificaciones y reconciliación comercial en ensayos aislados.
-
-### Web (`apps/web`)
-- **`NEXT_PUBLIC_API_URL`** *(incorporada en tiempo de build)* — Origen del backend para el bundle cliente y rewrites. **Nunca debe apuntar a `localhost` ni `127.0.0.1` en un build publicado de staging/producción.**
-- **`NEXT_PUBLIC_SITE_URL`** *(incorporada en tiempo de build)* — URL canónica del sitio.
-- **`MK_LIFE_SLICE`**, **`MK_LIFE_DATABASE`**, **`DATABASE_URL`** *(leídas en tiempo de ejecución por `apps/web/lib/life-slice-gate.ts`)* — Sin estas variables alineadas, `/fundacion` y `/semana` responden `404` por diseño del gate de aislamiento.
-
-### Variables de prueba PROHIBIDAS en staging y producción (con guardia de arranque verificada)
-- **`MK_CLOCK_DAY`** — Fija fecha civil en `JourneyClock`. En V11.3, `apps/api/src/main.ts` **rechaza arrancar (fail-fast)** y `JourneyClock` ignora la variable si detecta `RAILWAY_ENVIRONMENT`, `RAILWAY_PROJECT_ID` o `NODE_ENV=production` sin `MK_ISOLATED_TEST_CLOCK=1`.
-- **`MK_WEEK_HOOK`** — Hook de carrera para pruebas; protegido por el mismo fail-fast de arranque.
-- **`NEXT_PUBLIC_MK_ALLOW_DEMO_CLOCK`** — Debe permanecer ausente o `false` al compilar el bundle Web de release.
-- **`MK_TRACE_HTTP` / `MK_TRACE_FILE`** — Mantener desactivadas en staging/producción.
+Resuelto a nivel de código y verificado localmente en V11.4:
+- **API (`apps/api/src/journey/life/life-slice-gate.ts`)**: política fail-closed con perfiles `isolated` (local), `staging` (autorización explícita + coincidencia exacta de host/puerto/DB sin wildcards + `MK_LIFE_LAB` prohibido) y `production` (cerrado por defecto).
+- **Web (`apps/web/lib/life-slice-gate.ts`)**: en `staging` **no requiere `DATABASE_URL` ni credenciales PostgreSQL**; valida variables server-only y coincidencia exacta de origen HTTPS (`MK_LIFE_API_ORIGIN === origin(NEXT_PUBLIC_API_URL)`).
+- **Reloj y variables prohibidas (`journey-clock.ts` + `main.ts`)**: en cualquier entorno de release (`RAILWAY_ENVIRONMENT`, `RAILWAY_PROJECT_ID`, `MK_APP_ENV ∈ {staging, production}`, `MK_LIFE_PROFILE ∈ {staging, production}` o `NODE_ENV=production`), `MK_CLOCK_DAY`, `MK_WEEK_HOOK`, `MK_ISOLATED_TEST_CLOCK`, `MK_LIFE_LAB=1`, `MK_TRACE_HTTP=1` y `MK_TRACE_FILE` provocan **aborto inmediato en arranque (fail-fast)** sin ningún override posible.
 
 ---
 
-## 2. Endpoints de salud canónicos (verificados en vivo)
+## 2. Matriz comercial real (verificada en código, para decisión de Vitto y Rafa)
 
-`apps/api/src/main.ts` aplica el prefijo global `api/v1` excluyendo únicamente `health`:
-- **`GET /health`** → `200 OK` (`status`, `service`, `release`, `catalog`, `methods`)
-- **`GET /api/v1/health/live`** → `200 OK` (`status`, `timestamp`)
-- **`GET /api/v1/health/ready`** → `200 OK` (`status: "ready"`, `db: "ok"`, estado de `worker` y conteos de colas)
+**Propuesta operativa para aceptación privada:** Acceso anticipado (`EARLY_ACCESS`) **sin cobros ni envíos externos**. *(Decisión final corresponde a Vitto y Rafa; no modificados precios ni entitlements.)*
 
----
-
-## 3. Estado real de builds y verificación técnica V11.3
-
-| Verificación | Comando | Resultado | Notas |
+| Capacidad | Flag(s) reales verificados en código | Estado por defecto | Nota operativa |
 |---|---|---|---|
-| Build API | `npm run build -w @mk/api` | **PASS** | `nest build` limpio (0 errores). |
-| Política de fechas (unit) | `npx --workspace=@mk/api vitest run test/execution-date-policy.test.ts` | **PASS** | 5/5 tests en verde. |
-| Typecheck Web | `npx --workspace=@mk/web tsc --noEmit` | **PASS** | 0 errores en código productivo (excluidos prototipos archivados `prototipos/vida/phase-*`). |
-| Build Web real (`next build`) | `NEXT_PUBLIC_API_URL=http://127.0.0.1:4072 npm run build -w @mk/web` | **PASS** | Next.js 15.5.18 compilado en 6.9 s, lint/typecheck limpios, 70/70 rutas estáticas generadas; servido con `next start` en `3072`. |
-| Guardia fail-fast `MK_CLOCK_DAY` | `NODE_ENV=production MK_CLOCK_DAY=2026-12-07 node apps/api/dist/main.js` | **PASS** | Rechazó el arranque con `Error: Refusing to boot release API with test-only env vars set: MK_CLOCK_DAY`. |
-| Ensayo reloj real (`America/Santiago`) | API temporal en `:4079` sin `MK_CLOCK_DAY` (`2026-12-15`) | **PASS** | Ayer (`2026-12-14`) → `201`, Hoy (`2026-12-15`) → `201`, Mañana (`2026-12-16`) → `409`. |
-| Suite RC-DELTA Chromium | `npx playwright test e2e/v11-3-rc-delta.spec.ts --project=chromium` | **PASS (5/5)** | A1–A5 y R01–R05 verificados contra `next start` + `dist/main.js` + Postgres aislado. |
-| Smoke WebKit RC07 (re-ejecutado en V11.3) | `npx playwright test e2e/v11-2-webkit-smoke.spec.ts --project=webkit` | **PASS (1/1)** | 9.7 s sobre build productivo (`390px` + `320px` + `reducedMotion: reduce`). **No equivale a iPhone Safari ni Android Chrome físicos.** |
+| **Membresía informativa (`/cuenta`, `/cuenta/membresia`)** | `isEarlyAccessMode()` (`product-phase.ts`) | Activa en modo `EARLY_ACCESS` | Muestra estado honesto sin cobros. |
+| **Checkout / Cobros reales Mercado Pago** | `MK_BILLING_ENABLED`, `MK_COMMERCIAL_DECISION_APPROVED`, `MK_BILLING_REAL_ENABLED` (`billing-flags.ts`) | **Bloqueado (`false`)** | `REAL_PROVIDER_STATUS = 'NOT_IMPLEMENTED'`; activar `MK_BILLING_REAL_ENABLED=true` falla cerrado (`billingEnabled: false`). |
+| **Checkout Sandbox** | `MK_BILLING_SANDBOX_ENABLED=true` **Y** `MK_BILLING_SANDBOX_ACK=true` (`billing-flags.ts`) | **Bloqueado (`false`)** | Prohibido automáticamente en `production`. |
+| **Webhooks Mercado Pago** | `MK_BILLING_WEBHOOK_ENABLED=true` **Y** `MP_WEBHOOK_SECRET` no vacío (`billing-flags.ts`) | **Bloqueado (`false`)** | Apagar workers **no** apaga webhooks; controlar explícitamente con `MK_BILLING_WEBHOOK_ENABLED=false` y sin `MP_WEBHOOK_SECRET`. |
+| **Workers de reconciliación y despacho** | `MK_WORKER_DISABLED=true` (`billing-reconcile.worker.ts`, `notifications.worker.ts`) | Activos si no se fija `true` | Fijar `MK_WORKER_DISABLED=true` durante aceptación privada y ensayos de migración. |
+| **Envío externo real Push / Email** | `MK_NOTIFICATIONS_REAL_SEND=true` (`notifications.providers.ts`) | **Bloqueado (`false`)** | Por defecto solo proveedores sandbox simulados; nunca envía correos/push reales. |
 
 ---
 
-## 4. Hallazgo crítico P0 de pre-staging: `life-slice-gate.ts`
+## 3. Endpoints de salud y verificaciones ejecutadas en V11.4
 
-Durante la verificación de `next start` en V11.3 se comprobó directamente en `apps/web/lib/life-slice-gate.ts` (y su contraparte de API) que `lifeSliceEnabled()` restringe explícitamente el acceso al módulo de vida a:
-- `host ∈ {'127.0.0.1', 'localhost'}`
-- `port === '5433'`
-- `database ∈ {'mk_life_phase1', 'mk_life_phase2c', 'mk_life_phase3'}`
-
-**Impacto real:** Este gate de seguridad evita activar el módulo accidentalmente fuera del entorno aislado local, pero **impedirá que `/fundacion` y `/semana` respondan 200 en staging** mientras no se apruebe e implemente el contrato de habilitación para staging/producción. **No se relajó en silencio por respeto a la política de no alterar controles de entorno sin autorización.**
-
----
-
-## 5. Estado de migraciones y riesgos legacy
-
-- **Ubicación canónica del esquema:** `packages/database/prisma/schema.prisma`
-- **Migraciones verificadas en DB aislada (`mk_life_phase3`):** **54 migraciones aplicadas**, `0 unfinished`, `0 rolled_back`, `prisma migrate status` → `Database schema is up to date!`.
-- **Ensayo sobre copia real sanitizada de staging (`MIG-REAL`):** **BLOCKED** (no existe copia sanitizada autorizada de staging en este entorno local). Ver procedimiento parametrizado completo en `RUNBOOK_MIGRACIONES_V11_3.md`.
-- **Riesgos legacy a validar en copia de staging:** planes legacy con `stage = NULL` (compatibilidad vía `fromLegacy`), planes previos sin `origin` capturado, sesiones IKIGAI anónimas anteriores a V9.2 y completitud de `outcomeContract`.
+- **Salud canónica:** `GET /health`, `GET /api/v1/health/live`, `GET /api/v1/health/ready` (todos `200 OK` verificados).
+- **Ruta canónica Mi recorrido:** `/memoria`.
+- **Builds y pruebas V11.4:**
+  - `npm run build -w @mk/api` → **PASS** (0 errores)
+  - `npx --workspace=@mk/api vitest run test/release-gate-and-clock.test.ts test/execution-date-policy.test.ts` → **PASS (14/14)** (incl. fronteras de medianoche y cambios de offset DST `America/Santiago`)
+  - `npx --workspace=@mk/web vitest run test/life-slice-gate.test.ts test/plans-cache-isolation.test.ts` → **PASS (5/5)**
+  - `npx --workspace=@mk/web tsc --noEmit` (excl. `prototipos/vida/phase-*`) → **PASS** (0 errores)
+  - `NEXT_PUBLIC_API_URL=http://127.0.0.1:4072 npm run build -w @mk/web` → **PASS** (70/70 rutas)
+  - Pruebas vivas negativas de gate: `RAILWAY_ENVIRONMENT=staging MK_ISOLATED_TEST_CLOCK=1 MK_CLOCK_DAY=2026-12-07` → **fail-fast boot abort**; `MK_LIFE_PROFILE=production` → `/api/v1/life/snapshot` **HTTP 404**
+  - `e2e/v11-4-release-gate-deltas.spec.ts` (B1, B2, B3) → **PASS (3/3)**
 
 ---
 
-## 6. Diferencias entre entorno aislado local y staging
+## 4. Migraciones y bloqueos reales restantes
 
-| Dimensión | Entorno aislado local (`3072` / `4072` / `5433`) | Staging / Pre-producción |
-|---|---|---|
-| Base de datos | PostgreSQL aislado `127.0.0.1:5433/mk_life_phase3` | PostgreSQL gestionado de staging (no inspeccionado en esta fase) |
-| Build Web | `next start` compilado con `NEXT_PUBLIC_API_URL=http://127.0.0.1:4072` | Debe recompilarse con `NEXT_PUBLIC_API_URL` público de staging |
-| Reloj civil | `MK_CLOCK_DAY=2026-12-07` en RC determinista (y reloj real verificado en `:4079`) | Reloj real del servidor en zona `America/Santiago`; `MK_CLOCK_DAY` prohibido (fail-fast) |
-| Gate `MK_LIFE_SLICE` | Activo en `127.0.0.1:5433/mk_life_phase3` | Requiere decisión y actualización autorizada de `life-slice-gate` antes de desplegar |
-| Pagos / Notificaciones | Deshabilitados / sin envíos reales | Requieren corrida sandbox autorizada antes de habilitarse (ver `GUION_ACEPTACION_V11_3.md`) |
-
----
-
-## 7. Bloqueos reales antes de staging y producción
-
-1. **[P0 — Pre-staging]** **Aceptación humana de Vitto y Rafa** (`GUION_ACEPTACION_V11_3.md`), incluyendo prueba física en iPhone Safari y Android Chrome.
-2. **[P0 — Pre-staging]** **Actualización autorizada del gate `life-slice-gate`** para permitir el host/DB de staging de forma controlada sin abrir `MK_LIFE_LAB`.
-3. **[P0 — Pre-staging]** **Ensayo `MIG-REAL`** ejecutando `RUNBOOK_MIGRACIONES_V11_3.md` sobre una copia sanitizada y autorizada de staging con verificación de backup y restore.
-4. **[P1 — Pre-lanzamiento comercial]** **Validación sandbox de Mercado Pago y notificaciones** si ambos servicios estarán activos al lanzamiento (si quedarán apagados tras gating de acceso anticipado, documentar aprobación formal).
+- **DB aislada local (`mk_life_phase3`):** 54 migraciones aplicadas, `0 unfinished`, `0 rolled_back`.
+- **Bloqueos reales antes de staging:**
+  1. **`HUMAN_ACCEPTANCE` (`NOT RUN`)**: ejecución de `GUION_ACEPTACION_V11_4.md` por Vitto y Rafa (incluyendo iPhone Safari y Android Chrome reales).
+  2. **`MIG_REAL` (`BLOCKED`)**: ejecución de `RUNBOOK_MIGRACIONES_V11_4.md` sobre una copia histórica sanitizada y autorizada de staging.
+  3. **Variables reales de staging (operador)**: definir destino exacto aprobado (`MK_LIFE_ALLOWED_DB_HOST`, `MK_LIFE_ALLOWED_DB_PORT`, `MK_LIFE_DATABASE`, `MK_LIFE_API_ORIGIN`, `NEXT_PUBLIC_API_URL`, `CORS_ORIGINS`) y confirmar política comercial.

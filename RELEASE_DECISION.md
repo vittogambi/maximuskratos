@@ -1,28 +1,23 @@
-# RELEASE DECISION — Maximus Kratos V11.3
+# RELEASE DECISION — Maximus Kratos V11.4
 
-Fecha: 15 de diciembre de 2026
-Rama: `life/foundation-progression`
-Tag baseline anterior: `recovery/v11-2-baseline` (`685dc47`)
+Fecha: 15 de diciembre de 2026 · Rama: `life/foundation-progression` · Tag previo: `recovery/v11-3-baseline` (`07d3464`)
 
 ---
 
-## Decisiones separadas
+## Matriz de decisiones separadas
 
-| Decisión | Estado actual | Fundamento verificable |
+| Decisión | Estado | Justificación verificable |
 |---|---|---|
-| **1. `ACCEPTANCE_LOCAL_READY`** (Candidato local listo para aceptación humana de Vitto y Rafa) | **YES — LISTO PARA ACEPTACIÓN HUMANA** | Builds productivos de API (`nest build`) y Web (`next build`, 70/70 rutas) en verde; entorno local servido con builds reales en `3072`/`4072` sobre DB aislada `mk_life_phase3`; suites RC01–RC07 + RC-DELTA (A1–A5, R01–R05) + ensayo de reloj real `America/Santiago` + guardia fail-fast `MK_CLOCK_DAY` en verde; 5 capturas R01–R05 inspeccionadas visualmente. *(Esto NO equivale a aceptación humana aprobada.)* |
-| **2. `STAGING_INTEGRATION_READY`** (Candidato preparado para integración controlada en staging) | **NO — BLOCKED (3 bloqueos P0 abiertos)** | Bloqueado hasta completar: (1) aceptación humana H01–H16 incluyendo iOS Safari y Android Chrome físicos, (2) actualización explícitamente autorizada del gate `life-slice-gate` (hoy fijado por seguridad a `127.0.0.1:5433/mk_life_phase*`), y (3) ejecución del ensayo `MIG-REAL` (`RUNBOOK_MIGRACIONES_V11_3.md`) sobre copia sanitizada autorizada de staging con prueba de backup/restore. |
-| **3. `PRODUCTION_RELEASE`** (Despliegue a producción) | **NOT AUTHORIZED** | Producción permanece estrictamente sin autorización. Requiere cierre previo de aceptación humana, validación en staging, decisión comercial sandbox (Mercado Pago + notificaciones) y aprobación explícita de Vitto y Rafa. |
+| **`ACCEPTANCE_LOCAL_READY`** | **YES (Candidato navegable local)** | Builds productivos de API (`4072`) y Web (`3072`) activos sobre DB aislada `mk_life_phase3`, con todas las verificaciones locales RC + DELTA + V11.4 en verde. *(No equivale a aceptación humana firmada.)* |
+| **`RELEASE_GATE_CODE_READY`** | **YES (Código y pruebas locales en verde)** | `life-slice-gate.ts` (API y Web sin DB en Web), fail-fast de variables de prueba y matriz A2/A3 verificados con 19 unit tests + 2 pruebas HTTP/boot en vivo. *(No autoriza ni modifica entornos remotos.)* |
+| **`HUMAN_ACCEPTANCE`** | **NOT RUN** | Pendiente de ejecución y firma de Vitto y Rafa en `GUION_ACEPTACION_V11_4.md` (incluyendo iPhone Safari y Android Chrome físicos). |
+| **`MIG_REAL`** | **BLOCKED** | Sin copia histórica sanitizada y autorizada de staging en este entorno. Runbook endurecido listo en `RUNBOOK_MIGRACIONES_V11_4.md`. |
+| **`STAGING_INTEGRATION_READY`** | **NO** | Bloqueado hasta completar `HUMAN_ACCEPTANCE`, ejecutar `MIG_REAL` sobre copia autorizada y configurar las variables reales de staging aprobadas por el operador. |
+| **`COMMERCIAL_ENABLEMENT`** | **DISABLED / BLOCKED (por defecto seguro)** | Cobros reales (`NOT_IMPLEMENTED`), checkout, webhooks y envíos externos de notificaciones están cerrados por defecto (`false`). Habilitarlos requiere decisión explícita de Vitto/Rafa y corrida sandbox completa. |
+| **`PRODUCTION_RELEASE`** | **NOT AUTHORIZED** | Producción permanece deshabilitada por defecto en el gate (`PRODUCTION_NOT_AUTHORIZED`) y sin autorización humana. |
 
 ---
 
-## Orden de acciones del operador (sin saltarse dependencias)
+## Próximo paso concreto
 
-1. **Aceptación humana local (Vitto y Rafa)** — Ejecutar `GUION_ACEPTACION_V11_3.md` (H01–H16) sobre el entorno local activo (`http://127.0.0.1:3072`), incluyendo validación física en iPhone Safari y Android Chrome mediante acceso privado autorizado.
-2. **Resolución de defectos P0/P1 humanos** (si aparecen durante H01–H16) y re-verificación focalizada.
-3. **Decisión de alcance comercial y de copy** (Vitto y Rafa):
-   - Confirmar si Mercado Pago y notificaciones saldrán habilitados en staging/lanzamiento (en cuyo caso completar §4 de `GUION_ACEPTACION_V11_3.md` en sandbox) o si quedarán deshabilitados detrás de gating de acceso anticipado.
-   - Confirmar si se conserva el texto «Auditoría inicial» en el encabezado diagnóstico.
-4. **Autorización del gate de staging (`life-slice-gate`)**: aprobar la política de activación controlada para el host/DB de staging manteniendo `MK_LIFE_LAB` desactivado.
-5. **Ensayo `MIG-REAL`**: obtener copia sanitizada y autorizada de staging y ejecutar `RUNBOOK_MIGRACIONES_V11_3.md` (backup → restore en DB secundaria → `prisma migrate deploy` → verificación de invariantes legacy → smoke sin `MK_CLOCK_DAY`).
-6. **Integración controlada en staging** (solo tras autorización explícita de Vitto/Rafa): merge controlado, build Web con `NEXT_PUBLIC_API_URL` de staging, verificación de variables sin `MK_CLOCK_DAY`/`MK_WEEK_HOOK`/`NEXT_PUBLIC_MK_ALLOW_DEMO_CLOCK`, y smoke final.
+No se requiere otra ronda de desarrollo especulativo ni V12. El siguiente paso es **operativo humano**, siguiendo en orden `OPERADOR_PRE_STAGING.md`.
