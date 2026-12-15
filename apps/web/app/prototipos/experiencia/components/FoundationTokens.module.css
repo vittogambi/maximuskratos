@@ -1046,6 +1046,56 @@
   font-weight: 700;
 }
 
+.clockPopover {
+  position: fixed;
+  z-index: 160;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(221, 184, 120, 0.28);
+  background: #17191f;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62);
+  color: #f3f1ed;
+}
+
+.clockPopoverHead {
+  padding: 2px 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ddb878;
+}
+
+.clockPopoverGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.clockPopoverOpt {
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #101216;
+  color: #f3f1ed;
+  font-family: var(--font-display-metric, inherit);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.clockPopoverOpt:hover {
+  border-color: rgba(221, 184, 120, 0.45);
+  background: #1d2028;
+}
+
+.clockPopoverOptOn {
+  border-color: #ddb878;
+  background: rgba(221, 184, 120, 0.2);
+  color: #f8e5bf;
+}
+
 /* ─── Persistent Action Dock (Foundation Editors — works reliably across Chromium & WebKit) ─── */
 .actionDock {
   position: fixed;

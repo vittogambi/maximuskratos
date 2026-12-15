@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DurationParts } from '@/app/prototipos/vida/v4/ClockField';
@@ -73,9 +74,10 @@ export function DaySelector({
 }
 
 /**
- * Coherent 24-hour time pill control (guarantees 24h format regardless of OS/browser locale,
- * avoiding AM/PM drift from native <input type="time"> while preserving >=44px touch targets,
- * >=16px font, keyboard navigation and full hour/minute precision).
+ * Coherent 24-hour time pill control with portal-anchored popover.
+ * Anchors directly to the clicked hour/minute trigger via getBoundingClientRect(),
+ * flips above/below viewport edges, updates on scroll/resize, closes on Escape or outside click,
+ * and restores focus cleanly without native <select> OS mispositioning inside transforms/dialogs.
  */
 export function CompactClock({
   label,
@@ -91,6 +93,12 @@ export function CompactClock({
   const mm = parsed === null ? '' : String(parsed % 60).padStart(2, '0');
   const minuteOptions = mm && MIN_STEPS.includes(mm) ? MIN_STEPS : mm ? [...MIN_STEPS, mm].sort() : MIN_STEPS;
 
+  const [openPart, setOpenPart] = useState<'hour' | 'minute' | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number; side: 'bottom' | 'top' } | null>(null);
+  const hourBtnRef = useRef<HTMLButtonElement>(null);
+  const minBtnRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
   function update(nextH: string, nextM: string) {
     if (!nextH) {
       onChange('');
@@ -99,38 +107,146 @@ export function CompactClock({
     onChange(`${nextH}:${nextM || '00'}`);
   }
 
+  const closeAndRestore = useCallback((partToFocus: 'hour' | 'minute' | null) => {
+    setOpenPart(null);
+    setCoords(null);
+    if (partToFocus === 'hour') {
+      window.requestAnimationFrame(() => hourBtnRef.current?.focus({ preventScroll: true }));
+    } else if (partToFocus === 'minute') {
+      window.requestAnimationFrame(() => minBtnRef.current?.focus({ preventScroll: true }));
+    }
+  }, []);
+
+  const positionPopover = useCallback(() => {
+    if (!openPart) return;
+    const trigger = openPart === 'hour' ? hourBtnRef.current : minBtnRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const popWidth = openPart === 'hour' ? 248 : 220;
+    const popHeight = openPart === 'hour' ? 296 : 168;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const side: 'bottom' | 'top' = spaceBelow < popHeight + 16 && rect.top > popHeight + 16 ? 'top' : 'bottom';
+    const rawTop = side === 'bottom' ? rect.bottom + 6 : rect.top - popHeight - 6;
+    const top = Math.max(10, Math.min(window.innerHeight - popHeight - 10, rawTop));
+    const rawLeft = rect.left + rect.width / 2 - popWidth / 2;
+    const left = Math.max(10, Math.min(window.innerWidth - popWidth - 10, rawLeft));
+    setCoords({ top, left, side });
+  }, [openPart]);
+
+  useLayoutEffect(() => {
+    if (!openPart) return;
+    positionPopover();
+  }, [openPart, positionPopover]);
+
+  useEffect(() => {
+    if (!openPart) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAndRestore(openPart);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (popoverRef.current?.contains(target)) return;
+      if (hourBtnRef.current?.contains(target) || minBtnRef.current?.contains(target)) return;
+      setOpenPart(null);
+      setCoords(null);
+    };
+    const onReposition = () => positionPopover();
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('scroll', onReposition, true);
+    window.addEventListener('resize', onReposition);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('scroll', onReposition, true);
+      window.removeEventListener('resize', onReposition);
+    };
+  }, [openPart, closeAndRestore, positionPopover]);
+
+  const options = openPart === 'hour' ? HOURS_24 : minuteOptions;
+  const activeVal = openPart === 'hour' ? hh : mm;
+
   return (
     <div className={styles.clockBox} role="group" aria-label={`${label}, formato 24 horas`}>
       <span className={styles.clockBoxLabel}>{label}</span>
       <div className={styles.clock24Pill}>
-        <select
+        <button
+          ref={hourBtnRef}
+          type="button"
           className={styles.clock24Select}
           aria-label={`${label}, hora`}
-          value={hh}
-          onChange={(event) => update(event.target.value, mm)}
+          aria-haspopup="listbox"
+          aria-expanded={openPart === 'hour'}
+          data-clock-trigger="hour"
+          onClick={() => setOpenPart((cur) => (cur === 'hour' ? null : 'hour'))}
         >
-          <option value="">--</option>
-          {HOURS_24.map((hour) => (
-            <option key={hour} value={hour}>
-              {hour}
-            </option>
-          ))}
-        </select>
+          {hh || '--'}
+        </button>
         <span className={styles.clock24Colon} aria-hidden="true">:</span>
-        <select
+        <button
+          ref={minBtnRef}
+          type="button"
           className={styles.clock24Select}
           aria-label={`${label}, minutos`}
-          value={mm}
-          onChange={(event) => update(hh, event.target.value)}
+          aria-haspopup="listbox"
+          aria-expanded={openPart === 'minute'}
+          data-clock-trigger="minute"
+          onClick={() => setOpenPart((cur) => (cur === 'minute' ? null : 'minute'))}
         >
-          <option value="">--</option>
-          {minuteOptions.map((min) => (
-            <option key={min} value={min}>
-              {min}
-            </option>
-          ))}
-        </select>
+          {mm || '--'}
+        </button>
       </div>
+
+      {openPart && coords && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              ref={popoverRef}
+              role="listbox"
+              aria-label={openPart === 'hour' ? `${label}, elegir hora` : `${label}, elegir minutos`}
+              data-clock-popover="open"
+              data-anchor-side={coords.side}
+              className={styles.clockPopover}
+              style={{
+                top: `${coords.top}px`,
+                left: `${coords.left}px`,
+                width: openPart === 'hour' ? '248px' : '220px',
+              }}
+            >
+              <div className={styles.clockPopoverHead}>
+                <span>{openPart === 'hour' ? `${label} · Hora (24 h)` : `${label} · Minutos`}</span>
+              </div>
+              <div className={styles.clockPopoverGrid}>
+                {options.map((opt) => {
+                  const selected = opt === activeVal;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={`${styles.clockPopoverOpt} ${selected ? styles.clockPopoverOptOn : ''}`}
+                      onClick={() => {
+                        if (openPart === 'hour') {
+                          update(opt, mm || '00');
+                        } else {
+                          update(hh || '00', opt);
+                        }
+                        closeAndRestore(openPart);
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

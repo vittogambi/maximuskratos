@@ -142,26 +142,25 @@
     max-height: min(92dvh, 52rem);
   }
 
+  /* Use inset: 0 + margin: auto (zero lingering CSS transform) so native <select> popups
+     inside dialogs anchor accurately to their clicked controls on macOS Chromium & Safari. */
   .popup {
-    top: 50%;
-    right: auto;
-    bottom: auto;
-    left: 50%;
+    inset: 0;
+    margin: auto;
     width: min(28rem, calc(100vw - 48px));
+    height: fit-content;
     max-height: min(85dvh, 40rem);
     padding: 24px;
     border: 1px solid var(--color-border-functional, #938671);
     border-radius: var(--radius-sheet, 20px);
-    transform: translate(-50%, -50%);
-    transition:
-      opacity 160ms ease,
-      transform 160ms ease;
+    transform: none;
+    transition: opacity 160ms ease;
   }
 
   .popup[data-starting-style],
   .popup[data-ending-style] {
     opacity: 0;
-    transform: translate(-50%, -48%);
+    transform: none;
   }
 
   .handle {
