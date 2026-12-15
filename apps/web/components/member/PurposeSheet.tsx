@@ -1,22 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Check, ChevronLeft, Edit3, Plus, Target } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { fetchMemberIntelligence, savePurposeComponent, type MemberIntelligenceView } from '@/lib/journey-api';
+import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { MemberPage } from './MemberPage';
 import { MemberError, MemberLoading } from './MemberState';
 import { useLeaveConfirm, useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
+import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { PurposeEmblem } from './PurposeEmblem';
 import styles from './PurposeSheet.module.css';
 
 type SheetRow = NonNullable<MemberIntelligenceView['purposeSheet']>[number];
 
 const ORIGIN: Record<SheetRow['origin'], string> = {
   cuestionario: 'Ya hay respuestas del cuestionario en este espacio. No hace falta repetirlas.',
-  escrito: 'Tiene una reflexión guardada por ti. Puedes revisarla o ampliarla cuando quieras.',
-  sin_respuestas: 'Todavía no hay respuestas aquí. Puedes empezar por escribir qué significa para ti.',
+  escrito: 'Reflexión guardada por ti. Puedes revisarla o profundizar cuando quieras.',
+  sin_respuestas: 'Todavía no has escrito aquí. Empieza por lo que reconoces hoy.',
 };
 
 const DECISIONS: Array<{ value: '' | 'KEEP' | 'CHANGE' | 'NOT_APPLY'; label: string }> = [
@@ -26,80 +30,97 @@ const DECISIONS: Array<{ value: '' | 'KEEP' | 'CHANGE' | 'NOT_APPLY'; label: str
   { value: 'NOT_APPLY', label: 'No aplica' },
 ];
 
-const COMPONENT_META: Record<string, { question: string; apport: string }> = {
+const DECISION_TEXT: Record<string, string> = {
+  KEEP: 'La mantengo',
+  CHANGE: 'La cambio',
+  NOT_APPLY: 'No aplica',
+};
+
+const COMPONENT_META: Record<string, { question: string; headline: string }> = {
   heritage: {
     question: '¿Qué has heredado y qué te corresponde transformar?',
-    apport: 'Contexto',
+    headline: 'Reconoce lo que forma parte de tu historia.',
   },
   vision: {
     question: '¿Hacia qué vida estás construyendo?',
-    apport: 'Dirección',
+    headline: 'Mira el horizonte que quieres habitar.',
   },
   values: {
     question: '¿Qué principios no estás dispuesto a traicionar?',
-    apport: 'Criterio',
+    headline: 'Nombra lo que sostiene tus decisiones.',
   },
   standards: {
     question: '¿Qué comportamientos hacen visibles tus valores?',
-    apport: 'Consistencia',
+    headline: 'Define la coherencia en lo cotidiano.',
   },
   identity: {
     question: '¿Quién debe existir para sostener esa visión?',
-    apport: 'Coherencia',
+    headline: 'Reconoce el carácter que quieres cultivar.',
   },
   difficulties: {
     question: '¿Qué parte de ti puede deformar lo que intentas construir?',
-    apport: 'Honestidad',
+    headline: 'Observa tus obstáculos y recursos con honestidad.',
   },
   personality: {
     question: '¿Cómo operas cuando nadie te está midiendo?',
-    apport: 'Temperamento',
+    headline: 'Comprende tu temperamento natural.',
   },
   ikigai: {
     question: '¿Dónde convergen capacidad, sentido y contribución?',
-    apport: 'Propósito',
+    headline: 'Conecta lo que importa con lo que aportas.',
   },
   seal: {
     question: '¿Qué debe permanecer después de ti?',
-    apport: 'Legado',
+    headline: 'Imagina la huella que quieres dejar.',
   },
   footprint: {
     question: '¿Qué debe permanecer después de ti?',
-    apport: 'Legado',
+    headline: 'Imagina la huella que quieres dejar.',
   },
 };
 
-function stageTone(stage: string): 'confirmed' | 'active' | 'idle' {
+function hasSavedReflection(row: SheetRow): boolean {
+  return Boolean(row.meaning?.trim());
+}
+
+function stageTone(stage: string, row: SheetRow): 'confirmed' | 'active' | 'idle' {
   const lower = stage.toLowerCase();
   if (lower.includes('reconocid') || lower.includes('confirmad') || lower.includes('integrado')) return 'confirmed';
+  if (hasSavedReflection(row)) return 'active';
   if (lower.includes('sin trabajo')) return 'idle';
   return 'active';
 }
 
-function presentStageLabel(stage: string, tone: 'confirmed' | 'active' | 'idle'): string {
+function presentStageLabel(stage: string, tone: 'confirmed' | 'active' | 'idle', row: SheetRow): string {
+  if (hasSavedReflection(row)) return tone === 'confirmed' ? stage : 'Reflexión guardada';
   if (tone === 'idle') return 'Por explorar';
-  if (tone === 'active') return 'En elaboración';
-  return stage;
+  return 'En elaboración';
 }
 
 export function PurposeSheet() {
+  const router = useRouter();
   const [rows, setRows] = useState<SheetRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<SheetRow | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const requestLeave = useLeaveConfirm();
-  const savedOpen = rows?.find((row) => row.component === open) ?? null;
+
+  const savedSelected = rows?.find((row) => row.component === selectedKey) ?? null;
   const dirty = Boolean(
-    open && draft && savedOpen && draft.component === savedOpen.component && (
-      draft.meaning !== savedOpen.meaning
-      || draft.matters !== savedOpen.matters
-      || draft.change !== savedOpen.change
-      || draft.link !== savedOpen.link
-      || draft.evidence !== savedOpen.evidence
-      || (draft.decision ?? null) !== (savedOpen.decision ?? null)
-    ),
+    editing &&
+      selectedKey &&
+      draft &&
+      savedSelected &&
+      draft.component === savedSelected.component &&
+      (draft.meaning !== savedSelected.meaning ||
+        draft.matters !== savedSelected.matters ||
+        draft.change !== savedSelected.change ||
+        draft.link !== savedSelected.link ||
+        draft.evidence !== savedSelected.evidence ||
+        (draft.decision ?? null) !== (savedSelected.decision ?? null)),
   );
   useLeaveGuard(dirty);
 
@@ -107,7 +128,7 @@ export function PurposeSheet() {
     setError(null);
     const token = getAccessToken();
     if (!token) {
-      setError('Inicia sesión para ver la hoja de propósito.');
+      setError('Inicia sesión para ver tu hoja de propósito.');
       return;
     }
     fetchMemberIntelligence(token)
@@ -119,11 +140,34 @@ export function PurposeSheet() {
     load();
   }, [load]);
 
+  function openComponent(row: SheetRow) {
+    const enter = () => {
+      setSelectedKey(row.component);
+      setDraft({ ...row });
+      // Read-first mode when content already exists; edit directly only when unexplored
+      setEditing(!hasSavedReflection(row));
+      setStatus(null);
+    };
+    if (dirty) requestLeave(enter);
+    else enter();
+  }
+
+  function backToMap() {
+    const leave = () => {
+      setSelectedKey(null);
+      setEditing(false);
+      setDraft(null);
+      setStatus(null);
+    };
+    if (dirty) requestLeave(leave);
+    else leave();
+  }
+
   const save = async () => {
     const token = getAccessToken();
     if (!token || !draft || saving) return;
     if (!draft.meaning.trim() || !draft.matters.trim()) {
-      setStatus('Escribe qué significa y por qué importa antes de guardar.');
+      setStatus('Escribe qué significa para ti y por qué importa antes de guardar.');
       return;
     }
     setSaving(true);
@@ -138,8 +182,14 @@ export function PurposeSheet() {
         evidence: draft.evidence,
         decision: draft.decision ?? undefined,
       });
-      setStatus('Elaboración guardada. La versión anterior sigue en el historial.');
-      load();
+      // Refresh canonical server state before transitioning back to editorial read view
+      const refreshed = await fetchMemberIntelligence(token);
+      const nextRows = refreshed.purposeSheet ?? [];
+      setRows(nextRows);
+      const updatedRow = nextRows.find((r) => r.component === draft.component) ?? draft;
+      setDraft({ ...updatedRow });
+      setEditing(false);
+      setStatus('Reflexión guardada. La versión anterior se conserva en tu historial.');
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'No pudimos guardar el componente.');
     } finally {
@@ -147,103 +197,155 @@ export function PurposeSheet() {
     }
   };
 
-  if (error) return <MemberError title="Hoja de propósito" message={error} onRetry={load} />;
-  if (!rows) return <MemberLoading label="Cargando los componentes…" lines={3} />;
+  function handleDesignFromComponent(row: SheetRow) {
+    writeDirectionExploreHandoff({
+      statement: row.meaning.trim(),
+      desiredChange: row.change?.trim() || row.matters?.trim() || null,
+    });
+    router.push('/disenar');
+  }
 
-  const workedCount = rows.filter((row) => stageTone(row.stage) !== 'idle').length;
+  if (error) return <MemberError title="Mi hoja de propósito" message={error} onRetry={load} />;
+  if (!rows) return <MemberLoading label="Cargando tus perspectivas…" lines={3} />;
 
-  return (
-    <MemberPage
-      eyebrow="MI HOJA DE PROPÓSITO"
-      title="Construye tu propia síntesis."
-      intro="Nueve componentes metodológicos para reflexionar sobre quién eres, qué te importa y lo que quieres construir."
-    >
-      <div className={styles.stack}>
-        <section className={styles.intro} aria-labelledby="hdrp-intro-title">
-          <div className={styles.progressWrap} aria-label={`${workedCount} de ${rows.length} espacios trabajados`}>
-            <div className={styles.progressHead}>
-              <strong id="hdrp-intro-title" className={styles.bigRatio}>
-                {workedCount} / {rows.length}
-              </strong>
-              <span className={styles.progressCount}>
-                {workedCount === 1 ? 'Componente respondido' : 'Componentes respondidos'}
-              </span>
-            </div>
-            <div className={styles.segments} aria-hidden="true">
-              {rows.map((row) => {
-                const tone = stageTone(row.stage);
+  const workedRows = rows.filter((row) => hasSavedReflection(row));
+  const highlighted = workedRows[0] ?? null;
+
+  // ─── DEDICATED COMPONENT STUDIO (READ-FIRST OR EDIT) ───
+  if (selectedKey && savedSelected && draft) {
+    const idx = rows.findIndex((r) => r.component === selectedKey);
+    const num = String(idx + 1).padStart(2, '0');
+    const meta = COMPONENT_META[savedSelected.component];
+    const isWorked = hasSavedReflection(savedSelected);
+    const hasOptionalContent = Boolean(
+      draft.change?.trim() || draft.link?.trim() || draft.evidence?.trim() || draft.decision,
+    );
+
+    return (
+      <MkMotionProvider>
+        <MemberPage
+          back={
+            <Button variant="ghost" onClick={backToMap} style={{ marginInlineStart: -12 }}>
+              <ChevronLeft size={18} aria-hidden="true" />
+              Mi hoja de propósito
+            </Button>
+          }
+          eyebrow={`${num} / ${savedSelected.label.toUpperCase()}`}
+          title={meta?.headline ?? savedSelected.label}
+          intro={meta?.question ?? ORIGIN[savedSelected.origin]}
+        >
+          <div className={styles.detailLayout}>
+            {/* Desktop quick-navigation rail across all 9 perspectives */}
+            <nav className={styles.rail} aria-label="Nueve perspectivas">
+              {rows.map((r, rIdx) => {
+                const active = r.component === selectedKey;
+                const saved = hasSavedReflection(r);
                 return (
-                  <span
-                    key={row.component}
-                    className={`${styles.segment} ${tone === 'confirmed' ? styles.segmentConfirmed : tone === 'active' ? styles.segmentActive : ''}`}
-                  />
+                  <button
+                    key={r.component}
+                    type="button"
+                    className={`${styles.railBtn} ${active ? styles.railBtnActive : ''}`}
+                    onClick={() => openComponent(r)}
+                  >
+                    <span>
+                      {String(rIdx + 1).padStart(2, '0')} · {r.label}
+                    </span>
+                    {saved ? <Check size={14} color="#7ac99c" aria-hidden="true" /> : null}
+                  </button>
                 );
               })}
-            </div>
-          </div>
+            </nav>
 
-          <div className={styles.introActions}>
-            <ButtonLink variant="secondary" href="/ikigai">Abrir IKIGAI</ButtonLink>
-            <ButtonLink variant="ghost" href="/proposito">Volver a mi dirección</ButtonLink>
-          </div>
-        </section>
+            <RevealBlock delay={0}>
+              <article className={styles.detailCard}>
+                <div className={styles.detailHero}>
+                  <PurposeEmblem component={savedSelected.component} size={46} active={isWorked || editing} />
+                  <p className={styles.detailEyebrow}>{`${num} / ${savedSelected.label.toUpperCase()}`}</p>
+                  <h2 className={styles.detailTitle}>{savedSelected.label}</h2>
+                  <p className={styles.detailPrompt}>{ORIGIN[savedSelected.origin]}</p>
+                </div>
 
-        <ul className={styles.list} aria-label="Nueve componentes de propósito">
-          {rows.map((row, idx) => {
-            const expanded = open === row.component;
-            const current = expanded && draft?.component === row.component ? draft : row;
-            const tone = stageTone(row.stage);
-            const meta = COMPONENT_META[row.component];
-            const num = String(idx + 1).padStart(2, '0');
-            const hasOptionalContent = Boolean(
-              current.change?.trim()
-              || current.link?.trim()
-              || current.evidence?.trim()
-              || current.decision,
-            );
-            return (
-              <li key={row.component} className={styles.item}>
-                <button
-                  type="button"
-                  className={styles.open}
-                  aria-expanded={expanded}
-                  onClick={() => {
-                    const next = () => {
-                      setOpen(expanded ? null : row.component);
-                      setDraft(row);
-                      setStatus(null);
-                    };
-                    if (dirty) requestLeave(next);
-                    else next();
-                  }}
-                >
-                  <span
-                    className={`${styles.itemIcon} ${styles.numBadge} ${tone === 'confirmed' ? styles.itemIconConfirmed : tone === 'active' ? styles.itemIconActive : ''}`}
-                    aria-hidden="true"
-                  >
-                    {num}
-                  </span>
-                  <span className={styles.itemMain}>
-                    <span className={styles.itemTitle}>{row.label}</span>
-                    {!expanded && row.meaning?.trim() ? (
-                      <span className={styles.itemPreview}>{row.meaning.trim()}</span>
-                    ) : !expanded && meta?.question ? (
-                      <span className={styles.body}>{meta.question}</span>
-                    ) : null}
-                  </span>
-                  <span
-                    className={`${styles.stagePill} ${tone === 'confirmed' ? styles.stageConfirmed : tone === 'active' ? styles.stageActive : styles.stageIdle}`}
-                  >
-                    {presentStageLabel(row.stage, tone)}
-                  </span>
-                  <ChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`}
-                  />
-                </button>
+                {status ? (
+                  <p className={styles.statusBanner} role="status">
+                    {status}
+                  </p>
+                ) : null}
 
-                {expanded ? (
+                {!editing && isWorked ? (
+                  <>
+                    <div className={styles.readBlock}>
+                      <div>
+                        <p className={styles.readLabel}>Qué significa para ti</p>
+                        <p className={styles.readQuote}>«{savedSelected.meaning.trim()}»</p>
+                      </div>
+
+                      {savedSelected.matters?.trim() ? (
+                        <div>
+                          <p className={styles.readLabel}>Por qué importa</p>
+                          <p className={styles.readBody}>{savedSelected.matters.trim()}</p>
+                        </div>
+                      ) : null}
+
+                      {savedSelected.change?.trim() ? (
+                        <div>
+                          <p className={styles.readLabel}>Qué cambia a partir de esto</p>
+                          <p className={styles.readBody}>{savedSelected.change.trim()}</p>
+                        </div>
+                      ) : null}
+
+                      {savedSelected.link?.trim() ? (
+                        <div>
+                          <p className={styles.readLabel}>Con qué lo vinculas</p>
+                          <p className={styles.readBody}>{savedSelected.link.trim()}</p>
+                        </div>
+                      ) : null}
+
+                      {savedSelected.evidence?.trim() ? (
+                        <div>
+                          <p className={styles.readLabel}>Evidencia contrastada</p>
+                          <p className={styles.readBody}>{savedSelected.evidence.trim()}</p>
+                        </div>
+                      ) : null}
+
+                      {savedSelected.decision && DECISION_TEXT[savedSelected.decision] ? (
+                        <div>
+                          <p className={styles.readLabel}>Decisión</p>
+                          <p className={styles.readBody}>{DECISION_TEXT[savedSelected.decision]}</p>
+                        </div>
+                      ) : null}
+
+                      <p className={styles.readMeta}>
+                        Escrito por ti · {savedSelected.label}
+                      </p>
+                    </div>
+
+                    <div className={styles.formActions}>
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          setDraft({ ...savedSelected });
+                          setEditing(true);
+                          setStatus(null);
+                        }}
+                      >
+                        <Edit3 size={15} aria-hidden="true" />
+                        Editar mi reflexión
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => handleDesignFromComponent(savedSelected)}
+                      >
+                        <Target size={15} aria-hidden="true" />
+                        Diseñar un cambio desde esto
+                      </Button>
+                      {savedSelected.component === 'ikigai' ? (
+                        <ButtonLink variant="ghost" href="/ikigai/empezar">
+                          Explorar mi IKIGAI
+                        </ButtonLink>
+                      ) : null}
+                    </div>
+                  </>
+                ) : (
                   <form
                     className={styles.form}
                     onSubmit={(event) => {
@@ -251,47 +353,46 @@ export function PurposeSheet() {
                       void save();
                     }}
                   >
-                    <p className={styles.originNote}>{ORIGIN[row.origin]}</p>
-                    {row.reason.includes(' ') && row.reason !== row.stage ? (
-                      <p className={styles.body}>{row.reason}</p>
-                    ) : null}
                     <TextAreaField
-                      label="Qué significa para ti"
-                      value={current.meaning}
-                      onChange={(event) => setDraft({ ...current, meaning: event.target.value })}
+                      label="¿Qué significa para ti?"
+                      rows={4}
+                      value={draft.meaning}
+                      onChange={(event) => setDraft({ ...draft, meaning: event.target.value })}
                     />
                     <TextAreaField
-                      label="Por qué importa"
-                      value={current.matters}
-                      onChange={(event) => setDraft({ ...current, matters: event.target.value })}
+                      label="¿Por qué importa?"
+                      rows={4}
+                      value={draft.matters}
+                      onChange={(event) => setDraft({ ...draft, matters: event.target.value })}
                     />
 
                     <details className={styles.optionalFold} open={hasOptionalContent}>
                       <summary className={styles.optionalSummary}>
-                        Profundizar y contrastar evidencia (opcional)
+                        <span>Profundizar y contrastar evidencia</span>
+                        <Plus size={16} aria-hidden="true" />
                       </summary>
                       <div className={styles.optionalBody}>
                         <TextAreaField
                           label="Qué cambia a partir de esto"
-                          value={current.change}
-                          onChange={(event) => setDraft({ ...current, change: event.target.value })}
+                          value={draft.change}
+                          onChange={(event) => setDraft({ ...draft, change: event.target.value })}
                         />
                         <TextAreaField
                           label="Con qué lo vinculas"
-                          value={current.link}
-                          onChange={(event) => setDraft({ ...current, link: event.target.value })}
+                          value={draft.link}
+                          onChange={(event) => setDraft({ ...draft, link: event.target.value })}
                         />
                         <TextAreaField
                           label="Evidencia, si quieres contrastarlo"
-                          value={current.evidence}
-                          onChange={(event) => setDraft({ ...current, evidence: event.target.value })}
+                          value={draft.evidence}
+                          onChange={(event) => setDraft({ ...draft, evidence: event.target.value })}
                         />
 
                         <fieldset className={styles.decisionField}>
                           <legend className={styles.decisionLegend}>Decisión sobre esa evidencia</legend>
                           <div className={styles.decisionPills}>
                             {DECISIONS.map((opt) => {
-                              const active = (current.decision ?? '') === opt.value;
+                              const active = (draft.decision ?? '') === opt.value;
                               return (
                                 <button
                                   key={opt.value || 'none'}
@@ -300,7 +401,7 @@ export function PurposeSheet() {
                                   className={`${styles.decisionPill} ${active ? styles.decisionPillActive : ''}`}
                                   onClick={() =>
                                     setDraft({
-                                      ...current,
+                                      ...draft,
                                       decision: opt.value === '' ? null : opt.value,
                                     })
                                   }
@@ -314,36 +415,122 @@ export function PurposeSheet() {
                       </div>
                     </details>
 
-                    {dirty ? <p className={styles.body}>Hay cambios sin guardar en este componente.</p> : null}
-                    {status ? <p className={styles.statusBanner} role="status">{status}</p> : null}
+                    {dirty ? <p className={styles.originNote}>Tienes cambios sin guardar.</p> : null}
 
                     <div className={styles.formActions}>
-                      <Button type="submit" variant="primary" loading={saving}>
-                        Guardar este componente
+                      <Button type="submit" variant="primary" size="lg" loading={saving} loadingLabel="Guardando…">
+                        Guardar mi reflexión
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         onClick={() => {
-                          const close = () => {
-                            setOpen(null);
-                            setDraft(null);
-                            setStatus(null);
-                          };
-                          if (dirty) requestLeave(close);
-                          else close();
+                          if (isWorked) {
+                            const cancelEdit = () => {
+                              setDraft({ ...savedSelected });
+                              setEditing(false);
+                              setStatus(null);
+                            };
+                            if (dirty) requestLeave(cancelEdit);
+                            else cancelEdit();
+                          } else {
+                            backToMap();
+                          }
                         }}
                       >
                         Cancelar
                       </Button>
                     </div>
                   </form>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </MemberPage>
+                )}
+              </article>
+            </RevealBlock>
+          </div>
+        </MemberPage>
+      </MkMotionProvider>
+    );
+  }
+
+  // ─── PERSONAL EXPLORATION MAP (9 CANONICAL PERSPECTIVES) ───
+  return (
+    <MkMotionProvider>
+      <MemberPage
+        eyebrow="MI HOJA DE PROPÓSITO"
+        title="Reconoce quién eres."
+        intro="Nueve perspectivas para darle forma a lo que importa en tu vida."
+      >
+        <div className={styles.studioWrap}>
+          <div className={styles.summaryRow}>
+            <p className={styles.summaryNote}>
+              {workedRows.length === 0
+                ? 'Explora cualquier perspectiva en el orden que tenga sentido para ti.'
+                : workedRows.length === 1
+                  ? '1 de 9 perspectivas con reflexión guardada.'
+                  : `${workedRows.length} de ${rows.length} perspectivas con reflexión guardada.`}
+            </p>
+            <div className={styles.summaryActions}>
+              <ButtonLink variant="secondary" href="/ikigai/empezar">
+                Explorar mi IKIGAI
+              </ButtonLink>
+              <ButtonLink variant="ghost" href="/proposito">
+                Volver a mi dirección
+              </ButtonLink>
+            </div>
+          </div>
+
+          <ul className={styles.mapGrid} aria-label="Nueve perspectivas de propósito">
+            {rows.map((row, idx) => {
+              const num = String(idx + 1).padStart(2, '0');
+              const worked = hasSavedReflection(row);
+              const tone = stageTone(row.stage, row);
+              return (
+                <li key={row.component}>
+                  <button
+                    type="button"
+                    className={`${styles.tile} ${worked ? styles.tileWorked : ''}`}
+                    onClick={() => openComponent(row)}
+                  >
+                    <span className={styles.tileTop}>
+                      <span className={styles.tileNum}>{num}</span>
+                      {worked ? (
+                        <span className={styles.tileCheck} aria-label="Reflexión guardada">
+                          <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                        </span>
+                      ) : null}
+                    </span>
+                    <PurposeEmblem component={row.component} size={34} active={worked} />
+                    <span className={styles.tileTitle}>{row.label}</span>
+                    <span className={`${styles.tileStatus} ${worked ? styles.tileStatusWorked : ''}`}>
+                      {presentStageLabel(row.stage, tone, row)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {highlighted ? (
+            <RevealBlock delay={0.05}>
+              <section className={styles.highlightCard} aria-label="Reflexión ya construida">
+                <p className={styles.highlightEyebrow}>Una reflexión que ya has construido</p>
+                <p className={styles.highlightQuote}>«{highlighted.meaning.trim()}»</p>
+                <div className={styles.highlightFoot}>
+                  <span className={styles.highlightMeta}>
+                    {highlighted.label}, escrito por ti
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.linkBtn}
+                    onClick={() => openComponent(highlighted)}
+                  >
+                    Volver a leer →
+                  </button>
+                </div>
+              </section>
+            </RevealBlock>
+          ) : null}
+        </div>
+      </MemberPage>
+    </MkMotionProvider>
   );
 }
