@@ -13,7 +13,7 @@ import { MemberError, MemberLoading } from './MemberState';
 import { composeMasterProfile, type ComposedAction } from '@/lib/master-profile-compose';
 import { ProfileHero } from './profile/ProfileHero';
 import { ExplorationWidget } from './profile/ExplorationWidget';
-import { PillarsOverview } from './profile/PillarsOverview';
+import { HumanMasteryPortrait } from './profile/HumanMasteryPortrait';
 import { TerritoryOverview } from './profile/TerritoryOverview';
 import { PillarTerritoryMatrix } from './profile/PillarTerritoryMatrix';
 import { DirectionSummary } from './profile/DirectionSummary';
@@ -249,40 +249,63 @@ export function MasterProfileScreen() {
   const clockPct = habitualWeek ? Math.min(100, (habitualWeek.clocked / denom) * 100) : 0;
   const flexPct = habitualWeek ? Math.min(100 - clockPct, (habitualWeek.flex / denom) * 100) : 0;
 
-  const heroShowsDirection = Boolean(
-    headlineVariant === 'editorial' &&
-    data.life?.direction?.statement &&
-    headline.trim() === data.life.direction.statement.trim(),
-  );
+  const declaredDirection = data.life?.direction ?? null;
+  const hasDirectionQuote = Boolean(declaredDirection?.statement?.trim()) && !notableRecent;
+  const heroShowsDirection = hasDirectionQuote;
+  const directionProvenance =
+    declaredDirection?.mode === 'CONFIRMED' || declaredDirection?.mode === 'DECIDED'
+      ? 'Tu dirección vigente, escrita por ti.'
+      : 'Tu dirección provisional, escrita por ti.';
+
+  const suppressPurposePrimaryCta =
+    !notableRecent &&
+    primary.kind === 'navigate' &&
+    primary.href === '/proposito/hoja';
 
   return (
     <MkMotionProvider>
       <MemberPage
         eyebrow="PERFIL MAESTRO"
         title="Lo que conoces sobre ti."
-        intro="Respuestas, reflexiones y decisiones que has construido."
+        intro="Un retrato de lo que has reconocido, vivido y decidido."
         className={styles.widePage}
       >
         <div className={styles.layout}>
           <div className={styles.mainCol}>
-            <RevealBlock delay={0}>
-              <ProfileHero
-                headline={headline}
-                headlineVariant={headlineVariant}
-                support={support}
-                readOnlyNote={composed.readOnlyNote}
-                primary={primary}
-                secondary={secondary}
-                hidePrimaryAction={primaryInWidget}
-                savingCut={savingCut}
-                onSaveCut={() => void handleSaveCut()}
-                cutMessage={cutMessage}
-                cutError={cutError}
-              />
-            </RevealBlock>
+            {hasDirectionQuote && declaredDirection?.statement ? (
+              <RevealBlock delay={0}>
+                <header className={styles.directionLead}>
+                  <blockquote className={styles.directionQuote}>
+                    «{declaredDirection.statement.trim()}»
+                  </blockquote>
+                  <p className={styles.directionMeta}>{directionProvenance}</p>
+                  {composed.readOnlyNote ? (
+                    <p className={styles.readOnlyNote} role="status">
+                      {composed.readOnlyNote}
+                    </p>
+                  ) : null}
+                </header>
+              </RevealBlock>
+            ) : (
+              <RevealBlock delay={0}>
+                <ProfileHero
+                  headline={headline}
+                  headlineVariant={headlineVariant}
+                  support={support}
+                  readOnlyNote={composed.readOnlyNote}
+                  primary={primary}
+                  secondary={suppressPurposePrimaryCta ? null : secondary}
+                  hidePrimaryAction={primaryInWidget || suppressPurposePrimaryCta}
+                  savingCut={savingCut}
+                  onSaveCut={() => void handleSaveCut()}
+                  cutMessage={cutMessage}
+                  cutError={cutError}
+                />
+              </RevealBlock>
+            )}
 
-            <RevealBlock delay={0.05}>
-              <PillarsOverview pillars={data.pillars} alignment={data.alignment} />
+            <RevealBlock delay={0.04}>
+              <HumanMasteryPortrait pillars={data.pillars} alignment={data.alignment} />
             </RevealBlock>
 
             <RevealBlock delay={0.08}>
@@ -291,7 +314,14 @@ export function MasterProfileScreen() {
 
             {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
               <RevealBlock delay={0.11}>
-                <PillarTerritoryMatrix matrix={data.matrix} />
+                <details className={styles.matrixDisclosure}>
+                  <summary className={styles.matrixSummary}>
+                    Ver cruce metodológico de pilares y ámbitos
+                  </summary>
+                  <div className={styles.matrixBody}>
+                    <PillarTerritoryMatrix matrix={data.matrix} />
+                  </div>
+                </details>
               </RevealBlock>
             ) : null}
 
