@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Check, CircleDashed, Minus, X } from 'lucide-react';
+import { BookOpen, Check, Contrast, Minus, X } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { journeyCalendar, type CalendarPayload } from '@/lib/journey-api';
 import {
+  fetchActionLinks,
   fetchDailyReflections,
   fetchLifeActivityLogs,
   type DailyReflectionDto,
   type LifeActivityLogDto,
+  type PlanActionActivityLinkDto,
 } from '@/lib/life-v7-api';
 import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
 
@@ -31,7 +33,7 @@ function StatusBadge({ status }: { status: string }) {
   if (status === 'PARTIAL') {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#ddb878', fontSize: 12, fontWeight: 600 }}>
-        <CircleDashed size={14} aria-hidden="true" />
+        <Contrast size={14} aria-hidden="true" />
         Parcial
       </span>
     );
@@ -66,6 +68,7 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
   const [logs, setLogs] = useState<LifeActivityLogDto[]>([]);
   const [reflections, setReflections] = useState<DailyReflectionDto[]>([]);
   const [calendar, setCalendar] = useState<CalendarPayload | null>(null);
+  const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const weekEnd = useMemo(() => (weekStart ? isoFromWeekday(weekStart, 7) : ''), [weekStart]);
@@ -80,11 +83,13 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
       fetchLifeActivityLogs(token, { from: weekStart, to: weekEnd }).catch(() => [] as LifeActivityLogDto[]),
       fetchDailyReflections(token, { from: weekStart, to: weekEnd }).catch(() => [] as DailyReflectionDto[]),
       journeyCalendar(token).catch(() => null),
-    ]).then(([l, r, c]) => {
+      fetchActionLinks(token).catch(() => [] as PlanActionActivityLinkDto[]),
+    ]).then(([l, r, c, lk]) => {
       if (cancelled) return;
       setLogs(l);
       setReflections(r);
       setCalendar(c);
+      setLinks(lk);
       setLoading(false);
     });
     return () => {
@@ -118,6 +123,18 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
     [calendar?.records, actionTitleMap, period, focusIso, weekStart, weekEnd],
   );
 
+  // Avoid showing a duplicate row when a habitual LifeActivityLog has an active link to a PlanAction already recorded on the same day
+  const deduplicatedLogs = useMemo(() => {
+    const recordedActivityDays = new Set<string>();
+    const activityByActionId = new Map<string, string>();
+    for (const lk of links) activityByActionId.set(lk.planActionId, lk.lifeActivityId);
+    for (const rec of scopedRecords) {
+      const actId = activityByActionId.get(rec.actionId);
+      if (actId) recordedActivityDays.add(`${actId}|${rec.day}`);
+    }
+    return scopedLogs.filter((log) => !(log.lifeActivityId && recordedActivityDays.has(`${log.lifeActivityId}|${log.day}`)));
+  }, [scopedLogs, scopedRecords, links]);
+
   if (loading) {
     return (
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, padding: '16px 0' }}>
@@ -126,7 +143,7 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
     );
   }
 
-  const hasEntries = scopedLogs.length > 0 || scopedRecords.length > 0 || scopedReflections.length > 0;
+  const hasEntries = deduplicatedLogs.length > 0 || scopedRecords.length > 0 || scopedReflections.length > 0;
 
   return (
     <section aria-label="Semana vivida" style={{ display: 'grid', gap: 14, marginTop: 8 }}>
@@ -152,7 +169,7 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
         </div>
       ) : null}
 
-      {scopedRecords.length > 0 || scopedLogs.length > 0 ? (
+      {scopedRecords.length > 0 || deduplicatedLogs.length > 0 ? (
         <ul
           style={{
             listStyle: 'none',
@@ -197,7 +214,7 @@ export function WeekLivedView({ weekStart, focusDay, period }: Props) {
               </li>
             );
           })}
-          {scopedLogs.map((log) => (
+          {deduplicatedLogs.map((log) => (
             <li
               key={`log-${log.id}`}
               style={{

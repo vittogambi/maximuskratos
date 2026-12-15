@@ -127,6 +127,7 @@ export class LifeController {
       this.life.openWeek(req.user.sub, {
         commandKey: String(body.commandKey ?? ''),
         weekStart: String(body.weekStart ?? ''),
+        allowNextWeek: Boolean(body.allowNextWeek),
       }),
     );
   }
@@ -140,6 +141,7 @@ export class LifeController {
         day: String(body.day ?? ''),
         start: typeof body.start === 'string' && body.start.trim() ? String(body.start) : undefined,
         exception: Boolean(body.exception),
+        allowNextWeek: Boolean(body.allowNextWeek),
       }),
     );
   }
@@ -153,6 +155,7 @@ export class LifeController {
         day: String(body.day ?? ''),
         start: typeof body.start === 'string' && body.start.trim() ? String(body.start) : undefined,
         exception: Boolean(body.exception),
+        allowNextWeek: Boolean(body.allowNextWeek),
       }),
     );
   }

@@ -222,9 +222,14 @@ export class LifeService {
     return rows.map((row) => this.mapPolicy(row));
   }
 
-  private async reconcileCurrentWeek(tx: Prisma.TransactionClient, userId: string, activityId: string, changeFrom: string): Promise<void> {
-    const today = this.clock.today();
-    const weekStart = weekStartMonday(today);
+  private async reconcileWeek(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    activityId: string,
+    weekStart: string,
+    todayRef: string,
+    changeFrom: string,
+  ): Promise<void> {
     const realization = await tx.lifeWeekRealization.findUnique({ where: { userId_weekStart: { userId, weekStart } } });
     if (!realization) return;
     const activity = await tx.lifeActivity.findUnique({ where: { id: activityId } });
@@ -232,7 +237,7 @@ export class LifeService {
     const policies = await this.loadPolicies(tx, activityId);
     const occRows = await tx.lifeOccurrence.findMany({ where: { activityId, weekStart } });
     const result = reconcileActivityWeek({
-      today,
+      today: todayRef,
       weekStart,
       changeFrom,
       policies,
@@ -242,6 +247,12 @@ export class LifeService {
       archivedAt,
     });
     await this.persistOccurrences(tx, result.occurrences);
+  }
+
+  private async reconcileCurrentWeek(tx: Prisma.TransactionClient, userId: string, activityId: string, changeFrom: string): Promise<void> {
+    const today = this.clock.today();
+    const weekStart = weekStartMonday(today);
+    await this.reconcileWeek(tx, userId, activityId, weekStart, today, changeFrom);
   }
 
   private async snapshot(tx: Prisma.TransactionClient, userId: string) {
@@ -616,12 +627,16 @@ export class LifeService {
     });
   }
 
-  openWeek(userId: string, body: { commandKey: string; weekStart: string }) {
+  openWeek(userId: string, body: { commandKey: string; weekStart: string; allowNextWeek?: boolean }) {
     return this.run(userId, body.commandKey, { op: 'openWeek', ...body }, async (tx) => {
       if (!isMonday(body.weekStart)) throw new LifeError('WEEK_NOT_MONDAY', 'La semana empieza un lunes.');
       const today = this.clock.today();
       const current = weekStartMonday(today);
-      if (body.weekStart > current) throw new LifeError('FUTURE_WEEK', 'Esta fase no materializa semanas futuras.');
+      const nextWeek = addIsoDays(current, 7);
+      const isAllowedNext = Boolean(body.allowNextWeek) && body.weekStart === nextWeek;
+      if (body.weekStart > current && !isAllowedNext) {
+        throw new LifeError('FUTURE_WEEK', 'Esta fase no materializa semanas futuras.');
+      }
       if (body.weekStart < current) throw new LifeError('PAST_WEEK', 'Esta fase no materializa semanas pasadas.');
       await tx.lifeWeekRealization.upsert({
         where: { userId_weekStart: { userId, weekStart: body.weekStart } },
@@ -630,7 +645,9 @@ export class LifeService {
       });
       const activities = await tx.lifeActivity.findMany({ where: { userId } });
       for (const activity of activities.sort((a, b) => a.id.localeCompare(b.id))) {
-        await this.reconcileCurrentWeek(tx, userId, activity.id, activity.archivedAt ? isoDate(activity.archivedAt) : today);
+        const refDay = isAllowedNext ? body.weekStart : today;
+        const changeFrom = activity.archivedAt ? isoDate(activity.archivedAt) : refDay;
+        await this.reconcileWeek(tx, userId, activity.id, body.weekStart, refDay, changeFrom);
       }
       return this.snapshot(tx, userId);
     });
@@ -639,7 +656,7 @@ export class LifeService {
   placeOccurrence(
     userId: string,
     occurrenceId: string,
-    body: { commandKey: string; expectedRevision: number; day: string; start?: string; exception?: boolean },
+    body: { commandKey: string; expectedRevision: number; day: string; start?: string; exception?: boolean; allowNextWeek?: boolean },
   ) {
     return this.run(userId, body.commandKey, { op: 'place', occurrenceId, ...body }, async (tx) => {
       const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
@@ -650,6 +667,7 @@ export class LifeService {
         start: body.start,
         exception: Boolean(body.exception),
         moved: Boolean(occ.plannedDay),
+        allowNextWeek: Boolean(body.allowNextWeek),
       });
     });
   }
@@ -667,12 +685,14 @@ export class LifeService {
       nominalMinutes: number | null;
       activity: { userId: string };
     },
-    body: { expectedRevision: number; day: string; start?: string; exception: boolean; moved: boolean },
+    body: { expectedRevision: number; day: string; start?: string; exception: boolean; moved: boolean; allowNextWeek?: boolean },
   ) {
     if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
     const today = this.clock.today();
     const current = weekStartMonday(today);
-    if (occ.weekStart !== current) {
+    const nextWeek = addIsoDays(current, 7);
+    const isAllowedNext = Boolean(body.allowNextWeek) && occ.weekStart === nextWeek;
+    if (occ.weekStart !== current && !isAllowedNext) {
       if (occ.weekStart > current) throw new LifeError('FUTURE_WEEK', 'Esta fase no materializa semanas futuras.');
       throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');
     }
@@ -731,7 +751,7 @@ export class LifeService {
   moveOccurrence(
     userId: string,
     occurrenceId: string,
-    body: { commandKey: string; expectedRevision: number; day: string; start?: string; exception?: boolean },
+    body: { commandKey: string; expectedRevision: number; day: string; start?: string; exception?: boolean; allowNextWeek?: boolean },
   ) {
     return this.run(userId, body.commandKey, { op: 'move', occurrenceId, ...body }, async (tx) => {
       const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
@@ -743,6 +763,7 @@ export class LifeService {
         start,
         exception: Boolean(body.exception),
         moved: true,
+        allowNextWeek: Boolean(body.allowNextWeek),
       });
     });
   }

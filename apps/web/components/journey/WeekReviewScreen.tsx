@@ -9,6 +9,7 @@ import { weekPeriodLabel } from '@/lib/dashboard-next';
 import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
+import { longCivilDay } from '@/lib/life-week';
 import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
 import {
   fetchDailyReflections,
@@ -247,9 +248,12 @@ export function WeekReviewScreen() {
     const planned = scopedPlans.flatMap((p) => p.actions.filter((a) => a.active !== false)).reduce((sum, a) => sum + (a.occasionsPerWeek ?? 1), 0);
     const weekRecs = data.records.filter((r) => actionIds.has(r.actionId) && r.day >= viewedWeek && r.day <= weekEnd);
     const done = weekRecs.filter((r) => r.status === 'DONE').length;
+    const partial = weekRecs.filter((r) => r.status === 'PARTIAL').length;
     const skipped = weekRecs.filter((r) => r.status === 'SKIPPED').length;
-    const unrecorded = Math.max(0, planned - done - skipped);
-    return { done, skipped, unrecorded, planned };
+    const notApplicable = weekRecs.filter((r) => r.status === 'NOT_APPLICABLE').length;
+    const recorded = done + partial + skipped + notApplicable;
+    const unrecorded = Math.max(0, planned - recorded);
+    return { done, partial, skipped, notApplicable, unrecorded, planned };
   }, [data, scopedPlans, viewedWeek, weekEnd]);
 
   const onWrite = useCallback(() => {
@@ -311,7 +315,7 @@ export function WeekReviewScreen() {
           aria-label="Resumen de registros de la semana"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
             gap: '10px',
             padding: '14px',
             borderRadius: '16px',
@@ -320,19 +324,25 @@ export function WeekReviewScreen() {
           }}
         >
           <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '30px', lineHeight: 1, color: '#8fd4ab' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#8fd4ab' }}>
               {weekSummaryCounts.done}
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
           </div>
           <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '30px', lineHeight: 1, color: '#ddb878' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#ddb878' }}>
+              {weekSummaryCounts.partial}
+            </strong>
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Parciales</span>
+          </div>
+          <div style={{ display: 'grid', gap: '3px' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#c59a81' }}>
               {weekSummaryCounts.skipped}
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
           </div>
           <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '30px', lineHeight: 1, color: '#f3f1ed' }}>
+            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#f3f1ed' }}>
               {weekSummaryCounts.unrecorded}
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Sin registro</span>
@@ -356,10 +366,10 @@ export function WeekReviewScreen() {
           </p>
           {weekReflections.map((ref) => (
             <div key={ref.id} style={{ display: 'grid', gap: '4px' }}>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{ref.day}</span>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{longCivilDay(ref.day)}</span>
               {ref.note ? (
                 <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: '16px', lineHeight: 1.45, color: '#f3f1ed' }}>
-                  “{ref.note}”
+                  «{ref.note}»
                 </p>
               ) : null}
             </div>
@@ -510,7 +520,11 @@ export function WeekReviewScreen() {
               viewedWeek={viewedWeek}
               reviewNote={reviewNote}
               onApplied={(summary) => {
-                setReviewSavedMsg(`Ajuste aplicado: ${summary}`);
+                setReviewSavedMsg(summary);
+                setRefreshToken((n) => n + 1);
+              }}
+              onSavedOnly={(summary) => {
+                setReviewSavedMsg(summary);
                 setRefreshToken((n) => n + 1);
               }}
             />
@@ -576,6 +590,41 @@ export function WeekReviewScreen() {
       ) : null}
       {viewedWeek ? (
         <InterventionWeekApplyPanel weekStart={viewedWeek} refreshToken={refreshToken} openOccasions={openOccasions} onApplied={() => void load()} />
+      ) : null}
+      {hasReview && !planIdParam && viewedWeek ? (
+        <section
+          aria-label="Adaptar próxima semana"
+          style={{
+            display: 'grid',
+            gap: 12,
+            padding: 16,
+            borderRadius: 16,
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: '#14161a',
+          }}
+        >
+          <div style={{ display: 'grid', gap: 4 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
+              Adaptar tu próxima semana
+            </span>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#f4f1ea' }}>Ajustar una sesión sin cambiar tu rutina</h2>
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
+              Si quieres mover una actividad de tu próxima semana, hazlo aquí. Tu plantilla habitual y tu historial no cambian.
+            </p>
+          </div>
+          <NextWeekAdjustCard
+            viewedWeek={viewedWeek}
+            reviewNote={reviewNote}
+            onApplied={(summary) => {
+              setReviewSavedMsg(summary);
+              setRefreshToken((n) => n + 1);
+            }}
+            onSavedOnly={(summary) => {
+              setReviewSavedMsg(summary);
+              setRefreshToken((n) => n + 1);
+            }}
+          />
+        </section>
       ) : null}
       </div>
     </WeekScreenShell>
