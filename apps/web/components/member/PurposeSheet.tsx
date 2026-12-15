@@ -79,6 +79,19 @@ const COMPONENT_META: Record<string, { question: string; headline: string }> = {
   },
 };
 
+function metaForComponent(raw: string): { question: string; headline: string } | undefined {
+  const k = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (COMPONENT_META[k]) return COMPONENT_META[k];
+  if (k.includes('origen') || k.includes('linaje')) return COMPONENT_META.heritage;
+  if (k.includes('valor')) return COMPONENT_META.values;
+  if (k.includes('estandar')) return COMPONENT_META.standards;
+  if (k.includes('identi')) return COMPONENT_META.identity;
+  if (k.includes('dificult') || k.includes('recurso')) return COMPONENT_META.difficulties;
+  if (k.includes('personal')) return COMPONENT_META.personality;
+  if (k.includes('huella')) return COMPONENT_META.seal;
+  return undefined;
+}
+
 function hasSavedReflection(row: SheetRow): boolean {
   return Boolean(row.meaning?.trim());
 }
@@ -215,7 +228,7 @@ export function PurposeSheet() {
   if (selectedKey && savedSelected && draft) {
     const idx = rows.findIndex((r) => r.component === selectedKey);
     const num = String(idx + 1).padStart(2, '0');
-    const meta = COMPONENT_META[savedSelected.component];
+    const meta = metaForComponent(savedSelected.component);
     const isWorked = hasSavedReflection(savedSelected);
     const hasOptionalContent = Boolean(
       draft.change?.trim() || draft.link?.trim() || draft.evidence?.trim() || draft.decision,

@@ -263,7 +263,20 @@ function DirectionSaved({
             {status ? <p className={styles.statusHelp} style={{ textAlign: 'center' }}>{status.help}</p> : null}
             <div className={styles.actionsRow} style={{ justifyContent: 'center' }}>
               <Button variant="primary" onClick={onChange}>Revisar mi dirección</Button>
-              <Button variant="secondary" onClick={handleDesignFromDirection}>Diseñar un cambio</Button>
+              <ButtonLink
+                variant="secondary"
+                href="/disenar"
+                onClick={() => {
+                  if (data.statement?.trim()) {
+                    writeDirectionExploreHandoff({
+                      statement: data.statement.trim(),
+                      desiredChange: data.desiredChange ?? null,
+                    });
+                  }
+                }}
+              >
+                Diseñar un cambio
+              </ButtonLink>
             </div>
             <details className="mk-dir-footnote-fold">
               <summary>Qué pasa si revisas tu dirección</summary>
