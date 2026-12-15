@@ -27,6 +27,8 @@ import {
   type LifeWeekReviewDto,
   type RoutineSnapshotDto,
 } from '@/lib/life-v7-api';
+import { ikigaiApi, type IkigaiResult } from '@/lib/ikigai-api';
+import { readStoredSession } from '@/lib/ikigai-ui/storage';
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
 import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
@@ -145,6 +147,7 @@ export function MemoryScreen() {
   const [dailyReflections, setDailyReflections] = useState<DailyReflectionDto[]>([]);
   const [weekReviews, setWeekReviews] = useState<LifeWeekReviewDto[]>([]);
   const [routineSnapshots, setRoutineSnapshots] = useState<RoutineSnapshotDto[]>([]);
+  const [ikigaiSynthesis, setIkigaiSynthesis] = useState<{ sessionId: string; text: string } | null>(null);
   const [filter, setFilter] = useState<MemoryFilter>(() => initialFilterFromParam(searchParams.get('filtro')));
   const [error, setError] = useState<string | null>(null);
   const [showAllCuts, setShowAllCuts] = useState(false);
@@ -177,6 +180,21 @@ export function MemoryScreen() {
     fetchRoutineSnapshots(token, 25)
       .then(setRoutineSnapshots)
       .catch(() => setRoutineSnapshots([]));
+    const storedIkigai = readStoredSession();
+    if (storedIkigai) {
+      void ikigaiApi
+        .result(storedIkigai.sessionId, storedIkigai.token)
+        .then((res) => {
+          const resObj: IkigaiResult | null = res.result ?? null;
+          const primary = resObj?.selectedHypothesisId
+            ? resObj.hypotheses.find((h) => h.id === resObj.selectedHypothesisId)
+            : resObj?.hypotheses?.[0];
+          if (primary?.text?.trim()) {
+            setIkigaiSynthesis({ sessionId: storedIkigai.sessionId, text: primary.text.trim() });
+          }
+        })
+        .catch(() => setIkigaiSynthesis(null));
+    }
     getLife(token, '/life/template')
       .then((res) => {
         if (res.unknown || res.status >= 400 || !res.body) return;
@@ -539,6 +557,21 @@ export function MemoryScreen() {
               </Button>
             ) : null}
           </details>
+        </section>
+      ) : null}
+
+      {!isGlobalEmpty && ikigaiSynthesis && showSelf ? (
+        <section className={styles.section} aria-labelledby="memory-ikigai">
+          <div className={styles.sectionHead}>
+            <h2 id="memory-ikigai" className="mk-m-section-title">Síntesis de IKIGAI</h2>
+            <span className={styles.badgeMuted}>Estado vigente</span>
+          </div>
+          <div className={styles.contractCard}>
+            <p className={styles.editorialQuote}>«{ikigaiSynthesis.text}»</p>
+            <Link href={`/ikigai/s/${ikigaiSynthesis.sessionId}/resultado`} className={styles.storyGoldLink}>
+              Consultar mi IKIGAI →
+            </Link>
+          </div>
         </section>
       ) : null}
 

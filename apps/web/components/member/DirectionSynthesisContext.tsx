@@ -46,7 +46,10 @@ export function DirectionSynthesisContext({
       storedIkigai
         ? ikigaiApi.getSession(storedIkigai.sessionId, storedIkigai.token).catch(() => null)
         : Promise.resolve(null),
-    ]).then(([intel, refs, ikigaiRes]) => {
+      storedIkigai
+        ? ikigaiApi.result(storedIkigai.sessionId, storedIkigai.token).catch(() => null)
+        : Promise.resolve(null),
+    ]).then(([intel, refs, ikigaiRes, ikigaiResultRes]) => {
       if (cancelled) return;
       const worked = (intel?.purposeSheet ?? [])
         .filter((row) => Boolean(row.meaning?.trim()))
@@ -65,7 +68,7 @@ export function DirectionSynthesisContext({
       setReflections(recentRefs);
 
       if (ikigaiRes && storedIkigai) {
-        const resObj = ikigaiRes.result as IkigaiResult | null | undefined;
+        const resObj: IkigaiResult | null = ikigaiResultRes?.result ?? null;
         const primary = resObj?.selectedHypothesisId
           ? resObj.hypotheses.find((h) => h.id === resObj.selectedHypothesisId)
           : resObj?.hypotheses?.[0];
