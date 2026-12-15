@@ -853,8 +853,8 @@ export function SemanaApp() {
         const { session, fromDay, fromStart, toDay, toStart } = moveProposal;
         const fromIso = isoFromWeekday(liveSnapshot.weekStart, fromDay);
         const toIso = isoFromWeekday(liveSnapshot.weekStart, toDay);
-        const fromEnd = clockAfter(fromStart, session.minutes).end;
-        const toEnd = clockAfter(toStart, session.minutes).end;
+        const fromEnd = clockAfter(fromStart, session.minutes)?.end ?? fromStart;
+        const toEnd = clockAfter(toStart, session.minutes)?.end ?? toStart;
         const [sh, sm] = toStart.split(':').map(Number);
         const targetStartMin = sh * 60 + sm;
         const targetEndMin = targetStartMin + session.minutes;
