@@ -575,8 +575,8 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         ) : null}
         {!exploring ? (
           <p className={styles.evidenceDistinction}>
-            {summary.achievedAt
-              ? 'Resultado confirmado por ti.'
+            {summary.stage === 'CLOSED' && summary.observedEvidence?.trim()
+              ? 'Resultado cerrado con tu evidencia registrada.'
               : 'Resultado aún sin comprobar. La ejecución de acciones no confirma por sí sola el resultado.'}
           </p>
         ) : null}
