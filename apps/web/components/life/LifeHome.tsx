@@ -192,6 +192,22 @@ export function LifeHome({
   );
 
   const [showEarlier, setShowEarlier] = useState(false);
+  const [orientationDismissed, setOrientationDismissed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('mk-life-home-orientation-dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissOrientation = useCallback(() => {
+    setOrientationDismissed(true);
+    try {
+      window.localStorage.setItem('mk-life-home-orientation-dismissed', '1');
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
   const [activePlans, setActivePlans] = useState<PlanRow[]>([]);
   const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [todayReflection, setTodayReflection] = useState<DailyReflectionDto | null>(null);
@@ -851,6 +867,115 @@ export function LifeHome({
                 </div>
               )}
             </RevealBlock>
+
+            {/* 1b. Contextual, dismissible first-run orientation when member has no active plans yet */}
+            {!leadPlan && isToday && !orientationDismissed ? (
+              <RevealBlock delay={0.04}>
+                <section
+                  aria-label="Por dónde empezar"
+                  style={{
+                    display: 'grid',
+                    gap: 10,
+                    padding: 16,
+                    borderRadius: 16,
+                    border: '1px solid rgba(221, 184, 120, 0.22)',
+                    background: 'linear-gradient(145deg, rgba(221, 184, 120, 0.08), #14161a 78%)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                    <div style={{ display: 'grid', gap: 2 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
+                        Tu rutina ya está reconocida
+                      </span>
+                      <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 600, color: '#f3f1ed' }}>
+                        ¿Por dónde quieres empezar hoy?
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={dismissOrientation}
+                      aria-label="Ocultar orientación inicial"
+                      style={{
+                        minHeight: 36,
+                        padding: '0 8px',
+                        border: 0,
+                        background: 'transparent',
+                        color: 'var(--color-text-muted)',
+                        fontSize: 12.5,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Ocultar
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    <Link
+                      href="/semana"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '10px 12px',
+                        borderRadius: 12,
+                        border: '1px solid rgba(255, 255, 255, 0.07)',
+                        background: '#101216',
+                        color: '#f3f1ed',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span style={{ display: 'grid', gap: 2 }}>
+                        <strong style={{ fontSize: 14 }}>Organizar mi semana</strong>
+                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Ajusta horarios o prepara tus próximos días.</span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/planes"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '10px 12px',
+                        borderRadius: 12,
+                        border: '1px solid rgba(255, 255, 255, 0.07)',
+                        background: '#101216',
+                        color: '#f3f1ed',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span style={{ display: 'grid', gap: 2 }}>
+                        <strong style={{ fontSize: 14 }}>Diseñar un cambio</strong>
+                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Crea un plan propio o adapta una plantilla.</span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/diagnostico"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '10px 12px',
+                        borderRadius: 12,
+                        border: '1px solid rgba(255, 255, 255, 0.07)',
+                        background: '#101216',
+                        color: '#f3f1ed',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span style={{ display: 'grid', gap: 2 }}>
+                        <strong style={{ fontSize: 14 }}>Explorar quién soy</strong>
+                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Recorre el autoconocimiento a tu ritmo, sin obligación.</span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </section>
+              </RevealBlock>
+            ) : null}
 
             {/* 2. Primary Hero Card: Active Change (compact single row for 1 session; max 4 chips + expand for multi) */}
             {leadPlan && isToday ? (

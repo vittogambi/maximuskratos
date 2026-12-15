@@ -404,7 +404,9 @@ export function WeekSurface({
                 Esta semana
               </button>
             </div>
+          </div>
 
+          <div className={styles.switchers}>
             {scope === 'dated' ? (
               <div className={styles.scope} role="tablist" aria-label="Perspectiva de la semana">
                 <button
@@ -425,9 +427,6 @@ export function WeekSurface({
                 </button>
               </div>
             ) : null}
-          </div>
-
-          <div className={styles.switchers}>
             {unifiedGridMode ? (
               <div className={styles.inlineNavGroup} aria-label="Navegación de semana">
                 {onShiftWeek ? (

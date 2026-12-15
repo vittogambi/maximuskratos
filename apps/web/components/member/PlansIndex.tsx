@@ -202,14 +202,14 @@ export function PlansIndex() {
         </section>
       ) : null}
       {inTerritory.length === 0 ? (
-        <div className={styles.emptyStack}>
+        <div className={styles.emptyStack} style={{ marginBottom: 24 }}>
           <section className={styles.emptyCard} aria-labelledby="plans-empty-title">
             <div className={styles.emptyHeroTop}>
               <span className={styles.emptyBadge} aria-hidden="true">
                 <Target size={20} />
               </span>
               <div>
-                <p className={styles.emptyKicker}>Diseño de cambios</p>
+                <p className={styles.emptyKicker}>Diseño propio</p>
                 <h2 id="plans-empty-title" className={styles.emptyHeroTitle}>
                   Tu próximo cambio
                 </h2>
@@ -217,8 +217,8 @@ export function PlansIndex() {
             </div>
             <p className="mk-m-muted" style={{ margin: 0 }}>
               {territoryFilter
-                ? `En ${territoryDisplayLabel(territoryFilter)} define qué quieres transformar, qué resultado buscas y qué acciones incorporarás a tu semana.`
-                : 'Define qué quieres transformar, qué resultado buscas y qué acciones tendrán un lugar real en tu semana.'}
+                ? `En ${territoryDisplayLabel(territoryFilter)} diseña un cambio propio desde cero o adapta una plantilla debajo.`
+                : 'Diseña un cambio propio desde cero con resultado y acciones reales, o adapta una de las 22 plantillas debajo.'}
             </p>
             <div className={styles.emptyActions}>
               <ButtonLink

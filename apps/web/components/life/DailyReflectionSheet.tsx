@@ -63,6 +63,7 @@ export function DailyReflectionSheet({
   const [linkedTerritory, setLinkedTerritory] = useState('');
   const [deepOpen, setDeepOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,6 +78,7 @@ export function DailyReflectionSheet({
     setLinkedTerritory(initial?.linkedTerritory ?? '');
     setDeepOpen(Boolean(initial?.deepNote));
     setLinkOpen(Boolean(initial?.linkedActivityId || initial?.linkedPlanId || initial?.linkedTerritory));
+    setFollowUpOpen(Boolean(initial?.followUp));
     setError(null);
     setBusy(false);
   }, [open, day, initial?.id, initial?.updatedAt]);
@@ -208,7 +210,11 @@ export function DailyReflectionSheet({
             className={styles.textarea}
             rows={4}
             maxLength={1500}
-            placeholder="Escribe con tus propias palabras…"
+            placeholder="Escribe unas líneas sobre lo que ocurrió o notaste hoy…"
+            style={{
+              background: '#111318',
+              borderColor: 'rgba(243, 241, 237, 0.16)',
+            }}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
@@ -320,31 +326,46 @@ export function DailyReflectionSheet({
         </div>
 
         <div className={styles.followSection}>
-          <p className={styles.fieldTitle}>¿Cómo quieres seguir? (opcional)</p>
-          <div className={styles.followList} role="group" aria-label="Cómo quieres seguir">
-            {FOLLOW_UPS.map((item) => {
-              const active = followUp === item.value;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-pressed={active}
-                  className={`${styles.followRow} ${active ? styles.followRowActive : ''}`}
-                  onClick={() => setFollowUp(active ? null : item.value)}
-                >
-                  <span className={styles.followIcon} aria-hidden="true">
-                    {item.icon === 'keep' ? <Repeat size={15} /> : null}
-                    {item.icon === 'adjust' ? <SlidersHorizontal size={15} /> : null}
-                    {item.icon === 'space' ? <Moon size={15} /> : null}
-                  </span>
-                  <span className={styles.followLabel}>{item.label}</span>
-                  <span className={styles.radioDot} aria-hidden="true">
-                    {active ? <Check size={12} strokeWidth={3} /> : null}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <button
+            type="button"
+            className={styles.followRow}
+            aria-expanded={followUpOpen}
+            onClick={() => setFollowUpOpen((prev) => !prev)}
+            style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <span className={styles.followLabel}>¿Cómo quieres seguir? (opcional)</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              style={{ transform: followUpOpen ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }}
+            />
+          </button>
+          {followUpOpen ? (
+            <div className={styles.followList} role="group" aria-label="Cómo quieres seguir" style={{ marginTop: 10 }}>
+              {FOLLOW_UPS.map((item) => {
+                const active = followUp === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-pressed={active}
+                    className={`${styles.followRow} ${active ? styles.followRowActive : ''}`}
+                    onClick={() => setFollowUp(active ? null : item.value)}
+                  >
+                    <span className={styles.followIcon} aria-hidden="true">
+                      {item.icon === 'keep' ? <Repeat size={15} /> : null}
+                      {item.icon === 'adjust' ? <SlidersHorizontal size={15} /> : null}
+                      {item.icon === 'space' ? <Moon size={15} /> : null}
+                    </span>
+                    <span className={styles.followLabel}>{item.label}</span>
+                    <span className={styles.radioDot} aria-hidden="true">
+                      {active ? <Check size={12} strokeWidth={3} /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           <p className={styles.helper}>
             Es una nota privada para tu recorrido. No modifica tu rutina ni tus planes automáticamente.
           </p>
