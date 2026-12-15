@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   Map as MapIcon,
   Menu,
+  Sparkles,
   Target,
   UserCheck,
   X,
@@ -36,7 +37,7 @@ const TABS: TabSpec[] = [
 
 const MORE_LINKS: TabSpec[] = [
   { href: '/explorar', label: 'Mi vida', icon: Compass },
-  { href: '/perfil', label: 'Perfil Maestro', icon: UserCheck },
+  { href: '/perfil', label: 'Perfil Maestro', icon: Sparkles },
   { href: '/proposito', label: 'Mi dirección', icon: Target },
   { href: '/memoria', label: 'Mi recorrido', icon: Fingerprint },
   { href: '/disenar', label: 'Diseñar', icon: MapIcon },

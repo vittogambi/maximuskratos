@@ -8,6 +8,7 @@ import { BottomTabBar } from './BottomTabBar';
 import { MemberSideNav } from './MemberSideNav';
 import { ScrollMemory } from './ScrollMemory';
 import { LeaveGuardProvider } from './LeaveGuard';
+import { MkMotionProvider } from '@/components/motion/MkMotion';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
 import { refreshAccessOnce } from '@/lib/api';
@@ -157,23 +158,33 @@ function AppShellInner({ children }: { children: ReactNode }) {
     return null;
   }
 
+  const surfaceFamily: 'operational' | 'contemplative' | 'immersive' =
+    pathname.startsWith('/perfil') || pathname.startsWith('/proposito') || pathname.startsWith('/memoria')
+      ? 'contemplative'
+      : pathname.startsWith('/fundacion') || pathname.startsWith('/diagnostico') || pathname.startsWith('/ikigai') || pathname.startsWith('/disenar')
+        ? 'immersive'
+        : 'operational';
+
   return (
-    <LeaveGuardProvider>
-      <ScrollMemory />
-      <div
-        data-mk-surface="member"
-        className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
-      >
-        <MemberSideNav />
-        <div className="mk-app-main">
-          <AppTopBar />
-          <main className="mk-app-content">
-            {children}
-          </main>
-          <BottomTabBar />
+    <MkMotionProvider>
+      <LeaveGuardProvider>
+        <ScrollMemory />
+        <div
+          data-mk-surface="member"
+          data-mk-family={surfaceFamily}
+          className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
+        >
+          <MemberSideNav />
+          <div className="mk-app-main">
+            <AppTopBar />
+            <main className="mk-app-content">
+              {children}
+            </main>
+            <BottomTabBar />
+          </div>
         </div>
-      </div>
-    </LeaveGuardProvider>
+      </LeaveGuardProvider>
+    </MkMotionProvider>
   );
 }
 

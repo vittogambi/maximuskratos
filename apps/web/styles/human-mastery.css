@@ -12,27 +12,29 @@
 [data-mk-surface='auth'],
 [data-mk-surface='welcome'],
 [data-mk-hm='true'] {
-  /* ─── 1. Primitive Palette ─── */
-  --hm-obsidian-950: #090a0d;
-  --hm-obsidian-900: #0c0d10;
-  --hm-obsidian-800: #14161a;
-  --hm-obsidian-750: #181b21;
-  --hm-obsidian-700: #1c1f25;
-  --hm-obsidian-650: #232730;
+  /* ─── 1. Primitive Palette (V10.2 Obsidian & Ivory) ─── */
+  --hm-obsidian-950: #0b0c0e;
+  --hm-obsidian-900: #101113;
+  --hm-obsidian-800: #17191c;
+  --hm-obsidian-750: #1a1d21;
+  --hm-obsidian-700: #1d2024;
+  --hm-obsidian-650: #252930;
 
-  --hm-ink-100: #f3f1ed;
-  --hm-ink-200: #a6a9b2;
-  --hm-ink-300: #8b909c; /* ≥5.7:1 on #14161A — WCAG AA compliant muted text */
+  --hm-ink-100: #f3f0ea;
+  --hm-ink-200: #b8bac0;
+  --hm-ink-300: #92959d; /* ≥5.8:1 on #17191C — WCAG AA compliant muted text */
   --hm-ink-400: #6d717c; /* purely decorative / non-essential lines only */
 
-  --hm-gold-400: #ddb878;
+  --hm-gold-400: #d9b87b;
   --hm-gold-300: #e8cc98;
-  --hm-crimson-500: #c4252e;
-  --hm-crimson-600: #ad1f27;
-  --hm-emerald-400: #62c48c;
-  --hm-amber-400: #d3a45e;
-  --hm-rose-400: #e87979;
-  --hm-vellum-100: #efe7da;
+  --hm-crimson-500: #be202d;
+  --hm-crimson-600: #d02b38;
+  --hm-emerald-400: #80c5a5;
+  --hm-amber-400: #d9b87b;
+  --hm-rose-400: #d6a0b4;
+  --hm-lavender-400: #aba5e4;
+  --hm-blue-400: #83abc9;
+  --hm-vellum-100: #f1eadf;
 
   /* ─── 2. Semantic Color Tokens (mapped to existing MK token names) ─── */
   --mk-chrome: var(--hm-obsidian-950);
@@ -41,6 +43,10 @@
   --mk-surface-interactive: var(--hm-obsidian-750);
   --mk-elevated: var(--hm-obsidian-700);
   --mk-hover: var(--hm-obsidian-650);
+  --mk-line: #303339;
+  --mk-lavender: var(--hm-lavender-400);
+  --mk-rose: var(--hm-rose-400);
+  --mk-blue: var(--hm-blue-400);
 
   --color-bg: var(--mk-canvas);
   --color-surface: var(--mk-surface);
@@ -51,11 +57,11 @@
   --color-text-muted: var(--hm-ink-300);
   --mk-editorial-ink: var(--hm-vellum-100);
 
-  --color-border-decorative: rgba(255, 255, 255, 0.075);
-  --color-border-functional: rgba(255, 255, 255, 0.16);
+  --color-border-decorative: rgba(243, 240, 234, 0.085);
+  --color-border-functional: rgba(243, 240, 234, 0.16);
 
   --mk-gold: var(--hm-gold-400);
-  --mk-gold-subtle: rgba(221, 184, 120, 0.13);
+  --mk-gold-subtle: rgba(217, 184, 123, 0.13);
   --color-focus: var(--hm-gold-300);
   --color-selected-fill: var(--mk-gold-subtle);
   --color-selected-ink: var(--hm-ink-100);
@@ -65,12 +71,12 @@
   --color-action-hover: var(--hm-crimson-600);
 
   --color-success: var(--hm-emerald-400);
-  --color-success-subtle: rgba(98, 196, 140, 0.14);
+  --color-success-subtle: rgba(128, 197, 165, 0.14);
   --color-warning: var(--hm-amber-400);
-  --color-warning-bg: rgba(211, 164, 94, 0.14);
-  --color-error: var(--hm-rose-400);
+  --color-warning-bg: rgba(217, 184, 123, 0.14);
+  --color-error: #e87979;
   --color-error-bg: rgba(232, 121, 121, 0.12);
-  --color-overlay: rgba(4, 5, 8, 0.72);
+  --color-overlay: rgba(8, 9, 12, 0.76);
 
   /* Member role surfaces aligned to obsidian */
   --mk-exec: #14181a;
@@ -286,11 +292,23 @@
   color: var(--mk-gold);
 }
 
-/* Subtle top ambient obsidian light on member shell */
+/* Subtle top ambient obsidian light differentiated by surface family */
 [data-mk-surface='member'].mk-app-shell {
   background:
-    radial-gradient(ellipse 85% 36% at 50% -10%, rgba(221, 184, 120, 0.06), transparent 64%),
-    radial-gradient(ellipse 58% 24% at 86% 0%, rgba(196, 37, 46, 0.05), transparent 58%),
+    radial-gradient(ellipse 80% 34% at 50% -12%, rgba(217, 184, 123, 0.055), transparent 64%),
+    radial-gradient(ellipse 52% 22% at 88% 0%, rgba(190, 32, 45, 0.045), transparent 58%),
+    var(--mk-canvas);
+}
+
+[data-mk-surface='member'][data-mk-family='contemplative'].mk-app-shell {
+  background:
+    radial-gradient(ellipse 76% 36% at 50% -10%, rgba(217, 184, 123, 0.075), transparent 66%),
+    var(--mk-canvas);
+}
+
+[data-mk-surface='member'][data-mk-family='immersive'].mk-app-shell {
+  background:
+    radial-gradient(ellipse 68% 30% at 50% -14%, rgba(171, 165, 228, 0.055), transparent 62%),
     var(--mk-canvas);
 }
 

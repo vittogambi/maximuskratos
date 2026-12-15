@@ -206,19 +206,28 @@ export const MOTION_SESSION = {
   dashboardEntrance: 'mk_dashboard_entrance',
 } as const;
 
-/* ─── V4 Human Mastery Living Experience Motion Tokens ─── */
+/* ─── V10.2 Human Mastery Signature Motion Tokens ─── */
 export const MK_EASE_OUT = [0.22, 1, 0.36, 1] as const;
 export const MK_EASE_IO = [0.4, 0, 0.2, 1] as const;
 
 export const MK_DURATION = {
   press: 0.1,
-  select: 0.18,
-  scene: 0.26,
-  sheet: 0.3,
+  feedback: 0.16,
+  select: 0.2,
+  panel: 0.24,
+  scene: 0.32,
+  sheet: 0.26,
   number: 0.42,
   chart: 0.52,
   reveal: 0.64,
 } as const;
+
+export const MK_SPRING_SOFT = {
+  type: 'spring' as const,
+  stiffness: 360,
+  damping: 30,
+  mass: 0.8,
+};
 
 export const MK_SPRING_TACTILE = {
   type: 'spring' as const,
@@ -236,7 +245,9 @@ export const MK_SPRING_CHIP = {
 
 export const MK_TRANSITION = {
   press: { duration: MK_DURATION.press, ease: MK_EASE_OUT },
+  feedback: { duration: MK_DURATION.feedback, ease: MK_EASE_OUT },
   select: { duration: MK_DURATION.select, ease: MK_EASE_OUT },
+  panel: { duration: MK_DURATION.panel, ease: MK_EASE_OUT },
   scene: { duration: MK_DURATION.scene, ease: MK_EASE_OUT },
   sheet: { duration: MK_DURATION.sheet, ease: MK_EASE_OUT },
   chart: { duration: MK_DURATION.chart, ease: MK_EASE_OUT },
