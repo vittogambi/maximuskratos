@@ -26,7 +26,7 @@ import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
 import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
 import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
-import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { RevealBlock } from '@/components/motion/MkMotion';
 import { ProfileEvolution } from './profile/ProfileEvolution';
 import { ProfileMethodology } from './profile/ProfileMethodology';
 import styles from './MasterProfileScreen.module.css';
@@ -263,7 +263,6 @@ export function MasterProfileScreen() {
     primary.href === '/proposito/hoja';
 
   return (
-    <MkMotionProvider>
       <MemberPage
         eyebrow="PERFIL MAESTRO"
         title="Lo que conoces sobre ti."
@@ -485,6 +484,5 @@ export function MasterProfileScreen() {
         </aside>
       </div>
     </MemberPage>
-    </MkMotionProvider>
   );
 }

@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Info } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { MemberIntelligenceView } from '@/lib/journey-api';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { MkIcon, pillarIconConcept } from '@/components/ui/MkIcon';
+import { MK_EASE_OUT } from '@/components/motion/tokens';
 import styles from './HumanMasteryPortrait.module.css';
 
 export type HumanMasteryPortraitProps = {
@@ -37,7 +39,7 @@ const PILLARS: readonly PillarDefinition[] = [
     href: '/proposito',
     hrefLabel: 'Consultar mi dirección',
     toneClass: 'espiritu',
-    strokeColor: '#ddb878',
+    strokeColor: '#d9b87b',
   },
   {
     key: 'MENTE',
@@ -48,7 +50,7 @@ const PILLARS: readonly PillarDefinition[] = [
     href: '/vida',
     hrefLabel: 'Explorar mis ámbitos',
     toneClass: 'mente',
-    strokeColor: '#aaa0df',
+    strokeColor: '#aba5e4',
   },
   {
     key: 'CUERPO',
@@ -59,13 +61,14 @@ const PILLARS: readonly PillarDefinition[] = [
     href: '/semana',
     hrefLabel: 'Consultar mi semana',
     toneClass: 'cuerpo',
-    strokeColor: '#82c7a7',
+    strokeColor: '#80c5a5',
   },
 ];
 
 export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortraitProps) {
   const [selected, setSelected] = useState<PillarKey>('ESPIRITU');
   const [infoOpen, setInfoOpen] = useState(false);
+  const reduced = useReducedMotion();
 
   const activeDef = PILLARS.find((p) => p.key === selected) ?? PILLARS[0];
   const activeData = pillars.find((p) => p.pillar === selected) ?? null;
@@ -83,7 +86,7 @@ export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortrai
           aria-label="Cómo se leen los pilares"
           onClick={() => setInfoOpen(true)}
         >
-          <Info size={17} aria-hidden="true" />
+          <Info size={16} aria-hidden="true" />
           <span className={styles.infoLabel}>Cómo se lee</span>
         </button>
       </div>
@@ -91,142 +94,171 @@ export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortrai
       <div className={styles.stage} data-selected-pillar={selected}>
         <svg
           className={styles.geometry}
-          viewBox="0 0 560 320"
+          viewBox="0 0 560 340"
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
-          {/* Sacred geometry framing: circle, dashed orbit, square and Human Mastery triangle */}
-          <circle cx="280" cy="160" r="134" fill="none" stroke="rgba(221, 184, 120, 0.16)" strokeWidth="1" />
+          {/* Static sacred geometry framing: outer circle, dotted orbit, square and Human Mastery triangle */}
+          <circle cx="280" cy="170" r="140" fill="none" stroke="rgba(217, 184, 123, 0.14)" strokeWidth="1" />
           <circle
             cx="280"
-            cy="160"
-            r="112"
+            cy="170"
+            r="116"
             fill="none"
-            stroke="rgba(221, 184, 120, 0.22)"
+            stroke="rgba(217, 184, 123, 0.2)"
             strokeWidth="1"
             strokeDasharray="2 7"
           />
           <rect
-            x="170"
-            y="50"
-            width="220"
-            height="220"
+            x="166"
+            y="56"
+            width="228"
+            height="228"
             fill="none"
-            stroke="rgba(244, 240, 232, 0.08)"
+            stroke="rgba(243, 240, 234, 0.075)"
             strokeWidth="0.9"
           />
           <polygon
-            points="280,28 138,248 422,248"
+            points="280,32 134,264 426,264"
             fill="none"
-            stroke="rgba(221, 184, 120, 0.24)"
+            stroke="rgba(217, 184, 123, 0.22)"
             strokeWidth="1"
           />
 
-          {/* Subtle leader lines from statue center to the active pillar vertex */}
+          {/* Reactive leader lines toward the selected pillar vertex */}
           <line
             x1="280"
-            y1="148"
+            y1="158"
             x2="280"
-            y2="38"
-            stroke="#ddb878"
-            strokeOpacity={selected === 'ESPIRITU' ? 0.5 : 0.12}
-            strokeWidth={selected === 'ESPIRITU' ? 1.4 : 0.8}
+            y2="42"
+            stroke="#d9b87b"
+            strokeOpacity={selected === 'ESPIRITU' ? 0.58 : 0.11}
+            strokeWidth={selected === 'ESPIRITU' ? 1.5 : 0.8}
+            className={styles.geoTransition}
           />
           <line
             x1="264"
-            y1="168"
-            x2="147"
-            y2="243"
-            stroke="#aaa0df"
-            strokeOpacity={selected === 'MENTE' ? 0.5 : 0.12}
-            strokeWidth={selected === 'MENTE' ? 1.4 : 0.8}
+            y1="178"
+            x2="143"
+            y2="259"
+            stroke="#aba5e4"
+            strokeOpacity={selected === 'MENTE' ? 0.58 : 0.11}
+            strokeWidth={selected === 'MENTE' ? 1.5 : 0.8}
+            className={styles.geoTransition}
           />
           <line
             x1="296"
-            y1="168"
-            x2="413"
-            y2="243"
-            stroke="#82c7a7"
-            strokeOpacity={selected === 'CUERPO' ? 0.5 : 0.12}
-            strokeWidth={selected === 'CUERPO' ? 1.4 : 0.8}
+            y1="178"
+            x2="417"
+            y2="259"
+            stroke="#80c5a5"
+            strokeOpacity={selected === 'CUERPO' ? 0.58 : 0.11}
+            strokeWidth={selected === 'CUERPO' ? 1.5 : 0.8}
+            className={styles.geoTransition}
           />
 
           {/* Espíritu vertex */}
           <circle
             cx="280"
-            cy="28"
-            r={selected === 'ESPIRITU' ? 11 : 7}
-            fill={selected === 'ESPIRITU' ? 'rgba(221, 184, 120, 0.22)' : '#14161a'}
-            stroke="#ddb878"
+            cy="32"
+            r={selected === 'ESPIRITU' ? 12 : 7}
+            fill={selected === 'ESPIRITU' ? 'rgba(217, 184, 123, 0.24)' : '#14161a'}
+            stroke="#d9b87b"
             strokeWidth={selected === 'ESPIRITU' ? 1.8 : 1.1}
+            className={styles.geoTransition}
           />
-          <circle cx="280" cy="28" r="3" fill="#ddb878" />
+          <circle cx="280" cy="32" r="3.2" fill="#d9b87b" />
 
           {/* Mente vertex */}
           <circle
-            cx="138"
-            cy="248"
-            r={selected === 'MENTE' ? 11 : 7}
-            fill={selected === 'MENTE' ? 'rgba(170, 160, 223, 0.22)' : '#14161a'}
-            stroke="#aaa0df"
+            cx="134"
+            cy="264"
+            r={selected === 'MENTE' ? 12 : 7}
+            fill={selected === 'MENTE' ? 'rgba(171, 165, 228, 0.24)' : '#14161a'}
+            stroke="#aba5e4"
             strokeWidth={selected === 'MENTE' ? 1.8 : 1.1}
+            className={styles.geoTransition}
           />
-          <circle cx="138" cy="248" r="3" fill="#aaa0df" />
+          <circle cx="134" cy="264" r="3.2" fill="#aba5e4" />
 
           {/* Cuerpo vertex */}
           <circle
-            cx="422"
-            cy="248"
-            r={selected === 'CUERPO' ? 11 : 7}
-            fill={selected === 'CUERPO' ? 'rgba(130, 199, 167, 0.22)' : '#14161a'}
-            stroke="#82c7a7"
+            cx="426"
+            cy="264"
+            r={selected === 'CUERPO' ? 12 : 7}
+            fill={selected === 'CUERPO' ? 'rgba(128, 197, 165, 0.24)' : '#14161a'}
+            stroke="#80c5a5"
             strokeWidth={selected === 'CUERPO' ? 1.8 : 1.1}
+            className={styles.geoTransition}
           />
-          <circle cx="422" cy="248" r="3" fill="#82c7a7" />
+          <circle cx="426" cy="264" r="3.2" fill="#80c5a5" />
 
-          {/* Desktop geometric labels positioned outside the silhouette */}
+          {/* Geometric vertex labels positioned cleanly outside the sculpture silhouette */}
           <text
             x="280"
-            y="14"
+            y="15"
             textAnchor="middle"
-            fill="#ddb878"
-            fillOpacity={selected === 'ESPIRITU' ? 1 : 0.72}
+            fill="#d9b87b"
+            fillOpacity={selected === 'ESPIRITU' ? 1 : 0.68}
             fontSize="10.5"
-            fontWeight="650"
-            letterSpacing="1.6"
+            fontWeight="680"
+            letterSpacing="1.8"
             className={styles.vertexLabel}
           >
             ESPÍRITU
           </text>
           <text
-            x="104"
-            y="252"
+            x="98"
+            y="268"
             textAnchor="end"
-            fill="#aaa0df"
-            fillOpacity={selected === 'MENTE' ? 1 : 0.72}
+            fill="#aba5e4"
+            fillOpacity={selected === 'MENTE' ? 1 : 0.68}
             fontSize="10.5"
-            fontWeight="650"
-            letterSpacing="1.6"
+            fontWeight="680"
+            letterSpacing="1.8"
             className={styles.vertexLabel}
           >
             MENTE
           </text>
           <text
-            x="456"
-            y="252"
+            x="462"
+            y="268"
             textAnchor="start"
-            fill="#82c7a7"
-            fillOpacity={selected === 'CUERPO' ? 1 : 0.72}
+            fill="#80c5a5"
+            fillOpacity={selected === 'CUERPO' ? 1 : 0.68}
             fontSize="10.5"
-            fontWeight="650"
-            letterSpacing="1.6"
+            fontWeight="680"
+            letterSpacing="1.8"
             className={styles.vertexLabel}
           >
             CUERPO
           </text>
         </svg>
 
-        {/* Original classical standing sculpture from Maximus Kratos repository assets */}
+        {/* Direct interactive node hotspots synchronized with pillar tabs */}
+        <button
+          type="button"
+          className={`${styles.nodeHit} ${styles.nodeEspiritu}`}
+          aria-label="Seleccionar pilar Espíritu"
+          aria-pressed={selected === 'ESPIRITU'}
+          onClick={() => setSelected('ESPIRITU')}
+        />
+        <button
+          type="button"
+          className={`${styles.nodeHit} ${styles.nodeMente}`}
+          aria-label="Seleccionar pilar Mente"
+          aria-pressed={selected === 'MENTE'}
+          onClick={() => setSelected('MENTE')}
+        />
+        <button
+          type="button"
+          className={`${styles.nodeHit} ${styles.nodeCuerpo}`}
+          aria-label="Seleccionar pilar Cuerpo"
+          aria-pressed={selected === 'CUERPO'}
+          onClick={() => setSelected('CUERPO')}
+        />
+
+        {/* Original classical standing sculpture from Maximus Kratos repository assets — preserved untouched */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/landing/statue-standing.png"
@@ -251,6 +283,14 @@ export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortrai
               className={`${styles.pillarBtn} ${styles[item.toneClass]} ${isSelected ? styles.pillarBtnActive : ''}`}
               onClick={() => setSelected(item.key)}
             >
+              {isSelected ? (
+                <motion.span
+                  layoutId="hm-pillar-active-bg"
+                  className={styles.pillarActiveBg}
+                  transition={reduced ? { duration: 0.01 } : { duration: 0.22, ease: MK_EASE_OUT }}
+                  aria-hidden="true"
+                />
+              ) : null}
               <span className={styles.pillarIcon} aria-hidden="true">
                 <MkIcon concept={pillarIconConcept(item.key)} size={16} />
               </span>
@@ -262,19 +302,30 @@ export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortrai
         })}
       </div>
 
-      <div className={styles.meaningCard} aria-live="polite">
-        <div className={styles.meaningMain}>
-          <p className={styles.meaningText}>{activeDef.meaning}</p>
-          {activeValue != null ? (
-            <p className={styles.meaningReading}>
-              Lectura metodológica disponible para {activeDef.name}: {activeValue} de 100.
-            </p>
-          ) : null}
-        </div>
-        <Link href={activeDef.href} className={styles.meaningLink}>
-          <span>{activeDef.hrefLabel}</span>
-          <ChevronRight size={15} aria-hidden="true" />
-        </Link>
+      <div className={styles.meaningBand} aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeDef.key}
+            className={styles.meaningInner}
+            initial={reduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -3 }}
+            transition={{ duration: reduced ? 0.01 : 0.18, ease: MK_EASE_OUT }}
+          >
+            <div className={styles.meaningMain}>
+              <p className={styles.meaningText}>{activeDef.meaning}</p>
+              {activeValue != null ? (
+                <p className={styles.meaningReading}>
+                  Lectura metodológica disponible para {activeDef.name}: {activeValue} de 100.
+                </p>
+              ) : null}
+            </div>
+            <Link href={activeDef.href} className={styles.meaningLink}>
+              <span>{activeDef.hrefLabel}</span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </Link>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       <p className={styles.caption}>Representación conceptual, no una medición.</p>
