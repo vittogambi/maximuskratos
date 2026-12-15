@@ -8,7 +8,7 @@ import {
   ChevronRight,
   ChevronUp,
   Circle,
-  Clock,
+  Contrast,
   Minus,
   Plus,
   SlidersHorizontal,
@@ -53,6 +53,7 @@ import styles from './LifeHomeV4.module.css';
 type LocalActionRecord = {
   actionId: string;
   day: string;
+  occurrenceKey: string;
   status: ActionRecordStatus;
   note: string | null;
   revision?: number;
@@ -165,6 +166,7 @@ export function LifeHome({
   const [undoState, setUndoState] = useState<{
     actionId: string;
     day: string;
+    occurrenceKey: string;
     title: string;
     previousStatus: ActionRecordStatus;
     revision: number | null;
@@ -212,17 +214,16 @@ export function LifeHome({
   const allRecords = useMemo(() => {
     const map = new Map<string, LocalActionRecord>();
     for (const r of calendar?.records ?? []) {
-      const occKey = (r as { occurrenceKey?: string }).occurrenceKey ?? 'default';
-      const key = `${r.actionId}|${r.day}`;
-      if (occKey === 'default' || !map.has(key)) {
-        map.set(key, {
-          actionId: r.actionId,
-          day: r.day,
-          status: r.status as ActionRecordStatus,
-          note: r.note,
-          revision: r.revision,
-        });
-      }
+      const occKey = (r as { occurrenceKey?: string }).occurrenceKey?.trim() || 'default';
+      const key = `${r.actionId}|${r.day}|${occKey}`;
+      map.set(key, {
+        actionId: r.actionId,
+        day: r.day,
+        occurrenceKey: occKey,
+        status: r.status as ActionRecordStatus,
+        note: r.note,
+        revision: r.revision,
+      });
     }
     for (const [k, r] of localRecords.entries()) {
       map.set(k, r);
@@ -231,7 +232,12 @@ export function LifeHome({
   }, [calendar?.records, localRecords]);
 
   const recordFor = useCallback(
-    (actionId: string, dayIso: string): LocalActionRecord | undefined => allRecords.get(`${actionId}|${dayIso}`),
+    (actionId: string, dayIso: string, occKey = 'default'): LocalActionRecord | undefined => {
+      const exact = allRecords.get(`${actionId}|${dayIso}|${occKey}`);
+      if (exact) return exact;
+      if (occKey !== 'default') return undefined;
+      return allRecords.get(`${actionId}|${dayIso}|default`);
+    },
     [allRecords],
   );
 
@@ -279,25 +285,26 @@ export function LifeHome({
     );
   }, [leadPlanActions]);
 
-  // Real weekly records for the lead multi-session action (separating DONE vs PARTIAL)
+  // Real weekly records for the lead multi-session action (all explicit non-pending states, ordered by day & occurrence)
   const leadMultiWeekRecords = useMemo(() => {
     if (!leadMultiAction) return [] as LocalActionRecord[];
     const rows: LocalActionRecord[] = [];
     for (const r of allRecords.values()) {
       if (
         r.actionId === leadMultiAction.id &&
-        (r.status === 'DONE' || r.status === 'PARTIAL') &&
+        r.status !== 'PENDING' &&
         r.day >= weekStart &&
         r.day <= weekEnd
       ) {
         rows.push(r);
       }
     }
-    return rows.sort((a, b) => a.day.localeCompare(b.day));
+    return rows.sort((a, b) => a.day.localeCompare(b.day) || a.occurrenceKey.localeCompare(b.occurrenceKey));
   }, [allRecords, leadMultiAction, weekStart, weekEnd]);
 
   const leadMultiDoneCount = leadMultiWeekRecords.filter((r) => r.status === 'DONE').length;
   const leadMultiPartialCount = leadMultiWeekRecords.filter((r) => r.status === 'PARTIAL').length;
+  const leadMultiSkippedCount = leadMultiWeekRecords.filter((r) => r.status === 'SKIPPED').length;
 
   const leadPlannedSessions = Math.max(1, Math.min(7, leadMultiAction?.occasionsPerWeek ?? 1));
 
@@ -360,13 +367,19 @@ export function LifeHome({
     [pending],
   );
 
-  async function handleQuickToggleDone(actionId: string, title: string, dayIso: string) {
+  async function handleQuickToggleDone(
+    actionId: string,
+    title: string,
+    dayIso: string,
+    occurrenceKey = 'default',
+  ) {
     const token = getAccessToken();
+    const busyToken = `${actionId}|${occurrenceKey}`;
     if (!token || quickLockRef.current) return;
     quickLockRef.current = true;
-    setQuickBusyId(actionId);
+    setQuickBusyId(busyToken);
     setRecordError(null);
-    const existing = recordFor(actionId, dayIso);
+    const existing = recordFor(actionId, dayIso, occurrenceKey);
     const prevStatus: ActionRecordStatus = existing?.status ?? 'PENDING';
     const nextStatus: ActionRecordStatus = prevStatus === 'DONE' ? 'PENDING' : 'DONE';
     const expectedRevision = typeof existing?.revision === 'number' ? existing.revision : null;
@@ -374,14 +387,16 @@ export function LifeHome({
       const saved = await saveRecord(token, {
         actionId,
         day: dayIso,
+        occurrenceKey: occurrenceKey === 'default' ? undefined : occurrenceKey,
         status: nextStatus,
         expectedRevision,
       });
       setLocalRecords((prev) => {
         const next = new Map(prev);
-        next.set(`${actionId}|${dayIso}`, {
+        next.set(`${actionId}|${dayIso}|${occurrenceKey}`, {
           actionId,
           day: dayIso,
+          occurrenceKey,
           status: nextStatus,
           note: existing?.note ?? null,
           revision: typeof saved?.revision === 'number' ? saved.revision : (existing?.revision ?? 0) + 1,
@@ -392,6 +407,7 @@ export function LifeHome({
         setUndoState({
           actionId,
           day: dayIso,
+          occurrenceKey,
           title,
           previousStatus: prevStatus,
           revision: typeof saved?.revision === 'number' ? saved.revision : null,
@@ -423,14 +439,16 @@ export function LifeHome({
       const saved = await saveRecord(token, {
         actionId: prev.actionId,
         day: prev.day,
+        occurrenceKey: prev.occurrenceKey === 'default' ? undefined : prev.occurrenceKey,
         status: prev.previousStatus,
         expectedRevision: prev.revision,
       });
       setLocalRecords((cur) => {
         const next = new Map(cur);
-        next.set(`${prev.actionId}|${prev.day}`, {
+        next.set(`${prev.actionId}|${prev.day}|${prev.occurrenceKey}`, {
           actionId: prev.actionId,
           day: prev.day,
+          occurrenceKey: prev.occurrenceKey,
           status: prev.previousStatus,
           note: null,
           revision: typeof saved?.revision === 'number' ? saved.revision : 0,
@@ -445,16 +463,17 @@ export function LifeHome({
     }
   }
 
-  function openRecordSheetFor(actionId: string) {
+  function openRecordSheetFor(actionId: string, occurrenceKey = 'default', dayIso = today) {
     const action = allActivePlanActions.find((a) => a.id === actionId);
     if (!action) return;
-    const rec = recordFor(action.id, today);
+    const rec = recordFor(action.id, dayIso, occurrenceKey);
     setRecordTarget({
       actionId: action.id,
       planId: action.planId,
       title: action.title,
       territoryLabel: action.planTerritory ? TERRITORY_LABELS[action.planTerritory] ?? action.planTerritory : null,
-      day: today,
+      day: dayIso,
+      occurrenceKey: occurrenceKey === 'default' ? undefined : occurrenceKey,
       doneWhen: action.doneWhen,
       currentStatus: rec?.status,
       currentNote: rec?.note,
@@ -490,13 +509,24 @@ export function LifeHome({
     }
 
     const linked = linkByActivityId.get(row.activityId);
-    const linkedRecord = linked ? recordFor(linked.planActionId, today) : undefined;
+    const sameActionRowsToday = linked
+      ? agenda.filter((r) => linkByActivityId.get(r.activityId)?.planActionId === linked.planActionId).length
+      : 0;
+    const occKey =
+      linked && sameActionRowsToday > 1
+        ? row.sourceId || row.key
+        : linked && recordFor(linked.planActionId, today, row.sourceId || row.key)
+          ? row.sourceId || row.key
+          : 'default';
+    const linkedRecord = linked ? recordFor(linked.planActionId, today, occKey) : undefined;
     const isLinkedDone = linkedRecord?.status === 'DONE';
     const isLinkedPartial = linkedRecord?.status === 'PARTIAL';
     const isLinkedSkipped = linkedRecord?.status === 'SKIPPED';
+    const isLinkedNA = linkedRecord?.status === 'NOT_APPLICABLE';
+    const linkedBusy = linked ? quickBusyId === `${linked.planActionId}|${occKey}` : false;
 
     if (linked) {
-      // Unified single row: habitual activity linked explicitly to a PlanAction (no duplicate!)
+      // Unified single row per occurrence: habitual activity linked explicitly to a PlanAction
       return (
         <li key={row.key}>
           <div className={styles.timeRow}>
@@ -504,8 +534,14 @@ export function LifeHome({
               <strong>{startTime}</strong>
               <span>{endTime}</span>
             </span>
-            <div className={`${styles.timeCard} ${isLinkedDone ? styles.timeCardDone : ''}`}>
-              <span className={styles.rail} style={{ background: isLinkedPartial ? '#ddb878' : '#7ac99c' }} aria-hidden="true" />
+            <div
+              className={`${styles.timeCard} ${isLinkedDone ? styles.timeCardDone : ''} ${isLinkedPartial ? styles.timeCardPartial : ''}`}
+            >
+              <span
+                className={styles.rail}
+                style={{ background: isLinkedPartial ? '#ddb878' : isLinkedSkipped || isLinkedNA ? '#6d717c' : '#7ac99c' }}
+                aria-hidden="true"
+              />
               <span
                 className={styles.iconPill}
                 style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c', width: 32, height: 32 }}
@@ -515,28 +551,48 @@ export function LifeHome({
               <button
                 type="button"
                 className={styles.rowTextBtn}
-                onClick={() => openRecordSheetFor(linked.planActionId)}
+                onClick={() => openRecordSheetFor(linked.planActionId, occKey, today)}
               >
                 <span className={styles.rowTitle}>{linked.actionTitle}</span>
                 <span className={styles.rowMeta}>
                   {isLinkedDone
-                    ? `Registrada como hecha · ${cleanName(row.name)}`
+                    ? `Registrada como hecha, ${cleanName(row.name)}`
                     : isLinkedPartial
-                      ? `Hice una parte · ${cleanName(row.name)}`
+                      ? `Hice una parte, ${cleanName(row.name)}`
                       : isLinkedSkipped
-                        ? `Hoy no realizada · ${cleanName(row.name)}`
-                        : `Vinculada con ${cleanName(row.name)} · Acción de tu plan`}
+                        ? `Hoy no la hice, ${cleanName(row.name)}`
+                        : isLinkedNA
+                          ? `No correspondía, ${cleanName(row.name)}`
+                          : `Vinculada con ${cleanName(row.name)}, acción de tu plan`}
                 </span>
               </button>
               <button
                 type="button"
-                className={`${styles.checkBtn} ${isLinkedDone ? styles.checkBtnDone : ''}`}
-                aria-label={isLinkedDone ? `Desmarcar ${linked.actionTitle}` : `Marcar ${linked.actionTitle} como hecha`}
+                className={`${styles.checkBtn} ${isLinkedDone ? styles.checkBtnDone : ''} ${isLinkedPartial ? styles.checkBtnPartial : ''} ${isLinkedSkipped || isLinkedNA ? styles.checkBtnMuted : ''}`}
+                aria-label={
+                  isLinkedDone
+                    ? `Desmarcar ${linked.actionTitle}`
+                    : isLinkedPartial
+                      ? `Revisar registro parcial de ${linked.actionTitle}`
+                      : `Marcar ${linked.actionTitle} como hecha`
+                }
                 aria-pressed={isLinkedDone}
-                disabled={quickBusyId === linked.planActionId}
-                onClick={() => void handleQuickToggleDone(linked.planActionId, linked.actionTitle, today)}
+                disabled={linkedBusy}
+                onClick={() => {
+                  if (isLinkedPartial || isLinkedSkipped || isLinkedNA) {
+                    openRecordSheetFor(linked.planActionId, occKey, today);
+                  } else {
+                    void handleQuickToggleDone(linked.planActionId, linked.actionTitle, today, occKey);
+                  }
+                }}
               >
-                {isLinkedDone ? <Check size={15} strokeWidth={2.75} aria-hidden="true" /> : null}
+                {isLinkedDone ? (
+                  <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                ) : isLinkedPartial ? (
+                  <Contrast size={15} aria-hidden="true" />
+                ) : isLinkedSkipped || isLinkedNA ? (
+                  <Minus size={14} aria-hidden="true" />
+                ) : null}
               </button>
             </div>
           </div>
@@ -650,7 +706,7 @@ export function LifeHome({
               </div>
             </RevealBlock>
 
-            {/* 2. Primary Hero Card: Active Change (if active) OR Contextual Adapt Week (if absent) */}
+            {/* 2. Primary Hero Card: Active Change (compact, only when active plan exists) */}
             {leadPlan ? (
               <RevealBlock delay={0.05}>
                 <div className={styles.heroCard}>
@@ -659,7 +715,7 @@ export function LifeHome({
                     <Target size={16} color="#8fd4ab" aria-hidden="true" />
                   </div>
                   <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
-                  {leadMultiAction ? (
+                  {leadMultiAction && leadPlannedSessions <= 4 ? (
                     <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
                       {Array.from({ length: leadPlannedSessions }, (_, idx) => {
                         const rec = leadMultiWeekRecords[idx];
@@ -689,12 +745,12 @@ export function LifeHome({
                                   ? { opacity: 0.78 }
                                   : undefined
                             }
-                            onClick={() => openRecordSheetFor(leadMultiAction.id)}
+                            onClick={() => openRecordSheetFor(leadMultiAction.id, rec?.occurrenceKey ?? 'default', rec?.day ?? today)}
                           >
                             {completed ? (
                               <Check size={15} strokeWidth={2.5} aria-hidden="true" />
                             ) : partial ? (
-                              <Clock size={15} aria-hidden="true" />
+                              <Contrast size={15} aria-hidden="true" />
                             ) : skipped || notApplicable ? (
                               <Minus size={15} aria-hidden="true" />
                             ) : (
@@ -711,34 +767,20 @@ export function LifeHome({
                   ) : null}
                   <div className={styles.heroFoot}>
                     <span className={styles.heroMeta}>
-                      {leadMultiDoneCount > 0 || leadMultiPartialCount > 0
+                      {leadMultiDoneCount > 0 || leadMultiPartialCount > 0 || leadMultiSkippedCount > 0
                         ? [
                             leadMultiDoneCount > 0 ? `${leadMultiDoneCount} ${leadMultiDoneCount === 1 ? 'realizada' : 'realizadas'}` : null,
                             leadMultiPartialCount > 0 ? `${leadMultiPartialCount} ${leadMultiPartialCount === 1 ? 'parcial' : 'parciales'}` : null,
+                            leadMultiSkippedCount > 0 ? `${leadMultiSkippedCount} ${leadMultiSkippedCount === 1 ? 'no realizada' : 'no realizadas'}` : null,
                           ]
                             .filter(Boolean)
-                            .join(' · ')
+                            .join(', ')
                         : `${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana`}
                     </span>
                     <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
                       Ver plan
                     </Link>
                   </div>
-                </div>
-              </RevealBlock>
-            ) : absent && onPrepare ? (
-              <RevealBlock delay={0.05}>
-                <div className={`${styles.heroCard} ${styles.heroCardWarm}`}>
-                  <div className={styles.heroTop}>
-                    <span className={`${styles.heroEyebrow} ${styles.heroEyebrowWarm}`}>Adapta tu semana</span>
-                    <span className={styles.sectionCount}>Semana del {shortWeekRange(weekStart)}</span>
-                  </div>
-                  <p className={styles.sub}>
-                    Vista previa desde tu rutina habitual. Prepara esta semana solo cuando quieras ajustar días u horas.
-                  </p>
-                  <Button variant="secondary" block loading={preparing} onClick={onPrepare}>
-                    {`Organizar mi semana (${shortWeekRange(weekStart)})`}
-                  </Button>
                 </div>
               </RevealBlock>
             ) : null}
@@ -788,12 +830,16 @@ export function LifeHome({
                 {unlinkedTodayPlanActions.length > 0 ? (
                   <ul className={styles.timeline}>
                     {unlinkedTodayPlanActions.map((action) => {
-                      const rec = recordFor(action.id, today);
+                      const rec = recordFor(action.id, today, 'default');
                       const isDone = rec?.status === 'DONE';
+                      const isPartial = rec?.status === 'PARTIAL';
                       const isSkipped = rec?.status === 'SKIPPED';
+                      const isNA = rec?.status === 'NOT_APPLICABLE';
                       const actionType = guessTypeFromName(action.title);
                       const linkInfo = linkByActionId.get(action.id);
                       const minsPerOccasion = (action as { minutesPerOccasion?: number | null }).minutesPerOccasion ?? null;
+                      const planOrigin = activeCalendarPlans.length > 1 ? `, ${action.planTitle}` : '';
+                      const actionBusy = quickBusyId === `${action.id}|default`;
                       return (
                         <li key={action.id}>
                           <div className={styles.timeRow}>
@@ -801,10 +847,18 @@ export function LifeHome({
                               <strong>Sin</strong>
                               <span>hora</span>
                             </span>
-                            <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''}`}>
+                            <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''} ${isPartial ? styles.timeCardPartial : ''}`}>
                               <span
                                 className={styles.rail}
-                                style={{ background: isDone ? '#7ac99c' : 'var(--mk-gold, #d7b26d)' }}
+                                style={{
+                                  background: isDone
+                                    ? '#7ac99c'
+                                    : isPartial
+                                      ? '#ddb878'
+                                      : isSkipped || isNA
+                                        ? '#6d717c'
+                                        : 'var(--mk-gold, #d7b26d)',
+                                }}
                                 aria-hidden="true"
                               />
                               <span
@@ -821,30 +875,52 @@ export function LifeHome({
                               <button
                                 type="button"
                                 className={styles.rowTextBtn}
-                                onClick={() => openRecordSheetFor(action.id)}
+                                onClick={() => openRecordSheetFor(action.id, 'default', today)}
                               >
                                 <span className={styles.rowTitle}>{action.title}</span>
                                 <span className={styles.rowMeta}>
                                   {isDone
-                                    ? 'Registrada como hecha'
-                                    : isSkipped
-                                      ? 'Hoy no realizada'
-                                      : linkInfo
-                                        ? `Vinculada con ${linkInfo.lifeActivityTitle} · Acción de tu plan`
-                                        : minsPerOccasion
-                                          ? `${formatMinutes(minsPerOccasion)} · Acción de tu plan`
-                                          : 'Acción flexible de tu plan'}
+                                    ? `Registrada como hecha${planOrigin}`
+                                    : isPartial
+                                      ? `Hice una parte${planOrigin}`
+                                      : isSkipped
+                                        ? `Hoy no la hice${planOrigin}`
+                                        : isNA
+                                          ? `No correspondía${planOrigin}`
+                                          : linkInfo
+                                            ? `Vinculada con ${linkInfo.lifeActivityTitle}${planOrigin}`
+                                            : minsPerOccasion
+                                              ? `${formatMinutes(minsPerOccasion)}, acción de tu plan${planOrigin}`
+                                              : `Acción flexible de tu plan${planOrigin}`}
                                 </span>
                               </button>
                               <button
                                 type="button"
-                                className={`${styles.checkBtn} ${isDone ? styles.checkBtnDone : ''}`}
-                                aria-label={isDone ? `Desmarcar ${action.title}` : `Marcar ${action.title} como hecha`}
+                                className={`${styles.checkBtn} ${isDone ? styles.checkBtnDone : ''} ${isPartial ? styles.checkBtnPartial : ''} ${isSkipped || isNA ? styles.checkBtnMuted : ''}`}
+                                aria-label={
+                                  isDone
+                                    ? `Desmarcar ${action.title}`
+                                    : isPartial
+                                      ? `Revisar registro parcial de ${action.title}`
+                                      : `Marcar ${action.title} como hecha`
+                                }
                                 aria-pressed={isDone}
-                                disabled={quickBusyId === action.id}
-                                onClick={() => void handleQuickToggleDone(action.id, action.title, today)}
+                                disabled={actionBusy}
+                                onClick={() => {
+                                  if (isPartial || isSkipped || isNA) {
+                                    openRecordSheetFor(action.id, 'default', today);
+                                  } else {
+                                    void handleQuickToggleDone(action.id, action.title, today, 'default');
+                                  }
+                                }}
                               >
-                                {isDone ? <Check size={15} strokeWidth={2.75} aria-hidden="true" /> : null}
+                                {isDone ? (
+                                  <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                                ) : isPartial ? (
+                                  <Contrast size={15} aria-hidden="true" />
+                                ) : isSkipped || isNA ? (
+                                  <Minus size={14} aria-hidden="true" />
+                                ) : null}
                               </button>
                             </div>
                           </div>
@@ -1055,7 +1131,7 @@ export function LifeHome({
                               {singleLog?.status === 'DONE' ? (
                                 <Check size={15} strokeWidth={2.75} aria-hidden="true" />
                               ) : singleLog?.status === 'PARTIAL' ? (
-                                <Clock size={15} aria-hidden="true" />
+                                <Contrast size={15} aria-hidden="true" />
                               ) : singleLog?.status === 'SKIPPED' ? (
                                 <Minus size={15} aria-hidden="true" />
                               ) : (
@@ -1118,15 +1194,28 @@ export function LifeHome({
               <p className={styles.sub}>
                 {pendingGrouped.length > 0
                   ? `${pendingGrouped.reduce((s, g) => s + g.count, 0)} sesiones pendientes de organizar. Ajusta lo que cambie.`
-                  : 'Consulta lo organizado y ajusta lo que cambie.'}
+                  : absent
+                    ? 'Tu rutina está disponible. Puedes organizar fechas concretas cuando quieras.'
+                    : 'Consulta lo organizado y ajusta lo que cambie.'}
               </p>
-              <ButtonLink variant="secondary" block href="/semana?vista=reloj">
-                Abrir semana
-              </ButtonLink>
+              {absent && onPrepare ? (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  <ButtonLink variant="secondary" block href="/semana?vista=reloj">
+                    Consultar semana
+                  </ButtonLink>
+                  <Button variant="ghost" block loading={preparing} onClick={onPrepare}>
+                    {`Preparar semana (${shortWeekRange(weekStart)})`}
+                  </Button>
+                </div>
+              ) : (
+                <ButtonLink variant="secondary" block href="/semana?vista=reloj">
+                  Abrir semana
+                </ButtonLink>
+              )}
             </RevealBlock>
 
-            {/* 6. Other active/preparing plans if more than 1 */}
-            {activePlans.length > 1 ? (
+            {/* 6. Other plans (showing real stage clearly; PREPARING != ACTIVE) */}
+            {activePlans.filter((p) => p.id !== leadPlan?.id).length > 0 ? (
               <RevealBlock delay={0.2} className={styles.card}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Otros cambios</h3>
@@ -1137,15 +1226,27 @@ export function LifeHome({
                 <ul className={styles.actionList}>
                   {activePlans
                     .filter((p) => p.id !== leadPlan?.id)
-                    .slice(0, 2)
-                    .map((plan) => (
-                      <li key={plan.id}>
-                        <Link href={`/planes/${plan.id}`} className={styles.actionRow}>
-                          <span className={styles.rowTitle}>{plan.title}</span>
-                          <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
-                        </Link>
-                      </li>
-                    ))}
+                    .slice(0, 3)
+                    .map((plan) => {
+                      const stage = plan.stage ?? plan.status;
+                      const stageLabel =
+                        stage === 'PREPARING'
+                          ? 'En preparación'
+                          : stage === 'PAUSED'
+                            ? 'En pausa'
+                            : 'En marcha';
+                      return (
+                        <li key={plan.id}>
+                          <Link href={`/planes/${plan.id}`} className={styles.actionRow}>
+                            <div style={{ minWidth: 0 }}>
+                              <span className={styles.rowTitle}>{plan.title}</span>
+                              <span className={styles.rowMeta}>{stageLabel}</span>
+                            </div>
+                            <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                          </Link>
+                        </li>
+                      );
+                    })}
                 </ul>
               </RevealBlock>
             ) : null}
@@ -1168,11 +1269,13 @@ export function LifeHome({
           target={recordTarget}
           onClose={() => setRecordTarget(null)}
           onSaved={(saved) => {
+            const occ = saved.occurrenceKey?.trim() || 'default';
             setLocalRecords((prev) => {
               const next = new Map(prev);
-              next.set(`${saved.actionId}|${saved.day}`, {
+              next.set(`${saved.actionId}|${saved.day}|${occ}`, {
                 actionId: saved.actionId,
                 day: saved.day,
+                occurrenceKey: occ,
                 status: saved.status,
                 note: saved.note,
                 revision: saved.revision ?? 0,

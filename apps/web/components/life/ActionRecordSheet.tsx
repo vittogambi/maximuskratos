@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Check, CircleDashed, Minus } from 'lucide-react';
+import { Calendar, Check, CircleDashed, Contrast, Minus } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
@@ -208,7 +208,7 @@ export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
               onClick={() => setStatus('PARTIAL')}
             >
               <span className={`${styles.optIcon} ${styles.optIconSkip}`} aria-hidden="true">
-                <CircleDashed size={16} />
+                <Contrast size={16} />
               </span>
               <span className={styles.optText}>
                 <strong>Hice una parte</strong>
