@@ -6,6 +6,12 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  const isHostedRelease = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
+  const testOnlyVars = ['MK_CLOCK_DAY', 'MK_WEEK_HOOK'].filter((k) => Boolean(process.env[k]?.trim()));
+  if (testOnlyVars.length > 0 && (isHostedRelease || (process.env.NODE_ENV === 'production' && process.env.MK_ISOLATED_TEST_CLOCK !== '1'))) {
+    throw new Error(`Refusing to boot release API with test-only env vars set: ${testOnlyVars.join(', ')}`);
+  }
+
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
 

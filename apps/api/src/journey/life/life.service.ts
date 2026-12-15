@@ -784,14 +784,15 @@ export class LifeService {
       const today = this.clock.today();
       const current = weekStartMonday(today);
       if (occ.weekStart !== current) throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');
-      await tx.lifeOccurrence.update({
-        where: { id: occ.id },
+      const updated = await tx.lifeOccurrence.updateMany({
+        where: { id: occ.id, revision: body.expectedRevision },
         data: {
           origin: 'WEEK',
           status: 'CANCELLED',
-          revision: occ.revision + 1,
+          revision: { increment: 1 },
         },
       });
+      if (updated.count === 0) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
       await this.reconcileCurrentWeek(tx, userId, occ.activityId, today);
       return this.snapshot(tx, userId);
     });
@@ -805,8 +806,8 @@ export class LifeService {
       const today = this.clock.today();
       const current = weekStartMonday(today);
       if (occ.weekStart !== current) throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');
-      await tx.lifeOccurrence.update({
-        where: { id: occ.id },
+      const updated = await tx.lifeOccurrence.updateMany({
+        where: { id: occ.id, revision: body.expectedRevision },
         data: {
           plannedDay: null,
           plannedStart: null,
@@ -814,9 +815,10 @@ export class LifeService {
           spansNextDay: false,
           origin: 'WEEK',
           status: 'EXPECTED',
-          revision: occ.revision + 1,
+          revision: { increment: 1 },
         },
       });
+      if (updated.count === 0) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
       return this.snapshot(tx, userId);
     });
   }
