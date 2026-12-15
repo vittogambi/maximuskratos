@@ -159,19 +159,6 @@ function insideFields(x: number, y: number): IkigaiFieldKey[] {
 
 const FIELD_KEYS = Object.keys(CIRCLE_LAYOUT) as IkigaiFieldKey[];
 
-function outerInner(field: IkigaiFieldKey) {
-  const spot = CIRCLE_LAYOUT[field];
-  const dx = spot.x - CENTER;
-  const dy = spot.y - CENTER;
-  const len = Math.hypot(dx, dy) || 1;
-  return {
-    ox: spot.x + (dx / len) * R,
-    oy: spot.y + (dy / len) * R,
-    ix: spot.x - (dx / len) * R,
-    iy: spot.y - (dy / len) * R,
-  };
-}
-
 function zoneAt(x: number, y: number): string | null {
   const inside = insideFields(x, y);
   if (inside.length >= 3) return CENTER_ID;
@@ -272,6 +259,13 @@ const JOURNEY_CROSSES: Array<{
   { id: 'NECESIDAD+VALOR', name: 'VOCACIÓN', fields: ['NECESIDAD', 'VALOR'], x: 514, y: 518 },
 ];
 
+const FIELD_PALETTE: Record<IkigaiFieldKey, { stroke: string; fill: string }> = {
+  PASION: { stroke: '#aaa0df', fill: 'rgba(170, 160, 223, 0.08)' },
+  CAPACIDAD: { stroke: '#82b3cf', fill: 'rgba(130, 179, 207, 0.08)' },
+  NECESIDAD: { stroke: '#82c7a7', fill: 'rgba(130, 199, 167, 0.08)' },
+  VALOR: { stroke: '#d6b478', fill: 'rgba(214, 180, 120, 0.08)' },
+};
+
 export function IkigaiCircles({
   definition,
   counts,
@@ -365,50 +359,56 @@ export function IkigaiCircles({
     >
       <defs>
         {fields.map((field) => {
-          const pole = outerInner(field);
           const spot = CIRCLE_LAYOUT[field];
           return (
-            <g key={field}>
-              <linearGradient id={`ik-fill-${field}`} x1={pole.ox} y1={pole.oy} x2={pole.ix} y2={pole.iy} gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#ff0000" />
-                <stop offset="38%" stopColor="#c00100" />
-                <stop offset="68%" stopColor="#8b0000" />
-                <stop offset="100%" stopColor="#140000" />
-              </linearGradient>
-              <clipPath id={`ik-clip-${field}`} clipPathUnits="userSpaceOnUse">
-                <circle cx={spot.x} cy={spot.y} r={R} />
-              </clipPath>
-            </g>
+            <clipPath key={field} id={`ik-clip-${field}`} clipPathUnits="userSpaceOnUse">
+              <circle cx={spot.x} cy={spot.y} r={R} />
+            </clipPath>
           );
         })}
       </defs>
       <rect className="ik-map__plane" x="0" y="0" width="800" height="800" />
+      <circle
+        cx={CENTER}
+        cy={CENTER}
+        r={376}
+        fill="none"
+        stroke="rgba(244, 240, 232, 0.1)"
+        strokeWidth="1.5"
+        strokeDasharray="4 10"
+        pointerEvents="none"
+      />
       <g className="ik-map__fills">
         {fields.map((field) => {
           const spot = CIRCLE_LAYOUT[field];
+          const pal = FIELD_PALETTE[field];
+          const isFocus = focus === field;
           return (
             <circle
               key={`fill-${field}`}
-              className={`ik-map__fill${journey && !settled ? (focus === field ? ' is-focus' : done.has(field) ? ' is-done' : ' is-ahead') : ''}`}
-              fill={`url(#ik-fill-${field})`}
+              className={`ik-map__fill${journey && !settled ? (isFocus ? ' is-focus' : done.has(field) ? ' is-done' : ' is-ahead') : ''}`}
+              fill={pal.fill}
+              fillOpacity={isFocus ? 0.24 : 1}
               cx={spot.x}
               cy={spot.y}
               r={R}
             />
           );
         })}
-        {NAMED_CROSSES.map((zone) => (
-          <LensPaint key={`shade-${zone.id}`} id={`shade-${zone.id}`} fields={zone.fields} fillClass="ik-map__shade" lined={false} />
-        ))}
-        <CenterPaint fillClass="ik-map__shade is-center" lined={false} />
       </g>
       <g className="ik-map__strokes">
         {fields.map((field) => {
           const spot = CIRCLE_LAYOUT[field];
+          const pal = FIELD_PALETTE[field];
+          const isFocus = focus === field;
           return (
             <circle
               key={`stroke-${field}`}
-              className={`ik-map__stroke${unclear[field] ? ' is-unclear' : ''}${journey && focus === field ? ' is-focus' : ''}`}
+              className={`ik-map__stroke${unclear[field] ? ' is-unclear' : ''}${journey && isFocus ? ' is-focus' : ''}`}
+              stroke={pal.stroke}
+              strokeOpacity={isFocus ? 1 : 0.72}
+              strokeWidth={isFocus ? 3.2 : 1.8}
+              fill="none"
               cx={spot.x}
               cy={spot.y}
               r={R}
@@ -471,8 +471,8 @@ export function IkigaiCircles({
       })}
       {allDone ? (
         <g className="ik-map__reveal is-center">
-          <CenterPaint fillClass="ik-map__reveal-fill" lined />
-          <text className="ik-map__cross is-center" x={400} y={405} textAnchor="middle">
+          <circle cx={CENTER} cy={CENTER} r={54} fill="#14161a" stroke="#d6b478" strokeWidth="2" />
+          <text className="ik-map__cross is-center" x={CENTER} y={CENTER + 6} textAnchor="middle" fill="#d6b478">
             IKIGAI
           </text>
         </g>

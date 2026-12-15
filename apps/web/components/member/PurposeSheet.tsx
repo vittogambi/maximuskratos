@@ -121,6 +121,12 @@ export function PurposeSheet() {
   const [saving, setSaving] = useState(false);
   const requestLeave = useLeaveConfirm();
 
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   const savedSelected = rows?.find((row) => row.component === selectedKey) ?? null;
   const dirty = Boolean(
     editing &&
@@ -211,9 +217,14 @@ export function PurposeSheet() {
   };
 
   function handleDesignFromComponent(row: SheetRow) {
+    const meta = metaForComponent(row.component);
     writeDirectionExploreHandoff({
       statement: row.meaning.trim(),
       desiredChange: row.change?.trim() || row.matters?.trim() || null,
+      sourceKind: 'PURPOSE',
+      sourceLabel: `${row.label}, tu reflexión personal`,
+      sourceHref: '/proposito/hoja',
+      sourceExcerpt: row.meaning.trim(),
     });
     router.push('/disenar');
   }
@@ -273,8 +284,6 @@ export function PurposeSheet() {
               <article className={styles.detailCard}>
                 <div className={styles.detailHero}>
                   <PurposeEmblem component={savedSelected.component} size={46} active={isWorked || editing} />
-                  <p className={styles.detailEyebrow}>{`${num} / ${savedSelected.label.toUpperCase()}`}</p>
-                  <h2 className={styles.detailTitle}>{savedSelected.label}</h2>
                   <p className={styles.detailPrompt}>{ORIGIN[savedSelected.origin]}</p>
                 </div>
 

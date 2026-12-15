@@ -32,6 +32,9 @@ export function DirectionSynthesisContext({
   const [ikigai, setIkigai] = useState<IkigaiSynthesisSummary | null>(null);
   const [appliedKeys, setAppliedKeys] = useState<Record<string, boolean>>({});
   const [loaded, setLoaded] = useState(false);
+  const [expanded, setExpanded] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 900 : false,
+  );
 
   useEffect(() => {
     const token = getAccessToken();
@@ -103,12 +106,24 @@ export function DirectionSynthesisContext({
 
   return (
     <aside className={styles.wrap} aria-label="Contexto personal para construir tu dirección">
-      <p className={styles.eyebrow}>Dale forma a lo que importa</p>
-      <p className={styles.lead}>
-        Vuelve a lo que ya has expresado para escribir con tus propias palabras. Usar una referencia es opcional.
-      </p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <p className={styles.eyebrow} style={{ margin: 0 }}>Lo que ya has expresado</p>
+        <button
+          type="button"
+          className={styles.useBtn}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? 'Ocultar' : 'Consultar lo que ya has expresado'}
+        </button>
+      </div>
+      {expanded ? (
+        <>
+          <p className={styles.lead}>
+            Vuelve a lo que ya has expresado para escribir con tus propias palabras. Usar una referencia es opcional y no sobrescribe tu borrador.
+          </p>
 
-      <ul className={styles.list}>
+          <ul className={styles.list}>
         {purposePieces.map((piece) => {
           const key = `purpose-${piece.component}`;
           const used = Boolean(appliedKeys[key]);
@@ -195,6 +210,8 @@ export function DirectionSynthesisContext({
           </li>
         ) : null}
       </ul>
+        </>
+      ) : null}
     </aside>
   );
 }

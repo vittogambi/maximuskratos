@@ -271,6 +271,10 @@ function DirectionSaved({
                     writeDirectionExploreHandoff({
                       statement: data.statement.trim(),
                       desiredChange: data.desiredChange ?? null,
+                      sourceKind: 'DIRECTION',
+                      sourceLabel: 'Tu dirección personal',
+                      sourceHref: '/proposito',
+                      sourceExcerpt: data.statement.trim(),
                     });
                   }
                 }}
@@ -861,11 +865,6 @@ export function DirectionScreen() {
               <p className={styles.developLead}>
                 Una o dos frases bastan. Podrás revisarla cuando quieras.
               </p>
-              <DirectionSynthesisContext
-                onInsertReference={(text) => {
-                  setStatement((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
-                }}
-              />
               <TextAreaField
                 id="direction-statement"
                 label={CLEAR_FIELD.label}
@@ -881,6 +880,11 @@ export function DirectionScreen() {
                 <span>Tu versión anterior se conserva en el historial al guardar.</span>
                 <span className={styles.charPill}>{statement.trim().length} caracteres</span>
               </div>
+              <DirectionSynthesisContext
+                onInsertReference={(text) => {
+                  setStatement((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                }}
+              />
             </section>
           ) : null}
 
@@ -892,14 +896,6 @@ export function DirectionScreen() {
               <p className={styles.developLead}>
                 No hace falta tenerlo claro. Escribe la idea que te interesa y se guarda como provisional.
               </p>
-              {hasDirectionSources(sources) ? (
-                <DirectionSourcesBlock sources={sources} used={usedSources} onUse={useSource} />
-              ) : null}
-              <DirectionSynthesisContext
-                onInsertReference={(text) => {
-                  setStatement((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
-                }}
-              />
               <TextAreaField
                 id="direction-statement"
                 label={EXPLORE_FIELD.label}
@@ -911,6 +907,14 @@ export function DirectionScreen() {
                 }}
                 placeholder={EXPLORE_FIELD.placeholder}
                 aria-describedby={error ? 'direction-save-error' : undefined}
+              />
+              {hasDirectionSources(sources) ? (
+                <DirectionSourcesBlock sources={sources} used={usedSources} onUse={useSource} />
+              ) : null}
+              <DirectionSynthesisContext
+                onInsertReference={(text) => {
+                  setStatement((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                }}
               />
               <div className={styles.charMetaRow}>
                 <span>Puedes revisar o editar tu respuesta más adelante.</span>

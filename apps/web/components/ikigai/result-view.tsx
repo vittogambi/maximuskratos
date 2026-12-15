@@ -179,17 +179,92 @@ export function ResultView({
     index: index + 1,
     fields: FIELD_STEPS.filter((key) => hyp.coverage[key]),
   }));
+  const [focusField, setFocusField] = useState<IkigaiFieldKey | null>(null);
+  const focusedMaterial = focusField ? material.find((m) => m.key === focusField) ?? null : null;
+  const FIELD_ACCENTS: Record<IkigaiFieldKey, string> = {
+    PASION: '#aaa0df',
+    CAPACIDAD: '#82b3cf',
+    NECESIDAD: '#82c7a7',
+    VALOR: '#d6b478',
+  };
   const circleMap = (
-    <div className="ik-result-map">
-    <IkigaiCircles
-      definition={definition}
-      counts={circleCounts}
-      unclear={circleUnclear}
-      markers={circleMarkers}
-      activeId={result.selectedHypothesisId}
-      interactive={false}
-      reached={[...FIELD_STEPS]}
-    />
+    <div className="ik-result-map" style={{ display: 'grid', gap: 12 }}>
+      <IkigaiCircles
+        definition={definition}
+        counts={circleCounts}
+        unclear={circleUnclear}
+        markers={circleMarkers}
+        activeId={result.selectedHypothesisId}
+        focus={focusField}
+        interactive={false}
+        reached={[...FIELD_STEPS]}
+      />
+      <div
+        role="group"
+        aria-label="Perspectivas de tu IKIGAI"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}
+      >
+        {FIELD_STEPS.map((key) => {
+          const active = focusField === key;
+          const color = FIELD_ACCENTS[key];
+          const count = circleCounts[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFocusField((cur) => (cur === key ? null : key))}
+              style={{
+                display: 'grid',
+                gap: 2,
+                textAlign: 'left',
+                padding: '10px 12px',
+                minHeight: 48,
+                borderRadius: 12,
+                border: active ? `1px solid ${color}` : '1px solid rgba(255, 255, 255, 0.08)',
+                background: active ? 'rgba(255, 255, 255, 0.05)' : '#14161a',
+                color: '#f4f0e8',
+                cursor: 'pointer',
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 620, color }}>{fieldTitle(definition, key)}</span>
+              <span style={{ fontSize: 11.5, color: '#a4a7b0' }}>
+                {count === 0 ? 'Sin ideas registradas' : count === 1 ? '1 idea' : `${count} ideas`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {focusedMaterial ? (
+        <div
+          aria-live="polite"
+          style={{
+            padding: '12px 14px',
+            borderRadius: 12,
+            border: `1px solid ${FIELD_ACCENTS[focusedMaterial.key]}55`,
+            background: '#14161a',
+            display: 'grid',
+            gap: 6,
+          }}
+        >
+          <strong style={{ fontSize: 13, color: FIELD_ACCENTS[focusedMaterial.key] }}>
+            {fieldTitle(definition, focusedMaterial.key)}
+          </strong>
+          {focusedMaterial.items.length > 0 ? (
+            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: '#f4f0e8' }}>
+              {focusedMaterial.items.map((item) => item.text).join(' · ')}
+            </p>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: '#a4a7b0' }}>
+              Todavía no anotaste ideas en esta perspectiva.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p style={{ margin: 0, fontSize: 12.5, color: '#a4a7b0' }}>
+          Selecciona una perspectiva para consultar las ideas que anotaste.
+        </p>
+      )}
     </div>
   );
 
@@ -308,6 +383,10 @@ export function ResultView({
       trialWhat: live?.action?.trim() || undefined,
       trialDiscover: live?.focus?.trim() || undefined,
       trialObserve: live?.signal?.trim() || undefined,
+      sourceKind: 'IKIGAI',
+      sourceLabel: 'Tu síntesis de IKIGAI',
+      sourceHref: typeof window !== 'undefined' ? window.location.pathname : '/ikigai/empezar',
+      sourceExcerpt: primary.text.trim(),
     });
     router.push('/disenar');
   }
