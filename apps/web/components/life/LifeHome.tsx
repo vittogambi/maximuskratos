@@ -1084,7 +1084,7 @@ export function LifeHome({
                       <li key={`log-${log.id}`}>
                         <div className={styles.timeRow}>
                           <span className={styles.timeCol}>
-                            <strong>{log.source === 'HABITUAL' ? 'Rutina' : 'Hoy'}</strong>
+                            <strong>{log.source === 'HABITUAL' ? 'Rutina' : isPast ? 'Hecho' : 'Hoy'}</strong>
                             <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Registrado'}</span>
                           </span>
                           <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
@@ -1105,8 +1105,10 @@ export function LifeHome({
                                 {log.status === 'PARTIAL'
                                   ? 'Hice una parte'
                                   : log.status === 'SKIPPED'
-                                    ? 'Hoy no la hice'
-                                    : 'Registrada hoy'}
+                                    ? 'No la hice'
+                                    : isPast
+                                      ? 'Registrada'
+                                      : 'Registrada hoy'}
                                 {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
                                 {log.note ? `, ${log.note}` : ''}
                               </span>
