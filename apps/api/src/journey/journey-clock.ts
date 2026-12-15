@@ -1,24 +1,60 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 
-function isTestClockAllowed(): boolean {
-  // Never honor test clock or race hooks in hosted release environments (e.g. Railway staging/prod).
-  if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID) return false;
-  if (process.env.NODE_ENV === 'production' && process.env.MK_ISOLATED_TEST_CLOCK !== '1') return false;
+const RELEASE_APP_ENVS = new Set(['staging', 'production']);
+const RELEASE_LIFE_PROFILES = new Set(['staging', 'production']);
+
+/**
+ * True when the process runs in a hosted or declared release environment
+ * (Railway, staging, or production). No test-clock override may bypass this.
+ */
+export function isReleaseRuntime(env: Record<string, string | undefined> = process.env): boolean {
+  if (env.RAILWAY_ENVIRONMENT || env.RAILWAY_PROJECT_ID) return true;
+  if (env.MK_APP_ENV && RELEASE_APP_ENVS.has(env.MK_APP_ENV.trim().toLowerCase())) return true;
+  if (env.MK_LIFE_PROFILE && RELEASE_LIFE_PROFILES.has(env.MK_LIFE_PROFILE.trim().toLowerCase())) return true;
+  return false;
+}
+
+/**
+ * Test clocks and race hooks are strictly restricted to non-release local isolated runs.
+ * No override flag (`MK_ISOLATED_TEST_CLOCK`) can re-enable them in release runtimes.
+ */
+export function isTestClockAllowed(env: Record<string, string | undefined> = process.env): boolean {
+  if (isReleaseRuntime(env)) return false;
+  if (env.NODE_ENV === 'production') return false;
   return true;
+}
+
+/** Forbidden test/debug environment variables detected for a release boot. */
+export function detectForbiddenReleaseEnvVars(env: Record<string, string | undefined> = process.env): string[] {
+  const isStrict = isReleaseRuntime(env) || env.NODE_ENV === 'production';
+  if (!isStrict) return [];
+  const forbidden: string[] = [];
+  if (env.MK_CLOCK_DAY?.trim()) forbidden.push('MK_CLOCK_DAY');
+  if (env.MK_WEEK_HOOK?.trim()) forbidden.push('MK_WEEK_HOOK');
+  if (env.MK_ISOLATED_TEST_CLOCK?.trim()) forbidden.push('MK_ISOLATED_TEST_CLOCK');
+  if (env.MK_LIFE_LAB?.trim() === '1') forbidden.push('MK_LIFE_LAB');
+  if (env.MK_TRACE_HTTP?.trim() === '1') forbidden.push('MK_TRACE_HTTP');
+  if (env.MK_TRACE_FILE?.trim()) forbidden.push('MK_TRACE_FILE');
+  return forbidden;
+}
+
+/** Civil YYYY-MM-DD in America/Santiago for any UTC instant (DST-aware). */
+export function civilDateInSantiago(instant: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
 }
 
 /** Civil date in America/Santiago. Tests replace this provider. JWT and sessions keep the system clock. */
 @Injectable()
 export class JourneyClock {
   today(): string {
-    // Unset in production. The HTTP suite sets it so a rebooted app keeps the same civil day.
+    // Unset in release. Local isolated suites may set MK_CLOCK_DAY when NODE_ENV !== 'production'.
     if (process.env.MK_CLOCK_DAY && isTestClockAllowed()) return process.env.MK_CLOCK_DAY;
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Santiago',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
+    return civilDateInSantiago(new Date());
   }
 
   /** Instant for journey timestamps such as activation. Follows MK_CLOCK_DAY so simulated weeks stay coherent. */
@@ -36,13 +72,13 @@ export function journeyNow(clock: { today(): string; now?: () => Date }): Date {
 let raceEntered = 0;
 let raceRelease: (() => void) | undefined;
 
-/** Test-only. Production leaves MK_WEEK_HOOK unset. */
+/** Test-only. Release leaves MK_WEEK_HOOK unset. */
 export function resetWeekHookForTests(): void {
   raceEntered = 0;
   raceRelease = undefined;
 }
 
-/** No-op unless MK_WEEK_HOOK is set by the HTTP suite. */
+/** No-op unless MK_WEEK_HOOK is set in a local non-release environment. */
 @Injectable()
 export class WeekApplyHook {
   async beforeActionWrite(): Promise<void> {
