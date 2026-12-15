@@ -1321,12 +1321,22 @@ function TimeGrid({
       </div>
 
       <div className={styles.gridFooter}>
-        <span className={styles.gridFooterLegend} aria-hidden="true">
-          <span><b style={{ color: '#83abc9' }}>●</b> Prevista</span>
-          <span><b style={{ color: '#80c5a5' }}>✓</b> Realizada</span>
-          <span><b style={{ color: '#d9b87b' }}>◐</b> Parcial</span>
-          <span><b style={{ color: '#92959d' }}>◌</b> Sin registro</span>
-        </span>
+        <div className={styles.gridFooterLegend} role="group" aria-label="Leyenda de marcadores del calendario">
+          <span><b style={{ color: '#83abc9' }} aria-hidden="true">●</b> Prevista</span>
+          <span><b style={{ color: '#80c5a5' }} aria-hidden="true">✓</b> Realizada</span>
+          <span><b style={{ color: '#d9b87b' }} aria-hidden="true">◐</b> Parcial</span>
+          <span><b style={{ color: '#92959d' }} aria-hidden="true">◌</b> Sin registro</span>
+          <details style={{ display: 'inline-block' }}>
+            <summary style={{ cursor: 'pointer', color: '#ddb878', fontWeight: 600, listStyle: 'none' }}>
+              Más marcadores
+            </summary>
+            <span style={{ display: 'inline-flex', gap: 10, marginLeft: 10, color: 'var(--color-text-secondary)' }}>
+              <span><b style={{ color: '#c59a81' }} aria-hidden="true">−</b> No realizada</span>
+              <span><b style={{ color: '#92959d' }} aria-hidden="true">⊘</b> No correspondía</span>
+              <span><b style={{ color: '#d9b87b' }} aria-hidden="true">✦</b> Reflexión</span>
+            </span>
+          </details>
+        </div>
         <span className={styles.gridFooterMeta}>
           {canDrag ? 'Arrastra o selecciona una sesión · ' : ''}24 horas consultables
         </span>

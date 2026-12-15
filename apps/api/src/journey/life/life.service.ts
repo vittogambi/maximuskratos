@@ -714,8 +714,8 @@ export class LifeService {
       exception: body.exception,
     });
     if (!body.start) {
-      await tx.lifeOccurrence.update({
-        where: { id: occ.id },
+      const updated = await tx.lifeOccurrence.updateMany({
+        where: { id: occ.id, revision: body.expectedRevision },
         data: {
           plannedDay: body.day,
           plannedStart: null,
@@ -723,9 +723,10 @@ export class LifeService {
           spansNextDay: false,
           origin: 'WEEK',
           status: body.moved || occ.plannedDay ? 'MOVED' : 'EXPECTED',
-          revision: occ.revision + 1,
+          revision: { increment: 1 },
         },
       });
+      if (updated.count === 0) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
       return this.snapshot(tx, userId);
     }
     const startMin = parseClock(body.start);
@@ -738,8 +739,8 @@ export class LifeService {
       throw new LifeError('DURATION_INVALID', 'Indica una duración antes de fijar una hora de inicio y término.');
     }
     const clock = endClock(body.start, minutes);
-    await tx.lifeOccurrence.update({
-      where: { id: occ.id },
+    const updated = await tx.lifeOccurrence.updateMany({
+      where: { id: occ.id, revision: body.expectedRevision },
       data: {
         plannedDay: body.day,
         plannedStart: body.start,
@@ -747,9 +748,10 @@ export class LifeService {
         spansNextDay: clock.spansNextDay,
         origin: 'WEEK',
         status: body.moved || occ.plannedDay ? 'MOVED' : 'EXPECTED',
-        revision: occ.revision + 1,
+        revision: { increment: 1 },
       },
     });
+    if (updated.count === 0) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
     return this.snapshot(tx, userId);
   }
 

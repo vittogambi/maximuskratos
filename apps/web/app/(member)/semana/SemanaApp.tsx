@@ -149,6 +149,14 @@ export function SemanaApp() {
     title: string;
     prevDay: number;
     prevStart: string | null;
+    expectedRevision: number;
+  } | null>(null);
+  const [undoConflict, setUndoConflict] = useState<{
+    sessionId: string;
+    title: string;
+    currentDay: string | null;
+    currentStart: string | null;
+    currentEnd: string | null;
   } | null>(null);
 
   const currentMonday = template ? mondayOf(template.today) : null;
@@ -404,12 +412,16 @@ export function SemanaApp() {
     }
   }
 
-  async function writePlace(session: WeekSession, draft: { day: number; start: string | null }, control: 'save' | 'replace' | 'clear-hour') {
-    if (!liveSnapshot) return;
+  async function writePlace(
+    session: WeekSession,
+    draft: { day: number; start: string | null },
+    control: 'save' | 'replace' | 'clear-hour',
+    expectedRevisionOverride?: number,
+  ): Promise<{ ok: boolean; conflict?: boolean; revision?: number }> {
+    if (!liveSnapshot) return { ok: false };
     const iso = isoFromWeekday(liveSnapshot.weekStart, draft.day);
-    const end = draft.start ? clockAfter(draft.start, session.minutes) : null;
     const payload = {
-      expectedRevision: session.revision,
+      expectedRevision: expectedRevisionOverride ?? session.revision,
       day: iso,
       exception: true,
       ...(draft.start ? { start: draft.start } : {}),
@@ -421,7 +433,7 @@ export function SemanaApp() {
     const result = await commit(control, `/life/occurrences/${session.id}/place`, { commandKey: key, ...payload }, { skipTemplate: true });
     if (result.status === 409) {
       setSessionConflict(true);
-      return;
+      return { ok: false, conflict: true };
     }
     const read = result.body && 'activities' in result.body ? (result.body as unknown as SnapshotResponse) : null;
     const confirmed = Boolean(read && occurrenceApplied(read, session.id, { day: iso, start: draft.start }));
@@ -434,7 +446,8 @@ export function SemanaApp() {
         setSessionId(null);
         setSessionConflict(false);
         setAttemptKey(null);
-        return;
+        const freshOcc = snap.activities.flatMap((a) => a.occurrences).find((o) => o.id === session.id);
+        return { ok: true, revision: freshOcc?.revision };
       }
     }
     if (editorAfterAttempt(confirmed ? 'confirmed' : 'absent', !result.ok || !confirmed) === 'close') {
@@ -442,9 +455,10 @@ export function SemanaApp() {
       setSessionConflict(false);
       setAttemptKey(null);
       setSummaryBump((n) => n + 1);
-      return true;
+      const savedOcc = read?.activities.flatMap((a) => a.occurrences).find((o) => o.id === session.id);
+      return { ok: true, revision: savedOcc?.revision };
     }
-    return false;
+    return { ok: false };
   }
 
   function handleProposeMove(proposal: DragMoveProposal) {
@@ -465,8 +479,8 @@ export function SemanaApp() {
     if (!moveProposal) return;
     const { session, fromDay, fromStart, toDay, toStart } = moveProposal;
     setMoveError(null);
-    const ok = await writePlace(session, { day: toDay, start: toStart }, 'save');
-    if (ok) {
+    const res = await writePlace(session, { day: toDay, start: toStart }, 'save');
+    if (res.ok) {
       setMoveProposal(null);
       setFocusDay(toDay);
       setUndoMove({
@@ -474,7 +488,16 @@ export function SemanaApp() {
         title: session.name,
         prevDay: fromDay,
         prevStart: fromStart,
+        expectedRevision: res.revision ?? session.revision + 1,
       });
+    } else if (res.conflict) {
+      setMoveError('Esta sesión cambió en otra ventana. Recarga antes de moverla.');
+      if (token) {
+        const fresh = await getLife(token, '/life/snapshot');
+        if (!fresh.unknown && fresh.status < 400 && fresh.body && 'activities' in fresh.body) {
+          setSnapshot(fresh.body as unknown as SnapshotResponse);
+        }
+      }
     } else {
       setMoveError('No pudimos confirmar el movimiento. Tu sesión sigue en su horario anterior.');
     }
@@ -489,7 +512,37 @@ export function SemanaApp() {
       setError('La sesión cambió. Ábrela para moverla de nuevo.');
       return;
     }
-    await writePlace(latestSession, { day: target.prevDay, start: target.prevStart }, 'save');
+    const res = await writePlace(
+      latestSession,
+      { day: target.prevDay, start: target.prevStart },
+      'save',
+      target.expectedRevision,
+    );
+    if (res.conflict) {
+      let currentDay: string | null = null;
+      let currentStart: string | null = null;
+      let currentEnd: string | null = null;
+      if (token) {
+        const fresh = await getLife(token, '/life/snapshot');
+        if (!fresh.unknown && fresh.status < 400 && fresh.body && 'activities' in fresh.body) {
+          const snap = fresh.body as unknown as SnapshotResponse;
+          setSnapshot(snap);
+          const occ = snap.activities.flatMap((a) => a.occurrences).find((o) => o.id === target.sessionId);
+          if (occ) {
+            currentDay = occ.plannedDay;
+            currentStart = occ.plannedStart;
+            currentEnd = occ.plannedEnd;
+          }
+        }
+      }
+      setUndoConflict({
+        sessionId: target.sessionId,
+        title: target.title,
+        currentDay,
+        currentStart,
+        currentEnd,
+      });
+    }
   }
 
   async function writeSimple(session: WeekSession, path: 'unanchor' | 'cancel', expect: { day: string | null; start: string | null; status?: string }) {
@@ -947,6 +1000,58 @@ export function SemanaApp() {
           </BottomSheet>
         );
       })() : null}
+
+      {undoConflict ? (
+        <BottomSheet
+          open
+          onOpenChange={(open) => {
+            if (!open) setUndoConflict(null);
+          }}
+          title="No pudimos deshacer este movimiento."
+          description="Esta sesión se modificó después de tu último cambio. Conservamos su horario actual."
+          actions={
+            <>
+              <Button
+                variant="primary"
+                block
+                onClick={() => {
+                  const id = undoConflict.sessionId;
+                  setUndoConflict(null);
+                  setSessionConflict(false);
+                  setSessionId(id);
+                }}
+              >
+                Revisar sesión actual
+              </Button>
+              <Button variant="secondary" block onClick={() => setUndoConflict(null)}>
+                Cerrar
+              </Button>
+            </>
+          }
+        >
+          <div style={{ display: 'grid', gap: 10 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
+              Cambio posterior detectado
+            </span>
+            <div className={weekLiveStyles.moveBox}>
+              <span className={weekLiveStyles.moveBoxLabel}>Horario vigente</span>
+              <span className={weekLiveStyles.moveBoxDay}>
+                {undoConflict.currentDay ? longCivilDay(undoConflict.currentDay) : undoConflict.title}
+              </span>
+              {undoConflict.currentStart ? (
+                <span className={weekLiveStyles.moveBoxTime}>
+                  {undoConflict.currentEnd
+                    ? `${undoConflict.currentStart}–${undoConflict.currentEnd}`
+                    : undoConflict.currentStart}
+                </span>
+              ) : null}
+            </div>
+            <p className={weekLiveStyles.moveScopeNote}>
+              Tu rutina habitual y tus registros de ejecución permanecen intactos.
+            </p>
+          </div>
+        </BottomSheet>
+      ) : null}
 
       {undoMove ? (
         <Toast
