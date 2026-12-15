@@ -359,6 +359,17 @@ export type DesignView = {
   minimum: boolean;
   change: { text: string; why: string | null; goal: string | null; contextReadingIds: string[]; purposeRevisionId: string | null; linkKind: string | null };
   directionAtDraft: { purposeRevisionId: string; revision: number; statement: string | null } | null;
+  origin?: {
+    kind: 'DIRECTION' | 'PURPOSE_COMPONENT' | 'IKIGAI_SESSION' | 'DAILY_REFLECTION';
+    sourceId: string;
+    versionId: string | null;
+    label: string;
+    capturedText: string;
+    capturedAt: string;
+    sourceStillCurrent: boolean;
+    sourceAccessible: boolean;
+    href: string | null;
+  } | null;
   result: { saved: boolean; mode: ResultMode | null; soughtOutcome: string | null; criterion: string | null; evidenceHint: string | null; horizonWeeks: number };
   strategy: DesignStrategy | null;
   template: Template | null;

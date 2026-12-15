@@ -568,7 +568,107 @@ export function WeekReviewScreen() {
         </section>
       ) : null}
       <div className={styles.flow}>
-      {interventionPlans.map((plan) => {
+      {interventionPlans.length > 1 && !planIdParam && data ? (() => {
+        const planRows = interventionPlans.map((plan) => {
+          const ids = new Set(plan.actions.filter((a) => a.active !== false).map((a) => a.id));
+          const recs = data.records.filter((r) => ids.has(r.actionId) && r.day >= viewedWeek && r.day <= weekEnd);
+          const done = recs.filter((r) => r.status === 'DONE').length;
+          const partial = recs.filter((r) => r.status === 'PARTIAL').length;
+          const skipped = recs.filter((r) => r.status === 'SKIPPED').length;
+          return { plan, done, partial, skipped };
+        });
+        const totalDone = planRows.reduce((s, r) => s + r.done, 0);
+        const totalPartial = planRows.reduce((s, r) => s + r.partial, 0);
+        const totalSkipped = planRows.reduce((s, r) => s + r.skipped, 0);
+        return (
+          <section
+            aria-label="Resumen unificado de tus planes esta semana"
+            style={{
+              display: 'grid',
+              gap: 12,
+              padding: 16,
+              borderRadius: 16,
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#14161a',
+            }}
+          >
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
+              01 · Lo que ocurrió
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              <div style={{ padding: 10, borderRadius: 12, background: '#0c0d10', textAlign: 'center' }}>
+                <strong style={{ display: 'block', fontSize: 22, color: '#82c7a5' }}>{totalDone}</strong>
+                <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>Realizadas</span>
+              </div>
+              <div style={{ padding: 10, borderRadius: 12, background: '#0c0d10', textAlign: 'center' }}>
+                <strong style={{ display: 'block', fontSize: 22, color: '#d8b77c' }}>{totalPartial}</strong>
+                <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>Parcial</span>
+              </div>
+              <div style={{ padding: 10, borderRadius: 12, background: '#0c0d10', textAlign: 'center' }}>
+                <strong style={{ display: 'block', fontSize: 22, color: '#c59a81' }}>{totalSkipped}</strong>
+                <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>No hecha</span>
+              </div>
+            </div>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+              {planRows.map(({ plan, done, partial, skipped }) => {
+                const bits = [
+                  done > 0 ? `${done} ${done === 1 ? 'realizada' : 'realizadas'}` : null,
+                  partial > 0 ? `${partial} ${partial === 1 ? 'parcial' : 'parciales'}` : null,
+                  skipped > 0 ? `${skipped} ${skipped === 1 ? 'no hecha' : 'no hechas'}` : null,
+                ].filter(Boolean);
+                return (
+                  <li
+                    key={plan.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      paddingTop: 8,
+                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ display: 'block', fontSize: 14.5, color: '#f4f0e8' }}>{plan.title}</strong>
+                      <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
+                        {bits.length > 0 ? bits.join(', ') : 'Sin registros esta semana'}
+                      </span>
+                    </div>
+                    <ButtonLink variant="ghost" href={`/planes/${plan.id}`}>
+                      Ver →
+                    </ButtonLink>
+                  </li>
+                );
+              })}
+            </ul>
+            <details style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: 10 }}>
+              <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#ddb878' }}>
+                Revisar indicadores detallados por plan
+              </summary>
+              <div style={{ display: 'grid', gap: 14, paddingTop: 12 }}>
+                {interventionPlans.map((plan) => {
+                  const territory = TERRITORY_LABEL[plan.territory ?? 'MENTALIDAD'] ?? territoryParam ?? 'mentalidad';
+                  return (
+                    <IndicatorCheckin
+                      key={plan.id}
+                      territory={territory}
+                      planId={plan.id}
+                      weekStart={viewedWeek}
+                      surface="review"
+                      planTitle={plan.title}
+                      showHeading
+                      editable={Boolean(data?.today && viewedWeek && weekEnd && data.today >= viewedWeek && data.today <= weekEnd && !weekClosed)}
+                      onOpenOccasions={setOpenOccasions}
+                      onActivity={onWrite}
+                    />
+                  );
+                })}
+              </div>
+            </details>
+          </section>
+        );
+      })() : (
+        interventionPlans.map((plan) => {
           const territory = TERRITORY_LABEL[plan.territory ?? 'MENTALIDAD'] ?? territoryParam ?? 'mentalidad';
           return (
             <IndicatorCheckin
@@ -578,13 +678,14 @@ export function WeekReviewScreen() {
               weekStart={viewedWeek}
               surface="review"
               planTitle={plan.title}
-              showHeading={interventionPlans.length > 1}
+              showHeading={false}
               editable={Boolean(data?.today && viewedWeek && weekEnd && data.today >= viewedWeek && data.today <= weekEnd && !weekClosed)}
               onOpenOccasions={setOpenOccasions}
               onActivity={onWrite}
             />
           );
-        })}
+        })
+      )}
       {legacyPlans.length > 0 && viewedWeek ? (
         <LegacyCalendarWeekReview
           plans={legacyPlans}

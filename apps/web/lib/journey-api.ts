@@ -236,10 +236,12 @@ export type SynthesisPayload = {
 export type CalendarPayload = {
   timezone: string;
   weekStart: string;
+  currentWeekStart?: string;
   today: string;
   plans: PlanRow[];
-  records: { id: string; actionId: string; day: string; status: string; revision?: number; note: string | null; resultNote?: string | null }[];
+  records: { id: string; actionId: string; day: string; status: string; occurrenceKey?: string; revision?: number; note: string | null; resultNote?: string | null }[];
   schedules?: { actionId: string; effectiveFrom: string; effectiveTo: string | null; kind: string }[];
+  hasHistoricalPlanData?: boolean;
 };
 
 export type ActionDomainName = 'MENTE' | 'ESPIRITU' | 'CUERPO';
@@ -316,8 +318,10 @@ export const addAction = (
   body: { title: string; doneWhen: string; weekday?: number; guideId?: string; contentTags?: string[]; healthLimit?: string; conversation?: string; occasionsPerWeek?: number; minutesPerOccasion?: number; templateRef?: string; minimumVersion?: string },
 ) =>
   send(`/api/v1/journey/plans/${planId}/actions`, token, { method: 'POST', body: JSON.stringify(body) });
-export const journeyCalendar = (token: string, init?: RequestInit) =>
-  send<CalendarPayload>('/api/v1/journey/calendar', token, init);
+export const journeyCalendar = (token: string, init?: RequestInit, weekStart?: string | null) => {
+  const qs = weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : '';
+  return send<CalendarPayload>(`/api/v1/journey/calendar${qs}`, token, init);
+};
 
 export type OccasionSummaryPayload = {
   weekStart: string;

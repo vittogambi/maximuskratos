@@ -24,6 +24,13 @@ import { PlanOutcomeContractEditor } from './PlanOutcomeContractEditor';
 import { PlanLifeBridge } from './PlanLifeBridge';
 import { ActionRecordSheet, type RecordTargetAction } from '@/components/life/ActionRecordSheet';
 import { DailyReflectionSheet } from '@/components/life/DailyReflectionSheet';
+import { LivingDateStrip } from '@/components/calendar/LivingDateStrip';
+import {
+  fetchCalendarSummary,
+  monthGridBoundsFor,
+  weekBoundsFor,
+  type DayActivitySummaryDto,
+} from '@/lib/calendar-summary-api';
 import {
   fetchDailyReflections,
   type DailyReflectionDto,
@@ -82,8 +89,54 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [planReflections, setPlanReflections] = useState<DailyReflectionDto[]>([]);
   const [reflectionOpen, setReflectionOpen] = useState(false);
   const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDate, setSelectedDate] = useState<string>(() => santiagoToday());
+  const [calView, setCalView] = useState<'week' | 'month'>('week');
+  const [planSummaries, setPlanSummaries] = useState<Record<string, DayActivitySummaryDto>>({});
+  const [summaryBump, setSummaryBump] = useState(0);
   const todayIso = calendar?.today ?? santiagoToday();
+  const initializedDateRef = useRef(false);
+
+  useEffect(() => {
+    if (calendar?.today && !initializedDateRef.current) {
+      initializedDateRef.current = true;
+      setSelectedDate(calendar.today);
+    }
+  }, [calendar?.today]);
+
+  const activeWeekStart = weekBoundsFor(selectedDate).weekStart;
+  const currentWeekStart = calendar?.currentWeekStart ?? weekBoundsFor(todayIso).weekStart;
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    void journeyCalendar(token, undefined, activeWeekStart)
+      .then((cal) => {
+        if (!cancelled) setCalendar(cal);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWeekStart, summaryBump]);
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    const bounds = calView === 'month' ? monthGridBoundsFor(selectedDate) : weekBoundsFor(selectedDate);
+    void fetchCalendarSummary(token, { from: bounds.from, to: bounds.to, planId }).then((res) => {
+      if (cancelled || !res) return;
+      setPlanSummaries((prev) => {
+        const next = { ...prev };
+        for (const row of res.days) next[row.date] = row;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDate, calView, planId, summaryBump]);
   const toolsPanelId = useId();
   const [resuming, setResuming] = useState(false);
   const [pausing, setPausing] = useState(false);
@@ -171,11 +224,10 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const primary = primaryAction(summary, todayIso);
   const exploring = summary.resultMode === 'EXPLORATION';
   const designedActions = summary.actions ?? [];
-  const baseWeekStart = calendar?.weekStart ?? todayIso;
-  const weekStart = addIsoDays(baseWeekStart, weekOffset * 7);
+  const weekStart = activeWeekStart;
   const weekEnd = addIsoDays(weekStart, 6);
-  const isFuturePreview = weekOffset > 0;
-  const isPastWeek = weekOffset < 0;
+  const isFuturePreview = selectedDate > todayIso;
+  const isPastWeek = weekStart < currentWeekStart;
   const weekRecordsFor = (actionId: string) =>
     (calendar?.records ?? [])
       .filter((r) => r.actionId === actionId && r.day >= weekStart && r.day <= weekEnd && r.status !== 'PENDING')
@@ -268,46 +320,26 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         <section className={`mk-mx-surface mk-plans-block ${styles.weekCard}`} aria-label="Esta semana">
           <div className={styles.weekHead}>
             <span className={styles.weekEyebrow}>
-              {weekOffset === 0 ? 'Esta semana' : isPastWeek ? 'Semana anterior' : 'Próxima semana'}
+              {weekStart === currentWeekStart ? 'Esta semana' : isPastWeek ? 'Semana anterior' : 'Próxima semana'}
             </span>
             <span className={styles.weekRange}>{shortWeekRange(weekStart)}</span>
           </div>
-          <div className={styles.weekNav} role="group" aria-label="Cambiar semana consultada">
-            <button
-              type="button"
-              className={styles.weekNavBtn}
-              disabled={weekOffset <= -2}
-              onClick={() => setWeekOffset((v) => Math.max(-2, v - 1))}
-            >
-              <ChevronLeft size={15} aria-hidden="true" />
-              Anterior
-            </button>
-            {weekOffset !== 0 ? (
-              <button
-                type="button"
-                className={styles.weekNavBtn}
-                onClick={() => setWeekOffset(0)}
-              >
-                Actual
-              </button>
-            ) : (
-              <Link href={`/semana/revision?planId=${summary.id}`} className={styles.weekLink}>
-                Revisar y adaptar
-              </Link>
-            )}
-            <button
-              type="button"
-              className={styles.weekNavBtn}
-              disabled={weekOffset >= 1}
-              onClick={() => setWeekOffset((v) => Math.min(1, v + 1))}
-            >
-              Siguiente
-              <ChevronRight size={15} aria-hidden="true" />
-            </button>
-          </div>
+          <LivingDateStrip
+            todayIso={todayIso}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            summaries={planSummaries}
+            layoutContext={`plan-${planId}`}
+            viewMode={calView}
+            onViewModeChange={setCalView}
+          />
           {isFuturePreview ? (
+            <p className={styles.weekSummaryLine} role="status">
+              Puedes organizar fechas futuras, pero podrás registrar lo ocurrido cuando llegue este día.
+            </p>
+          ) : isPastWeek && calendar?.hasHistoricalPlanData === false ? (
             <p className={styles.weekSummaryLine}>
-              Vista previa de la próxima semana ({shortWeekRange(weekStart)}). Consultar este periodo no crea registros ni materializa tu calendario.
+              No disponemos de planificación histórica para esa semana.
             </p>
           ) : null}
           {leadRecurringAction ? (() => {
@@ -339,21 +371,23 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                         <button
                           key={idx}
                           type="button"
+                          disabled={isFuturePreview}
                           className={`${styles.sessionCard} ${st === 'DONE' ? styles.sessionDone : ''} ${st === 'PARTIAL' ? styles.sessionPartial : ''}`}
-                          onClick={() =>
+                          onClick={() => {
+                            if (isFuturePreview) return;
                             setRecordTarget({
                               actionId: leadRecurringAction.id,
                               planId,
                               title: leadRecurringAction.title,
                               territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                              day: rec?.day ?? todayIso,
-                              occurrenceKey: occKey ?? (idx > 0 && recs.some((r) => r.day === todayIso) ? `slot-${idx + 1}` : undefined),
+                              day: rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
+                              occurrenceKey: occKey ?? (idx > 0 && recs.some((r) => r.day === selectedDate) ? `slot-${idx + 1}` : undefined),
                               doneWhen: leadRecurringAction.doneWhen,
                               currentStatus: rec?.status,
                               currentNote: rec?.note,
                               currentRevision: typeof rec?.revision === 'number' ? rec.revision : null,
-                            })
-                          }
+                            });
+                          }}
                         >
                           <span className={styles.sessionIcon} aria-hidden="true">
                             {st === 'DONE' ? (
@@ -906,9 +940,11 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       <ActionRecordSheet
         open={Boolean(recordTarget)}
         target={recordTarget}
+        todayIso={todayIso}
         onClose={() => setRecordTarget(null)}
         onSaved={() => {
           invalidatePlansListCache();
+          setSummaryBump((n) => n + 1);
           reload();
         }}
       />

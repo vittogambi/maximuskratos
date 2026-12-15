@@ -5,6 +5,14 @@ import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from 
 import { Button } from '@/components/ui/Button';
 import { WeekPlanPanel } from './WeekPlanPanel';
 import { WeekLivedView } from './WeekLivedView';
+import { LivingDateStrip } from '@/components/calendar/LivingDateStrip';
+import {
+  fetchCalendarSummary,
+  monthGridBoundsFor,
+  weekBoundsFor,
+  type DayActivitySummaryDto,
+} from '@/lib/calendar-summary-api';
+import { getAccessToken } from '@/lib/auth-storage';
 import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
 import { blocksOnDay } from '@/app/prototipos/vida/v4/blocks';
 import { TYPE_LABEL } from '@/app/prototipos/vida/v4/catalog';
@@ -193,6 +201,43 @@ export function WeekSurface({
 
   const presentLabel = presentation === 'list' ? 'Lista' : presentation === 'grid' ? 'Cuadrícula' : 'Resumen';
 
+  const [calView, setCalView] = useState<'week' | 'month'>('week');
+  const [calSummaries, setCalSummaries] = useState<Record<string, DayActivitySummaryDto>>({});
+  const selectedIso = weekStart ? isoFromWeekday(weekStart, focusDay) : today;
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token || !selectedIso) return;
+    let cancelled = false;
+    const bounds = calView === 'month' ? monthGridBoundsFor(selectedIso) : weekBoundsFor(selectedIso);
+    void fetchCalendarSummary(token, { from: bounds.from, to: bounds.to }).then((res) => {
+      if (cancelled || !res) return;
+      setCalSummaries((prev) => {
+        const next = { ...prev };
+        for (const row of res.days) next[row.date] = row;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedIso, calView, weekStart]);
+
+  const handleSelectCalendarIso = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay() || 7;
+    if (weekStart && onShiftWeek) {
+      const targetMon = weekBoundsFor(iso).weekStart;
+      if (targetMon !== weekStart) {
+        const [wy, wm, wd] = weekStart.split('-').map(Number);
+        const [ty, tm, td] = targetMon.split('-').map(Number);
+        const deltaWeeks = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(wy, wm - 1, wd)) / (7 * 86_400_000));
+        if (deltaWeeks !== 0) onShiftWeek(deltaWeeks);
+      }
+    }
+    onFocusDay(dow);
+  };
+
   return (
     <div className={styles.frame}>
       <header className={styles.head}>
@@ -322,7 +367,19 @@ export function WeekSurface({
           </div>
         ) : null}
 
-        {(scope === 'dated' && weekMode === 'lived') || (period !== 'week' && presentation !== 'summary') ? (
+        {scope === 'dated' ? (
+          <div style={{ marginTop: 6 }}>
+            <LivingDateStrip
+              todayIso={today}
+              selectedDate={selectedIso}
+              onSelectDate={handleSelectCalendarIso}
+              summaries={calSummaries}
+              layoutContext="week-surface"
+              viewMode={calView}
+              onViewModeChange={setCalView}
+            />
+          </div>
+        ) : period !== 'week' && presentation !== 'summary' ? (
           <div className={styles.days} role="group" aria-label="Día">
             {WEEKDAYS.map((day) => (
               <button

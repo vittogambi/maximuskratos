@@ -177,6 +177,26 @@ export function StepReview({ design, onGo, onReload }: Props) {
           )}
         </section>
 
+        {design.origin ? (
+          <section className="mk-plan-sheet__block" aria-label="Origen de este cambio">
+            <div className="mk-plan-sheet__row">
+              <h3>Este cambio nace de</h3>
+              <span className="mk-m-muted" style={{ fontSize: 12 }}>{design.origin.label}</span>
+            </div>
+            <p
+              className="mk-plan-sheet__result"
+              style={{ fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: 17 }}
+            >
+              «{design.origin.capturedText}»
+            </p>
+            <p className="mk-plan-sheet__note">
+              Referencia verificada del{' '}
+              {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(design.origin.capturedAt))}
+              . Al activar el plan, este origen queda conservado tal como lo elegiste.
+            </p>
+          </section>
+        ) : null}
+
         <p className="mk-plan-sheet__note">
           Cuida lo que importa: {displayProtectNote(design.protectNote)}
         </p>
