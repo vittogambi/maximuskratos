@@ -1,20 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { lifeLabEnabled, lifeSliceEnabled, parseDatabaseTarget } from '../app/prototipos/vida/life-slice-gate';
+import {
+  evaluateWebLifeGate,
+  lifeLabEnabled,
+  lifeSliceEnabled,
+  parseDatabaseTarget,
+} from '../lib/life-slice-gate';
 
-describe('vida slice gate', () => {
-  it('opens only on the authorized local database', () => {
+describe('web life slice release gate (V11.4 A2)', () => {
+  const validIsolated = {
+    MK_LIFE_SLICE: '1',
+    MK_LIFE_DATABASE: 'mk_life_phase3',
+    DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+  };
+
+  const validStaging = {
+    MK_LIFE_SLICE: '1',
+    MK_LIFE_PROFILE: 'staging',
+    MK_APP_ENV: 'staging',
+    MK_LIFE_STAGING_ACK: '1',
+    MK_LIFE_API_ORIGIN: 'https://api-staging.maximuskratos.com',
+    NEXT_PUBLIC_API_URL: 'https://api-staging.maximuskratos.com',
+  };
+
+  it('preserves authorized local isolated database contract', () => {
     expect(parseDatabaseTarget('postgresql://mk:secret@127.0.0.1:5433/mk_life_phase1')).toEqual({
       host: '127.0.0.1',
       port: '5433',
       name: 'mk_life_phase1',
     });
-    expect(
-      lifeSliceEnabled({
-        MK_LIFE_SLICE: '1',
-        MK_LIFE_DATABASE: 'mk_life_phase1',
-        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase1',
-      }),
-    ).toBe(true);
+    expect(lifeSliceEnabled(validIsolated)).toBe(true);
+    expect(lifeLabEnabled({ ...validIsolated, MK_LIFE_LAB: '1' })).toBe(true);
+    expect(lifeLabEnabled(validIsolated)).toBe(false);
     expect(
       lifeSliceEnabled({
         MK_LIFE_SLICE: '1',
@@ -23,41 +39,44 @@ describe('vida slice gate', () => {
       }),
     ).toBe(false);
     expect(lifeSliceEnabled({})).toBe(false);
+  });
+
+  it('opens staging WITHOUT requiring DATABASE_URL on Web when exact HTTPS API origin matches', () => {
+    expect(evaluateWebLifeGate(validStaging)).toEqual({
+      enabled: true,
+      labEnabled: false,
+      profile: 'staging',
+      reason: 'STAGING_AUTHORIZED',
+    });
+  });
+
+  it('denies staging on mismatched origin, http/localhost origin, wildcard, missing ACK, or MK_LIFE_LAB=1', () => {
+    expect(lifeSliceEnabled({ ...validStaging, MK_LIFE_STAGING_ACK: '0' })).toBe(false);
+    expect(lifeSliceEnabled({ ...validStaging, MK_APP_ENV: 'development' })).toBe(false);
+    expect(lifeSliceEnabled({ ...validStaging, MK_LIFE_API_ORIGIN: 'http://api-staging.maximuskratos.com' })).toBe(false);
+    expect(lifeSliceEnabled({ ...validStaging, MK_LIFE_API_ORIGIN: 'https://127.0.0.1:4072' })).toBe(false);
+    expect(lifeSliceEnabled({ ...validStaging, MK_LIFE_API_ORIGIN: 'https://*.maximuskratos.com' })).toBe(false);
     expect(
       lifeSliceEnabled({
-        MK_LIFE_SLICE: '1',
-        MK_LIFE_DATABASE: 'mk_life_phase2c',
-        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase2c',
-      }),
-    ).toBe(true);
-    expect(
-      lifeSliceEnabled({
-        MK_LIFE_SLICE: '1',
-        MK_LIFE_DATABASE: 'mk_life_phase2c',
-        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase1',
+        ...validStaging,
+        NEXT_PUBLIC_API_URL: 'https://other-api.maximuskratos.com',
       }),
     ).toBe(false);
+    expect(evaluateWebLifeGate({ ...validStaging, MK_LIFE_LAB: '1' })).toMatchObject({
+      enabled: false,
+      labEnabled: false,
+      reason: 'LAB_FORBIDDEN_IN_STAGING',
+    });
+  });
+
+  it('denies unknown profile and always denies production by default', () => {
+    expect(lifeSliceEnabled({ ...validStaging, MK_LIFE_PROFILE: 'beta' })).toBe(false);
     expect(
-      lifeSliceEnabled({
-        MK_LIFE_SLICE: '1',
-        MK_LIFE_DATABASE: 'mk_life_phase3',
-        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      evaluateWebLifeGate({
+        ...validStaging,
+        MK_LIFE_PROFILE: 'production',
+        MK_APP_ENV: 'production',
       }),
-    ).toBe(true);
-    expect(
-      lifeLabEnabled({
-        MK_LIFE_SLICE: '1',
-        MK_LIFE_LAB: '1',
-        MK_LIFE_DATABASE: 'mk_life_phase3',
-        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
-      }),
-    ).toBe(true);
-    expect(
-      lifeLabEnabled({
-        MK_LIFE_SLICE: '1',
-        MK_LIFE_DATABASE: 'mk_life_phase3',
-        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
-      }),
-    ).toBe(false);
+    ).toMatchObject({ enabled: false, labEnabled: false, reason: 'PRODUCTION_NOT_AUTHORIZED' });
   });
 });
