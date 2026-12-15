@@ -2394,7 +2394,7 @@ export function DoneScene({
         return (
           <RevealBlock delay={0.2} className={styles.weekPreviewCard}>
             <div className={styles.weekPreviewHead}>
-              <strong className={styles.weekPreviewTitle}>
+              <strong className={styles.weekPreviewTitle} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                 <AnimatedMinutes minutes={loadMinutes} durationMs={640} />
               </strong>
               <span className={styles.weekPreviewSub}>
