@@ -23,7 +23,8 @@ export type LifeErrorCode =
   | 'FOUNDATION_REQUIRED'
   | 'FOUNDATION_CONFIRMED'
   | 'FOUNDATION_INSUFFICIENT'
-  | 'OVERLOAD_UNACKED';
+  | 'OVERLOAD_UNACKED'
+  | 'FUTURE_EXECUTION_DATE';
 
 export type LifeErrorDetails = {
   activityId?: string;

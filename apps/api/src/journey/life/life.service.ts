@@ -8,6 +8,11 @@ import { payloadHash } from './command';
 import { distributeActivity, distributeTemplate, templateTotals } from './distribution';
 import { LifeError } from './errors';
 import { captureRoutineSnapshot, mapRoutineSnapshot } from './routine-snapshot';
+import {
+  enumerateCivilDays,
+  evaluateExecutionDatePolicy,
+  isValidCivilDate,
+} from '../execution-date-policy';
 import { lifeLabEnabled, lifeSliceEnabled } from './life-slice-gate';
 import type { ActivityRow, OccurrenceRow } from './model';
 import { hadExecutionToday, policyOnDay, policyStartsOn, type PolicyRow } from './policy';
@@ -973,10 +978,15 @@ export class LifeService {
     },
   ) {
     await this.assertFoundation(userId);
-    const day = (body.day ?? this.clock.today()).trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-      throw new LifeError('VALIDATION', 'Indica una fecha válida (YYYY-MM-DD).');
+    const today = this.clock.today();
+    const verdict = evaluateExecutionDatePolicy(body.day ?? today, today);
+    if (!verdict.ok) {
+      throw new LifeError(
+        verdict.error.code === 'FUTURE_EXECUTION_DATE' ? 'FUTURE_EXECUTION_DATE' : 'VALIDATION',
+        verdict.error.message,
+      );
     }
+    const day = verdict.day;
     const ALLOWED_FEELINGS = new Set(['DIFFICULT', 'NORMAL', 'GOOD']);
     const ALLOWED_FOLLOW_UP = new Set(['KEEP', 'ADJUST_ROUTINE', 'MORE_SPACE']);
     const ALLOWED_TERRITORIES = new Set(['MENTALIDAD', 'FINANZAS', 'RELACIONES', 'SALUD_FISICA']);
@@ -1089,10 +1099,15 @@ export class LifeService {
     },
   ) {
     await this.assertFoundation(userId);
-    const day = (body.day ?? this.clock.today()).trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-      throw new LifeError('VALIDATION', 'Indica una fecha válida (YYYY-MM-DD).');
+    const today = this.clock.today();
+    const verdict = evaluateExecutionDatePolicy(body.day ?? today, today);
+    if (!verdict.ok) {
+      throw new LifeError(
+        verdict.error.code === 'FUTURE_EXECUTION_DATE' ? 'FUTURE_EXECUTION_DATE' : 'VALIDATION',
+        verdict.error.message,
+      );
     }
+    const day = verdict.day;
     const title = body.title.trim().slice(0, 140);
     if (!title) {
       throw new LifeError('VALIDATION', 'Indica qué actividad realizaste.');
@@ -1288,6 +1303,254 @@ export class LifeService {
     return {
       snapshot: mapRoutineSnapshot(row),
     };
+  }
+
+  /**
+   * V10.1 Batched, non-mutating calendar summary over an inclusive civil date range (max 45 days).
+   * Strictly separates planning markers from execution states, never materializes ABSENT/FORECAST weeks,
+   * never shows execution states on future days, and avoids double-counting linked PlanAction + LifeActivity.
+   */
+  async getCalendarSummary(
+    userId: string,
+    query: { from?: string; to?: string; planId?: string },
+  ) {
+    await this.assertFoundation(userId);
+    const today = this.clock.today();
+    const currentWeek = weekStartMonday(today);
+    const from = query.from && isValidCivilDate(query.from) ? query.from.trim() : currentWeek;
+    const to = query.to && isValidCivilDate(query.to) ? query.to.trim() : addIsoDays(from, 6);
+    const dates = enumerateCivilDays(from, to, 45);
+    if (dates.length === 0) {
+      throw new LifeError('VALIDATION', 'Indica un rango de fechas válido (from <= to).');
+    }
+    const rangeStart = dates[0];
+    const rangeEnd = dates[dates.length - 1];
+    const planFilter = query.planId?.trim() || null;
+
+    // Collect distinct Monday weekStarts overlapping [rangeStart, rangeEnd]
+    const weekStarts = [...new Set(dates.map((d) => weekStartMonday(d)))];
+
+    const [realizations, activities, plans, actionLinks, logs, reflections] = await Promise.all([
+      this.prisma.lifeWeekRealization.findMany({
+        where: { userId, weekStart: { in: weekStarts } },
+        select: { weekStart: true },
+      }),
+      this.prisma.lifeActivity.findMany({
+        where: { userId },
+        include: {
+          policies: { orderBy: { effectiveFrom: 'asc' } },
+          occurrences: { where: { weekStart: { in: weekStarts } } },
+        },
+      }),
+      this.prisma.personalPlan.findMany({
+        where: {
+          userId,
+          ...(planFilter ? { id: planFilter } : {}),
+        },
+        include: { actions: true },
+      }),
+      this.prisma.planActionActivityLink.findMany({
+        where: { userId, unlinkedAt: null },
+      }),
+      planFilter
+        ? Promise.resolve([])
+        : this.prisma.lifeActivityLog.findMany({
+            where: { userId, day: { gte: rangeStart, lte: rangeEnd } },
+          }),
+      planFilter
+        ? this.prisma.dailyReflection.findMany({
+            where: { userId, linkedPlanId: planFilter, day: { gte: rangeStart, lte: rangeEnd } },
+          })
+        : this.prisma.dailyReflection.findMany({
+            where: { userId, day: { gte: rangeStart, lte: rangeEnd } },
+          }),
+    ]);
+
+    const actionIds = plans.flatMap((p) => p.actions.map((a) => a.id));
+    const records = actionIds.length
+      ? await this.prisma.actionRecord.findMany({
+          where: {
+            actionId: { in: actionIds },
+            day: { gte: rangeStart, lte: rangeEnd },
+          },
+        })
+      : [];
+
+    const realizedWeeks = new Set(realizations.map((r) => r.weekStart));
+    const linkByActivityId = new Map<string, string>();
+    const linkedActivityIdsForPlan = new Set<string>();
+    const planActionIdSet = new Set(actionIds);
+    for (const lk of actionLinks) {
+      if (planActionIdSet.has(lk.planActionId)) {
+        linkByActivityId.set(lk.lifeActivityId, lk.planActionId);
+        linkedActivityIdsForPlan.add(lk.lifeActivityId);
+      }
+    }
+
+    type Bucket = {
+      date: string;
+      planningKind: 'REALIZED' | 'FORECAST' | 'NONE';
+      plannedCount: number;
+      categories: Set<string>;
+      completedCount: number;
+      partialCount: number;
+      skippedCount: number;
+      notApplicableCount: number;
+      unrecordedCount: number;
+      spontaneousCount: number;
+      reflectionCount: number;
+      canRecord: boolean;
+      plannedActivityDays: Set<string>;
+      recordedActionDays: Set<string>;
+    };
+
+    const byDay = new Map<string, Bucket>();
+    for (const d of dates) {
+      const ws = weekStartMonday(d);
+      byDay.set(d, {
+        date: d,
+        planningKind: realizedWeeks.has(ws) ? 'REALIZED' : 'NONE',
+        plannedCount: 0,
+        categories: new Set(),
+        completedCount: 0,
+        partialCount: 0,
+        skippedCount: 0,
+        notApplicableCount: 0,
+        unrecordedCount: 0,
+        spontaneousCount: 0,
+        reflectionCount: 0,
+        canRecord: d <= today,
+        plannedActivityDays: new Set(),
+        recordedActionDays: new Set(),
+      });
+    }
+
+    // 1. Concrete Life routine occurrences (realized or non-mutating forecast; NEVER unquantified without days)
+    for (const act of activities) {
+      if (planFilter && !linkedActivityIdsForPlan.has(act.id)) continue;
+      const policies = act.policies.map((p) => this.mapPolicy(p));
+      const latestPol = policies[policies.length - 1];
+      const cat = latestPol?.typeKey ?? 'other';
+
+      for (const ws of weekStarts) {
+        if (realizedWeeks.has(ws)) {
+          for (const occ of act.occurrences) {
+            if (occ.weekStart !== ws || occ.status === 'CANCELLED' || !occ.plannedDay) continue;
+            const bucket = byDay.get(occ.plannedDay);
+            if (!bucket) continue;
+            bucket.plannedCount += 1;
+            bucket.categories.add(cat);
+            bucket.plannedActivityDays.add(act.id);
+          }
+        } else {
+          // Non-mutating forecast from policy covering ws (skip past weeks before policy effectiveFrom)
+          const weekEnd = addDaysCompareIso(ws, 6);
+          const covers = policies.some(
+            (p) => p.effectiveFrom <= weekEnd && (p.effectiveTo === null || p.effectiveTo > ws),
+          );
+          if (!covers) continue;
+          const virtual = virtualWeekItems({ weekStart: ws, activityId: act.id, policies });
+          for (const item of virtual) {
+            if (!item.plannedDay) continue;
+            const bucket = byDay.get(item.plannedDay);
+            if (!bucket) continue;
+            if (bucket.planningKind === 'NONE') bucket.planningKind = 'FORECAST';
+            bucket.plannedCount += 1;
+            bucket.categories.add(cat);
+            bucket.plannedActivityDays.add(act.id);
+          }
+        }
+      }
+    }
+
+    // 2. Plan action explicit weekdays (when not already counted via a linked LifeActivity on that day)
+    for (const plan of plans) {
+      const stage = plan.stage ?? plan.status;
+      if (stage === 'PAUSED' || stage === 'CLOSED' || stage === 'ARCHIVED') continue;
+      for (const action of plan.actions) {
+        if (!action.active || action.weekday == null) continue;
+        const linkedActId = actionLinks.find((l) => l.planActionId === action.id)?.lifeActivityId ?? null;
+        for (const d of dates) {
+          const [y, m, dd] = d.split('-').map(Number);
+          const wd = new Date(Date.UTC(y, m - 1, dd)).getUTCDay() || 7;
+          if (wd !== action.weekday) continue;
+          const bucket = byDay.get(d);
+          if (!bucket) continue;
+          if (linkedActId && bucket.plannedActivityDays.has(linkedActId)) continue;
+          bucket.plannedCount += 1;
+          bucket.categories.add(plan.territory?.toLowerCase() ?? 'plan');
+          if (bucket.planningKind === 'NONE') bucket.planningKind = 'FORECAST';
+        }
+      }
+    }
+
+    // 3. Execution records (strictly for date <= today — never show execution states on future dates)
+    for (const rec of records) {
+      if (rec.day > today) continue;
+      const bucket = byDay.get(rec.day);
+      if (!bucket) continue;
+      if (rec.status === 'DONE') {
+        bucket.completedCount += 1;
+        bucket.recordedActionDays.add(rec.actionId);
+      } else if (rec.status === 'PARTIAL') {
+        bucket.partialCount += 1;
+        bucket.recordedActionDays.add(rec.actionId);
+      } else if (rec.status === 'SKIPPED') {
+        bucket.skippedCount += 1;
+        bucket.recordedActionDays.add(rec.actionId);
+      } else if (rec.status === 'NOT_APPLICABLE') {
+        bucket.notApplicableCount += 1;
+        bucket.recordedActionDays.add(rec.actionId);
+      }
+    }
+
+    // 4. LifeActivityLogs (habitual & spontaneous, strictly date <= today, deduplicated if linked action already recorded)
+    for (const log of logs) {
+      if (log.day > today) continue;
+      const bucket = byDay.get(log.day);
+      if (!bucket) continue;
+      const linkedActionId = log.lifeActivityId ? linkByActivityId.get(log.lifeActivityId) : undefined;
+      if (linkedActionId && bucket.recordedActionDays.has(linkedActionId)) continue;
+      if (log.source === 'SPONTANEOUS') {
+        bucket.spontaneousCount += 1;
+      }
+      if (log.status === 'DONE') bucket.completedCount += 1;
+      else if (log.status === 'PARTIAL') bucket.partialCount += 1;
+      else if (log.status === 'SKIPPED') bucket.skippedCount += 1;
+    }
+
+    // 5. DailyReflections (strictly date <= today)
+    for (const ref of reflections) {
+      if (ref.day > today) continue;
+      const bucket = byDay.get(ref.day);
+      if (!bucket) continue;
+      if (ref.note?.trim() || ref.deepNote?.trim() || ref.feeling) {
+        bucket.reflectionCount += 1;
+      }
+    }
+
+    // Compute unrecordedCount honestly for past/today days where concrete planned items exist
+    const days = dates.map((d) => {
+      const b = byDay.get(d)!;
+      const recordedTotal = b.completedCount + b.partialCount + b.skippedCount + b.notApplicableCount;
+      const unrecordedCount = b.canRecord ? Math.max(0, b.plannedCount - recordedTotal) : 0;
+      return {
+        date: b.date,
+        planningKind: b.planningKind,
+        plannedCount: b.plannedCount,
+        plannedCategories: Array.from(b.categories).slice(0, 3),
+        completedCount: b.completedCount,
+        partialCount: b.partialCount,
+        skippedCount: b.skippedCount,
+        notApplicableCount: b.notApplicableCount,
+        unrecordedCount,
+        spontaneousCount: b.spontaneousCount,
+        reflectionCount: b.reflectionCount,
+        canRecord: b.canRecord,
+      };
+    });
+
+    return { today, from: rangeStart, to: rangeEnd, days };
   }
 }
 

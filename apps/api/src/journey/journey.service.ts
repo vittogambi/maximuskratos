@@ -116,6 +116,7 @@ import { actionCountsInWeek, actionVisibleForWeek, closedSnapshotKeepsAction, ty
 import { reviewAppliesFrom } from './civil-week';
 import { alignmentViews, depthView, closeMeasurement, openMeasurement, saveMeasurementAnswer, materializeInitialAlignment, purposeComponentPresence } from '../instrumentos/core-reading';
 import { parseOriginInput, presentPlanOrigin, resolveVerifiedPlanOrigin } from './plan-origin';
+import { assertExecutionDateAllowed, isValidCivilDate } from './execution-date-policy';
 import { draftHelp, normalizeInterest, proposePriority, type PriorityInput } from './priority';
 import { createHash } from 'node:crypto';
 import { canonicalHash } from './accompaniment/canon';
@@ -1591,7 +1592,18 @@ export class JourneyService {
     }
   }
 
-  async calendar(userId: string) {
+  async calendar(userId: string, requestedWeekStart?: string) {
+    const today = this.clock.today();
+    const currentWeekStart = this.weekStart();
+    let targetWeekStart = currentWeekStart;
+    if (requestedWeekStart && requestedWeekStart.trim()) {
+      const cleaned = requestedWeekStart.trim();
+      if (!isValidCivilDate(cleaned)) {
+        throw new BadRequestException('Indica una semana válida (YYYY-MM-DD).');
+      }
+      targetWeekStart = this.weekStart(cleaned);
+    }
+    const targetWeekEnd = this.addDays(targetWeekStart, 6);
     const plans = await this.prisma.personalPlan.findMany({
       where: { userId },
       include: { actions: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] } },
@@ -1602,14 +1614,14 @@ export class JourneyService {
       actionIds.length ? this.prisma.actionRecord.findMany({ where: { actionId: { in: actionIds } } }) : Promise.resolve([]),
       loadActionSchedules(this.prisma, actionIds),
     ]);
-    const today = this.clock.today();
+    const isHistorical = targetWeekStart < currentWeekStart;
     const occasions = plans.flatMap((plan) => {
       const stage = plan.stage ?? fromLegacy(plan.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED');
       if (stage === 'PAUSED' || stage === 'CLOSED') {
         return plan.actions.map((action) => ({ actionId: action.id, days: [] as string[], scheduleSource: 'PAUSE' as const }));
       }
       return plan.actions
-        .filter((action) => actionVisibleForWeek(action, plan.actions, this.weekStart(), this.addDays(this.weekStart(), 6)))
+        .filter((action) => actionVisibleForWeek(action, plan.actions, targetWeekStart, targetWeekEnd))
         .map((action) => {
           const legacy = {
             id: action.id,
@@ -1618,28 +1630,39 @@ export class JourneyService {
             occasionsPerWeek: action.occasionsPerWeek,
             active: action.active,
           };
-          const resolved = resolveSchedule(legacy, schedules, today);
+          const resolved = resolveSchedule(legacy, schedules, isHistorical ? targetWeekStart : today);
           if (resolved.kind === 'PAUSED' || resolved.kind === 'NONE') {
             return { actionId: action.id, days: [] as string[], scheduleSource: resolved.source };
           }
           if (resolved.kind === 'FIXED' && resolved.weekday != null) {
             return {
               actionId: action.id,
-              days: futureOccasions(today, resolved.weekday, resolved.intervalDays ?? 7),
+              days: futureOccasions(targetWeekStart, resolved.weekday, resolved.intervalDays ?? 7),
               scheduleSource: resolved.source,
             };
           }
           if (action.weekday != null) {
             return {
               actionId: action.id,
-              days: futureOccasions(today, action.weekday, action.intervalDays ?? 7),
+              days: futureOccasions(targetWeekStart, action.weekday, action.intervalDays ?? 7),
               scheduleSource: resolved.source,
             };
           }
           return { actionId: action.id, days: [] as string[], scheduleSource: resolved.source };
         });
     });
-    return { timezone: ZONE, weekStart: this.weekStart(), today, plans, records, occasions, schedules };
+    const hasHistoricalRecords = records.some((r) => r.day >= targetWeekStart && r.day <= targetWeekEnd);
+    return {
+      timezone: ZONE,
+      weekStart: targetWeekStart,
+      currentWeekStart,
+      today,
+      plans,
+      records,
+      occasions,
+      schedules,
+      hasHistoricalPlanData: !isHistorical || hasHistoricalRecords || plans.some((p) => p.createdAt.toISOString().slice(0, 10) <= targetWeekEnd),
+    };
   }
 
   async upsertRecord(
@@ -1680,9 +1703,10 @@ export class JourneyService {
     });
     if (closed) throw new ForbiddenException('Esa semana ya está cerrada.');
     const today = this.civilToday();
-    if (input.day > today && input.status !== 'PENDING') {
-      throw new ConflictException({ message: 'Esta acción es para más adelante. Todavía no puedes anotarla.', code: 'OCCASION_FUTURE' });
-    }
+    assertExecutionDateAllowed(input.day, today, {
+      allowPendingForPlanning: true,
+      status: input.status,
+    });
     const starts = action.effectiveFrom?.slice(0, 10);
     const ends = action.effectiveTo?.slice(0, 10);
     if (starts && action.replacesActionId && input.day < starts) {

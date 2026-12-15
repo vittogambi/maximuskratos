@@ -570,8 +570,11 @@ export class JourneyController {
   }
 
   @Get('calendar')
-  calendar(@Request() req: AuthenticatedRequest, @Request() _req: AuthenticatedRequest) {
-    return this.journey.calendar(req.user.sub);
+  calendar(
+    @Request() req: AuthenticatedRequest,
+    @Query('weekStart') weekStart?: string,
+  ) {
+    return this.journey.calendar(req.user.sub, weekStart);
   }
 
   @Post('records')

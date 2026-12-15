@@ -38,6 +38,7 @@ const STATUS: Record<string, number> = {
   NONEXISTENT_TIME: HttpStatus.BAD_REQUEST,
   AMBIGUOUS_TIME: HttpStatus.BAD_REQUEST,
   CLOCK_INVALID: HttpStatus.BAD_REQUEST,
+  FUTURE_EXECUTION_DATE: HttpStatus.CONFLICT,
 };
 
 function wrap<T>(work: () => Promise<T>): Promise<T> {
@@ -73,6 +74,16 @@ export class LifeController {
   @Get('week')
   week(@Request() req: AuthenticatedRequest, @Query('weekStart') weekStart: string) {
     return wrap(() => this.life.readWeek(req.user.sub, weekStart));
+  }
+
+  @Get('calendar-summary')
+  calendarSummary(
+    @Request() req: AuthenticatedRequest,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('planId') planId?: string,
+  ) {
+    return wrap(() => this.life.getCalendarSummary(req.user.sub, { from, to, planId }));
   }
 
   @Post('activities')

@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { parseOriginInput, resolveVerifiedPlanOrigin } from './plan-origin';
+import { parseOriginInput, presentPlanOrigin, resolveVerifiedPlanOrigin } from './plan-origin';
 import { answerLedger } from '../instrumentos/answer-ledger';
 import { loadActionSchedules } from './action-schedules.db';
 import { addIsoDays } from './civil-date';
@@ -524,9 +524,12 @@ export class InterventionService {
       ...row.contentTags,
       ...(row.source.kind === 'TEMPLATE' ? (template?.contentTags ?? []) : []),
     ]));
-    const draftDirection = plan.purposeRevisionId
-      ? await this.prisma.purposeRevision.findFirst({ where: { id: plan.purposeRevisionId, userId } })
-      : null;
+    const [draftDirection, origin] = await Promise.all([
+      plan.purposeRevisionId
+        ? this.prisma.purposeRevision.findFirst({ where: { id: plan.purposeRevisionId, userId } })
+        : Promise.resolve(null),
+      presentPlanOrigin(this.prisma, userId, plan),
+    ]);
     return {
       planId: plan.id,
       territory: pack.territory,
@@ -539,6 +542,7 @@ export class InterventionService {
         revision: draftDirection.revision,
         statement: readDirectionFields(draftDirection.content).statement,
       } : null,
+      origin,
       change: {
         text: plan.title,
         why: plan.whyItMatters,
