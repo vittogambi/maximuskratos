@@ -683,7 +683,35 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         );
       })()}
 
-      {hasDirectionStatement ? (
+      {summary.origin ? (
+        <section className={`mk-mx-surface mk-plans-block ${styles.originCard}`} aria-label="De dónde nació este cambio">
+          <span className={styles.originEyebrow}>De dónde nació este cambio</span>
+          <p className={styles.originQuote}>«{summary.origin.capturedText}»</p>
+          <p className={styles.originMeta}>
+            {summary.origin.label}
+            {summary.origin.capturedAt
+              ? `, ${new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(summary.origin.capturedAt))}`
+              : ''}
+          </p>
+          <details className={styles.originDetails}>
+            <summary className={styles.originSummary}>Consultar referencia original</summary>
+            <p className={styles.originHelp}>
+              {summary.origin.sourceStillCurrent
+                ? 'Esta es la referencia verificada con la que diseñaste el cambio.'
+                : 'Esta es la referencia con la que diseñaste el cambio. La fuente vigente pudo haber evolucionado después.'}
+            </p>
+            {summary.origin.sourceAccessible && summary.origin.href ? (
+              <Link href={summary.origin.href} className={styles.originLink}>
+                Abrir origen actual →
+              </Link>
+            ) : (
+              <p className={styles.originHelp}>
+                El enlace directo al origen ya no está disponible. Tu referencia histórica se conserva aquí.
+              </p>
+            )}
+          </details>
+        </section>
+      ) : hasDirectionStatement ? (
         <details className="mk-plans-fold mk-mx-surface">
           <summary className="mk-plans-fold__summary">Tu dirección al crear el plan</summary>
           <div className="mk-plans-fold__panel">

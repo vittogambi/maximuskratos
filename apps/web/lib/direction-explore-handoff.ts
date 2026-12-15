@@ -3,6 +3,12 @@ import { fetchDirectionExploration } from '@/lib/journey-api';
 
 export type HandoffSourceKind = 'DIRECTION' | 'PURPOSE' | 'IKIGAI' | 'REFLECTION' | 'TERRITORY';
 
+export type PlanOriginRef = {
+  kind: 'DIRECTION' | 'PURPOSE_COMPONENT' | 'IKIGAI_SESSION' | 'DAILY_REFLECTION';
+  sourceId: string;
+  versionId?: string | null;
+};
+
 export type DirectionExploreHandoff = {
   statement: string;
   desiredChange?: string | null;
@@ -13,6 +19,7 @@ export type DirectionExploreHandoff = {
   sourceLabel?: string;
   sourceHref?: string;
   sourceExcerpt?: string;
+  origin?: PlanOriginRef | null;
 };
 
 const KEY = 'mk-direction-explore-handoff';

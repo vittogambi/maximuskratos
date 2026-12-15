@@ -362,7 +362,17 @@ export class JourneyController {
   @Post('plans')
   createPlan(
     @Request() req: AuthenticatedRequest,
-    @Body() body: { title: string; outcome: string; priorityNote?: string; linkKind?: string; valueRef?: string; purposeRevisionId?: string; sourceCombinationId?: string; territory?: string },
+    @Body() body: {
+      title: string;
+      outcome: string;
+      priorityNote?: string;
+      linkKind?: string;
+      valueRef?: string;
+      purposeRevisionId?: string;
+      sourceCombinationId?: string;
+      territory?: string;
+      origin?: { kind: string; sourceId: string; versionId?: string | null } | null;
+    },
   ) {
     return this.journey.createPlan(req.user.sub, body);
   }

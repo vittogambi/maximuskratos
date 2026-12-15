@@ -985,6 +985,18 @@ export type MemberDashboard = {
   continuity?: ContinuityReading;
 };
 
+export type PlanOriginView = {
+  kind: 'DIRECTION' | 'PURPOSE_COMPONENT' | 'IKIGAI_SESSION' | 'DAILY_REFLECTION';
+  sourceId: string;
+  versionId: string | null;
+  label: string;
+  capturedText: string;
+  capturedAt: string;
+  sourceStillCurrent: boolean;
+  sourceAccessible: boolean;
+  href: string | null;
+};
+
 export type PlanSummary = {
   id: string;
   title: string;
@@ -995,6 +1007,7 @@ export type PlanSummary = {
   territory: string | null;
   reviewAt: string | null;
   directionAtCreation: { statement: string | null; desiredChange: string | null; revision: number | null } | null;
+  origin?: PlanOriginView | null;
   strategyTitle: string | null;
   actionTitle: string | null;
   doneWhen: string | null;

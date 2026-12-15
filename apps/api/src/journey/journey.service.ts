@@ -115,6 +115,7 @@ import { isIsoDate, isMonday, weekStartMonday } from './civil-date';
 import { actionCountsInWeek, actionVisibleForWeek, closedSnapshotKeepsAction, type WindowedAction } from './action-window';
 import { reviewAppliesFrom } from './civil-week';
 import { alignmentViews, depthView, closeMeasurement, openMeasurement, saveMeasurementAnswer, materializeInitialAlignment, purposeComponentPresence } from '../instrumentos/core-reading';
+import { parseOriginInput, presentPlanOrigin, resolveVerifiedPlanOrigin } from './plan-origin';
 import { draftHelp, normalizeInterest, proposePriority, type PriorityInput } from './priority';
 import { createHash } from 'node:crypto';
 import { canonicalHash } from './accompaniment/canon';
@@ -849,6 +850,7 @@ export class JourneyService {
     purposeRevisionId?: string | null;
     sourceCombinationId?: string | null;
     territory?: string | null;
+    origin?: unknown;
   }) {
     const pendingHelp = unfinishedHelp(input.priorityNote, input.valueRef);
     if (pendingHelp) throw new BadRequestException(pendingHelp);
@@ -863,6 +865,7 @@ export class JourneyService {
       if (!owned) throw new BadRequestException('Esa revisión de propósito no es de esta cuenta.');
       purposeRevisionId = owned.id;
     }
+    const verifiedOrigin = await resolveVerifiedPlanOrigin(this.prisma, userId, parseOriginInput(input.origin));
     return this.prisma.personalPlan.create({
       data: {
         userId,
@@ -873,6 +876,7 @@ export class JourneyService {
         valueRef: input.valueRef?.trim() || null,
         purposeRevisionId,
         sourceCombinationId: input.sourceCombinationId?.trim() || null,
+        ...(verifiedOrigin ?? {}),
         status: 'DRAFT',
         stage: 'PREPARING',
         territory: input.territory?.trim() || null,
@@ -3059,7 +3063,7 @@ export class JourneyService {
       ? payload.design as { obstacles?: { obstacle: string; response: string }[]; resources?: string | null; actions?: { title: string; doneWhen: string; cue: string | null; minimum: string | null }[] }
       : null;
     const contract = contractFromPlanRow(plan)?.current ?? null;
-    const [learning, observed] = await Promise.all([
+    const [learning, observed, origin] = await Promise.all([
       this.prisma.planEvidence.findFirst({
         where: { userId, planId: plan.id, kind: 'NOTE', status: 'LEARNING' },
         orderBy: { createdAt: 'desc' },
@@ -3068,6 +3072,7 @@ export class JourneyService {
         where: { userId, planId: plan.id, status: 'OBSERVED' },
         orderBy: { createdAt: 'desc' },
       }),
+      presentPlanOrigin(this.prisma, userId, plan),
     ]);
     return {
       id: plan.id,
@@ -3079,6 +3084,7 @@ export class JourneyService {
       territory: plan.territory,
       reviewAt: plan.reviewAt?.toISOString().slice(0, 10) ?? null,
       directionAtCreation,
+      origin,
       strategyTitle: snapshot?.title ?? null,
       actionTitle: action?.title ?? snapshot?.action ?? null,
       doneWhen: action?.doneWhen ?? snapshot?.doneWhen ?? plan.criterionText,

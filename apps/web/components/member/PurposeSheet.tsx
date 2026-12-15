@@ -225,6 +225,7 @@ export function PurposeSheet() {
       sourceLabel: `${row.label}, tu reflexión personal`,
       sourceHref: '/proposito/hoja',
       sourceExcerpt: row.meaning.trim(),
+      origin: { kind: 'PURPOSE_COMPONENT', sourceId: row.component },
     });
     router.push('/disenar');
   }

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseOriginInput, resolveVerifiedPlanOrigin } from './plan-origin';
 import { answerLedger } from '../instrumentos/answer-ledger';
 import { loadActionSchedules } from './action-schedules.db';
 import { addIsoDays } from './civil-date';
@@ -315,6 +316,7 @@ export class InterventionService {
     purposeRevisionId?: string | null;
     linkKind?: string | null;
     commandKey?: string;
+    origin?: unknown;
   }) {
     const pack = this.pack(territory);
     if (input.commandKey) {
@@ -332,6 +334,7 @@ export class InterventionService {
     const purposeRevisionId = input.purposeRevisionId?.trim() || null;
     const linkKind = input.linkKind?.trim() || null;
     await this.assertDirection(userId, purposeRevisionId, linkKind);
+    const verifiedOrigin = await resolveVerifiedPlanOrigin(this.prisma, userId, parseOriginInput(input.origin));
     const payload: ProposalPayload = {
       templateId: null,
       version: pack.version,
@@ -360,6 +363,7 @@ export class InterventionService {
           ...(why ? { whyItMatters: why, whyStatus: 'CONFIRMED' } : {}),
           ...(linkKind ? { linkKind } : {}),
           ...(purposeRevisionId ? { purposeRevisionId } : {}),
+          ...(verifiedOrigin ?? {}),
         },
       });
       await tx.planProposal.create({

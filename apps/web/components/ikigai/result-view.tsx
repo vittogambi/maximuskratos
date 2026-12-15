@@ -387,8 +387,9 @@ export function ResultView({
       trialObserve: live?.signal?.trim() || undefined,
       sourceKind: 'IKIGAI',
       sourceLabel: 'Tu síntesis de IKIGAI',
-      sourceHref: typeof window !== 'undefined' ? window.location.pathname : '/ikigai/empezar',
+      sourceHref: sessionId ? `/ikigai/s/${sessionId}/resultado` : (typeof window !== 'undefined' ? window.location.pathname : '/ikigai/empezar'),
       sourceExcerpt: primary.text.trim(),
+      origin: sessionId ? { kind: 'IKIGAI_SESSION', sourceId: sessionId } : null,
     });
     router.push('/disenar');
   }

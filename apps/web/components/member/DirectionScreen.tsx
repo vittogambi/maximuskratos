@@ -275,6 +275,9 @@ function DirectionSaved({
                       sourceLabel: 'Tu dirección personal',
                       sourceHref: '/proposito',
                       sourceExcerpt: data.statement.trim(),
+                      origin: data.purposeRevisionId
+                        ? { kind: 'DIRECTION', sourceId: data.purposeRevisionId, versionId: data.purposeRevisionId }
+                        : null,
                     });
                   }
                 }}

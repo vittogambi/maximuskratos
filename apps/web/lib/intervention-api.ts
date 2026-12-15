@@ -404,7 +404,14 @@ export type DesignPatch =
 export const fetchDesignContext = (token: string, territory: string) =>
   send<DesignContext>(`${base(territory)}/design-context`, token);
 
-export const createDesign = (token: string, territory: string, body: DesignChangeInput & { commandKey: string }) =>
+export const createDesign = (
+  token: string,
+  territory: string,
+  body: DesignChangeInput & {
+    commandKey: string;
+    origin?: { kind: 'DIRECTION' | 'PURPOSE_COMPONENT' | 'IKIGAI_SESSION' | 'DAILY_REFLECTION'; sourceId: string; versionId?: string | null } | null;
+  },
+) =>
   send<DesignView>(`${base(territory)}/designs`, token, { method: 'POST', body: JSON.stringify(body) });
 
 export const fetchDesign = (token: string, territory: string, planId: string) =>

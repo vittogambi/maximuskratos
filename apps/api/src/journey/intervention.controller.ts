@@ -50,6 +50,7 @@ export class InterventionController {
       purposeRevisionId?: string | null;
       linkKind?: string | null;
       commandKey?: string;
+      origin?: { kind: string; sourceId: string; versionId?: string | null } | null;
     },
   ) {
     return this.intervention.createDesign(req.user.sub, territory, body ?? {});

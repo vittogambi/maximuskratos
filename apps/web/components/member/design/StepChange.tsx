@@ -9,7 +9,11 @@ import {
   readDesignResume,
   writeDesignResume,
 } from '@/lib/design-resume';
-import { resolveDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import {
+  isDirectionExploreHandoffDismissed,
+  readDirectionExploreHandoff,
+  resolveDirectionExploreHandoff,
+} from '@/lib/direction-explore-handoff';
 import { designSaveError, territoryLabel } from '@/lib/design-flow';
 import {
   createDesign,
@@ -177,7 +181,12 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         return await patchDesign(token, territory, design.planId, { section: 'change', ...body });
       }
       keyRef.current = keyRef.current ?? newCommandKey('design');
-      return await createDesign(token, territory, { ...body, commandKey: keyRef.current });
+      const activeHandoff = isDirectionExploreHandoffDismissed() ? null : readDirectionExploreHandoff();
+      return await createDesign(token, territory, {
+        ...body,
+        commandKey: keyRef.current,
+        ...(activeHandoff?.origin ? { origin: activeHandoff.origin } : {}),
+      });
     } catch (err) {
       setSaveFailed(true);
       setError(designSaveError(err));
