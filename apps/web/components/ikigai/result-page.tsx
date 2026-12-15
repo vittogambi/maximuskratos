@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ResultView } from '@/components/ikigai/result-view';
 import { IkigaiShell, trackStops } from '@/components/ikigai/shell';
+import { getAccessToken } from '@/lib/auth-storage';
 import {
   IkigaiApiError,
   ikigaiApi,
@@ -87,16 +88,18 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
     }
   }
 
+  const exitHref = typeof window !== 'undefined' && getAccessToken() ? '/proposito' : '/ikigai/empezar';
+
   if (!result || !definition) {
     return (
-      <IkigaiShell moment="Mapa" stops={trackStops(6)} onExit={() => router.push('/ikigai/empezar')}>
-        <p className="ik-hint">Cargando tu mapa…</p>
+      <IkigaiShell moment="Síntesis" stops={trackStops(6)} onExit={() => router.push(exitHref)}>
+        <p className="ik-hint">Cargando tu síntesis…</p>
       </IkigaiShell>
     );
   }
 
   return (
-    <IkigaiShell moment="Mapa" stops={trackStops(6)} onExit={() => router.push('/ikigai/empezar')}>
+    <IkigaiShell moment="Síntesis" stops={trackStops(6)} onExit={() => router.push(exitHref)}>
       <ResultView
         result={result}
         revision={revision}

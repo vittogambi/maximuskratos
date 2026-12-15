@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { IkigaiShell } from '@/components/ikigai/shell';
 import { IkigaiRings } from '@/components/member/visuals/MasteryArt';
 import { Button } from '@/components/ui/Button';
+import { getAccessToken } from '@/lib/auth-storage';
 import { IkigaiApiError, ikigaiApi } from '@/lib/ikigai-api';
 import {
   clearStoredSession,
@@ -66,19 +67,21 @@ export function StartView() {
     router.push(`/ikigai/s/${stored.sessionId}`);
   }
 
+  const exitTarget = typeof window !== 'undefined' && getAccessToken() ? '/proposito' : '/ikigai';
+
   return (
     <IkigaiShell
       moment="IKIGAI"
-      onExit={() => router.push('/ikigai')}
+      onExit={() => router.push(exitTarget)}
       stackActions
       actions={
         resume ? (
           <>
             <Button variant="primary" size="lg" block disabled={busy} onClick={continueSession}>
-              {resume.incomplete ? 'Continuar donde quedé' : 'Ver mi mapa'}
+              {resume.incomplete ? 'Continuar mi exploración' : 'Consultar mi IKIGAI'}
             </Button>
             <Button variant="secondary" block disabled={busy} onClick={() => void startNew()}>
-              Empezar de nuevo
+              Empezar una exploración nueva
             </Button>
           </>
         ) : (

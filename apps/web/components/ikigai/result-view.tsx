@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';
 import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
+import { getAccessToken } from '@/lib/auth-storage';
+import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import type {
   ExperimentContext,
   IkigaiDefinition,
@@ -132,6 +135,8 @@ export function ResultView({
   busy?: boolean;
   error?: string | null;
 }) {
+  const router = useRouter();
+  const [isMember, setIsMember] = useState(false);
   const primary = result.selectedHypothesisId
     ? (result.hypotheses.find((hyp) => hyp.id === result.selectedHypothesisId) ?? null)
     : null;
@@ -147,6 +152,7 @@ export function ResultView({
 
   useEffect(() => {
     trackIkigai('result_viewed');
+    setIsMember(Boolean(getAccessToken()));
   }, []);
 
   const material = FIELD_STEPS.map((key) => ({
@@ -294,17 +300,29 @@ export function ResultView({
 
   const canSave = Boolean(focus.trim() && action.trim() && signal.trim());
 
+  function handleDesignFromSynthesis() {
+    if (!primary) return;
+    writeDirectionExploreHandoff({
+      statement: primary.text.trim(),
+      desiredChange: live?.focus?.trim() || live?.action?.trim() || null,
+      trialWhat: live?.action?.trim() || undefined,
+      trialDiscover: live?.focus?.trim() || undefined,
+      trialObserve: live?.signal?.trim() || undefined,
+    });
+    router.push('/disenar');
+  }
+
   return (
     <>
-      <h1 className="ik-hero-title">Esto es lo que construiste.</h1>
-      <p className="font-body-md ik-support">Una dirección para explorar, no una definición de quién eres.</p>
+      <h1 className="ik-hero-title">Lo que empieza a tomar sentido.</h1>
+      <p className="font-body-md ik-support">Una síntesis personal para explorar, no una etiqueta definitiva ni una evaluación.</p>
       {circleMap}
 
       <section className="ik-rsec">
-        <h2>Tu dirección</h2>
+        <h2>Tu síntesis personal</h2>
         <article className="ik-rcard ik-rcard--lead">
-          <p className="ik-rlead">{primary.text}</p>
-          <h3 className="ik-rcard__label">Las piezas que la forman</h3>
+          <p className="ik-rlead" style={{ fontFamily: 'var(--font-editorial)' }}>«{primary.text}»</p>
+          <h3 className="ik-rcard__label">Las ideas que conecta</h3>
           <PieceRows definition={definition} rows={linkedRows} />
           {untouchedKeys.length > 0 ? (
             <p className="ik-rcard__foot">
@@ -438,10 +456,20 @@ export function ResultView({
           {saved ? (
             <div className="ik-after">
               <p className="ik-hint">{EXPERIMENT_SAVED}</p>
-              <p className="ik-note">¿Quieres seguir trabajando esta dirección con MK?</p>
-              <ButtonLink href="/acceso" variant="secondary">
-                Quiero seguir trabajando esto
-              </ButtonLink>
+              <p className="ik-note">
+                {isMember
+                  ? 'Puedes llevar esta síntesis a tu dirección o diseñar un cambio cuando lo decidas.'
+                  : '¿Quieres seguir trabajando esta dirección con MK?'}
+              </p>
+              {isMember ? (
+                <Button variant="secondary" onClick={handleDesignFromSynthesis}>
+                  Diseñar un cambio desde esta síntesis
+                </Button>
+              ) : (
+                <ButtonLink href="/acceso" variant="secondary">
+                  Quiero seguir trabajando esto
+                </ButtonLink>
+              )}
             </div>
           ) : null}
         </section>
@@ -452,6 +480,26 @@ export function ResultView({
           </Button>
         </div>
       )}
+
+      {isMember ? (
+        <section className="ik-rsec" aria-label="Cómo usar esta síntesis">
+          <h2>Siguiente paso opcional</h2>
+          <p className="ik-rsec__lead">
+            Tu dirección personal no se sobrescribe automáticamente. Tú decides si quieres usar esta síntesis como apoyo.
+          </p>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <ButtonLink href="/proposito?desde=ikigai" variant="secondary" block>
+              Usar como apoyo en Mi dirección
+            </ButtonLink>
+            <Button variant="secondary" block onClick={handleDesignFromSynthesis}>
+              Diseñar un cambio desde esta síntesis
+            </Button>
+            <ButtonLink href="/perfil" variant="ghost" block>
+              Volver a mi Perfil Maestro
+            </ButtonLink>
+          </div>
+        </section>
+      ) : null}
 
       <div className={`ik-rend${showExperiment ? '' : ' ik-rend--tight'}`}>
         <Button variant="ghost" onClick={onReopen}>
