@@ -2612,6 +2612,10 @@
     padding: 0;
   }
 
+  .frameWideMain .scene:not(.sceneWide) {
+    max-width: 720px;
+  }
+
   .scene {
     max-width: 100%;
     margin-inline: 0;

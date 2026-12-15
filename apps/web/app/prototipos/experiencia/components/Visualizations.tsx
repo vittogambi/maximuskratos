@@ -4,6 +4,7 @@ import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from
 import {
   excessMinutes,
   formatMinutes,
+  parseClock,
   remainingMinutes,
   scheduleContribution,
   WEEK_MINUTES,
@@ -14,6 +15,7 @@ import { TYPE_LABEL } from '@/app/prototipos/vida/v4/catalog';
 import { typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import { AnimatedMinutes } from '@/components/motion/MkMotion';
 import { SegmentedDonut, type DonutSegment } from '@/components/motion/SegmentedDonut';
+import { presentActivityName, restRangeTitle } from '../experience-model';
 import { compareReports, deltaCopy } from '../week-compare';
 import styles from './FoundationTokens.module.css';
 
@@ -228,6 +230,23 @@ type PositionedBlock = {
   lanes: number;
 };
 
+function blockLabelForSpan(item: Activity, start: number, end: number): string {
+  if (item.role === 'rest' && item.schedule.kind === 'clock' && item.schedule.ranges.length > 1) {
+    const idx = item.schedule.ranges.findIndex((r) => {
+      const rs = parseClock(r.start);
+      const re = parseClock(r.end);
+      if (rs === null || re === null) return false;
+      const overnight = r.spansNextDay || re <= rs;
+      if (!overnight) return start >= rs && end <= re;
+      return (start >= rs && end <= 1440) || (start >= 0 && end <= re);
+    });
+    if (idx >= 0) {
+      return restRangeTitle(item.schedule.ranges[idx]!, idx, item.schedule.ranges.length);
+    }
+  }
+  return presentActivityName(item);
+}
+
 function layoutDayBlocks(activities: Activity[], day: number): PositionedBlock[] {
   const raw = activities
     .filter((item) => item.incorporation === 'INCORPORATED' && item.configured)
@@ -237,7 +256,7 @@ function layoutDayBlocks(activities: Activity[], day: number): PositionedBlock[]
         .map((span) => ({
           id: `${item.id}-${day}-${span.start}-${span.end}`,
           activityId: item.id,
-          name: item.name,
+          name: blockLabelForSpan(item, span.start, span.end),
           type: item.type,
           start: span.start,
           end: span.end,

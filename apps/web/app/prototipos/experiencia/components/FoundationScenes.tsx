@@ -25,11 +25,14 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { COMMITMENT_COPY, GROUPS, INDICATORS, TYPE_LABEL, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
 import { activityLineSummary } from '@/app/prototipos/vida/v4/copy';
 import { projectAgenda, sleepClockOverlap, sleepNightIssues } from '@/app/prototipos/vida/v4/agenda';
+import { explainConflicts } from '@/app/prototipos/vida/v4/conflict-copy';
+import { restRangeTitle } from '../experience-model';
 import { DAY_LABEL, DAY_SHORT, type Activity, type ActivityType, type Schedule } from '@/app/prototipos/vida/v4/model';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import {
   analyzeWeek,
   formatMinutes,
+  parseClock,
   scheduleContribution,
   WEEK_MINUTES,
   type TimeReport,
@@ -353,6 +356,7 @@ function initialSleepPatterns(draft: Draft): SleepPattern[] {
       days: [...range.days],
       start: range.start,
       end: range.end,
+      ...(range.label ? { label: range.label } : {}),
     }));
   }
   return [{ id: 'noche', days: [...draft.sleepDays], start: draft.sleepStart, end: draft.sleepEnd }];
@@ -360,16 +364,16 @@ function initialSleepPatterns(draft: Draft): SleepPattern[] {
 
 function sleepShareText(totalMinutes: number): string {
   const share = Math.round((totalMinutes / WEEK_MINUTES) * 100);
-  if (share >= 32 && share <= 35) return 'Aproximadamente un tercio de tus 168 horas';
-  return `${share}% de tus 168 horas`;
+  if (share >= 32 && share <= 35) return 'Aproximadamente un tercio de tu semana';
+  return `${share}% de las 168 horas`;
 }
 
-function sleepNightsHeadline(days: number[]): string {
-  if (days.length === 7) return 'Todas las noches';
-  if (days.length === 0) return 'Sin noches elegidas';
-  if (days.join(',') === '1,2,3,4,7' || days.join(',') === '7,1,2,3,4') return 'Noches de domingo a jueves';
-  if (days.join(',') === '5,6') return 'Noches de viernes y sábado';
-  return `Noches: ${dayLetters(days)}`;
+function sleepNightsHeadline(days: number[], overnight = true): string {
+  if (days.length === 7) return overnight ? 'Todas las noches' : 'Todos los días';
+  if (days.length === 0) return 'Sin días elegidos';
+  if (overnight && (days.join(',') === '1,2,3,4,7' || days.join(',') === '7,1,2,3,4')) return 'Noches de domingo a jueves';
+  if (overnight && days.join(',') === '5,6') return 'Noches de viernes y sábado';
+  return overnight ? `Noches: ${dayLetters(days)}` : dayLetters(days);
 }
 
 const NIGHT_PRESETS = [
@@ -377,6 +381,14 @@ const NIGHT_PRESETS = [
   { label: 'Domingo a jueves', days: [7, 1, 2, 3, 4] },
   { label: 'Viernes y sábado', days: [5, 6] },
 ];
+
+const GENERAL_DAY_PRESETS = [
+  { label: 'Todos los días', days: [1, 2, 3, 4, 5, 6, 7] },
+  { label: 'Lunes a viernes', days: [1, 2, 3, 4, 5] },
+  { label: 'Fin de semana', days: [6, 7] },
+];
+
+const REST_LABEL_PRESETS = ['Descanso principal', 'Descanso nocturno', 'Siesta', 'Descanso complementario', 'Horario alternativo'] as const;
 
 export function SleepClockScene({
   draft,
@@ -396,119 +408,62 @@ export function SleepClockScene({
   onPreview: (schedule: Schedule | null) => void;
 }) {
   const [patterns, setPatterns] = useState<SleepPattern[]>(() => initialSleepPatterns(draft));
-  // Reversible editor buffer: changes inside the open editor never mutate saved patterns until applied (or single-pattern direct edits)
+  // Reversible editor buffer: changes inside the open editor never mutate saved patterns until applied.
+  // ADD and EDIT preserve all other tramos intact; REPLACE is strictly opt-in when the user explicitly
+  // chooses to move overlapping days from another tramo.
   const [editing, setEditing] = useState<{
     id: string;
     isNew: boolean;
+    replaceOverlappingDays: boolean;
     draft: SleepPattern;
   } | null>(() => {
     const initial = initialSleepPatterns(draft);
-    return initial.length === 1 ? { id: initial[0].id, isNew: false, draft: { ...initial[0], days: [...initial[0].days] } } : null;
+    return initial.length === 1
+      ? { id: initial[0].id, isNew: false, replaceOverlappingDays: false, draft: { ...initial[0], days: [...initial[0].days] } }
+      : null;
   });
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
-  // Effective preview patterns combine saved patterns with the active editor draft (if non-empty)
-  const effectivePatterns: SleepPattern[] = editing
-    ? editing.isNew
-      ? [...patterns, editing.draft]
-      : patterns.map((row) => {
-          if (row.id === editing.id) return editing.draft;
-          return { ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) };
-        })
-    : patterns;
-
-  // When editing a new pattern, compute displaced nights BEFORE applying
-  const displacedInfo = (() => {
-    if (!editing || editing.draft.days.length === 0) return null;
-    const movedDays: number[] = [];
-    const sourceNames: string[] = [];
-    patterns.forEach((row, idx) => {
-      if (row.id === editing.id) return;
-      const hits = editing.draft.days.filter((d) => row.days.includes(d));
-      if (hits.length > 0) {
-        movedDays.push(...hits);
-        sourceNames.push(idx === 0 ? 'Horario principal' : `Horario ${idx + 1}`);
-      }
-    });
-    if (movedDays.length === 0) return null;
-    return {
-      days: [...new Set(movedDays)].sort(),
-      sources: [...new Set(sourceNames)].join(', '),
-    };
-  })();
-
-  // For live preview & validation, if editing isNew and empty, ignore empty new draft so existing valid pattern stays intact
-  const effectiveForCalc: SleepPattern[] = (() => {
+  // Build candidate patterns WITHOUT silently stripping days from existing tramos!
+  const buildMergedPatterns = (replaceDays: boolean): SleepPattern[] => {
     if (!editing) return patterns;
     const draftMins = editing.draft.start && editing.draft.end ? rangeMinutes(editing.draft.start, editing.draft.end) : 0;
     const draftConfigured = draftMins > 0 && editing.draft.days.length > 0;
     if (editing.isNew && !draftConfigured) return patterns;
-    const cleanedOthers = patterns
+    const others = patterns
       .filter((row) => row.id !== editing.id)
-      .map((row) => ({ ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) }));
-    return [...cleanedOthers, editing.draft];
-  })();
+      .map((row) =>
+        replaceDays
+          ? { ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) }
+          : row,
+      )
+      .filter((row) => row.days.length > 0);
+    if (editing.isNew) return [...others, editing.draft];
+    return patterns
+      .map((row) => {
+        if (row.id === editing.id) return editing.draft;
+        return replaceDays ? { ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) } : row;
+      })
+      .filter((row) => row.id === editing.id || row.days.length > 0);
+  };
 
+  // Detect whether adding/editing this tramo genuinely collides in clock minutes with another saved tramo
+  const rawNonDestructive = buildMergedPatterns(false);
+  const rawSchedule = patternsToSchedule(rawNonDestructive);
+  const rawOverlap = rawSchedule && rawSchedule.kind === 'clock' ? sleepClockOverlap(rawSchedule.ranges) : null;
+
+  const effectiveForCalc: SleepPattern[] = buildMergedPatterns(Boolean(editing?.replaceOverlappingDays));
   const signature = JSON.stringify(effectiveForCalc);
   const schedule = patternsToSchedule(effectiveForCalc);
   const issues = sleepNightIssues(schedule && schedule.kind === 'clock' ? schedule.ranges : []);
   const overlap = schedule && schedule.kind === 'clock' ? sleepClockOverlap(schedule.ranges) : null;
   const valid = Boolean(schedule) && issues.overlap.length === 0 && !overlap && issues.partial.length === 0;
 
-  useEffect(() => {
-    onPreview(patternsToSchedule(JSON.parse(signature) as SleepPattern[]));
-  }, [signature, onPreview]);
-
-  function openNewPattern() {
-    const newId = `noche-${patterns.length + 1}-${Date.now().toString(36).slice(-3)}`;
-    setEditing({ id: newId, isNew: true, draft: { id: newId, days: [], start: '', end: '' } });
-    setStatusNotice(null);
-  }
-
-  function openEditPattern(row: SleepPattern) {
-    setEditing({ id: row.id, isNew: false, draft: { ...row, days: [...row.days] } });
-    setStatusNotice(null);
-  }
-
-  function cancelEditing() {
-    if (!editing) return;
-    setEditing(null);
-    setStatusNotice('Edición cancelada. Tus horarios anteriores se mantienen sin cambios.');
-  }
-
-  function applyEditing() {
-    if (!editing) return;
-    const mins = editing.draft.start && editing.draft.end ? rangeMinutes(editing.draft.start, editing.draft.end) : 0;
-    if (mins <= 0 || editing.draft.days.length === 0) return;
-    const nextPatterns = patterns
-      .filter((row) => row.id !== editing.id)
-      .map((row) => ({ ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) }));
-    const merged = editing.isNew
-      ? [...nextPatterns, editing.draft]
-      : patterns.map((row) =>
-          row.id === editing.id
-            ? editing.draft
-            : { ...row, days: row.days.filter((d) => !editing.draft.days.includes(d)) },
-        );
-    setPatterns(merged);
-    if (displacedInfo) {
-      setStatusNotice(`Se reasignó ${dayLetters(displacedInfo.days)} desde ${displacedInfo.sources}.`);
-    } else {
-      setStatusNotice(null);
-    }
-    setEditing(null);
-    setTouched(true);
-  }
-
-  function removePattern(id: string) {
-    setPatterns((rows) => rows.filter((row) => row.id !== id));
-    if (editing?.id === id) setEditing(null);
-    setStatusNotice(null);
-  }
-
-  const totalWeeklySleep =
-    schedule && schedule.kind === 'clock'
+  // Baseline (saved patterns before active edit) vs Proposed total for honest Before / Change / Proposal preview
+  const savedSchedule = patternsToSchedule(patterns);
+  const calcWeeklyMins = (sched: Schedule | null) =>
+    sched && sched.kind === 'clock'
       ? analyzeWeek([
           {
             id: 'preview-sleep',
@@ -521,7 +476,7 @@ export function SleepClockScene({
             commitment: 'NON_NEGOTIABLE',
             tracking: 'NONE',
             incorporation: 'INCORPORATED',
-            schedule,
+            schedule: sched,
             exclusive: true,
             compatibleWith: [],
             territory: null,
@@ -529,6 +484,93 @@ export function SleepClockScene({
           },
         ]).occupiedMinutes
       : 0;
+  const savedWeeklySleep = calcWeeklyMins(savedSchedule);
+  const totalWeeklySleep = calcWeeklyMins(schedule);
+  const deltaWeeklySleep = totalWeeklySleep - savedWeeklySleep;
+
+  // Early concrete conflict detection against already-configured other activities (e.g. Trabajo)
+  const earlyConflicts = (() => {
+    if (!schedule) return [];
+    const restId = draft.activities.find((a) => a.role === 'rest')?.id ?? 'preview-rest';
+    const withPreview = draft.activities.some((a) => a.role === 'rest')
+      ? draft.activities.map((a) => (a.role === 'rest' ? { ...a, schedule, configured: true } : a))
+      : [
+          ...draft.activities,
+          {
+            id: restId,
+            catalogKey: 'sleep',
+            name: 'Dormir',
+            type: 'sleep' as const,
+            reviewGroup: 'rest_care' as const,
+            placement: 'pillar' as const,
+            role: 'rest' as const,
+            commitment: 'NON_NEGOTIABLE' as const,
+            tracking: 'NONE' as const,
+            incorporation: 'INCORPORATED' as const,
+            schedule,
+            exclusive: true,
+            compatibleWith: [],
+            territory: null,
+            configured: true,
+          },
+        ];
+    return explainConflicts(withPreview, analyzeWeek(withPreview).conflicts);
+  })();
+
+  useEffect(() => {
+    onPreview(patternsToSchedule(JSON.parse(signature) as SleepPattern[]));
+  }, [signature, onPreview]);
+
+  function openNewPattern() {
+    const newId = `tramo_${patterns.length + 1}_${Date.now().toString(36).slice(-3)}`;
+    setEditing({
+      id: newId,
+      isNew: true,
+      replaceOverlappingDays: false,
+      draft: { id: newId, days: [], start: '', end: '', label: '' },
+    });
+    setStatusNotice(null);
+  }
+
+  function openEditPattern(row: SleepPattern) {
+    setEditing({
+      id: row.id,
+      isNew: false,
+      replaceOverlappingDays: false,
+      draft: { ...row, days: [...row.days] },
+    });
+    setStatusNotice(null);
+  }
+
+  function cancelEditing() {
+    if (!editing) return;
+    setEditing(null);
+    setStatusNotice('Edición cancelada. Tus horarios anteriores se mantienen intactos.');
+  }
+
+  function applyEditing() {
+    if (!editing) return;
+    const mins = editing.draft.start && editing.draft.end ? rangeMinutes(editing.draft.start, editing.draft.end) : 0;
+    if (mins <= 0 || editing.draft.days.length === 0) return;
+    if (overlap) return;
+    const merged = buildMergedPatterns(editing.replaceOverlappingDays);
+    setPatterns(merged);
+    setStatusNotice(
+      editing.replaceOverlappingDays
+        ? 'Horario aplicado sustituyendo los días que coincidían en el tramo anterior.'
+        : editing.isNew
+          ? 'Tramo añadido conservando todos tus horarios anteriores.'
+          : 'Tramo actualizado sin modificar tus otros horarios.',
+    );
+    setEditing(null);
+    setTouched(true);
+  }
+
+  function removePattern(id: string) {
+    setPatterns((rows) => rows.filter((row) => row.id !== id));
+    if (editing?.id === id) setEditing(null);
+    setStatusNotice(null);
+  }
 
   return (
     <section className={styles.scene}>
@@ -557,12 +599,18 @@ export function SleepClockScene({
                 <div className={styles.patternCardLeft}>
                   <Moon size={17} color="#9c9ee6" style={{ marginTop: '2px', flex: '0 0 auto' }} aria-hidden="true" />
                   <div>
-                    <strong>{sleepNightsHeadline(pattern.days)}</strong>
+                    <strong>
+                      {patterns.length > 1 || pattern.label
+                        ? restRangeTitle(
+                            { start: pattern.start, end: pattern.end, spansNextDay: Boolean(overnight), label: pattern.label },
+                            index,
+                            Math.max(patterns.length, pattern.label ? 2 : 1),
+                          )
+                        : sleepNightsHeadline(pattern.days, Boolean(overnight))}
+                    </strong>
                     <small>
                       {configured
-                        ? overnight
-                          ? 'Termina a la mañana siguiente'
-                          : 'Dentro del mismo día civil'
+                        ? `${sleepNightsHeadline(pattern.days, Boolean(overnight))} · ${overnight ? 'Termina al día siguiente' : 'Mismo día civil'}`
                         : 'Sin configurar'}
                     </small>
                   </div>
@@ -605,15 +653,19 @@ export function SleepClockScene({
           const mins = d.start && d.end ? rangeMinutes(d.start, d.end) : 0;
           const configured = mins > 0 && d.days.length > 0;
           const overnight = configured && spansNextDay(d.start, d.end);
-          const label = editing.isNew ? `Horario ${patterns.length + 1}` : 'Horario principal';
+          const editIdx = editing.isNew ? patterns.length : Math.max(0, patterns.findIndex((p) => p.id === editing.id));
+          const titleLabel =
+            d.label?.trim() ||
+            (editing.isNew ? 'Nuevo tramo de descanso' : editIdx === 0 ? 'Descanso principal' : `Tramo ${editIdx + 1}`);
           const canApplyDraft = configured && !overlap;
+          const dayPresets = overnight ? NIGHT_PRESETS : GENERAL_DAY_PRESETS;
 
           return (
             <div className={styles.panel}>
               <div className={styles.rowHead}>
-                <h2 className={styles.sectionTitle}>{label}</h2>
+                <h2 className={styles.sectionTitle}>{titleLabel}</h2>
                 <div className={styles.patternSummaryActions}>
-                  {!editing.isNew && !touched ? (
+                  {!editing.isNew && !touched && patterns.length === 1 ? (
                     <span className={styles.note} style={{ color: 'var(--v3-gold)', fontSize: '12px' }}>
                       Propuesta inicial
                     </span>
@@ -631,6 +683,58 @@ export function SleepClockScene({
                 </div>
               </div>
 
+              {(editing.isNew || patterns.length > 1) ? (
+                <div style={{ display: 'grid', gap: '8px' }}>
+                  <span style={{ fontSize: '12.5px', color: 'var(--v3-ink-2)', fontWeight: 560 }}>
+                    Nombre de este tramo (opcional)
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }} role="group" aria-label="Nombres rápidos del tramo">
+                    {REST_LABEL_PRESETS.map((preset) => {
+                      const active = (d.label ?? '') === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          aria-pressed={active}
+                          className={active ? styles.presetChipOn : styles.presetChip}
+                          onClick={() => {
+                            setTouched(true);
+                            setEditing((cur) =>
+                              cur ? { ...cur, draft: { ...cur.draft, label: active ? '' : preset } } : null,
+                            );
+                          }}
+                        >
+                          {preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    aria-label="Nombre personalizado del tramo de descanso"
+                    placeholder="Ej. Siesta, Descanso nocturno, Descanso diurno…"
+                    value={d.label ?? ''}
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      setTouched(true);
+                      setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, label: val } } : null));
+                    }}
+                    style={{
+                      width: '100%',
+                      minHeight: 44,
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      border: '1px solid rgba(255, 255, 255, 0.14)',
+                      background: '#101216',
+                      color: '#f3f1ed',
+                      fontSize: 16,
+                      fontFamily: 'inherit',
+                    }}
+                  />
+                </div>
+              ) : null}
+
               <div className={styles.sleepBigStat}>
                 <strong>{configured ? formatMinutes(mins) : 'Sin configurar'}</strong>
                 <span>
@@ -638,7 +742,7 @@ export function SleepClockScene({
                     ? overnight
                       ? `${d.start} → ${d.end} del día siguiente`
                       : `${d.start} → ${d.end}, mismo día`
-                    : 'Este horario todavía no es una respuesta'}
+                    : 'Elige hora de inicio, término y días de inicio'}
                 </span>
               </div>
 
@@ -646,7 +750,7 @@ export function SleepClockScene({
 
               <div className={styles.clockPairGrid}>
                 <CompactClock
-                  label="Me acuesto"
+                  label={overnight || (!editing.isNew && editIdx === 0) ? 'Me acuesto' : 'Empieza'}
                   value={d.start}
                   onChange={(start) => {
                     setTouched(true);
@@ -654,7 +758,7 @@ export function SleepClockScene({
                   }}
                 />
                 <CompactClock
-                  label="Me levanto"
+                  label={overnight || (!editing.isNew && editIdx === 0) ? 'Me levanto' : 'Termina'}
                   value={d.end}
                   onChange={(end) => {
                     setTouched(true);
@@ -665,8 +769,8 @@ export function SleepClockScene({
 
               <DaySelector
                 days={d.days}
-                presets={NIGHT_PRESETS}
-                ariaLabel="Noches de este horario"
+                presets={dayPresets}
+                ariaLabel="Días de inicio de este tramo"
                 onPreset={(days) => {
                   setTouched(true);
                   setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, days } } : null));
@@ -679,19 +783,64 @@ export function SleepClockScene({
                 }}
               />
 
-              {displacedInfo ? (
-                <div className={styles.patternNotice} role="status">
-                  <Info size={16} color="var(--v3-gold)" aria-hidden="true" />
-                  <span>
-                    {dayLetters(displacedInfo.days)} pertenece a {displacedInfo.sources}. Al aplicar, esas noches se moverán a este horario. Si cancelas, nada cambia.
-                  </span>
+              {/* Honest Before / Change / Proposal preview strip when adding/editing alongside saved tramos */}
+              {configured && (editing.isNew || patterns.length > 1) ? (
+                <div
+                  data-testid="sleep-proposal-preview"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: 8,
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: '#101216',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    fontSize: 12.5,
+                  }}
+                >
+                  <div>
+                    <span style={{ display: 'block', color: 'var(--v3-ink-muted)' }}>Antes</span>
+                    <strong style={{ color: '#f3f1ed', fontSize: 15 }}>{formatMinutes(savedWeeklySleep)}</strong>
+                  </div>
+                  <div>
+                    <span style={{ display: 'block', color: 'var(--v3-ink-muted)' }}>Cambio</span>
+                    <strong style={{ color: deltaWeeklySleep >= 0 ? '#62c48c' : '#ddb878', fontSize: 15 }}>
+                      {deltaWeeklySleep > 0 ? `+${formatMinutes(deltaWeeklySleep)}` : formatMinutes(deltaWeeklySleep)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span style={{ display: 'block', color: 'var(--v3-ink-muted)' }}>Propuesta</span>
+                    <strong style={{ color: '#ddb878', fontSize: 15 }}>{formatMinutes(totalWeeklySleep)}</strong>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Explicit opt-in REPLACE ONLY when clocks genuinely collide with another saved sleep tramo */}
+              {rawOverlap ? (
+                <div className={styles.patternNotice} role="status" style={{ display: 'grid', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <Info size={16} color="var(--v3-gold)" aria-hidden="true" style={{ flex: '0 0 auto', marginTop: 2 }} />
+                    <span>
+                      {rawOverlap} Si este tramo es un horario alternativo para esos días, puedes sustituir explícitamente esos días en tu tramo anterior.
+                    </span>
+                  </div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={editing.replaceOverlappingDays}
+                      onChange={(e) =>
+                        setEditing((cur) => (cur ? { ...cur, replaceOverlappingDays: e.target.checked } : null))
+                      }
+                    />
+                    <span>Sustituir solo los días que coinciden en el horario anterior</span>
+                  </label>
                 </div>
               ) : null}
 
               {editing.isNew || patterns.length > 1 ? (
                 <div className={styles.patternEditActions}>
                   <Button variant="secondary" disabled={!canApplyDraft} onClick={applyEditing}>
-                    Aplicar este horario
+                    {editing.isNew ? 'Añadir este tramo' : 'Aplicar cambios'}
                   </Button>
                   <Button variant="ghost" onClick={cancelEditing}>
                     Cancelar sin cambios
@@ -710,33 +859,40 @@ export function SleepClockScene({
         </div>
       ) : null}
 
-      <div className={styles.rowHead}>
+      <div className={styles.rowHead} style={{ flexWrap: 'wrap', gap: 10 }}>
         <button type="button" className={styles.textBtn} onClick={openNewPattern}>
           <Plus size={16} aria-hidden="true" />
-          Añadir otro horario de descanso
+          Añadir otro tramo de descanso
         </button>
         <button type="button" className={styles.inlineToggleBtn} onClick={onSwitchFlex}>
-          Mi horario cambia
+          Cambiar todo a descanso flexible
         </button>
       </div>
-
-      {issues.overlap.length > 0 ? (
-        <div className={styles.alertBox} role="alert">
-          <AlertCircle size={18} aria-hidden="true" />
-          <span>Hay noches repetidas. Cada noche pertenece a un solo horario.</span>
-        </div>
-      ) : null}
 
       {overlap ? (
         <div className={styles.alertBox} role="alert">
           <AlertCircle size={18} aria-hidden="true" />
-          <span>{overlap} El descanso de la noche anterior continúa en esa madrugada y no puede coincidir con otro.</span>
+          <span>{overlap} Dos tramos de descanso no pueden compartir los mismos minutos.</span>
+        </div>
+      ) : null}
+
+      {earlyConflicts.length > 0 ? (
+        <div className={styles.patternNotice} role="status" style={{ display: 'grid', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, color: '#ddb878' }}>
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>Coincidencia detectada con otras actividades</span>
+          </div>
+          {earlyConflicts.map((c) => (
+            <p key={`${c.a}-${c.b}-${c.clock}`} style={{ margin: 0, fontSize: 13 }}>
+              {c.sentence} Podrás ajustarlo o marcar que ocurren a la vez en Revisión.
+            </p>
+          ))}
         </div>
       ) : null}
 
       {issues.missing.length > 0 && schedule ? (
         <p className={styles.note}>
-          Noches sin horario: {dayLetters(issues.missing)}. No las rellenamos automáticamente.
+          Días sin tramo de descanso: {dayLetters(issues.missing)}. No los rellenamos automáticamente.
         </p>
       ) : null}
 
@@ -1664,6 +1820,20 @@ export function MapScene({
                     : row.piece === 'from'
                       ? 'Continúa mañana'
                       : formatMinutes(row.minutes);
+                const rowTitle = (() => {
+                  if (owner?.role === 'rest' && owner.schedule.kind === 'clock' && owner.schedule.ranges.length > 1) {
+                    const idx = owner.schedule.ranges.findIndex((r) => {
+                      const rs = parseClock(r.start);
+                      const re = parseClock(r.end);
+                      if (rs === null || re === null) return false;
+                      const ov = r.spansNextDay || re <= rs;
+                      if (!ov) return row.order >= rs && row.order + row.minutes <= re;
+                      return (row.order >= rs && row.order + row.minutes <= 1440) || (row.order >= 0 && row.order + row.minutes <= re);
+                    });
+                    if (idx >= 0) return restRangeTitle(owner.schedule.ranges[idx]!, idx, owner.schedule.ranges.length);
+                  }
+                  return presentNameByRaw(row.name, owner?.catalogKey);
+                })();
                 return (
                   <li key={row.key}>
                     <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
@@ -1674,7 +1844,7 @@ export function MapScene({
                         <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={16} />
                       </span>
                       <span className={styles.itemRowCopy}>
-                        <strong>{presentNameByRaw(row.name, owner?.catalogKey)}</strong>
+                        <strong>{rowTitle}</strong>
                         <small>{interval}, {sub}</small>
                       </span>
                       <span className={styles.itemRowRight}>
@@ -1908,7 +2078,7 @@ export function InsightScene(props: {
 
   return (
     <section className={`${styles.scene} ${styles.sceneWelcome}`}>
-      <FoundationTop back={props.onBack} step="5 de 5. Tu tiempo" stage={5} />
+      <FoundationTop back={props.onBack} step="5 de 5 · Comprensión" stage={5} />
 
       <div>
         <h1 className={styles.screenTitle}>Una mirada a tus 168 horas.</h1>
@@ -2205,6 +2375,34 @@ export function InsightScene(props: {
   );
 }
 
+function reviewEntries(item: Activity, conflictIds: Set<string>) {
+  if (item.role === 'rest' && item.schedule.kind === 'clock' && item.schedule.ranges.length > 1) {
+    return item.schedule.ranges.map((range, index) => {
+      const start = parseClock(range.start);
+      const end = parseClock(range.end);
+      const overnight = range.spansNextDay || (start !== null && end !== null && end <= start);
+      const each = start === null || end === null ? 0 : overnight ? (1440 - start) + end : end - start;
+      const title = restRangeTitle(range, index, item.schedule.kind === 'clock' ? item.schedule.ranges.length : 1);
+      const days = title === 'Descanso de noche' ? sleepNightsHeadline(range.days) : range.days.length === 7 ? 'Todos los días' : dayLetters(range.days);
+      return {
+        key: range.id,
+        activityId: item.id,
+        title,
+        summary: `${days}, ${range.start} a ${range.end}${overnight ? ', hasta el día siguiente' : ''}${conflictIds.has(item.id) ? '. Coincide con otro horario.' : ''}`,
+        minutes: each * range.days.length,
+      };
+    });
+  }
+  const part = scheduleContribution(item);
+  return [{
+    key: item.id,
+    activityId: item.id,
+    title: presentActivityName(item),
+    summary: `${reviewActivitySummary(item)}${conflictIds.has(item.id) ? ' Coincide con otro horario.' : ''}`,
+    minutes: part.reserved + part.estimated,
+  }];
+}
+
 /* ─── 9. Review Scene ─── */
 
 export function ReviewScene({
@@ -2212,6 +2410,7 @@ export function ReviewScene({
   excess,
   onEdit,
   onAccept,
+  onAllowTogether,
   onBack,
   onNext,
 }: {
@@ -2219,17 +2418,21 @@ export function ReviewScene({
   excess: number;
   onEdit: (id: string) => void;
   onAccept: (value: boolean) => void;
+  onAllowTogether?: (a: string, b: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
-  const blocked = excess > 0 && !draft.overloadAccepted;
+  const report = analyzeWeek(draft.activities);
+  const conflicts = explainConflicts(draft.activities, report.conflicts);
+  const conflictIds = new Set(conflicts.flatMap((row) => [row.a, row.b]));
+  const blocked = (excess > 0 && !draft.overloadAccepted) || conflicts.length > 0;
   const items = draft.activities.filter(
     (item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED',
   );
 
   return (
     <section className={`${styles.scene} ${styles.sceneWide}`}>
-      <FoundationTop back={onBack} step="5 de 5. Revisión" stage={5} />
+      <FoundationTop back={onBack} step="5 de 5 · Comprensión" stage={5} />
 
       <div>
         <h1 className={styles.screenTitle}>Revisa tu rutina habitual.</h1>
@@ -2238,27 +2441,54 @@ export function ReviewScene({
         </p>
       </div>
 
-      <ul className={styles.itemList}>
-        {items.map((item) => {
-          const part = scheduleContribution(item);
-          const total = part.reserved + part.estimated;
-          const color = typeColor(item.type);
+      {conflicts.length > 0 ? (
+        <div className={styles.infoCallout} role="alert">
+          <div className={styles.infoCalloutHead}>
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>Horarios que coinciden</span>
+          </div>
+          {conflicts.map((row) => (
+            <div key={`${row.a}-${row.b}-${row.clock}`} style={{ display: 'grid', gap: '8px', marginTop: '10px' }}>
+              <p style={{ margin: 0 }}>{row.sentence}</p>
+              <p className={styles.note} style={{ margin: 0 }}>
+                Edita uno de los dos horarios, o indica que en tu vida pueden ocurrir a la vez.
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <Button variant="secondary" onClick={() => onEdit(row.a)}>
+                  {`Editar ${row.nameA}`}
+                </Button>
+                <Button variant="secondary" onClick={() => onEdit(row.b)}>
+                  {`Editar ${row.nameB}`}
+                </Button>
+                {onAllowTogether ? (
+                  <Button variant="ghost" onClick={() => onAllowTogether(row.a, row.b)}>
+                    Pueden ocurrir a la vez
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
+      <ul className={styles.itemList}>
+        {items.flatMap((item) => reviewEntries(item, conflictIds).map((row) => ({ ...row, item }))).map((row) => {
+          const color = typeColor(row.item.type);
           return (
-            <li key={item.id}>
-              <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(item.id)}>
+            <li key={row.key}>
+              <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
                 <span
                   className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
                   style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
                 >
-                  <TypeMark type={item.type} catalogKey={item.catalogKey} size={16} />
+                  <TypeMark type={row.item.type} catalogKey={row.item.catalogKey} size={16} />
                 </span>
                 <span className={styles.itemRowCopy}>
-                  <strong>{presentActivityName(item)}</strong>
-                  <small>{reviewActivitySummary(item)}</small>
+                  <strong>{row.title}</strong>
+                  <small>{row.summary}</small>
                 </span>
                 <span className={styles.itemRowRight}>
-                  <b>{formatMinutes(total)}</b>
+                  <b>{formatMinutes(row.minutes)}</b>
                   <span>Editar</span>
                 </span>
               </button>
@@ -2280,7 +2510,7 @@ export function ReviewScene({
 
       <div className={styles.actionDock}>
         <Button variant="primary" size="lg" block disabled={blocked} onClick={onNext}>
-          Confirmar esta rutina
+          {conflicts.length > 0 ? 'Resuelve los horarios que coinciden' : 'Confirmar esta rutina'}
         </Button>
       </div>
     </section>

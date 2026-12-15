@@ -26,6 +26,7 @@ export type SleepPattern = {
   days: number[];
   start: string;
   end: string;
+  label?: string;
 };
 
 export type ProtoOccurrence = {
@@ -64,8 +65,16 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
-export function clockRange(id: string, days: number[], start: string, end: string): ClockRange {
-  return { id, days: [...days], start, end, spansNextDay: spansNextDay(start, end) };
+export function clockRange(id: string, days: number[], start: string, end: string, label?: string): ClockRange {
+  const trimmed = label?.trim();
+  return {
+    id,
+    days: [...days],
+    start,
+    end,
+    spansNextDay: spansNextDay(start, end),
+    ...(trimmed ? { label: trimmed } : {}),
+  };
 }
 
 function withSchedule(activity: Activity, schedule: Schedule): Activity {
@@ -75,7 +84,7 @@ function withSchedule(activity: Activity, schedule: Schedule): Activity {
 export function patternsToSchedule(patterns: SleepPattern[]): Schedule | null {
   const ranges = patterns
     .filter((pattern) => pattern.days.length > 0 && pattern.start && pattern.end && nightMinutes(pattern.start, pattern.end) > 0)
-    .map((pattern) => clockRange(pattern.id, pattern.days, pattern.start, pattern.end));
+    .map((pattern) => clockRange(pattern.id, pattern.days, pattern.start, pattern.end, pattern.label));
   if (ranges.length === 0) return null;
   return { kind: 'clock', ranges };
 }
