@@ -237,16 +237,11 @@ export function QuestionCard({
         <DiagnosticIkigaiMap focus={ikigaiMap.focus} counts={ikigaiMap.counts} reached={ikigaiMap.reached} />
       ) : null}
       <div className={ikigaiMap ? 'ik-create' : 'dk-read'}>
-      {(moduleTitle || showLocalCount) && (
+      {moduleTitle ? (
         <div className="dk-read__meta">
-          {moduleTitle ? <p className="dk-read__module">{moduleTitle}</p> : <span />}
-          {showLocalCount ? (
-            <p className="dk-read__count" aria-label={`Pregunta ${questionIndex} de ${questionTotal}`}>
-              {questionIndex} / {questionTotal}
-            </p>
-          ) : null}
+          <p className="dk-read__module">{moduleTitle}</p>
         </div>
-      )}
+      ) : null}
       <div className="dk-question__lead">
         {ikigaiMap ? (
           <p className="ik-create__lens">

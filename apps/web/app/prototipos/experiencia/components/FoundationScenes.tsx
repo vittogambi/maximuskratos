@@ -337,7 +337,7 @@ export function SleepModeScene({
       </div>
 
       <p className={styles.note}>
-        Podrás añadir horarios distintos según la noche o cambiar de modalidad cuando quieras. No necesitas describir las 168 horas de tu semana.
+        Puedes añadir o ajustar tus horarios cuando quieras.
       </p>
     </section>
   );

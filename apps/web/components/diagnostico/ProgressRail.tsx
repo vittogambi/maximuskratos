@@ -30,6 +30,7 @@ type Props = {
   pct: number;
   questionIndex?: number | null;
   questionTotal?: number | null;
+  answeredCount?: number | null;
   moduleTitle?: string | null;
   /** Short name of this pass, shown with the exit action. */
   contextLabel?: string | null;
@@ -47,6 +48,7 @@ export function ProgressRail({
   pct,
   questionIndex,
   questionTotal,
+  answeredCount,
   moduleTitle,
   contextLabel,
   variant = 'default',
@@ -112,24 +114,42 @@ export function ProgressRail({
       )}
 
       <div className={styles.meter}>
-        <span>{hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}` : 'Progreso total'}</span>
-        <span>{hasCounter ? `${progress.amount} global` : progress.amount}</span>
+        <span>{hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}` : 'Exploración total'}</span>
+        <span>
+          {hasCounter && answeredCount != null
+            ? `${answeredCount} de ${questionTotal} respondidas`
+            : hasCounter
+              ? `Exploración total: ${progress.amount}`
+              : progress.amount}
+        </span>
       </div>
-      <div
-        className={styles.track}
-        role="progressbar"
-        aria-valuenow={hasCounter ? Math.round((questionIndex! / questionTotal!) * 100) : progress.width}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}, ${progress.text}` : progress.text}
-      >
-        <div
-          className={cn(styles.fill, pulse && styles.pulse)}
-          style={{
-            width: `${hasCounter ? Math.min(100, Math.max(4, (questionIndex! / questionTotal!) * 100)) : progress.width}%`,
-          }}
-        />
-      </div>
+      {(() => {
+        const barPct = hasCounter && answeredCount != null
+          ? Math.min(100, Math.max(0, Math.round((answeredCount / questionTotal!) * 100)))
+          : hasCounter
+            ? Math.min(100, Math.max(0, Math.round(((questionIndex! - 1) / questionTotal!) * 100)))
+            : progress.width;
+        const barAria = hasCounter && answeredCount != null
+          ? `Pregunta ${questionIndex} de ${questionTotal}. ${answeredCount} de ${questionTotal} respuestas guardadas en este módulo. ${progress.text}`
+          : hasCounter
+            ? `Pregunta ${questionIndex} de ${questionTotal}. ${progress.text}`
+            : progress.text;
+        return (
+          <div
+            className={styles.track}
+            role="progressbar"
+            aria-valuenow={barPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={barAria}
+          >
+            <div
+              className={cn(styles.fill, pulse && styles.pulse)}
+              style={{ width: `${barPct}%` }}
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 }

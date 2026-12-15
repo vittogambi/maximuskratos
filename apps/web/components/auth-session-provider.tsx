@@ -30,6 +30,13 @@ function postLogoutPath(): string | null {
   const path = window.location.pathname;
   const protectedPrefixes = [
     '/panel',
+    '/semana',
+    '/planes',
+    '/disenar',
+    '/mi-vida',
+    '/proposito',
+    '/fundacion',
+    '/ambito',
     '/perfil',
     '/ruta',
     '/cuenta',
@@ -54,6 +61,22 @@ function clearLocalSession(refreshIdRef: React.MutableRefObject<number>) {
   clearStoredSession();
   clearAllWelcomePasses();
   window.sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
+  try {
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const key = window.localStorage.key(i);
+      if (key && (key.startsWith('mk-life') || key.startsWith('mk_life') || key.startsWith('mk_foundation') || key.startsWith('mk-foundation'))) {
+        window.localStorage.removeItem(key);
+      }
+    }
+    for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+      const key = window.sessionStorage.key(i);
+      if (key && (key.startsWith('mk-life') || key.startsWith('mk_life') || key.startsWith('mk_foundation') || key.startsWith('mk-foundation'))) {
+        window.sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    /* ignore storage restrictions */
+  }
 }
 
 type AuthStatus = 'loading' | 'guest' | 'authenticated';

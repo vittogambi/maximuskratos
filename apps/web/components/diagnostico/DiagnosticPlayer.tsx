@@ -762,6 +762,11 @@ export function DiagnosticPlayer() {
             pct={ss.completionPct}
             questionIndex={playerStatus === 'question' ? ss.currentQuestionIndex : undefined}
             questionTotal={playerStatus === 'question' ? ss.moduleQuestionCount : undefined}
+            answeredCount={
+              playerStatus === 'question'
+                ? (ss.areaSections?.find((section) => section.current)?.answered ?? null)
+                : undefined
+            }
             contextLabel={questionnaireStageLabel(ss.currentModuleSlug)}
             exitLabel={playerStatus === 'question' || playerStatus === 'module_intro' ? 'Guardar y salir' : null}
             exitDisabled={isSubmitting || isExiting}

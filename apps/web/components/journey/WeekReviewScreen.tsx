@@ -466,6 +466,7 @@ export function WeekReviewScreen() {
         const totalDone = planRows.reduce((s, r) => s + r.done, 0);
         const totalPartial = planRows.reduce((s, r) => s + r.partial, 0);
         const totalSkipped = planRows.reduce((s, r) => s + r.skipped, 0);
+        const unlinkedLogs = weekLogs.filter((log) => !log.linkedActionId && !log.linkedPlanId);
         return (
           <section
             aria-label="Resumen unificado de tus planes esta semana"
@@ -481,6 +482,9 @@ export function WeekReviewScreen() {
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
               01 · Lo que ocurrió
             </span>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#f4f0e8' }}>
+              Acciones de tus planes
+            </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               <div style={{ padding: 10, borderRadius: 12, background: '#101113', textAlign: 'center' }}>
                 <strong style={{ display: 'block', fontSize: 22, color: '#80c5a5', fontVariantNumeric: 'tabular-nums' }}>{totalDone}</strong>
@@ -498,6 +502,29 @@ export function WeekReviewScreen() {
             <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-muted)' }}>
               Sin registro no significa incumplimiento.
             </p>
+            {unlinkedLogs.length > 0 ? (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  paddingTop: 10,
+                  borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                }}
+              >
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <strong style={{ fontSize: 13.5, color: '#f4f0e8' }}>Otras experiencias registradas</strong>
+                  <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                    {unlinkedLogs.slice(0, 2).map((l) => l.title).join(', ')}
+                    {unlinkedLogs.length > 2 ? ` y ${unlinkedLogs.length - 2} más` : ''} · sin duplicar acciones vinculadas.
+                  </span>
+                </div>
+                <strong style={{ fontSize: 16, color: '#f4f0e8', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                  {unlinkedLogs.length}
+                </strong>
+              </div>
+            ) : null}
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
               {planRows.map(({ plan, done, partial, skipped }) => {
                 const bits = [
