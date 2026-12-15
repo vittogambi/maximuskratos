@@ -16,14 +16,37 @@ import { fetchPlanSummary, JourneyApiError, transitionPlanStage, type PlanRow } 
 import { fetchPlansList, invalidatePlansListCache } from '@/lib/plans-cache';
 import { territoryDesignPickerHint, territoryIcon } from '@/lib/territory-ui-copy';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import {
+  dismissDirectionExploreHandoff,
+  isDirectionExploreHandoffDismissed,
+  readDirectionExploreHandoff,
+  resolveDirectionExploreHandoff,
+  type DirectionExploreHandoff,
+} from '@/lib/direction-explore-handoff';
 import { PlanDesignFlow } from './design/PlanDesignFlow';
 import styles from './DesignStudio.module.css';
+
+function provenanceEyebrow(handoff: DirectionExploreHandoff): string {
+  switch (handoff.sourceKind) {
+    case 'PURPOSE':
+      return 'Desde tu hoja de propósito';
+    case 'IKIGAI':
+      return 'Desde tu síntesis de IKIGAI';
+    case 'REFLECTION':
+      return 'Desde tu reflexión personal';
+    case 'TERRITORY':
+      return 'Desde tu exploración de ámbito';
+    case 'DIRECTION':
+    default:
+      return 'Desde tu dirección personal';
+  }
+}
 
 const TERRITORIES = new Set<string>(TERRITORY_OPTIONS.map(([value]) => value));
 
@@ -315,6 +338,30 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
   );
   const [summaryRetry, setSummaryRetry] = useState(0);
   const [blockedQueryTerritory, setBlockedQueryTerritory] = useState('');
+  const [provenance, setProvenance] = useState<DirectionExploreHandoff | null>(() => {
+    if (isDirectionExploreHandoffDismissed()) return null;
+    return readDirectionExploreHandoff();
+  });
+
+  useEffect(() => {
+    if (planId || provenance || isDirectionExploreHandoffDismissed()) return;
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    void resolveDirectionExploreHandoff(token).then((resolved) => {
+      if (!cancelled && resolved) setProvenance(resolved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [planId, provenance]);
+
+  const provenanceExcerpt =
+    provenance?.sourceExcerpt?.trim() ||
+    provenance?.statement?.trim() ||
+    provenance?.trialWhat?.trim() ||
+    provenance?.desiredChange?.trim() ||
+    '';
 
   async function discardDraft(planId: string) {
     const token = getAccessToken();
@@ -424,6 +471,36 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
   } else if (onPicker) {
     body = (
       <>
+        {!planId && provenance && provenanceExcerpt ? (
+          <aside className={styles.provenanceBand} aria-label="Referencia de origen">
+            <div className={styles.provenanceHead}>
+              <span className={styles.provenanceEyebrow}>{provenanceEyebrow(provenance)}</span>
+              <button
+                type="button"
+                className={styles.provenanceDismiss}
+                aria-label="Quitar referencia"
+                onClick={() => {
+                  dismissDirectionExploreHandoff();
+                  setProvenance(null);
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <p className={styles.provenanceQuote}>«{provenanceExcerpt}»</p>
+            <div className={styles.provenanceFoot}>
+              <span className={styles.provenanceMeta}>
+                {provenance.sourceLabel ? `${provenance.sourceLabel}. ` : ''}
+                Texto de apoyo. Tu referencia no determina el ámbito ni crea un plan automáticamente.
+              </span>
+              {provenance.sourceHref ? (
+                <Link href={provenance.sourceHref} className={styles.provenanceLink}>
+                  Consultar origen
+                </Link>
+              ) : null}
+            </div>
+          </aside>
+        ) : null}
         {planId ? <p className="mk-ds-need">Selecciona el ámbito en el que quieres trabajar. Lo que escribiste se conserva.</p> : null}
         <TerritoryPicker
           drafts={planId ? [] : drafts}
