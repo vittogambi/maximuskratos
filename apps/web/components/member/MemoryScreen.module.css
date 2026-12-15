@@ -480,3 +480,44 @@
     transition: none;
   }
 }
+
+.perspectiveBar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.perspectiveBtn,
+.perspectiveOn {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control, 12px);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.perspectiveBtn {
+  border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 10%, transparent);
+  background: var(--mk-surface, #14161a);
+  color: var(--color-text-secondary, #a4a7b0);
+}
+
+.perspectiveOn {
+  border: 1px solid rgba(221, 184, 120, 0.55);
+  background: rgba(221, 184, 120, 0.11);
+  color: var(--mk-gold, #ddb878);
+}
+
+.perspectiveBtn:focus-visible,
+.perspectiveOn:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
+.evolutionStack {
+  display: grid;
+  gap: 20px;
+}

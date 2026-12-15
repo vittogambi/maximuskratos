@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
@@ -137,9 +137,19 @@ function initialFilterFromParam(raw: string | null): MemoryFilter {
   return 'all';
 }
 
+type MemoryPerspective = 'historia' | 'evolucion';
+
+function initialPerspectiveFromParam(raw: string | null): MemoryPerspective {
+  return raw === 'evolucion' ? 'evolucion' : 'historia';
+}
+
 export function MemoryScreen() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const documentsRequested = searchParams.get('vista') === 'documentos';
+  const [perspective, setPerspective] = useState<MemoryPerspective>(() =>
+    initialPerspectiveFromParam(searchParams.get('vista')),
+  );
   const [data, setData] = useState<MemoryView | null>(null);
   const [closedWeeks, setClosedWeeks] = useState<ClosedWeekInput[]>([]);
   const [intelligence, setIntelligence] = useState<MemberIntelligenceView | null>(null);
@@ -282,13 +292,22 @@ export function MemoryScreen() {
   const showChanges = filter === 'all' || filter === 'changes';
   const showRoutine = filter === 'all' || filter === 'routine';
   const showSelf = filter === 'all' || filter === 'self';
+  const isHistory = perspective === 'historia';
+  const isEvolution = perspective === 'evolucion';
+
+  function selectPerspective(next: MemoryPerspective) {
+    setPerspective(next);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('vista', next);
+    router.replace(`/memoria?${params.toString()}`, { scroll: false });
+  }
 
   return (
     <MkMotionProvider>
       <MemberPage
         eyebrow="MI RECORRIDO"
-        title="Tu historia, en construcción."
-        intro="Vuelve a lo que has vivido, aprendido y decidido."
+        title="Una vida en construcción."
+        intro="Lo que has vivido, aprendido y decidido a lo largo del tiempo."
         className="mk-memory"
       >
         {documentsRequested ? (
@@ -298,7 +317,30 @@ export function MemoryScreen() {
         ) : null}
 
         {!isGlobalEmpty ? (
-          <div className={styles.filterPills} role="tablist" aria-label="Filtrar recorrido">
+          <div className={styles.perspectiveBar} role="tablist" aria-label="Perspectivas de Mi recorrido">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isHistory}
+              className={isHistory ? styles.perspectiveOn : styles.perspectiveBtn}
+              onClick={() => selectPerspective('historia')}
+            >
+              Mi historia
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isEvolution}
+              className={isEvolution ? styles.perspectiveOn : styles.perspectiveBtn}
+              onClick={() => selectPerspective('evolucion')}
+            >
+              Mi evolución
+            </button>
+          </div>
+        ) : null}
+
+        {!isGlobalEmpty && isHistory ? (
+          <div className={styles.filterPills} role="tablist" aria-label="Filtrar historia">
             {(
               [
                 ['all', 'Todo'],
@@ -322,7 +364,112 @@ export function MemoryScreen() {
           </div>
         ) : null}
 
-        {hasDailyReflections && showReflections ? (
+        {isEvolution && !isGlobalEmpty ? (
+          <div className={styles.evolutionStack}>
+            {hasRoutineSnapshots && routineSnapshots.length >= 2 ? (
+              <RevealBlock delay={0.04} className={styles.section}>
+                <RoutineEvolutionDiff snapshots={routineSnapshots} />
+              </RevealBlock>
+            ) : (
+              <RevealBlock delay={0.04} className={styles.section}>
+                <div className={styles.storyRailCard}>
+                  <div className={styles.storyRailMeta}>
+                    <span className={styles.storyRailDot} aria-hidden="true" />
+                    <span>Comparación de rutina</span>
+                  </div>
+                  <div className={styles.storyCardBody}>
+                    <h2 className={styles.storyCardTitle}>Cómo cambia tu rutina</h2>
+                    <p className={styles.meta}>
+                      {routineSnapshots.length === 1
+                        ? 'Tienes 1 versión registrada de tu rutina. La comparación aparecerá cuando guardes un cambio futuro real en tu plantilla habitual.'
+                        : 'La comparación de rutina aparecerá cuando existan al menos dos versiones reales guardadas.'}
+                    </p>
+                  </div>
+                </div>
+              </RevealBlock>
+            )}
+
+            {hasDirectionHistory ? (
+              <RevealBlock delay={0.07} className={styles.section}>
+                <div className={styles.sectionHead}>
+                  <h2 className="mk-m-section-title">Dirección en el tiempo</h2>
+                  <span className={styles.countPill}>{history.length}</span>
+                </div>
+                <ul className={styles.timeline}>
+                  {history.map((row) => {
+                    const isCurrent = currentRevision !== null && row.revision === currentRevision;
+                    return (
+                      <li key={row.id} className={styles.node}>
+                        <div className={styles.nodeHead}>
+                          <span className={isCurrent ? styles.badgeGold : styles.badgeMuted}>
+                            {isCurrent ? 'Dirección vigente' : 'Versión anterior'}
+                          </span>
+                          <span className={styles.nodeDate}>{savedDateLabel(row.createdAt)}</span>
+                        </div>
+                        {row.statement ? <p className={styles.editorialQuote}>«{row.statement}»</p> : null}
+                        <p className={styles.meta}>
+                          {directionStatusLabel(row.mode ?? null)}
+                          {row.desiredChange ? `, ${row.desiredChange}` : ''}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </RevealBlock>
+            ) : null}
+
+            {hasOutcomes ? (
+              <RevealBlock delay={0.1} className={styles.section}>
+                <div className={styles.sectionHead}>
+                  <h2 className="mk-m-section-title">Comprobaciones de resultados</h2>
+                  <span className={styles.countPill}>{outcomeHistory.length}</span>
+                </div>
+                <ul className={styles.timeline}>
+                  {visibleOutcomes.map((ev) => (
+                    <li key={ev.id} className={styles.node}>
+                      <div className={styles.nodeHead}>
+                        <span className={styles.badgeGold}>Evidencia registrada</span>
+                        <span className={styles.nodeDate}>{savedDateLabel(ev.createdAt)}</span>
+                      </div>
+                      <p className={styles.nodeTitle}>{ev.planTitle}</p>
+                      {ev.text?.trim() ? <p className={styles.editorialQuote}>«{ev.text.trim()}»</p> : null}
+                      <Link href={`/planes/${ev.planId}`} className={styles.storyGoldLink}>
+                        Ver este plan →
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </RevealBlock>
+            ) : null}
+
+            {hasRoutine && routineSummary ? (
+              <RevealBlock delay={0.12} className={styles.section}>
+                <div className={styles.storyRailCard}>
+                  <div className={styles.storyRailMeta}>
+                    <span className={styles.storyRailDot} aria-hidden="true" />
+                    <span>Estado vigente</span>
+                  </div>
+                  <div className={styles.storyCardBody}>
+                    <h2 className={styles.storyCardTitle}>Tu rutina vigente</h2>
+                    <p className={styles.storyBigMetric}>
+                      {routineSummary.activityCount === 1
+                        ? '1 actividad reconocida'
+                        : `${routineSummary.activityCount} actividades reconocidas`}
+                    </p>
+                    <p className={styles.meta}>
+                      Estado actual, separado de las versiones pasadas.
+                    </p>
+                    <Link href="/semana" className={styles.storyGoldLink}>
+                      Consultar Semana →
+                    </Link>
+                  </div>
+                </div>
+              </RevealBlock>
+            ) : null}
+          </div>
+        ) : null}
+
+        {isHistory && hasDailyReflections && showReflections ? (
           <RevealBlock delay={0.04} className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Reflexiones cotidianas</h2>
@@ -356,7 +503,7 @@ export function MemoryScreen() {
           </RevealBlock>
         ) : null}
 
-        {hasWeekReviews && (showReflections || showRoutine) ? (
+        {isHistory && hasWeekReviews && (showReflections || showRoutine) ? (
           <RevealBlock delay={0.05} className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Decisiones semanales</h2>
@@ -391,13 +538,13 @@ export function MemoryScreen() {
           </RevealBlock>
         ) : null}
 
-        {hasRoutineSnapshots && showRoutine ? (
+        {isHistory && hasRoutineSnapshots && showRoutine ? (
           <RevealBlock delay={0.06} className={styles.section}>
             <RoutineEvolutionDiff snapshots={routineSnapshots} />
           </RevealBlock>
         ) : null}
 
-        {data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
+        {isHistory && data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
           <RevealBlock delay={0.07} className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Cambios diseñados</h2>
@@ -427,7 +574,7 @@ export function MemoryScreen() {
           </RevealBlock>
         ) : null}
 
-        {hasRoutine && routineSummary && showRoutine ? (
+        {isHistory && hasRoutine && routineSummary && showRoutine ? (
           <RevealBlock delay={0.08} className={styles.section}>
             <div className={styles.storyRailCard}>
               <div className={styles.storyRailMeta}>
@@ -476,7 +623,7 @@ export function MemoryScreen() {
         </>
       ) : null}
 
-      {!isGlobalEmpty && summaryItems.length > 0 ? (
+      {isHistory && !isGlobalEmpty && summaryItems.length > 0 ? (
         <div className={styles.summaryStrip} aria-label="Resumen de tu historial">
           {summaryItems.map((item) => (
             <div key={item.label} className={styles.summaryCell}>
@@ -560,7 +707,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && ikigaiSynthesis && showSelf ? (
+      {isHistory && !isGlobalEmpty && ikigaiSynthesis && showSelf ? (
         <section className={styles.section} aria-labelledby="memory-ikigai">
           <div className={styles.sectionHead}>
             <h2 id="memory-ikigai" className="mk-m-section-title">Síntesis de IKIGAI</h2>
@@ -575,7 +722,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasPurposeWork && showSelf ? (
+      {isHistory && !isGlobalEmpty && hasPurposeWork && showSelf ? (
         <section className={styles.section} aria-labelledby="memory-purpose">
           <div className={styles.sectionHead}>
             <h2 id="memory-purpose" className="mk-m-section-title">Elaboración del propósito</h2>
@@ -592,13 +739,13 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasWeeks && showRoutine ? <WeeklyHistoryWidget weeks={closedWeeks} /> : null}
+      {isHistory && !isGlobalEmpty && hasWeeks && showRoutine ? <WeeklyHistoryWidget weeks={closedWeeks} /> : null}
 
-      {!isGlobalEmpty && hasOrgHistory && intelligence && showRoutine ? (
+      {isHistory && !isGlobalEmpty && hasOrgHistory && intelligence && showRoutine ? (
         <OrganizationHistoryWidget rows={intelligence.organizationHistory} />
       ) : null}
 
-      {!isGlobalEmpty && hasOutcomes && showChanges ? (
+      {isHistory && !isGlobalEmpty && hasOutcomes && showChanges ? (
         <section className={styles.section} aria-labelledby="memory-outcomes">
           <div className={styles.sectionHead}>
             <h2 id="memory-outcomes" className="mk-m-section-title">Comprobaciones y evidencias</h2>
@@ -640,7 +787,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasContract && showSelf ? (
+      {isHistory && !isGlobalEmpty && hasContract && showSelf ? (
         <section className={styles.contractCard} aria-labelledby="memory-contract">
           <h2 id="memory-contract" className="mk-m-section-title">Hoja firmada</h2>
           <p className={styles.editorialQuote}>{data.signedContract!.statement}</p>
@@ -648,7 +795,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasDirectionHistory && (showReflections || showSelf) ? (
+      {isHistory && !isGlobalEmpty && hasDirectionHistory && (showReflections || showSelf) ? (
         <section className={styles.section} aria-labelledby="memory-direction">
           <h2 id="memory-direction" className="mk-m-section-title">Tu dirección en el tiempo</h2>
           <ul className={styles.timeline}>
@@ -689,7 +836,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasLearning && (showReflections || showChanges) ? (
+      {isHistory && !isGlobalEmpty && hasLearning && (showReflections || showChanges) ? (
         <section className={styles.section} aria-labelledby="memory-learning">
           <h2 id="memory-learning" className="mk-m-section-title">Lo que aprendiste</h2>
           <ul className={styles.timeline}>
@@ -705,7 +852,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {!isGlobalEmpty && hasClosed && showChanges ? (
+      {isHistory && !isGlobalEmpty && hasClosed && showChanges ? (
         <section className={styles.section} aria-labelledby="memory-closed">
           <h2 id="memory-closed" className="mk-m-section-title">Planes cerrados</h2>
           <ul className={styles.timeline}>

@@ -422,6 +422,18 @@ test.describe('MK V9.1 — Connected Personal Evolution (Real Isolated Postgres)
     await pageB.goto(`${WEB}/perfil`, { waitUntil: 'networkidle' });
     await expect(pageB.locator('img[src="/images/landing/statue-standing.png"]')).toBeVisible();
 
+    // Verify V9.2-G: Mi recorrido perspectives (Mi historia / Mi evolución) with stable URL
+    await pageB.emulateMedia({ reducedMotion: 'no-preference' });
+    await pageB.setViewportSize({ width: 390, height: 844 });
+    await pageB.goto(`${WEB}/memoria`, { waitUntil: 'networkidle' });
+    await expect(pageB.getByRole('tab', { name: 'Mi historia' })).toBeVisible({ timeout: 15_000 });
+    await expect(pageB.getByRole('tab', { name: 'Mi evolución' })).toBeVisible();
+    await pageB.getByRole('tab', { name: 'Mi evolución' }).click();
+    await expect(pageB).toHaveURL(/vista=evolucion/);
+    await expect(pageB.getByText(/Dirección vigente/i)).toBeVisible({ timeout: 15_000 });
+    await pageB.waitForTimeout(350);
+    await pageB.screenshot({ path: path.join(OUT, '09-memoria-evolucion-390.png') });
+
     await ctxB.close();
     expect(errorsA).toEqual([]);
     expect(errorsB).toEqual([]);
