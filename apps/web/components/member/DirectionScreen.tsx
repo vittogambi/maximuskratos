@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth-storage';
 import { writeDirectionExploreHandoff, handoffFromExplorationDraft } from '@/lib/direction-explore-handoff';
@@ -28,8 +28,10 @@ import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
 import { cn } from '@/lib/cn';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DirectionCompass } from '@/components/member/visuals/MasteryArt';
+import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
 import styles from './Direction.module.css';
 import { DirectionExplorationWizard } from './DirectionExplorationWizard';
+import { DirectionSynthesisContext } from './DirectionSynthesisContext';
 import { DirectionUnknownWelcome } from './DirectionUnknownWelcome';
 
 const MODES: { id: DirectionMode; title: string; hint: string; icon: MkIconConcept }[] = [
@@ -194,16 +196,38 @@ function DirectionSaved({
   onDesignFromExploration: () => void;
   onChange: () => void;
 }) {
+  const router = useRouter();
   const mode = data.mode;
   const status = mode ? DIRECTION_STATUS[mode] : null;
   const savedAt = overview?.history.find((row) => row.current)?.savedAt ?? data.updatedAt;
   const older = (overview?.history ?? []).filter((row) => !row.current);
   const plans = overview?.linkedPlans ?? [];
   const answered = (overview?.evidence ?? []).filter((row) => row.answered > 0).map((row) => row.title);
+  const statusEyebrow =
+    mode === 'CLEAR'
+      ? 'MI DIRECCIÓN CONFIRMADA'
+      : mode === 'EXPLORE'
+        ? 'MI DIRECCIÓN PROVISIONAL'
+        : 'MI DIRECCIÓN EN EXPLORACIÓN';
+
+  function handleDesignFromDirection() {
+    if (data.statement?.trim()) {
+      writeDirectionExploreHandoff({
+        statement: data.statement.trim(),
+        desiredChange: data.desiredChange ?? null,
+      });
+    }
+    router.push('/disenar');
+  }
+
   return (
+    <MkMotionProvider>
     <div className={cn(styles.page, styles.pageOverview)}>
       <header className="mk-dir-page__header">
-        <p className={styles.eyebrow}>Tu dirección</p>
+        <p className={styles.eyebrow} style={{ color: 'var(--mk-gold, #ddb878)', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 700 }}>
+          Mi dirección
+        </p>
+        <h1 className={styles.heroTitle} style={{ marginTop: 4 }}>Lo que quiero construir.</h1>
       </header>
       {notice ? <MemberNote tone="success">{notice}</MemberNote> : null}
       {overviewError ? (
@@ -216,29 +240,39 @@ function DirectionSaved({
 
       <div className={styles.overviewGrid}>
         <div className={styles.overviewMain}>
+          <RevealBlock delay={0}>
           <section className={styles.statementPanel} aria-label="Tu dirección actual">
-            <div className={styles.statusRow}>
-              {status ? (
-                <span className={styles.statusPill}>
-                  <MkIcon concept="pillar.espiritu" size={14} />
-                  {status.label}
-                </span>
-              ) : null}
-              {savedAt ? <span className={styles.savedDate}>Guardada el {savedDateLabel(savedAt)}</span> : null}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
+              <DirectionCompass angleDeg={mode === 'EXPLORE' ? 18 : 0} />
             </div>
-            <h1 className={styles.statementText}>{data.statement}</h1>
-            {status ? <p className={styles.statusHelp}>{status.help}</p> : null}
-            <div className={styles.actionsRow}>
-              <ButtonLink variant="primary" href="/disenar">Diseñar un cambio con esta dirección</ButtonLink>
-              <Button variant="ghost" onClick={onChange}>Cambiar mi dirección</Button>
+            <div className={styles.statusRow} style={{ justifyContent: 'center' }}>
+              <span className={styles.statusPill}>
+                <MkIcon concept="pillar.espiritu" size={14} />
+                {statusEyebrow}
+              </span>
+            </div>
+            <p
+              className={styles.statementText}
+              style={{ fontFamily: 'var(--font-editorial)', textAlign: 'center', margin: '6px 0' }}
+            >
+              «{data.statement}»
+            </p>
+            <p className={styles.savedDate} style={{ textAlign: 'center', margin: 0 }}>
+              {savedAt ? `Escrita por ti, ${savedDateLabel(savedAt)}` : 'Escrita por ti'}
+            </p>
+            {status ? <p className={styles.statusHelp} style={{ textAlign: 'center' }}>{status.help}</p> : null}
+            <div className={styles.actionsRow} style={{ justifyContent: 'center' }}>
+              <Button variant="primary" onClick={onChange}>Revisar mi dirección</Button>
+              <Button variant="secondary" onClick={handleDesignFromDirection}>Diseñar un cambio</Button>
             </div>
             <details className="mk-dir-footnote-fold">
-              <summary>Qué pasa si cambias la dirección</summary>
+              <summary>Qué pasa si revisas tu dirección</summary>
               <p className="mk-m-muted mk-dir-page__footnote">
-                Se guarda como versión nueva. Las anteriores y tus planes no se tocan.
+                Se guarda como versión nueva. Las anteriores y tus planes no se modifican automáticamente.
               </p>
             </details>
           </section>
+          </RevealBlock>
 
           {explorationShowsOnOverview(exploration) ? (
             <section className={styles.panelSection} aria-labelledby="dir-exploration-resume">
@@ -264,7 +298,7 @@ function DirectionSaved({
           ) : null}
 
           <section className={styles.panelSection} aria-labelledby="dir-saved-plans">
-            <h2 id="dir-saved-plans" className={styles.sectionTitle}>Planes vinculados</h2>
+            <h2 id="dir-saved-plans" className={styles.sectionTitle}>De la dirección a la acción</h2>
             {plans.length ? (
               <ul className="mk-dir-saved__plans">
                 {plans.map((plan) => (
@@ -278,12 +312,38 @@ function DirectionSaved({
                 ))}
               </ul>
             ) : (
-              <p className="mk-m-field-help">Todavía no hay planes con esta dirección. Al diseñar uno puedes vincularlo, si quieres.</p>
+              <p className="mk-m-field-help">Todavía no hay planes vinculados a esta dirección. Cuando decidas actuar, puedes diseñar un cambio desde aquí.</p>
             )}
           </section>
         </div>
 
         <aside className={styles.overviewSide}>
+          <section className={styles.panelSection} aria-label="Dale forma a lo que importa">
+            <h2 className={styles.sectionTitle}>Dale forma a lo que importa</h2>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <Link href="/proposito/hoja" className={styles.toolRow}>
+                <span className={styles.toolIcon}>
+                  <MkIcon concept="tool.proposito" size={20} />
+                </span>
+                <span className={styles.modeText}>
+                  <span className={styles.modeTitle}>Mi hoja de propósito</span>
+                  <span className={styles.modeHint}>Nueve perspectivas para reconocer quién eres.</span>
+                </span>
+                <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+              </Link>
+              <Link href="/ikigai/empezar" className={styles.toolRow}>
+                <span className={styles.toolIcon}>
+                  <MkIcon concept="tool.exploracion" size={20} />
+                </span>
+                <span className={styles.modeText}>
+                  <span className={styles.modeTitle}>Mi IKIGAI</span>
+                  <span className={styles.modeHint}>Explora conexiones entre lo que te importa.</span>
+                </span>
+                <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
           <section className={styles.panelSection} aria-labelledby="dir-saved-from">
             <h2 id="dir-saved-from" className={styles.sectionTitle}>De dónde salió</h2>
             {data.sourcesUsed.length ? (
@@ -296,20 +356,9 @@ function DirectionSaved({
                 ))}
               </ul>
             ) : (
-              <p className="mk-m-field-help">La escribiste desde cero, sin partir de respuestas anteriores.</p>
+              <p className="mk-m-field-help">La escribiste con tus propias palabras.</p>
             )}
           </section>
-
-          <Link href="/proposito/hoja" className={styles.toolRow}>
-            <span className={styles.toolIcon}>
-              <MkIcon concept="tool.proposito" size={20} />
-            </span>
-            <span className={styles.modeText}>
-              <span className={styles.modeTitle}>Mi hoja de propósito</span>
-              <span className={styles.modeHint}>Profundiza en los nueve componentes.</span>
-            </span>
-            <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-          </Link>
 
           {older.length ? (
             <details className="mk-dir-ev">
@@ -335,7 +384,7 @@ function DirectionSaved({
               <h2 id="dir-saved-answers" className={styles.sectionTitle}>Lo que ya respondiste</h2>
               <DirectionChoice
                 href="/proposito/respuestas"
-                title="Ver tus respuestas"
+                title="Consultar mis respuestas"
                 hint={`${answered.length > 1 ? `${answered.slice(0, -1).join(', ')} y ${answered[answered.length - 1]}` : answered[0]}, tal como las escribiste.`}
               />
             </section>
@@ -343,11 +392,14 @@ function DirectionSaved({
         </aside>
       </div>
     </div>
+    </MkMotionProvider>
   );
 }
 
 export function DirectionScreen() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromIkigai = searchParams.get('desde') === 'ikigai';
   const blockWizardReopen = useRef(false);
   const [data, setData] = useState<MemberDirection | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -402,6 +454,11 @@ export function DirectionScreen() {
         setDesiredChange(dc);
         setSavedSnap({ mode: m, statement: st, desiredChange: dc });
         setUsedSources([]);
+        if (fromIkigai) {
+          setMode(m === 'CLEAR' ? 'CLEAR' : 'EXPLORE');
+          setPhase('develop');
+          return;
+        }
         if (st.trim()) {
           setPhase('overview');
           fetchDirectionExploration(token)
@@ -789,8 +846,13 @@ export function DirectionScreen() {
                 Pon en palabras tu dirección
               </h2>
               <p className={styles.developLead}>
-                Una o dos frases bastan. Podrás cambiarla cuando quieras.
+                Una o dos frases bastan. Podrás revisarla cuando quieras.
               </p>
+              <DirectionSynthesisContext
+                onInsertReference={(text) => {
+                  setStatement((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                }}
+              />
               <TextAreaField
                 id="direction-statement"
                 label={CLEAR_FIELD.label}
@@ -802,6 +864,10 @@ export function DirectionScreen() {
                 placeholder={CLEAR_FIELD.placeholder}
                 aria-describedby={error ? 'direction-save-error' : undefined}
               />
+              <div className={styles.charMetaRow}>
+                <span>Tu versión anterior se conserva en el historial al guardar.</span>
+                <span className={styles.charPill}>{statement.trim().length} caracteres</span>
+              </div>
             </section>
           ) : null}
 
@@ -816,6 +882,11 @@ export function DirectionScreen() {
               {hasDirectionSources(sources) ? (
                 <DirectionSourcesBlock sources={sources} used={usedSources} onUse={useSource} />
               ) : null}
+              <DirectionSynthesisContext
+                onInsertReference={(text) => {
+                  setStatement((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                }}
+              />
               <TextAreaField
                 id="direction-statement"
                 label={EXPLORE_FIELD.label}
