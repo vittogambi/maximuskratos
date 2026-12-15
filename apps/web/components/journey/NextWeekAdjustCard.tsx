@@ -374,6 +374,10 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
         borderRadius: 16,
         background: '#0c0d10',
         border: '1px solid rgba(221, 184, 120, 0.28)',
+        minWidth: 0,
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
@@ -396,7 +400,7 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
         </p>
       ) : (
         <>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
             <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>Sesión a adaptar</span>
             <select
               value={selectedKey}
@@ -405,6 +409,10 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
                 setError(null);
               }}
               style={{
+                width: '100%',
+                maxWidth: '100%',
+                minWidth: 0,
+                boxSizing: 'border-box',
                 padding: '10px 12px',
                 borderRadius: 10,
                 border: '1px solid rgba(255,255,255,0.12)',
@@ -421,13 +429,17 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
             </select>
           </label>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, minWidth: 0 }}>
+            <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
               <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>Nuevo día</span>
               <select
                 value={targetDay}
                 onChange={(e) => setTargetDay(e.target.value)}
                 style={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  minWidth: 0,
+                  boxSizing: 'border-box',
                   padding: '10px 12px',
                   borderRadius: 10,
                   border: '1px solid rgba(255,255,255,0.12)',
@@ -443,12 +455,16 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
                 ))}
               </select>
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
               <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>Nueva hora</span>
               <select
                 value={targetStart}
                 onChange={(e) => setTargetStart(e.target.value)}
                 style={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  minWidth: 0,
+                  boxSizing: 'border-box',
                   padding: '10px 12px',
                   borderRadius: 10,
                   border: '1px solid rgba(255,255,255,0.12)',
@@ -466,7 +482,7 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
             </label>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, minWidth: 0 }}>
             <div style={{ padding: 11, borderRadius: 10, background: '#14161a', display: 'grid', gap: 3 }}>
               <span style={{ color: 'var(--color-text-secondary)', fontSize: 11 }}>Antes</span>
               <strong style={{ color: '#f4f1ea', fontSize: 13.5 }}>

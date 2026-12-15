@@ -601,6 +601,9 @@ export function WeekReviewScreen() {
             borderRadius: 16,
             border: '1px solid rgba(255, 255, 255, 0.08)',
             background: '#14161a',
+            minWidth: 0,
+            maxWidth: '100%',
+            boxSizing: 'border-box',
           }}
         >
           <div style={{ display: 'grid', gap: 4 }}>

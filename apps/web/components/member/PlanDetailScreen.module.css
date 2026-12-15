@@ -262,6 +262,11 @@
   color: var(--color-text-secondary, #a4a7b0);
 }
 
+.secondaryAction {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .evidenceDistinction {
   margin: 6px 0 0;
   font-size: 12.5px;

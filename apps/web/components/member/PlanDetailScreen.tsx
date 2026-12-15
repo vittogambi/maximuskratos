@@ -387,25 +387,27 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                               : 'Sin registro esta semana'}
                       </span>
                     </div>
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        setRecordTarget({
-                          actionId: act.id,
-                          planId,
-                          title: act.title,
-                          territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                          day: latestRec?.day ?? todayIso,
-                          occurrenceKey: (latestRec as { occurrenceKey?: string } | undefined)?.occurrenceKey,
-                          doneWhen: act.doneWhen,
-                          currentStatus: latestRec?.status,
-                          currentNote: latestRec?.note,
-                          currentRevision: typeof latestRec?.revision === 'number' ? latestRec.revision : null,
-                        })
-                      }
-                    >
-                      Registrar
-                    </Button>
+                    <span className={styles.secondaryAction}>
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          setRecordTarget({
+                            actionId: act.id,
+                            planId,
+                            title: act.title,
+                            territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
+                            day: latestRec?.day ?? todayIso,
+                            occurrenceKey: (latestRec as { occurrenceKey?: string } | undefined)?.occurrenceKey,
+                            doneWhen: act.doneWhen,
+                            currentStatus: latestRec?.status,
+                            currentNote: latestRec?.note,
+                            currentRevision: typeof latestRec?.revision === 'number' ? latestRec.revision : null,
+                          })
+                        }
+                      >
+                        Registrar
+                      </Button>
+                    </span>
                   </li>
                 );
               })}

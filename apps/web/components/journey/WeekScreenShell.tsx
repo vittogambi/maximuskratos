@@ -36,12 +36,6 @@ export function WeekScreenShell({
   if (view === 'review') {
     return (
       <div className={styles.wrap}>
-        <header className={styles.head}>
-          <ButtonLink variant="ghost" className={styles.back} href={`/semana${query}`} aria-label="Volver a Semana">
-            <ChevronLeft size={18} aria-hidden />
-            Semana
-          </ButtonLink>
-        </header>
         {children}
       </div>
     );
