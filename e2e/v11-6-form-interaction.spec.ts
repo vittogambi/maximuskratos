@@ -72,7 +72,7 @@ test.describe('MK V11.6 — Routine Semantics & Form Interaction Studio', () => 
     await expect(page.getByRole('heading', { name: /Tus horarios habituales/i })).toBeVisible({ timeout: 15_000 });
 
     // Default main sleep: 23:00-07:00 x 7 = 56 h
-    await expect(page.getByText('56 h').first()).toBeVisible();
+    await expect(page.locator('aside[aria-label="Semana en construcción"]')).toContainText('56 h');
     await page.screenshot({ path: path.join(OUT, '01-descanso-principal-56h-1440.png') });
 
     // Add complementary Siesta: 17:00-18:00, Todos los días (7 days)
@@ -122,8 +122,9 @@ test.describe('MK V11.6 — Routine Semantics & Form Interaction Studio', () => 
     await page.getByRole('button', { name: /Continuar con 2 actividades/i }).click();
 
     // Configure Trabajo: 10:00-19:00 Mon-Fri
-    if (await page.getByText('Tengo un horario habitual').isVisible().catch(() => false)) {
-      await page.getByText('Tengo un horario habitual').click();
+    const fixedModeBtn = page.getByText('Tengo un horario habitual');
+    if (await fixedModeBtn.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true).catch(() => false)) {
+      await fixedModeBtn.click();
     }
     await page.locator('[data-clock-trigger="hour"]').first().click();
     await page.locator('[data-clock-popover="open"]').getByRole('option', { name: '10', exact: true }).click();
@@ -175,7 +176,7 @@ test.describe('MK V11.6 — Routine Semantics & Form Interaction Studio', () => 
 
     // Reload /semana habitual and confirm both tramos render cleanly after reload
     await page.goto(`${WEB}/semana?vista=habitual`, { waitUntil: 'networkidle' });
-    await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: path.join(OUT, '07-rutina-habitual-post-recarga-1440.png') });
 
     expect(errors).toEqual([]);
@@ -223,14 +224,14 @@ test.describe('MK V11.6 — Routine Semantics & Form Interaction Studio', () => 
 
     // FORM06: Contemplative Direction editor -> save + reload persistence
     await page.goto(`${WEB}/proposito`, { waitUntil: 'networkidle' });
-    await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: path.join(OUT, '09-direccion-contemplativa-390.png') });
 
     // FORM04: DesignStudio entry at /disenar (no involuntary plan created merely by opening!)
     const plansBefore = await apiJson<unknown[]>('/api/v1/journey/plans', { token: m.token });
     const countBefore = Array.isArray(plansBefore.body) ? plansBefore.body.length : 0;
     await page.goto(`${WEB}/disenar`, { waitUntil: 'networkidle' });
-    await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: path.join(OUT, '10-design-studio-entrada-390.png') });
     const plansAfterOpen = await apiJson<unknown[]>('/api/v1/journey/plans', { token: m.token });
     const countAfterOpen = Array.isArray(plansAfterOpen.body) ? plansAfterOpen.body.length : 0;
