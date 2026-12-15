@@ -149,15 +149,15 @@
 }
 
 .scope button[aria-selected='true'] {
-  background: var(--mk-gold-subtle, rgba(221, 184, 120, 0.14));
-  color: var(--mk-gold, #ddb878);
-  box-shadow: inset 0 0 0 1px rgba(221, 184, 120, 0.42);
+  background: var(--mk-gold-subtle, rgba(217, 184, 123, 0.16));
+  color: var(--color-text, #f3f0ea);
+  box-shadow: inset 0 0 0 1px rgba(217, 184, 123, 0.56);
 }
 
 .switchers {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -166,83 +166,79 @@
   gap: 2px;
   padding: 3px;
   border-radius: 11px;
-  background: var(--mk-surface, #14161a);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--mk-surface, #17191c);
+  border: 1px solid rgba(243, 240, 234, 0.085);
 }
 
 .segGroup button {
-  min-height: 34px;
-  padding: 0 9px;
+  min-height: 36px;
+  padding: 0 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-secondary, #a6a9b2);
+  color: var(--color-text-secondary, #b8bac0);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 560;
   cursor: pointer;
 }
 
 .segGroup button[aria-pressed='true'] {
-  background: var(--mk-elevated, #1c1f25);
-  color: var(--mk-gold, #ddb878);
+  background: var(--mk-gold-subtle, rgba(217, 184, 123, 0.16));
+  color: var(--color-text, #f3f0ea);
+  box-shadow: inset 0 0 0 1px rgba(217, 184, 123, 0.48);
+}
+
+.viewMenuWrap {
+  position: relative;
 }
 
 .viewMenuToggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: var(--mk-surface, #14161a);
-  color: var(--mk-gold, #ddb878);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.presentInline {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .viewMenuToggle {
-    display: none;
-  }
-
-  .presentInline {
-    display: inline-flex;
-  }
-}
-
-.presentDrawer {
-  display: flex;
   gap: 6px;
-  padding: 4px;
+  min-height: 40px;
+  padding: 0 12px;
   border-radius: 11px;
-  background: var(--mk-surface, #14161a);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.presentDrawer button {
-  flex: 1 1 0;
-  min-height: 36px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary, #a6a9b2);
+  border: 1px solid rgba(243, 240, 234, 0.12);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
   font: inherit;
   font-size: 13px;
-  font-weight: 560;
+  font-weight: 580;
   cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.presentDrawer button[aria-pressed='true'] {
-  background: var(--mk-elevated, #1c1f25);
-  color: var(--mk-gold, #ddb878);
+.viewMenuToggleOpen {
+  border-color: rgba(217, 184, 123, 0.56);
+  color: var(--mk-gold, #d9b87b);
+}
+
+.viewPopover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--mk-elevated, #1d2024);
+  border: 1px solid rgba(243, 240, 234, 0.12);
+}
+
+.viewPopoverGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.viewPopoverLabel {
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #92959d);
 }
 
 /* ─── Day Strip ─── */

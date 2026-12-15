@@ -256,7 +256,7 @@ export function WeekSurface({
             </p>
           </div>
           <div className={styles.headActions}>
-            {onShiftWeek ? (
+            {scope === 'habitual' && onShiftWeek ? (
               <>
                 <button
                   type="button"
@@ -298,77 +298,102 @@ export function WeekSurface({
             </button>
           </div>
 
-          {!(scope === 'dated' && weekMode === 'lived') ? (
           <div className={styles.switchers}>
-            <div className={styles.segGroup} role="group" aria-label="Periodo">
-              {(
-                [
-                  ['day', 'Día'],
-                  ['span', '3 días'],
-                  ['week', 'Semana'],
-                ] as const
-              ).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={period === id} onClick={() => onPeriod(id)}>
-                  {label}
+            {scope === 'dated' ? (
+              <div className={styles.scope} role="tablist" aria-label="Perspectiva de la semana">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={weekMode === 'organized'}
+                  onClick={() => setWeekMode('organized')}
+                >
+                  Organizada
                 </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className={styles.viewMenuToggle}
-              aria-expanded={viewMenuOpen}
-              aria-label={`Presentación: ${presentLabel}`}
-              onClick={() => setViewMenuOpen((v) => !v)}
-            >
-              <SlidersHorizontal size={13} aria-hidden="true" />
-              <span>{presentLabel}</span>
-              <ChevronDown size={13} aria-hidden="true" />
-            </button>
-
-            <div className={`${styles.segGroup} ${styles.presentInline}`} role="group" aria-label="Presentación">
-              {(
-                [
-                  ['list', 'Lista'],
-                  ['grid', 'Cuadrícula'],
-                  ['summary', 'Resumen'],
-                ] as const
-              ).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={presentation === id} onClick={() => onPresentation(id)}>
-                  {label}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={weekMode === 'lived'}
+                  onClick={() => setWeekMode('lived')}
+                >
+                  Vivida
                 </button>
-              ))}
-            </div>
+              </div>
+            ) : null}
+
+            {!(scope === 'dated' && weekMode === 'lived') ? (
+              <div className={styles.viewMenuWrap}>
+                <button
+                  type="button"
+                  className={`${styles.viewMenuToggle} ${viewMenuOpen ? styles.viewMenuToggleOpen : ''}`}
+                  aria-expanded={viewMenuOpen}
+                  aria-haspopup="true"
+                  aria-label={`Vista: ${period === 'day' ? 'Día' : period === 'span' ? '3 días' : 'Semana'}, ${presentLabel}`}
+                  onClick={() => setViewMenuOpen((v) => !v)}
+                >
+                  <SlidersHorizontal size={13} aria-hidden="true" />
+                  <span>{`Vista · ${period === 'day' ? 'Día' : period === 'span' ? '3 días' : 'Semana'} / ${presentLabel}`}</span>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
           </div>
-          ) : null}
         </div>
 
         {viewMenuOpen && !(scope === 'dated' && weekMode === 'lived') ? (
-          <div className={styles.presentDrawer} role="group" aria-label="Presentación móvil">
-            {(
-              [
-                ['list', 'Lista'],
-                ['grid', 'Cuadrícula'],
-                ['summary', 'Resumen'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={presentation === id}
-                onClick={() => {
-                  onPresentation(id);
-                  setViewMenuOpen(false);
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          <div className={styles.viewPopover} role="region" aria-label="Opciones de vista">
+            <div className={styles.viewPopoverGroup}>
+              <span className={styles.viewPopoverLabel}>Periodo</span>
+              <div className={styles.segGroup} role="group" aria-label="Periodo">
+                {(
+                  [
+                    ['day', 'Día'],
+                    ['span', '3 días'],
+                    ['week', 'Semana'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={period === id}
+                    onClick={() => {
+                      onPeriod(id);
+                      setViewMenuOpen(false);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={styles.viewPopoverGroup}>
+              <span className={styles.viewPopoverLabel}>Presentación</span>
+              <div className={styles.segGroup} role="group" aria-label="Presentación">
+                {(
+                  [
+                    ['list', 'Lista'],
+                    ['grid', 'Cuadrícula'],
+                    ['summary', 'Resumen'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={presentation === id}
+                    onClick={() => {
+                      onPresentation(id);
+                      setViewMenuOpen(false);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         ) : null}
 
         {scope === 'dated' ? (
-          <div style={{ marginTop: 6 }}>
+          <div style={{ marginTop: 4 }}>
             <LivingDateStrip
               todayIso={today}
               selectedDate={selectedIso}
@@ -394,26 +419,6 @@ export function WeekSurface({
                 <span>{weekStart ? isoFromWeekday(weekStart, day).slice(8) : day}</span>
               </button>
             ))}
-          </div>
-        ) : null}
-        {scope === 'dated' ? (
-          <div className={styles.scope} role="tablist" aria-label="Perspectiva de la semana" style={{ marginTop: 8 }}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={weekMode === 'organized'}
-              onClick={() => setWeekMode('organized')}
-            >
-              Organizada
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={weekMode === 'lived'}
-              onClick={() => setWeekMode('lived')}
-            >
-              Vivida
-            </button>
           </div>
         ) : null}
       </header>

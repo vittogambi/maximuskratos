@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { DayActivitySummaryDto } from '@/lib/calendar-summary-api';
 import {
   formatMonthYearUpper,
@@ -10,6 +10,7 @@ import {
   shiftMonthIso,
   weekBoundsFor,
 } from '@/lib/calendar-summary-api';
+import { MK_EASE_OUT } from '@/components/motion/tokens';
 import { addIsoDays, longCivilDay } from '@/lib/life-week';
 import styles from './LivingDateStrip.module.css';
 
@@ -47,6 +48,7 @@ function buildDayAriaLabel(iso: string, todayIso: string, summary?: DayActivityS
     if (summary.completedCount > 0) parts.push(`${summary.completedCount} realizadas`);
     if (summary.partialCount > 0) parts.push(`${summary.partialCount} parciales`);
     if (summary.skippedCount > 0) parts.push(`${summary.skippedCount} no realizadas`);
+    if (summary.notApplicableCount > 0) parts.push(`${summary.notApplicableCount} no correspondía`);
     if (summary.unrecordedCount > 0) parts.push(`${summary.unrecordedCount} sin registro`);
     if (summary.reflectionCount > 0) parts.push('con reflexión');
   } else {
@@ -86,6 +88,8 @@ export function LivingDateStrip({
   showLegend = true,
 }: LivingDateStripProps) {
   const [internalView, setInternalView] = useState<'week' | 'month'>('week');
+  const [legendExpanded, setLegendExpanded] = useState(false);
+  const reduced = useReducedMotion();
   const viewMode = controlledView ?? internalView;
   const setViewMode = useCallback(
     (next: 'week' | 'month') => {
@@ -163,12 +167,13 @@ export function LivingDateStrip({
           {showMonthToggle ? (
             <button
               type="button"
-              className={`${styles.navBtn} ${viewMode === 'month' ? styles.navBtnActive : ''}`}
+              className={`${styles.monthBtn} ${viewMode === 'month' ? styles.navBtnActive : ''}`}
               aria-label={viewMode === 'month' ? 'Ver semana' : 'Ver mes'}
               aria-pressed={viewMode === 'month'}
               onClick={() => setViewMode(viewMode === 'month' ? 'week' : 'month')}
             >
-              <CalendarDays size={16} aria-hidden="true" />
+              <CalendarDays size={14} aria-hidden="true" />
+              <span>{viewMode === 'month' ? 'Semana' : 'Mes'}</span>
             </button>
           ) : null}
         </div>
@@ -192,7 +197,9 @@ export function LivingDateStrip({
           const isToday = cell.iso === todayIso;
           const isFuture = cell.iso > todayIso;
           const summary = summaries[cell.iso];
-          const plannedDots = summary ? summary.plannedCategories.slice(0, 3) : [];
+          const allCats = summary ? summary.plannedCategories : [];
+          const plannedDots = allCats.slice(0, 3);
+          const extraCats = Math.max(0, allCats.length - 3);
           const hasExecution =
             Boolean(summary && summary.canRecord) &&
             (summary!.completedCount > 0 ||
@@ -221,7 +228,7 @@ export function LivingDateStrip({
                 <motion.span
                   layoutId={`${layoutContext}-selected-pill`}
                   className={styles.selectedBg}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: MK_EASE_OUT }}
                   aria-hidden="true"
                 />
               ) : null}
@@ -232,11 +239,12 @@ export function LivingDateStrip({
 
               <strong className={styles.num}>{cell.dayNum}</strong>
 
-              {/* Channel 1: Planning markers (discrete dots, max 3; never for unquantified without days) */}
+              {/* Channel 1: Planning markers (discrete dots, max 3 + overflow +N; never for unquantified without days) */}
               <span className={styles.dots} aria-hidden="true">
                 {plannedDots.map((cat, dIdx) => (
                   <i key={`${cat}-${dIdx}`} className={`${styles.dot} ${dotColorClass(cat)}`} />
                 ))}
+                {extraCats > 0 ? <span className={styles.dotExtra}>{`+${extraCats}`}</span> : null}
               </span>
 
               {/* Channel 2: Execution state markers (STRICTLY hidden on future dates) */}
@@ -283,19 +291,55 @@ export function LivingDateStrip({
       ) : null}
 
       {showLegend ? (
-        <div className={styles.legend} aria-hidden="true">
-          <span>
-            <b className={styles.legendDot}>●</b> Previstas
-          </span>
-          <span>
-            <b className={styles.markDone}>✓</b> Realizada
-          </span>
-          <span>
-            <b className={styles.markPartial}>◐</b> Parcial
-          </span>
-          <span>
-            <b className={styles.markPending}>◌</b> Sin registro
-          </span>
+        <div className={styles.legendWrap}>
+          <div className={styles.legend}>
+            <span aria-hidden="true">
+              <b className={styles.legendDot}>●</b> Previstas
+            </span>
+            <span aria-hidden="true">
+              <b className={styles.markDone}>✓</b> Realizada
+            </span>
+            <span aria-hidden="true">
+              <b className={styles.markPartial}>◐</b> Parcial
+            </span>
+            <span aria-hidden="true">
+              <b className={styles.markPending}>◌</b> Sin registro
+            </span>
+            <button
+              type="button"
+              className={styles.legendToggle}
+              aria-expanded={legendExpanded}
+              onClick={() => setLegendExpanded((v) => !v)}
+            >
+              {legendExpanded ? 'Menos' : 'Más'}
+            </button>
+          </div>
+          <AnimatePresence initial={false}>
+            {legendExpanded ? (
+              <motion.div
+                key="legend-full"
+                className={styles.legendExtra}
+                initial={reduced ? { opacity: 1 } : { opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                transition={{ duration: reduced ? 0.01 : 0.18, ease: MK_EASE_OUT }}
+              >
+                <span>
+                  <b className={styles.markNeutral}>−</b> No realizada
+                </span>
+                <span>
+                  <b className={styles.markNeutral}>⊘</b> No correspondía
+                </span>
+                <span>
+                  <b className={styles.markReflect}>✦</b> Reflexión
+                </span>
+                <span>
+                  <b className={styles.markDone}>✓</b>
+                  <b className={styles.markPartial}>◐</b> Mixto
+                </span>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
       ) : null}
     </div>

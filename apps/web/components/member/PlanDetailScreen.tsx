@@ -351,7 +351,75 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             return (
               <div className={styles.weekActionBlock}>
                 <p className={styles.weekActionTitle}>{leadRecurringAction.title}</p>
-                {planned <= 4 ? (
+                {planned === 1 ? (() => {
+                  const rec = recs[0];
+                  const occKey = (rec as { occurrenceKey?: string } | undefined)?.occurrenceKey;
+                  const st = rec?.status;
+                  const label =
+                    st === 'DONE'
+                      ? 'Realizada'
+                      : st === 'PARTIAL'
+                        ? 'Parcial'
+                        : st === 'SKIPPED'
+                          ? 'No realizada'
+                          : st === 'NOT_APPLICABLE'
+                            ? 'No correspondía'
+                            : 'Sin registro';
+                  return (
+                    <button
+                      type="button"
+                      disabled={isFuturePreview}
+                      className={`${styles.sessionCard} ${st === 'DONE' ? styles.sessionDone : ''} ${st === 'PARTIAL' ? styles.sessionPartial : ''}`}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        width: '100%',
+                        padding: '12px 14px',
+                        minHeight: 52,
+                        textAlign: 'left',
+                      }}
+                      onClick={() => {
+                        if (isFuturePreview) return;
+                        setRecordTarget({
+                          actionId: leadRecurringAction.id,
+                          planId,
+                          title: leadRecurringAction.title,
+                          territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
+                          day: rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
+                          occurrenceKey: occKey,
+                          doneWhen: leadRecurringAction.doneWhen,
+                          currentStatus: rec?.status,
+                          currentNote: rec?.note,
+                          currentRevision: typeof rec?.revision === 'number' ? rec.revision : null,
+                        });
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                        <span className={styles.sessionIcon} aria-hidden="true">
+                          {st === 'DONE' ? (
+                            <Check size={16} strokeWidth={2.5} />
+                          ) : st === 'PARTIAL' ? (
+                            <Contrast size={16} />
+                          ) : st === 'SKIPPED' || st === 'NOT_APPLICABLE' ? (
+                            <Minus size={15} />
+                          ) : (
+                            <Circle size={15} />
+                          )}
+                        </span>
+                        <span>
+                          <strong className={styles.sessionNum} style={{ display: 'block' }}>
+                            {rec?.day ? `${longCivilDay(rec.day)}` : 'Sesión de la semana'}
+                          </strong>
+                          <span className={styles.sessionState}>{label}</span>
+                        </span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                  );
+                })() : planned <= 4 ? (
                   <div className={styles.sessionGrid} role="group" aria-label={`Sesiones de ${leadRecurringAction.title}`}>
                     {Array.from({ length: planned }, (_, idx) => {
                       const rec = recs[idx];
@@ -400,7 +468,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                               <Circle size={15} />
                             )}
                           </span>
-                          <strong className={styles.sessionNum}>{`Sesión ${idx + 1}`}</strong>
+                          <strong className={styles.sessionNum}>{rec?.day ? longCivilDay(rec.day).split(' ')[0] + ' ' + Number(rec.day.slice(8)) : `Sesión ${idx + 1}`}</strong>
                           <span className={styles.sessionState}>{label}</span>
                         </button>
                       );

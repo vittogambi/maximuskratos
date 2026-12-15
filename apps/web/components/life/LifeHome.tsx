@@ -395,8 +395,16 @@ export function LifeHome({
 
   const selectedDayNum = weekday(selectedDate);
   const selectedDayProj = projection.days.find((row) => row.day === selectedDayNum);
-  const selectedAgenda = isToday ? agenda : (selectedDayProj?.clock ?? []);
-  const openTodayRows = !absent && selectedDayProj ? selectedDayProj.open : [];
+  const isInLoadedWeek = selectedDate >= weekStart && selectedDate <= weekEnd;
+  const hasVerifiableHistoricalPlan = isToday ? !absent : isPast ? (!absent && isInLoadedWeek) : true;
+  const selectedAgenda = isToday
+    ? agenda
+    : isPast
+      ? hasVerifiableHistoricalPlan
+        ? (selectedDayProj?.clock ?? [])
+        : []
+      : (selectedDayProj?.clock ?? []);
+  const openTodayRows = !absent && hasVerifiableHistoricalPlan && selectedDayProj ? selectedDayProj.open : [];
 
   const nowMin = currentMinutesLocal();
   const earlierRows = isToday ? selectedAgenda.filter((row) => row.order + row.minutes <= nowMin) : [];
@@ -413,14 +421,21 @@ export function LifeHome({
     return set;
   }, [selectedAgenda, linkByActivityId]);
 
+  const [expandLeadSessions, setExpandLeadSessions] = useState(false);
+
   const unlinkedTodayPlanActions = useMemo(
     () =>
       allActivePlanActions.filter((action) => {
         if (representedActionIds.has(action.id)) return false;
+        if (isPast && !hasVerifiableHistoricalPlan) {
+          // On historical dates without verified planning, show only actions with an explicit saved record on that date
+          const rec = recordFor(action.id, selectedDate, 'default');
+          return Boolean(rec && rec.status !== 'PENDING');
+        }
         if (action.weekday != null && action.weekday !== selectedDayNum) return false;
         return true;
       }),
-    [allActivePlanActions, representedActionIds, selectedDayNum],
+    [allActivePlanActions, representedActionIds, selectedDayNum, isPast, hasVerifiableHistoricalPlan, recordFor, selectedDate],
   );
 
   // Group pending sessions by activity name
@@ -837,7 +852,7 @@ export function LifeHome({
               )}
             </RevealBlock>
 
-            {/* 2. Primary Hero Card: Active Change (compact, only on today when active plan exists) */}
+            {/* 2. Primary Hero Card: Active Change (compact single row for 1 session; max 4 chips + expand for multi) */}
             {leadPlan && isToday ? (
               <RevealBlock delay={0.05}>
                 <div className={styles.heroCard}>
@@ -845,59 +860,124 @@ export function LifeHome({
                     <span className={styles.heroEyebrow}>
                       {activeCalendarPlans.length > 1 ? 'Un cambio para hoy' : 'Tu cambio en marcha'}
                     </span>
-                    <Target size={16} color="#8fd4ab" aria-hidden="true" />
+                    <span className={styles.heroTerritory}>
+                      {leadPlan.territory ? TERRITORY_LABELS[leadPlan.territory] ?? leadPlan.territory : (
+                        <Target size={15} color="#80c5a5" aria-hidden="true" />
+                      )}
+                    </span>
                   </div>
-                  <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
-                  {leadMultiAction && leadPlannedSessions <= 4 ? (
-                    <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
-                      {Array.from({ length: leadPlannedSessions }, (_, idx) => {
-                        const rec = leadMultiWeekRecords[idx];
-                        const st = rec?.status;
-                        const completed = st === 'DONE';
-                        const partial = st === 'PARTIAL';
-                        const skipped = st === 'SKIPPED';
-                        const notApplicable = st === 'NOT_APPLICABLE';
-                        const stateLabel = completed
-                          ? 'Realizada'
-                          : partial
-                            ? 'Parcial'
-                            : skipped
-                              ? 'No realizada'
-                              : notApplicable
-                                ? 'No correspondía'
-                                : 'Sin registro';
+                  {leadMultiAction && leadPlannedSessions === 1 ? (() => {
+                    const rec = leadMultiWeekRecords[0];
+                    const st = rec?.status;
+                    const completed = st === 'DONE';
+                    const partial = st === 'PARTIAL';
+                    const skipped = st === 'SKIPPED';
+                    const notApplicable = st === 'NOT_APPLICABLE';
+                    const stateWord = completed
+                      ? 'realizada'
+                      : partial
+                        ? 'parcial'
+                        : skipped
+                          ? 'no realizada'
+                          : notApplicable
+                            ? 'no correspondía'
+                            : 'sin registro';
+                    return (
+                      <button
+                        type="button"
+                        className={`${styles.heroSingleRow} ${completed ? styles.heroSingleRowDone : partial ? styles.heroSingleRowPartial : ''}`}
+                        onClick={() => openRecordSheetFor(leadMultiAction.id, rec?.occurrenceKey ?? 'default', rec?.day ?? today)}
+                      >
+                        <span className={styles.heroSingleBadge} aria-hidden="true">
+                          {completed ? (
+                            <Check size={15} strokeWidth={2.5} />
+                          ) : partial ? (
+                            <Contrast size={15} />
+                          ) : skipped || notApplicable ? (
+                            <Minus size={14} />
+                          ) : (
+                            <Circle size={14} />
+                          )}
+                        </span>
+                        <span className={styles.heroSingleCopy}>
+                          <strong className={styles.heroSingleTitle}>{leadPlan.title}</strong>
+                          <span className={styles.heroSingleSub}>{`${leadMultiAction.title} · ${stateWord}`}</span>
+                        </span>
+                        <span className={styles.heroSingleAction} aria-hidden="true">
+                          {completed ? <Check size={15} strokeWidth={2.4} /> : <ChevronRight size={16} />}
+                        </span>
+                      </button>
+                    );
+                  })() : (
+                    <>
+                      <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
+                      {leadMultiAction ? (() => {
+                        const visibleCount = expandLeadSessions ? leadPlannedSessions : Math.min(4, leadPlannedSessions);
+                        const remaining = Math.max(0, leadPlannedSessions - visibleCount);
                         return (
-                          <button
-                            key={idx}
-                            type="button"
-                            className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
-                            style={
-                              partial
-                                ? { borderColor: 'rgba(221, 184, 120, 0.5)', color: '#ddb878' }
-                                : skipped || notApplicable
-                                  ? { opacity: 0.78 }
-                                  : undefined
-                            }
-                            onClick={() => openRecordSheetFor(leadMultiAction.id, rec?.occurrenceKey ?? 'default', rec?.day ?? today)}
-                          >
-                            {completed ? (
-                              <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-                            ) : partial ? (
-                              <Contrast size={15} aria-hidden="true" />
-                            ) : skipped || notApplicable ? (
-                              <Minus size={15} aria-hidden="true" />
-                            ) : (
-                              <Circle size={15} aria-hidden="true" />
-                            )}
-                            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2 }}>
-                              <strong>{`Sesión ${idx + 1}`}</strong>
-                              <small style={{ fontSize: 11, fontWeight: 500, opacity: 0.85 }}>{stateLabel}</small>
-                            </span>
-                          </button>
+                          <>
+                            <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
+                              {Array.from({ length: visibleCount }, (_, idx) => {
+                                const rec = leadMultiWeekRecords[idx];
+                                const st = rec?.status;
+                                const completed = st === 'DONE';
+                                const partial = st === 'PARTIAL';
+                                const skipped = st === 'SKIPPED';
+                                const notApplicable = st === 'NOT_APPLICABLE';
+                                const stateLabel = completed
+                                  ? 'Realizada'
+                                  : partial
+                                    ? 'Parcial'
+                                    : skipped
+                                      ? 'No realizada'
+                                      : notApplicable
+                                        ? 'No correspondía'
+                                        : 'Sin registro';
+                                return (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
+                                    style={
+                                      partial
+                                        ? { borderColor: 'rgba(217, 184, 123, 0.5)', color: '#d9b87b' }
+                                        : skipped || notApplicable
+                                          ? { opacity: 0.78 }
+                                          : undefined
+                                    }
+                                    onClick={() => openRecordSheetFor(leadMultiAction.id, rec?.occurrenceKey ?? 'default', rec?.day ?? today)}
+                                  >
+                                    {completed ? (
+                                      <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                                    ) : partial ? (
+                                      <Contrast size={14} aria-hidden="true" />
+                                    ) : skipped || notApplicable ? (
+                                      <Minus size={14} aria-hidden="true" />
+                                    ) : (
+                                      <Circle size={14} aria-hidden="true" />
+                                    )}
+                                    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.18 }}>
+                                      <strong>{`Sesión ${idx + 1}`}</strong>
+                                      <small style={{ fontSize: 11, fontWeight: 500, opacity: 0.85 }}>{stateLabel}</small>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {remaining > 0 || (expandLeadSessions && leadPlannedSessions > 4) ? (
+                              <button
+                                type="button"
+                                className={styles.expandChipsBtn}
+                                onClick={() => setExpandLeadSessions((v) => !v)}
+                              >
+                                {expandLeadSessions ? 'Ver menos sesiones' : `Ver ${remaining} sesiones más`}
+                              </button>
+                            ) : null}
+                          </>
                         );
-                      })}
-                    </div>
-                  ) : null}
+                      })() : null}
+                    </>
+                  )}
                   <div className={styles.heroFoot}>
                     <span className={styles.heroMeta}>
                       {leadMultiDoneCount > 0 || leadMultiPartialCount > 0 || leadMultiSkippedCount > 0
@@ -911,7 +991,7 @@ export function LifeHome({
                         : `${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana`}
                     </span>
                     <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
-                      Ver plan
+                      Ver plan →
                     </Link>
                   </div>
                 </div>
@@ -919,20 +999,95 @@ export function LifeHome({
             ) : null}
 
             {/* 3. Mi día / Lo que ocurrió / Lo que viene */}
-            {selectedAgenda.length > 0 || unlinkedTodayPlanActions.length > 0 || (!isFuture && visibleAgendaLogs.length > 0) ? (
-              <RevealBlock delay={0.09} className={styles.openSection}>
+            {selectedAgenda.length > 0 || unlinkedTodayPlanActions.length > 0 || (!isFuture && visibleAgendaLogs.length > 0) || isPast ? (
+              <RevealBlock delay={0.08} className={styles.openSection}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>
                     {isFuture ? 'Lo que viene' : isPast ? 'Lo que ocurrió' : absent ? 'Tu día habitual' : 'Mi día'}
                   </h3>
                   <Link href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`} className={styles.goldLink}>
-                    Ver agenda
+                    Ver agenda →
                   </Link>
                 </div>
-                {absent && agenda.length > 0 ? (
+                {absent && isToday && agenda.length > 0 ? (
                   <p className={styles.rowMeta} style={{ marginTop: -4 }}>
                     Vista previa · Tu semana aún no está preparada.
                   </p>
+                ) : null}
+
+                {/* On past dates, render recorded facts FIRST before any historical planning */}
+                {isPast && visibleAgendaLogs.length > 0 ? (
+                  <ul className={styles.timeline} aria-label="Hechos registrados en esta fecha">
+                    {visibleAgendaLogs.map((log) => (
+                      <li key={`log-${log.id}`}>
+                        <div className={styles.timeRow}>
+                          <span className={styles.timeCol}>
+                            <strong>{log.source === 'HABITUAL' ? 'Rutina' : 'Hecho'}</strong>
+                            <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Registrado'}</span>
+                          </span>
+                          <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
+                            <span
+                              className={styles.rail}
+                              style={{ background: log.status === 'PARTIAL' ? '#d9b87b' : '#80c5a5' }}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={styles.iconPill}
+                              style={{ background: 'rgba(128, 197, 165, 0.16)', color: '#80c5a5', width: 32, height: 32 }}
+                            >
+                              <Check size={15} aria-hidden="true" />
+                            </span>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <span className={styles.rowTitle}>{log.title}</span>
+                              <span className={styles.rowMeta}>
+                                {log.status === 'PARTIAL'
+                                  ? 'Hice una parte'
+                                  : log.status === 'SKIPPED'
+                                    ? 'No la hice'
+                                    : 'Registrada'}
+                                {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
+                                {log.note ? `, ${log.note}` : ''}
+                              </span>
+                            </div>
+                            <ActionMenu
+                              label={`Opciones de ${log.title}`}
+                              items={[
+                                {
+                                  label: 'Retirar este registro',
+                                  destructive: true,
+                                  onSelect: () => {
+                                    const token = getAccessToken();
+                                    if (!token) return;
+                                    void deleteLifeActivityLog(token, log.id).then((res) => {
+                                      if (res.ok) {
+                                        setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
+                                        setSummaryBump((n) => n + 1);
+                                      }
+                                    });
+                                  },
+                                },
+                              ]}
+                            />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                {isPast && !hasVerifiableHistoricalPlan ? (
+                  <div className={styles.historicalNotice}>
+                    <p className={styles.historicalNoticeText}>
+                      No hay planificación guardada para esta fecha. Tu rutina vigente no se proyecta hacia atrás.
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.voluntaryBtn}
+                      onClick={() => setCaptureOpen(true)}
+                    >
+                      Registrar otra actividad
+                    </button>
+                  </div>
                 ) : null}
 
                 {earlierRows.length > 0 ? (
@@ -1078,7 +1233,7 @@ export function LifeHome({
                   </ul>
                 ) : null}
 
-                {visibleAgendaLogs.length > 0 ? (
+                {!isPast && visibleAgendaLogs.length > 0 ? (
                   <ul className={styles.timeline} aria-label="Actividades registradas hoy">
                     {visibleAgendaLogs.map((log) => (
                       <li key={`log-${log.id}`}>
@@ -1192,8 +1347,8 @@ export function LifeHome({
                 </ul>
               </RevealBlock>
             ) : null}
-            {/* 3b. También forma parte de tu vida (Unquantified recognized activities — hidden on future dates) */}
-            {!isFuture && unquantifiedActivities.length > 0 ? (
+            {/* 3b. También forma parte de tu vida (Unquantified recognized activities — today only, or past dates with confirmed week) */}
+            {!isFuture && (!isPast || hasVerifiableHistoricalPlan) && unquantifiedActivities.length > 0 ? (
               <RevealBlock delay={0.14} className={styles.card}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Lo que forma parte de tu vida</h3>

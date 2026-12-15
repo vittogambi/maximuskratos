@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { refreshAccessOnce } from '@/lib/api';
-import { ButtonLink } from '@/components/ui/Button';
 import { MemberError } from '@/components/member/MemberState';
 import { foundationPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth-storage';
@@ -99,11 +98,18 @@ export function SemanaApp() {
   const [token, setToken] = useState<string | null>(null);
   const vista = searchParams.get('vista');
   const lifeWeek = searchParams.get('lifeWeek');
+  const requestedDiaParam = searchParams.get('dia');
   const [template, setTemplate] = useState<TemplateResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [dated, setDated] = useState<SnapshotResponse | null>(null);
   const [datedMode, setDatedMode] = useState<'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT' | null>(null);
-  const [surface, setSurface] = useState<Surface>(lifeWeek || vista === 'reloj' ? 'dated' : searchParams.get('anadir') === '1' ? 'inventory' : 'habitual');
+  const [surface, setSurface] = useState<Surface>(
+    lifeWeek || requestedDiaParam || vista === 'reloj'
+      ? 'dated'
+      : searchParams.get('anadir') === '1'
+        ? 'inventory'
+        : 'habitual',
+  );
   const [period, setPeriod] = useState<Period>('day');
   const [presentation, setPresentation] = useState<Presentation>('list');
   const [focusDay, setFocusDay] = useState(1);
@@ -121,7 +127,12 @@ export function SemanaApp() {
   const [datedTick, setDatedTick] = useState(0);
 
   const currentMonday = template ? mondayOf(template.today) : null;
-  const selectedMonday = lifeWeek && /^\d{4}-\d{2}-\d{2}$/.test(lifeWeek) ? mondayOf(lifeWeek) : currentMonday;
+  const selectedMonday =
+    lifeWeek && /^\d{4}-\d{2}-\d{2}$/.test(lifeWeek)
+      ? mondayOf(lifeWeek)
+      : requestedDiaParam && /^\d{4}-\d{2}-\d{2}$/.test(requestedDiaParam)
+        ? mondayOf(requestedDiaParam)
+        : currentMonday;
 
   const refresh = useCallback(
     async (access: string) => {
@@ -240,6 +251,11 @@ export function SemanaApp() {
   useEffect(() => {
     if (!template || openedOnce.current) return;
     openedOnce.current = true;
+    const requestedDia = searchParams.get('dia');
+    if (requestedDia && /^\d{4}-\d{2}-\d{2}$/.test(requestedDia)) {
+      setFocusDay(weekdayFromIso(requestedDia));
+      return;
+    }
     const requested = searchParams.get('lifeDia');
     setFocusDay(requested && /^[1-7]$/.test(requested) ? Number(requested) : weekdayFromIso(template.today));
   }, [template, searchParams]);
@@ -462,43 +478,14 @@ export function SemanaApp() {
 
   return (
     <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={pendingControl ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface} data-sessions={sessions.length}>
-      <header className={styles.top}>
-        <details className={styles.weekMore}>
-          <summary>Más</summary>
-          <ButtonLink variant="ghost" href="/semana/acciones">Acciones de planes</ButtonLink>
-          <button type="button" className={styles.rename} onClick={() => setSurface('analysis')}>Tiempo</button>
-          <button type="button" className={styles.rename} onClick={() => setSurface('inventory')}>Añadir</button>
-        </details>
-      </header>
       <main className={styles.main}>
-        {surface === 'dated' && !viewingCurrent ? (
-          <nav className={styles.segment} aria-label="Navegación temporal">
-            <button
-              type="button"
-              className={styles.seg}
-              onClick={() => selectedMonday && goWeek(addIsoDays(selectedMonday, -7), 'dated')}
-            >
-              Anterior
-            </button>
-            <button type="button" className={viewingCurrent ? styles.segOn : styles.seg} onClick={() => goWeek(currentMonday, 'dated')}>
-              Semana del {currentMonday}
-            </button>
-            <button
-              type="button"
-              className={styles.seg}
-              onClick={() => selectedMonday && goWeek(addIsoDays(selectedMonday, 7), 'dated')}
-            >
-              Siguiente
-            </button>
-          </nav>
-        ) : null}
         {surface === 'dated' && !viewingCurrent && datedMode ? (
           <p className={styles.muted}>
             {datedMode === 'VIRTUAL'
               ? 'Esta semana pasada no se preparó. Puedes mirarla, no cambiarla.'
               : datedMode === 'FORECAST'
-                ? 'Esta semana todavía no llega. Puedes mirarla, no cambiarla.'
-                : 'Semana ya guardada.'}
+                ? 'Esta semana todavía no llega. Puedes consultar previsiones sin alterar tu rutina.'
+                : 'Semana guardada.'}
           </p>
         ) : null}
         {(surface === 'habitual' || surface === 'dated') && template ? (
