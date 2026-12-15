@@ -3,6 +3,7 @@ import { journeyPlans, type PlanRow } from '@/lib/journey-api';
 type Entry = { at: number; userId: string; rows: PlanRow[] };
 
 let cache: Entry | null = null;
+let generation = 0;
 const TTL_MS = 20_000;
 
 export async function fetchPlansList(
@@ -16,11 +17,15 @@ export async function fetchPlansList(
   if (!options?.force && cache && cache.userId === userId && Date.now() - cache.at < TTL_MS) {
     return cache.rows;
   }
+  const gen = generation;
   const rows = await journeyPlans(token);
-  cache = { at: Date.now(), userId, rows };
+  if (gen === generation) {
+    cache = { at: Date.now(), userId, rows };
+  }
   return rows;
 }
 
 export function invalidatePlansListCache() {
+  generation += 1;
   cache = null;
 }
