@@ -115,7 +115,7 @@ export function PlansIndex() {
     const closed = visible.filter((p) => stageOf(p) === 'CLOSED');
     const sections = [
       { id: 'active', label: 'En marcha', items: active },
-      { id: 'drafts', label: 'Borradores', items: drafts },
+      { id: 'drafts', label: 'En preparación', items: drafts },
       { id: 'paused', label: 'En pausa', items: paused },
       { id: 'closed', label: 'Cerrados', items: closed },
     ].filter((s) => s.items.length > 0);
