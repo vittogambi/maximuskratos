@@ -25,9 +25,19 @@
 
 .identity {
   min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.memberName {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text, #f4f0e8);
+  overflow-wrap: anywhere;
 }
 
 .identity :global(.mk-cuenta-email) {
   word-break: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }

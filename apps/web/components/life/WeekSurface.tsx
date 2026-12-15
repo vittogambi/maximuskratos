@@ -245,6 +245,8 @@ export function WeekSurface({
     });
   };
 
+  const [legendOpen, setLegendOpen] = useState(false);
+
   useEffect(() => {
     if (scope === 'habitual') setWeekMode('organized');
   }, [scope]);
@@ -486,19 +488,58 @@ export function WeekSurface({
             ) : null}
 
             {unifiedGridMode ? (
-              <button
-                type="button"
-                className={`${styles.panelToggleBtn} ${panelOpen || panelDrawerOpen ? styles.viewMenuToggleOpen : ''}`}
-                aria-expanded={panelOpen || panelDrawerOpen}
-                aria-label="Panel contextual de planes y tiempo"
-                onClick={togglePanel}
-              >
-                <PanelRight size={14} aria-hidden="true" />
-                <span>Panel</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={`${styles.panelToggleBtn} ${legendOpen ? styles.viewMenuToggleOpen : ''}`}
+                  aria-expanded={legendOpen}
+                  aria-label="Ver leyenda de marcadores del calendario"
+                  onClick={() => setLegendOpen((v) => !v)}
+                >
+                  <span>Marcadores</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.panelToggleBtn} ${panelOpen || panelDrawerOpen ? styles.viewMenuToggleOpen : ''}`}
+                  aria-expanded={panelOpen || panelDrawerOpen}
+                  aria-label="Panel contextual de planes y tiempo"
+                  onClick={togglePanel}
+                >
+                  <PanelRight size={14} aria-hidden="true" />
+                  <span>Panel</span>
+                </button>
+              </>
             ) : null}
           </div>
         </div>
+
+        {unifiedGridMode && legendOpen ? (
+          <div
+            role="region"
+            aria-label="Leyenda de marcadores del calendario"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '8px 14px',
+              padding: '10px 14px',
+              marginTop: 6,
+              borderRadius: 12,
+              border: '1px solid rgba(244, 240, 232, 0.09)',
+              background: '#14161a',
+              fontSize: 12.5,
+              color: 'var(--color-text-secondary)',
+            }}
+          >
+            <span><b style={{ color: '#83abc9' }} aria-hidden="true">●</b> Prevista</span>
+            <span><b style={{ color: '#80c5a5' }} aria-hidden="true">✓</b> Realizada</span>
+            <span><b style={{ color: '#d9b87b' }} aria-hidden="true">◐</b> Parcial</span>
+            <span><b style={{ color: '#92959d' }} aria-hidden="true">◌</b> Sin registro</span>
+            <span><b style={{ color: '#c59a81' }} aria-hidden="true">−</b> No realizada</span>
+            <span><b style={{ color: '#92959d' }} aria-hidden="true">⊘</b> No correspondía</span>
+            <span><b style={{ color: '#d9b87b' }} aria-hidden="true">✦</b> Reflexión</span>
+          </div>
+        ) : null}
 
         {viewMenuOpen && !(scope === 'dated' && weekMode === 'lived') ? (
           <div className={styles.viewPopover} role="region" aria-label="Opciones de vista">

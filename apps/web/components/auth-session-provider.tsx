@@ -37,6 +37,7 @@ function postLogoutPath(): string | null {
     '/proposito',
     '/fundacion',
     '/ambito',
+    '/memoria',
     '/perfil',
     '/ruta',
     '/cuenta',

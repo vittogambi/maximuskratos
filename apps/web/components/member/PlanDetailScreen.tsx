@@ -439,11 +439,29 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                               : st === 'NOT_APPLICABLE'
                                 ? 'No correspondía'
                                 : 'Sin registro';
+                      const targetDay = rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso);
+                      const usedKeysOnTargetDay = new Set(
+                        recs
+                          .filter((r) => r.day === targetDay)
+                          .map((r) => (r as { occurrenceKey?: string }).occurrenceKey || 'default'),
+                      );
+                      const nextFreeKey = (() => {
+                        if (!usedKeysOnTargetDay.has('default')) return 'default';
+                        for (let slot = 2; slot <= Math.max(planned + 2, 10); slot += 1) {
+                          const candidate = `slot-${slot}`;
+                          if (!usedKeysOnTargetDay.has(candidate)) return candidate;
+                        }
+                        return `slot-${idx + 1}`;
+                      })();
+                      const shortDayText = rec?.day
+                        ? `${longCivilDay(rec.day).slice(0, 3)} ${Number(rec.day.slice(8))}`
+                        : null;
                       return (
                         <button
-                          key={idx}
+                          key={rec?.id ?? `slot-${idx}`}
                           type="button"
                           disabled={isFuturePreview}
+                          aria-label={`Sesión ${idx + 1}${rec?.day ? `, ${longCivilDay(rec.day)}` : ''}, ${label}`}
                           className={`${styles.sessionCard} ${st === 'DONE' ? styles.sessionDone : ''} ${st === 'PARTIAL' ? styles.sessionPartial : ''}`}
                           onClick={() => {
                             if (isFuturePreview) return;
@@ -452,8 +470,8 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                               planId,
                               title: leadRecurringAction.title,
                               territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                              day: rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
-                              occurrenceKey: occKey ?? (idx === 0 ? 'default' : `slot-${idx + 1}`),
+                              day: targetDay,
+                              occurrenceKey: occKey ?? nextFreeKey,
                               doneWhen: leadRecurringAction.doneWhen,
                               currentStatus: rec?.status,
                               currentNote: rec?.note,
@@ -472,7 +490,12 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                               <Circle size={15} />
                             )}
                           </span>
-                          <strong className={styles.sessionNum}>{rec?.day ? longCivilDay(rec.day).split(' ')[0] + ' ' + Number(rec.day.slice(8)) : `Sesión ${idx + 1}`}</strong>
+                          <strong className={styles.sessionNum}>{`Sesión ${idx + 1}`}</strong>
+                          {shortDayText ? (
+                            <span style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)', lineHeight: 1.1 }}>
+                              {shortDayText}
+                            </span>
+                          ) : null}
                           <span className={styles.sessionState}>{label}</span>
                         </button>
                       );

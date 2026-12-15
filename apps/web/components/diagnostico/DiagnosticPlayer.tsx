@@ -735,7 +735,7 @@ export function DiagnosticPlayer() {
     <>
       <PlayerStage
         bodyRef={scrollRef}
-        sectionsRail={ss.areaSections?.length ? <AreaSectionsRail sections={ss.areaSections} /> : null}
+        sectionsRail={null}
         describedBy={asking && !reveal && !isValid ? 'dk-continue-hint' : undefined}
         note={
           reveal?.kind === 'cross'

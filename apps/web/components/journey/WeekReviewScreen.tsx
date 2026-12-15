@@ -517,7 +517,7 @@ export function WeekReviewScreen() {
                   <strong style={{ fontSize: 13.5, color: '#f4f0e8' }}>Otras experiencias registradas</strong>
                   <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                     {unlinkedLogs.slice(0, 2).map((l) => l.title).join(', ')}
-                    {unlinkedLogs.length > 2 ? ` y ${unlinkedLogs.length - 2} más` : ''} · sin duplicar acciones vinculadas.
+                    {unlinkedLogs.length > 2 ? ` y ${unlinkedLogs.length - 2} más` : ''}
                   </span>
                 </div>
                 <strong style={{ fontSize: 16, color: '#f4f0e8', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>

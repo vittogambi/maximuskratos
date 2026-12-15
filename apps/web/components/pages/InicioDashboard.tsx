@@ -231,7 +231,7 @@ function ProfileDashboard({
               </div>
             ))}
           </div>
-          <ButtonLink variant="ghost" href="/ruta">Ver ruta completa →</ButtonLink>
+          <ButtonLink variant="ghost" href="/memoria">Ver Mi recorrido →</ButtonLink>
         </section>
       </AppReveal>
 

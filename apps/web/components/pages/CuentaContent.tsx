@@ -44,10 +44,13 @@ export function CuentaContent() {
       {/* User info */}
       <div className="mk-cuenta-avatar-row">
         <div className="mk-cuenta-avatar">
-          {user?.email?.[0]?.toUpperCase() ?? 'M'}
+          {((user as { name?: string | null } | null)?.name?.trim() || user?.email || 'M')[0]?.toUpperCase() ?? 'M'}
         </div>
         <div className={styles.identity}>
-          <p className="mk-cuenta-email">{(user?.email ?? '—').replace(/([.@])/g, '$1\u200b')}</p>
+          {(user as { name?: string | null } | null)?.name?.trim() ? (
+            <p className={styles.memberName}>{(user as { name?: string | null }).name?.trim()}</p>
+          ) : null}
+          <p className="mk-cuenta-email">{(user?.email ?? '—').replace('@', '\u200b@')}</p>
           <p className="mk-cuenta-role">
             {user?.role === 'ADMIN' ? 'Administrador' : 'Miembro'}
           </p>
