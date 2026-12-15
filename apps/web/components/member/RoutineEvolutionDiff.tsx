@@ -209,15 +209,29 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
 
       <div className={styles.counts}>
         <div className={styles.countBox}>
-          <span className={styles.countLabel}>Actividades habituales</span>
+          <span className={styles.countLabel}>Actividades habituales antes</span>
           <strong className={styles.countNum}>{effectiveBefore.activityCount}</strong>
         </div>
         <div className={styles.countBox}>
-          <span className={styles.countLabel}>Actividades habituales</span>
+          <span className={styles.countLabel}>Actividades habituales después</span>
           <strong className={styles.countNum}>
             {effectiveAfter.activityCount}
           </strong>
         </div>
+      </div>
+
+      <div className={styles.bucketStrip} aria-label="Resumen de cambios en tu organización">
+        {[
+          { label: 'Incorporaste', count: rows.filter((r) => r.kind === 'ADDED').length },
+          { label: 'Cambiaste', count: rows.filter((r) => r.kind === 'CHANGED').length },
+          { label: 'Se mantiene', count: rows.filter((r) => r.kind === 'KEPT').length },
+          { label: 'Retiraste', count: rows.filter((r) => r.kind === 'REMOVED').length },
+        ].map((bucket) => (
+          <div key={bucket.label} className={styles.bucketCell}>
+            <strong className={styles.bucketNum}>{bucket.count}</strong>
+            <span className={styles.bucketLabel}>{bucket.label}</span>
+          </div>
+        ))}
       </div>
 
       <h3 className={styles.diffTitle}>Lo que cambió</h3>

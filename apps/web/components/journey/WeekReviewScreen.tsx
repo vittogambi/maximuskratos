@@ -592,23 +592,26 @@ export function WeekReviewScreen() {
               background: '#14161a',
             }}
           >
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
               01 · Lo que ocurrió
             </span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-              <div style={{ padding: 10, borderRadius: 12, background: '#0c0d10', textAlign: 'center' }}>
-                <strong style={{ display: 'block', fontSize: 22, color: '#82c7a5' }}>{totalDone}</strong>
+              <div style={{ padding: 10, borderRadius: 12, background: '#101113', textAlign: 'center' }}>
+                <strong style={{ display: 'block', fontSize: 22, color: '#80c5a5', fontVariantNumeric: 'tabular-nums' }}>{totalDone}</strong>
                 <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>Realizadas</span>
               </div>
-              <div style={{ padding: 10, borderRadius: 12, background: '#0c0d10', textAlign: 'center' }}>
-                <strong style={{ display: 'block', fontSize: 22, color: '#d8b77c' }}>{totalPartial}</strong>
+              <div style={{ padding: 10, borderRadius: 12, background: '#101113', textAlign: 'center' }}>
+                <strong style={{ display: 'block', fontSize: 22, color: '#d9b87b', fontVariantNumeric: 'tabular-nums' }}>{totalPartial}</strong>
                 <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>Parcial</span>
               </div>
-              <div style={{ padding: 10, borderRadius: 12, background: '#0c0d10', textAlign: 'center' }}>
-                <strong style={{ display: 'block', fontSize: 22, color: '#c59a81' }}>{totalSkipped}</strong>
-                <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>No hecha</span>
+              <div style={{ padding: 10, borderRadius: 12, background: '#101113', textAlign: 'center' }}>
+                <strong style={{ display: 'block', fontSize: 22, color: '#b8bac0', fontVariantNumeric: 'tabular-nums' }}>{totalSkipped}</strong>
+                <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>No realizadas</span>
               </div>
             </div>
+            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-muted)' }}>
+              Sin registro no significa incumplimiento.
+            </p>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
               {planRows.map(({ plan, done, partial, skipped }) => {
                 const bits = [

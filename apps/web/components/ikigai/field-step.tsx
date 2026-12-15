@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { IkigaiIdeaLibrary } from '@/components/ikigai/idea-library';
 import { IkigaiItemEditor } from '@/components/ikigai/item-editor';
 import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
@@ -8,6 +9,7 @@ import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { TextAreaField } from '@/components/ui/Field';
+import { MK_SPRING_CHIP } from '@/components/motion/tokens';
 import type { FieldClarity, IkigaiDefinition, IkigaiFieldKey, IkigaiItem } from '@/lib/ikigai-api';
 import { trackIkigai } from '@/lib/ikigai-ui/analytics';
 import { EXPLORE_CTA, FIELD_UI, PIECES_FULL, UNCLEAR_LABEL } from '@/lib/ikigai-ui/copy';
@@ -48,6 +50,7 @@ export function IkigaiFieldStep({
   const [draftText, setDraftText] = useState('');
   const [removePrompt, setRemovePrompt] = useState<string | null>(null);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     onEditingChange?.(Boolean(editing));
@@ -199,10 +202,28 @@ export function IkigaiFieldStep({
         )}
         {filled.length > 0 && !editing ? (
           <div className="ik-create__own">
-            {filled.map((item) => (
-              <Button key={item.id} variant="ghost" aria-label={`${field.title}: ${item.text}`} onClick={() => setEditing(item.id)}>{item.text}</Button>
-            ))}
+            <AnimatePresence initial={false}>
+              {filled.map((item) => (
+                <motion.div
+                  key={item.id}
+                  layout={!reduced}
+                  initial={reduced ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                  transition={reduced ? { duration: 0.01 } : MK_SPRING_CHIP}
+                >
+                  <Button variant="ghost" aria-label={`${field.title}: ${item.text}`} onClick={() => setEditing(item.id)}>
+                    {item.text}
+                  </Button>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
+        ) : null}
+        {n > 0 && !editing ? (
+          <p className="ik-hint" role="status" aria-live="polite">
+            {n === 1 ? '1 idea reconocida en este círculo.' : `${n} ideas reconocidas en este círculo.`} Los círculos representan conexiones, no puntuaciones.
+          </p>
         ) : null}
         {!canAdd && !editing ? <p className="ik-hint">{PIECES_FULL}</p> : null}
         <div className="ik-create__alts">

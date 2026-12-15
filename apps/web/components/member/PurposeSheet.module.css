@@ -49,27 +49,36 @@
 .tile {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  min-height: 152px;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  background: #14161a;
-  color: #f4f1ea;
+  min-height: 140px;
+  padding: 15px;
+  border-radius: 16px;
+  border: 1px solid rgba(243, 240, 234, 0.085);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
   text-align: left;
   cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+  transition: border-color 180ms ease, background 180ms ease, transform 110ms ease;
 }
 
 .tile:hover {
-  border-color: rgba(221, 184, 120, 0.42);
-  background: #181b21;
+  border-color: rgba(217, 184, 123, 0.42);
+  background: var(--mk-elevated, #1d2024);
+}
+
+.tile:active {
+  transform: scale(0.985);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
 }
 
 .tileWorked {
-  border-color: rgba(221, 184, 120, 0.34);
-  background: linear-gradient(155deg, rgba(221, 184, 120, 0.075) 0%, #14161a 74%);
+  border-color: rgba(217, 184, 123, 0.34);
+  background: linear-gradient(155deg, rgba(217, 184, 123, 0.075) 0%, var(--mk-surface, #17191c) 74%);
 }
 
 .tileTop {

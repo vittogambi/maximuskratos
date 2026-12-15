@@ -132,19 +132,48 @@
   color: #a6a9b2;
 }
 
+.bucketStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bucketCell {
+  display: grid;
+  gap: 3px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 240, 234, 0.085);
+  background: var(--mk-canvas, #101113);
+  text-align: center;
+}
+
+.bucketNum {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-text, #f3f0ea);
+  font-variant-numeric: tabular-nums;
+}
+
+.bucketLabel {
+  font-size: 11px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
 .badgeAdded {
-  background: rgba(122, 201, 156, 0.14);
-  color: #7ac99c;
+  background: rgba(243, 240, 234, 0.09);
+  color: #f3f0ea;
 }
 
 .badgeRemoved {
-  background: rgba(213, 146, 169, 0.14);
-  color: #d592a9;
+  background: rgba(146, 149, 157, 0.14);
+  color: #b8bac0;
 }
 
 .badgeChanged {
-  background: rgba(221, 184, 120, 0.14);
-  color: #ddb878;
+  background: rgba(217, 184, 123, 0.14);
+  color: #d9b87b;
 }
 
 .rowTitle {

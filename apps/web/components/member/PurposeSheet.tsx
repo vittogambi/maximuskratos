@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronLeft, Edit3, Plus, Target } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth-storage';
@@ -11,7 +11,7 @@ import { MemberError, MemberLoading } from './MemberState';
 import { useLeaveConfirm, useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
-import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { RevealBlock } from '@/components/motion/MkMotion';
 import { PurposeEmblem } from './PurposeEmblem';
 import styles from './PurposeSheet.module.css';
 
@@ -119,6 +119,8 @@ export function PurposeSheet() {
   const [draft, setDraft] = useState<SheetRow | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const lastOpenedKeyRef = useRef<string | null>(null);
+  const tileRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const requestLeave = useLeaveConfirm();
 
   useEffect(() => {
@@ -161,6 +163,7 @@ export function PurposeSheet() {
 
   function openComponent(row: SheetRow) {
     const enter = () => {
+      lastOpenedKeyRef.current = row.component;
       setSelectedKey(row.component);
       setDraft({ ...row });
       // Read-first mode when content already exists; edit directly only when unexplored
@@ -173,10 +176,16 @@ export function PurposeSheet() {
 
   function backToMap() {
     const leave = () => {
+      const returnKey = lastOpenedKeyRef.current;
       setSelectedKey(null);
       setEditing(false);
       setDraft(null);
       setStatus(null);
+      if (returnKey) {
+        requestAnimationFrame(() => {
+          tileRefs.current.get(returnKey)?.focus();
+        });
+      }
     };
     if (dirty) requestLeave(leave);
     else leave();
@@ -247,7 +256,6 @@ export function PurposeSheet() {
     );
 
     return (
-      <MkMotionProvider>
         <MemberPage
           back={
             <Button variant="ghost" onClick={backToMap} style={{ marginInlineStart: -12 }}>
@@ -470,19 +478,38 @@ export function PurposeSheet() {
             </RevealBlock>
           </div>
         </MemberPage>
-      </MkMotionProvider>
     );
   }
 
   // ─── PERSONAL EXPLORATION MAP (9 CANONICAL PERSPECTIVES) ───
   return (
-    <MkMotionProvider>
       <MemberPage
         eyebrow="MI HOJA DE PROPÓSITO"
         title="Reconoce quién eres."
-        intro="Nueve perspectivas para darle forma a lo que importa en tu vida."
+        intro="Nueve perspectivas. Explora en el orden que tenga sentido para ti."
       >
         <div className={styles.studioWrap}>
+          {highlighted ? (
+            <RevealBlock delay={0}>
+              <section className={styles.highlightCard} aria-label="Reflexión ya construida">
+                <p className={styles.highlightEyebrow}>{`Una reflexión tuya · ${highlighted.label}`}</p>
+                <p className={styles.highlightQuote}>«{highlighted.meaning.trim()}»</p>
+                <div className={styles.highlightFoot}>
+                  <span className={styles.highlightMeta}>
+                    Escrito por ti
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.linkBtn}
+                    onClick={() => openComponent(highlighted)}
+                  >
+                    Volver a leer →
+                  </button>
+                </div>
+              </section>
+            </RevealBlock>
+          ) : null}
+
           <div className={styles.summaryRow}>
             <p className={styles.summaryNote}>
               {workedRows.length === 0
@@ -509,6 +536,10 @@ export function PurposeSheet() {
               return (
                 <li key={row.component}>
                   <button
+                    ref={(el) => {
+                      if (el) tileRefs.current.set(row.component, el);
+                      else tileRefs.current.delete(row.component);
+                    }}
                     type="button"
                     className={`${styles.tile} ${worked ? styles.tileWorked : ''}`}
                     onClick={() => openComponent(row)}
@@ -531,29 +562,7 @@ export function PurposeSheet() {
               );
             })}
           </ul>
-
-          {highlighted ? (
-            <RevealBlock delay={0.05}>
-              <section className={styles.highlightCard} aria-label="Reflexión ya construida">
-                <p className={styles.highlightEyebrow}>Una reflexión que ya has construido</p>
-                <p className={styles.highlightQuote}>«{highlighted.meaning.trim()}»</p>
-                <div className={styles.highlightFoot}>
-                  <span className={styles.highlightMeta}>
-                    {highlighted.label}, escrito por ti
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.linkBtn}
-                    onClick={() => openComponent(highlighted)}
-                  >
-                    Volver a leer →
-                  </button>
-                </div>
-              </section>
-            </RevealBlock>
-          ) : null}
         </div>
       </MemberPage>
-    </MkMotionProvider>
   );
 }
