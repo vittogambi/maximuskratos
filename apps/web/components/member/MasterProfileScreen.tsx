@@ -451,23 +451,25 @@ export function MasterProfileScreen() {
               depth={data.depth}
             />
 
-            <RevealBlock delay={0.14} className={styles.habitualCard}>
-              <div className={styles.habitualHead}>
-                <span className={styles.habitualEyebrow}>
-                  <Clock size={14} aria-hidden="true" />
-                  Tu historia
-                </span>
-              </div>
-              <p style={{ margin: '2px 0 4px', fontSize: 15.5, fontWeight: 650, color: '#f4f1ea' }}>
-                Decisiones y experiencias
-              </p>
-              <p className={styles.habitualNote}>
-                Vuelve a lo que has vivido, aprendido y decidido.
-              </p>
-              <Link href="/memoria" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
-                Abrir Mi recorrido →
-              </Link>
-            </RevealBlock>
+            {!latestReflection ? (
+              <RevealBlock delay={0.14} className={styles.habitualCard}>
+                <div className={styles.habitualHead}>
+                  <span className={styles.habitualEyebrow}>
+                    <Clock size={14} aria-hidden="true" />
+                    Mi recorrido
+                  </span>
+                </div>
+                <p style={{ margin: '2px 0 4px', fontSize: 15.5, fontWeight: 650, color: '#f4f1ea' }}>
+                  Decisiones y experiencias
+                </p>
+                <p className={styles.habitualNote}>
+                  Vuelve a lo que has vivido, aprendido y decidido.
+                </p>
+                <Link href="/memoria" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
+                  Abrir Mi recorrido →
+                </Link>
+              </RevealBlock>
+            ) : null}
 
           {showEvolutionSection ? (
             <ProfileEvolution

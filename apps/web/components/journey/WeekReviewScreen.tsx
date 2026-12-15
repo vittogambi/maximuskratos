@@ -60,6 +60,7 @@ export function WeekReviewScreen() {
   const [reviewDecision, setReviewDecision] = useState<LifeWeekReviewDecision | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewSavedMsg, setReviewSavedMsg] = useState<string | null>(null);
+  const [showAdjustPanel, setShowAdjustPanel] = useState(false);
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -231,12 +232,12 @@ export function WeekReviewScreen() {
       note: reviewNote.trim() || null,
       decision: reviewDecision,
       adjustmentSummary,
-      appliedScope,
+      appliedScope: 'NONE',
     });
     setReviewBusy(false);
     if (res.ok && res.review) {
       setLifeReview(res.review);
-      setReviewSavedMsg('Revisión semanal guardada. Tus semanas anteriores permanecen intactas.');
+      setReviewSavedMsg('Decisión guardada. No se modificó tu calendario ni tus semanas anteriores.');
     } else {
       setReviewSavedMsg(res.message ?? 'No se pudo guardar la revisión.');
     }
@@ -409,9 +410,9 @@ export function WeekReviewScreen() {
         >
           <div style={{ display: 'grid', gap: '4px' }}>
             <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
-              Mi semana
+              Paso 1 · Lo que ocurrió
             </span>
-            <h2 style={{ margin: 0, fontSize: '22px', color: '#f3f1ed' }}>Una semana vivida.</h2>
+            <h2 style={{ margin: 0, fontSize: '20px', color: '#f3f1ed' }}>Una semana vivida.</h2>
             <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-secondary)' }}>
               Reconoce lo ocurrido y decide cómo quieres seguir, sin necesidad de tener un plan activo.
             </p>
@@ -449,6 +450,9 @@ export function WeekReviewScreen() {
           </div>
 
           <label style={{ display: 'grid', gap: '6px' }}>
+            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
+              Paso 2 · Lo que aprendiste
+            </span>
             <span style={{ fontSize: '14px', fontWeight: 600, color: '#f3f1ed' }}>¿Qué aprendiste esta semana?</span>
             <textarea
               rows={3}
@@ -471,6 +475,9 @@ export function WeekReviewScreen() {
           </label>
 
           <div style={{ display: 'grid', gap: '8px' }} role="radiogroup" aria-label="Cómo quieres seguir">
+            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
+              Paso 3 · Cómo quieres seguir
+            </span>
             <span style={{ fontSize: '14px', fontWeight: 600, color: '#f3f1ed' }}>¿Cómo quieres seguir?</span>
             {(
               [
@@ -608,25 +615,31 @@ export function WeekReviewScreen() {
         >
           <div style={{ display: 'grid', gap: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
-              Adaptar tu próxima semana
+              Paso 4 · Aplicar un ajuste (opcional)
             </span>
-            <h2 style={{ margin: 0, fontSize: 18, color: '#f4f1ea' }}>Ajustar una sesión sin cambiar tu rutina</h2>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#f4f1ea' }}>Ajustar una sesión de la próxima semana</h2>
             <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
-              Si quieres mover una actividad de tu próxima semana, hazlo aquí. Tu plantilla habitual y tu historial no cambian.
+              Si decides mover una actividad concreta, ábrelo aquí. Tu plantilla habitual y tu historial no cambian.
             </p>
           </div>
-          <NextWeekAdjustCard
-            viewedWeek={viewedWeek}
-            reviewNote={reviewNote}
-            onApplied={(summary) => {
-              setReviewSavedMsg(summary);
-              setRefreshToken((n) => n + 1);
-            }}
-            onSavedOnly={(summary) => {
-              setReviewSavedMsg(summary);
-              setRefreshToken((n) => n + 1);
-            }}
-          />
+          {!showAdjustPanel ? (
+            <Button variant="secondary" block onClick={() => setShowAdjustPanel(true)}>
+              Ajustar una sesión de la próxima semana
+            </Button>
+          ) : (
+            <NextWeekAdjustCard
+              viewedWeek={viewedWeek}
+              reviewNote={reviewNote}
+              onApplied={(summary) => {
+                setReviewSavedMsg(summary);
+                setRefreshToken((n) => n + 1);
+              }}
+              onSavedOnly={(summary) => {
+                setReviewSavedMsg(summary);
+                setRefreshToken((n) => n + 1);
+              }}
+            />
+          )}
         </section>
       ) : null}
       </div>

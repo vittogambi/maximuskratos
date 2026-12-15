@@ -28,6 +28,12 @@ import {
   type RoutineSnapshotDto,
 } from '@/lib/life-v7-api';
 import { ikigaiApi } from '@/lib/ikigai-api';
+import {
+  buildMemoryTimeline,
+  formatCivilDayShort,
+  formatCivilMonthHeading,
+  type MemoryTimelineEvent,
+} from '@/lib/memory-events';
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
 import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
@@ -161,6 +167,7 @@ export function MemoryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showAllCuts, setShowAllCuts] = useState(false);
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
+  const [historyLimit, setHistoryLimit] = useState(10);
 
   const load = useCallback(() => {
     setError(null);
@@ -290,6 +297,38 @@ export function MemoryScreen() {
   const isHistory = perspective === 'historia';
   const isEvolution = perspective === 'evolucion';
 
+  const timelineEvents = buildMemoryTimeline({
+    memory: data,
+    intelligence,
+    reflections: dailyReflections,
+    weekReviews,
+    routineSnapshots,
+  });
+  const filteredTimeline = filter === 'all'
+    ? timelineEvents
+    : timelineEvents.filter((ev) => ev.category === filter);
+  const visibleTimeline = filteredTimeline.slice(0, historyLimit);
+  const timelineMonthGroups = visibleTimeline.reduce<Array<{ monthKey: string; heading: string; items: MemoryTimelineEvent[] }>>((acc, ev) => {
+    const monthKey = ev.civilDay.slice(0, 7);
+    const last = acc[acc.length - 1];
+    if (last && last.monthKey === monthKey) {
+      last.items.push(ev);
+    } else {
+      acc.push({ monthKey, heading: formatCivilMonthHeading(ev.civilDay), items: [ev] });
+    }
+    return acc;
+  }, []);
+
+  function selectFilter(next: MemoryFilter) {
+    setFilter(next);
+    setHistoryLimit(10);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === 'all') params.delete('filtro');
+    else params.set('filtro', next);
+    const q = params.toString();
+    router.replace(q ? `/memoria?${q}` : '/memoria', { scroll: false });
+  }
+
   function selectPerspective(next: MemoryPerspective) {
     setPerspective(next);
     const params = new URLSearchParams(searchParams.toString());
@@ -351,12 +390,58 @@ export function MemoryScreen() {
                 role="tab"
                 aria-selected={filter === key}
                 className={filter === key ? styles.filterPillOn : styles.filterPill}
-                onClick={() => setFilter(key)}
+                onClick={() => selectFilter(key)}
               >
                 {label}
               </button>
             ))}
           </div>
+        ) : null}
+
+        {isHistory && !isGlobalEmpty && timelineMonthGroups.length > 0 ? (
+          <RevealBlock delay={0.04} className={styles.section}>
+            {timelineMonthGroups.map((group) => (
+              <div key={group.monthKey} style={{ display: 'grid', gap: 10 }}>
+                <p
+                  style={{
+                    margin: '4px 0 0',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    color: '#ddb878',
+                  }}
+                >
+                  {group.heading}
+                </p>
+                <ul className={styles.timeline}>
+                  {group.items.map((ev) => (
+                    <li key={ev.key} className={styles.node}>
+                      <div className={styles.nodeHead}>
+                        <span className={ev.badgeTone === 'gold' ? styles.badgeGold : styles.badgeMuted}>
+                          {ev.badge}
+                        </span>
+                        <span className={styles.nodeDate}>{formatCivilDayShort(ev.civilDay)}</span>
+                      </div>
+                      <p className={styles.nodeTitle}>{ev.title}</p>
+                      {ev.excerpt ? <p className={styles.editorialQuote}>«{ev.excerpt}»</p> : null}
+                      {ev.meta ? <p className={styles.meta}>{ev.meta}</p> : null}
+                      {ev.href && ev.hrefLabel ? (
+                        <Link href={ev.href} className={styles.storyGoldLink}>
+                          {`${ev.hrefLabel} →`}
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {filteredTimeline.length > historyLimit ? (
+              <Button variant="secondary" block onClick={() => setHistoryLimit((n) => n + 10)}>
+                {`Ver más de mi historia (${filteredTimeline.length - historyLimit} restantes)`}
+              </Button>
+            ) : null}
+          </RevealBlock>
         ) : null}
 
         {isEvolution && !isGlobalEmpty ? (
@@ -464,7 +549,7 @@ export function MemoryScreen() {
           </div>
         ) : null}
 
-        {isHistory && hasDailyReflections && showReflections ? (
+        {false && isHistory && hasDailyReflections && showReflections ? (
           <RevealBlock delay={0.04} className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Reflexiones cotidianas</h2>
@@ -498,7 +583,7 @@ export function MemoryScreen() {
           </RevealBlock>
         ) : null}
 
-        {isHistory && hasWeekReviews && (showReflections || showRoutine) ? (
+        {false && isHistory && hasWeekReviews && (showReflections || showRoutine) ? (
           <RevealBlock delay={0.05} className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Decisiones semanales</h2>
@@ -533,7 +618,7 @@ export function MemoryScreen() {
           </RevealBlock>
         ) : null}
 
-        {isHistory && hasRoutineSnapshots && showRoutine ? (
+        {false && isHistory && hasRoutineSnapshots && showRoutine ? (
           <RevealBlock delay={0.06} className={styles.section}>
             <RoutineEvolutionDiff snapshots={routineSnapshots} />
           </RevealBlock>
@@ -740,7 +825,7 @@ export function MemoryScreen() {
         <OrganizationHistoryWidget rows={intelligence.organizationHistory} />
       ) : null}
 
-      {isHistory && !isGlobalEmpty && hasOutcomes && showChanges ? (
+      {false && isHistory && !isGlobalEmpty && hasOutcomes && showChanges ? (
         <section className={styles.section} aria-labelledby="memory-outcomes">
           <div className={styles.sectionHead}>
             <h2 id="memory-outcomes" className="mk-m-section-title">Comprobaciones y evidencias</h2>
@@ -790,7 +875,7 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {isHistory && !isGlobalEmpty && hasDirectionHistory && (showReflections || showSelf) ? (
+      {false && isHistory && !isGlobalEmpty && hasDirectionHistory && (showReflections || showSelf) ? (
         <section className={styles.section} aria-labelledby="memory-direction">
           <h2 id="memory-direction" className="mk-m-section-title">Tu dirección en el tiempo</h2>
           <ul className={styles.timeline}>

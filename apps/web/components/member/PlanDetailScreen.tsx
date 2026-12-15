@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Circle, Contrast, Minus } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Contrast, Minus } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -16,7 +16,7 @@ import {
   type CalendarPayload,
   type PlanSummary,
 } from '@/lib/journey-api';
-import { addIsoDays, longCivilDay, santiagoToday } from '@/lib/life-week';
+import { addIsoDays, longCivilDay, santiagoToday, shortWeekRange } from '@/lib/life-week';
 import { LINK_OPTIONS } from '@/lib/plan-design';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
@@ -82,6 +82,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [planReflections, setPlanReflections] = useState<DailyReflectionDto[]>([]);
   const [reflectionOpen, setReflectionOpen] = useState(false);
   const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
+  const [weekOffset, setWeekOffset] = useState(0);
   const todayIso = calendar?.today ?? santiagoToday();
   const toolsPanelId = useId();
   const [resuming, setResuming] = useState(false);
@@ -170,8 +171,11 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const primary = primaryAction(summary, todayIso);
   const exploring = summary.resultMode === 'EXPLORATION';
   const designedActions = summary.actions ?? [];
-  const weekStart = calendar?.weekStart ?? todayIso;
-  const weekEnd = calendar?.weekStart ? addIsoDays(calendar.weekStart, 6) : todayIso;
+  const baseWeekStart = calendar?.weekStart ?? todayIso;
+  const weekStart = addIsoDays(baseWeekStart, weekOffset * 7);
+  const weekEnd = addIsoDays(weekStart, 6);
+  const isFuturePreview = weekOffset > 0;
+  const isPastWeek = weekOffset < 0;
   const weekRecordsFor = (actionId: string) =>
     (calendar?.records ?? [])
       .filter((r) => r.actionId === actionId && r.day >= weekStart && r.day <= weekEnd && r.status !== 'PENDING')
@@ -263,11 +267,49 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       {open && designedActions.length > 0 ? (
         <section className={`mk-mx-surface mk-plans-block ${styles.weekCard}`} aria-label="Esta semana">
           <div className={styles.weekHead}>
-            <span className={styles.weekEyebrow}>Esta semana</span>
-            <Link href={`/semana/revision?planId=${summary.id}`} className={styles.weekLink}>
-              Revisar y adaptar
-            </Link>
+            <span className={styles.weekEyebrow}>
+              {weekOffset === 0 ? 'Esta semana' : isPastWeek ? 'Semana anterior' : 'Próxima semana'}
+            </span>
+            <span className={styles.weekRange}>{shortWeekRange(weekStart)}</span>
           </div>
+          <div className={styles.weekNav} role="group" aria-label="Cambiar semana consultada">
+            <button
+              type="button"
+              className={styles.weekNavBtn}
+              disabled={weekOffset <= -2}
+              onClick={() => setWeekOffset((v) => Math.max(-2, v - 1))}
+            >
+              <ChevronLeft size={15} aria-hidden="true" />
+              Anterior
+            </button>
+            {weekOffset !== 0 ? (
+              <button
+                type="button"
+                className={styles.weekNavBtn}
+                onClick={() => setWeekOffset(0)}
+              >
+                Actual
+              </button>
+            ) : (
+              <Link href={`/semana/revision?planId=${summary.id}`} className={styles.weekLink}>
+                Revisar y adaptar
+              </Link>
+            )}
+            <button
+              type="button"
+              className={styles.weekNavBtn}
+              disabled={weekOffset >= 1}
+              onClick={() => setWeekOffset((v) => Math.min(1, v + 1))}
+            >
+              Siguiente
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          </div>
+          {isFuturePreview ? (
+            <p className={styles.weekSummaryLine}>
+              Vista previa de la próxima semana ({shortWeekRange(weekStart)}). Consultar este periodo no crea registros ni materializa tu calendario.
+            </p>
+          ) : null}
           {leadRecurringAction ? (() => {
             const recs = weekRecordsFor(leadRecurringAction.id);
             const planned = Math.max(1, leadRecurringAction.occasionsPerWeek ?? 1);

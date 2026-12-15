@@ -269,7 +269,15 @@ export function LifeHome({
     [activeCalendarPlans],
   );
 
-  const leadPlan = activeCalendarPlans[0] ?? null;
+  const leadPlan = useMemo(() => {
+    if (activeCalendarPlans.length === 0) return null;
+    // Deterministic stable criterion: plan with an active action today first, then explicit focus, then existing order
+    const withTodayAction = activeCalendarPlans.find((p) =>
+      (p.actions ?? []).some((a) => a.active !== false && (a.weekday == null || a.weekday === weekday(today))),
+    );
+    const focused = activeCalendarPlans.find((p) => (p as { isFocus?: boolean }).isFocus);
+    return withTodayAction ?? focused ?? activeCalendarPlans[0] ?? null;
+  }, [activeCalendarPlans, today]);
   const leadPlanActions = useMemo(() => {
     if (!leadPlan) return [];
     return allActivePlanActions.filter((a) => a.planId === leadPlan.id);
@@ -711,7 +719,9 @@ export function LifeHome({
               <RevealBlock delay={0.05}>
                 <div className={styles.heroCard}>
                   <div className={styles.heroTop}>
-                    <span className={styles.heroEyebrow}>Tu cambio en marcha</span>
+                    <span className={styles.heroEyebrow}>
+                      {activeCalendarPlans.length > 1 ? 'Un cambio para hoy' : 'Tu cambio en marcha'}
+                    </span>
                     <Target size={16} color="#8fd4ab" aria-hidden="true" />
                   </div>
                   <h3 className={styles.heroTitle}>{leadPlan.title}</h3>
@@ -1082,68 +1092,78 @@ export function LifeHome({
                               <span className={styles.rowMeta}>{rowStateCopy}</span>
                             </div>
                           </div>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                             {singleLog ? (
-                              <ActionMenu
-                                label={`Opciones de ${actTitle}`}
-                                items={[
-                                  {
-                                    label: 'Registrar otra experiencia',
-                                    onSelect: () => {
-                                      setQuickActivity({ id: act.id, name: actTitle });
-                                      setCaptureOpen(true);
+                              <>
+                                <ActionMenu
+                                  label={`Opciones de ${actTitle}`}
+                                  items={[
+                                    {
+                                      label: 'Registrar otra experiencia',
+                                      onSelect: () => {
+                                        setQuickActivity({ id: act.id, name: actTitle });
+                                        setCaptureOpen(true);
+                                      },
                                     },
-                                  },
-                                  {
-                                    label: 'Retirar registro de hoy',
-                                    destructive: true,
-                                    onSelect: () => {
-                                      const token = getAccessToken();
-                                      if (!token) return;
-                                      void deleteLifeActivityLog(token, singleLog.id).then((res) => {
-                                        if (res.ok) {
-                                          setTodayLogs((prev) => prev.filter((item) => item.id !== singleLog.id));
-                                        }
-                                      });
+                                    {
+                                      label: 'Retirar registro de hoy',
+                                      destructive: true,
+                                      onSelect: () => {
+                                        const token = getAccessToken();
+                                        if (!token) return;
+                                        void deleteLifeActivityLog(token, singleLog.id).then((res) => {
+                                          if (res.ok) {
+                                            setTodayLogs((prev) => prev.filter((item) => item.id !== singleLog.id));
+                                          }
+                                        });
+                                      },
                                     },
-                                  },
-                                ]}
-                              />
-                            ) : null}
-                            <button
-                              type="button"
-                              className={`${styles.checkBtn} ${loggedToday && singleLog?.status === 'DONE' ? styles.checkBtnDone : ''}`}
-                              style={
-                                singleLog?.status === 'PARTIAL'
-                                  ? { borderColor: 'rgba(221, 184, 120, 0.55)', color: '#ddb878' }
-                                  : undefined
-                              }
-                              aria-label={`Registrar ${actTitle}`}
-                              onClick={() => {
-                                if (linked) {
-                                  openRecordSheetFor(linked.planActionId);
-                                } else {
-                                  setQuickActivity({ id: act.id, name: actTitle });
-                                  setCaptureOpen(true);
-                                }
-                              }}
-                            >
-                              {singleLog?.status === 'DONE' ? (
-                                <Check size={15} strokeWidth={2.75} aria-hidden="true" />
-                              ) : singleLog?.status === 'PARTIAL' ? (
-                                <Contrast size={15} aria-hidden="true" />
-                              ) : singleLog?.status === 'SKIPPED' ? (
-                                <Minus size={15} aria-hidden="true" />
-                              ) : (
-                                <Circle size={15} aria-hidden="true" />
-                              )}
-                            </button>
+                                  ]}
+                                />
+                                <button
+                                  type="button"
+                                  className={`${styles.checkBtn} ${singleLog.status === 'DONE' ? styles.checkBtnDone : ''} ${singleLog.status === 'PARTIAL' ? styles.checkBtnPartial : ''} ${singleLog.status === 'SKIPPED' ? styles.checkBtnMuted : ''}`}
+                                  aria-label={`Estado registrado de ${actTitle}`}
+                                  onClick={() => {
+                                    setQuickActivity({ id: act.id, name: actTitle });
+                                    setCaptureOpen(true);
+                                  }}
+                                >
+                                  {singleLog.status === 'DONE' ? (
+                                    <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                                  ) : singleLog.status === 'PARTIAL' ? (
+                                    <Contrast size={15} aria-hidden="true" />
+                                  ) : (
+                                    <Minus size={14} aria-hidden="true" />
+                                  )}
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className={styles.voluntaryBtn}
+                                aria-label={`Registrar ${actTitle}`}
+                                onClick={() => {
+                                  if (linked) {
+                                    openRecordSheetFor(linked.planActionId);
+                                  } else {
+                                    setQuickActivity({ id: act.id, name: actTitle });
+                                    setCaptureOpen(true);
+                                  }
+                                }}
+                              >
+                                Registrar
+                              </button>
+                            )}
                           </div>
                         </div>
                       </li>
                     );
                   })}
                 </ul>
+                <p className={styles.rowMeta} style={{ margin: 0 }}>
+                  Registra cuando tenga sentido para ti. Sin obligaciones diarias.
+                </p>
               </RevealBlock>
             ) : null}
           </div>
@@ -1214,11 +1234,13 @@ export function LifeHome({
               )}
             </RevealBlock>
 
-            {/* 6. Other plans (showing real stage clearly; PREPARING != ACTIVE) */}
+            {/* 6. Other plans (compact, showing real stage clearly; PREPARING != ACTIVE) */}
             {activePlans.filter((p) => p.id !== leadPlan?.id).length > 0 ? (
               <RevealBlock delay={0.2} className={styles.card}>
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>Otros cambios</h3>
+                  <h3 className={styles.sectionTitle}>
+                    {`Otros cambios (${activePlans.filter((p) => p.id !== leadPlan?.id).length})`}
+                  </h3>
                   <Link href="/planes" className={styles.goldLink}>
                     Ver todos
                   </Link>
@@ -1226,7 +1248,7 @@ export function LifeHome({
                 <ul className={styles.actionList}>
                   {activePlans
                     .filter((p) => p.id !== leadPlan?.id)
-                    .slice(0, 3)
+                    .slice(0, 4)
                     .map((plan) => {
                       const stage = plan.stage ?? plan.status;
                       const stageLabel =

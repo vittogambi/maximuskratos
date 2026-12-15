@@ -435,6 +435,35 @@
   color: var(--color-text-secondary, #a6a9b2);
 }
 
+.voluntaryBtn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(221, 184, 120, 0.24);
+  background: transparent;
+  color: var(--mk-gold, #ddb878);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 110ms ease;
+}
+
+.voluntaryBtn:hover {
+  background: rgba(221, 184, 120, 0.1);
+  border-color: rgba(221, 184, 120, 0.45);
+}
+
+.voluntaryBtn:active {
+  transform: scale(0.98);
+}
+
+.voluntaryBtn:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
 .checkBtnDone {
   border-color: #7ac99c;
   background: rgba(122, 201, 156, 0.26);
