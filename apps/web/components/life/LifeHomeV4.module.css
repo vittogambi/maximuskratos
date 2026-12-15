@@ -464,6 +464,17 @@
   outline-offset: 2px;
 }
 
+.futureNotice {
+  margin: 0;
+  padding: 10px 13px;
+  border-left: 2px solid var(--mk-gold, #d9b77b);
+  border-radius: 0 10px 10px 0;
+  background: rgba(217, 183, 123, 0.08);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a7abb3);
+}
+
 .checkBtnDone {
   border-color: #7ac99c;
   background: rgba(122, 201, 156, 0.26);

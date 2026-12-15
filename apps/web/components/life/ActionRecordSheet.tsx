@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
 import { JourneyApiError, saveRecord } from '@/lib/journey-api';
+import { longCivilDay, santiagoToday } from '@/lib/life-week';
 import styles from './ActionRecordSheet.module.css';
 
 export type ActionRecordStatus = 'PENDING' | 'DONE' | 'PARTIAL' | 'SKIPPED' | 'NOT_APPLICABLE';
@@ -28,6 +29,7 @@ export type RecordTargetAction = {
 type Props = {
   open: boolean;
   target: RecordTargetAction | null;
+  todayIso?: string;
   onClose: () => void;
   onSaved: (saved: {
     actionId: string;
@@ -42,7 +44,10 @@ type Props = {
 
 type Choice = 'DONE' | 'PARTIAL' | 'SKIPPED' | 'PENDING' | 'NOT_APPLICABLE';
 
-export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
+export function ActionRecordSheet({ open, target, todayIso, onClose, onSaved }: Props) {
+  const effectiveToday = todayIso ?? santiagoToday();
+  const isFutureTarget = Boolean(target && target.day > effectiveToday);
+  const isRetrospective = Boolean(target && target.day < effectiveToday);
   const router = useRouter();
   const [status, setStatus] = useState<Choice | null>(null);
   const [note, setNote] = useState('');
@@ -88,6 +93,10 @@ export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
   async function handleSave() {
     const token = getAccessToken();
     if (!token || !target || busy) return;
+    if (target.day > effectiveToday) {
+      setError('Podrás registrar lo ocurrido cuando llegue este día.');
+      return;
+    }
     if (!status) {
       setError('Elige qué ocurrió antes de guardar.');
       return;
@@ -148,31 +157,41 @@ export function ActionRecordSheet({ open, target, onClose, onSaved }: Props) {
       title="¿Cómo te fue?"
       description={
         target
-          ? target.territoryLabel
-            ? `${target.title} · ${target.territoryLabel}`
-            : target.title
+          ? [
+              target.title,
+              target.territoryLabel,
+              isRetrospective ? `${longCivilDay(target.day)}, registro retrospectivo` : longCivilDay(target.day),
+            ]
+              .filter(Boolean)
+              .join(' · ')
           : undefined
       }
       actions={
         <div className={styles.footer}>
-          <Button
-            variant="primary"
-            size="lg"
-            block
-            disabled={!status}
-            loading={busy}
-            loadingLabel="Guardando…"
-            onClick={() => void handleSave()}
-          >
-            Guardar registro
-          </Button>
+          {!isFutureTarget ? (
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              disabled={!status}
+              loading={busy}
+              loadingLabel="Guardando…"
+              onClick={() => void handleSave()}
+            >
+              Guardar registro
+            </Button>
+          ) : null}
           <Button variant="ghost" block disabled={busy} onClick={onClose}>
-            Cerrar sin registrar
+            {isFutureTarget ? 'Cerrar' : 'Cerrar sin registrar'}
           </Button>
         </div>
       }
     >
-      {target ? (
+      {target && isFutureTarget ? (
+        <p className={styles.criteria} role="status">
+          Podrás registrar lo ocurrido cuando llegue este día.
+        </p>
+      ) : target ? (
         <div className={styles.body}>
           {target.doneWhen ? (
             <p className={styles.criteria}>

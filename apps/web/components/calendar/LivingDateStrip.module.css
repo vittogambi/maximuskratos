@@ -1,0 +1,341 @@
+.wrap {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.monthEyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mk-gold, #d9b77b);
+}
+
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navBtn,
+.todayBtn {
+  display: inline-grid;
+  place-items: center;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mk-gold, #d9b77b);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms ease;
+}
+
+.navBtn:hover,
+.todayBtn:hover {
+  background: rgba(217, 183, 123, 0.1);
+}
+
+.navBtn:active,
+.todayBtn:active {
+  transform: scale(0.97);
+}
+
+.navBtn:focus-visible,
+.todayBtn:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+}
+
+.navBtnActive,
+.todayBtnActive {
+  border-color: rgba(217, 183, 123, 0.32);
+  background: rgba(217, 183, 123, 0.1);
+}
+
+.weekLabels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-text-secondary, #a7abb3);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gridMonth {
+  gap: 3px;
+}
+
+.day {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 74px;
+  padding: 5px 1px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--color-text, #f2f0ea) 8%, transparent);
+  background: var(--mk-surface, #171a1e);
+  color: var(--color-text, #f2f0ea);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 110ms ease;
+}
+
+.gridMonth .day {
+  min-height: 58px;
+  padding: 4px 1px;
+}
+
+.day:hover {
+  border-color: rgba(217, 183, 123, 0.4);
+}
+
+.day:active {
+  transform: scale(0.97);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--color-focus, #e4ca95);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+.dayOut {
+  opacity: 0.48;
+}
+
+.dayToday:not(.daySelected) {
+  border-color: rgba(217, 183, 123, 0.72);
+}
+
+.dayToday::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mk-gold, #d9b77b);
+  z-index: 2;
+}
+
+.daySelected.dayToday::after {
+  background: #181713;
+}
+
+.selectedBg {
+  position: absolute;
+  inset: -1px;
+  border-radius: 11px;
+  background: var(--mk-gold, #d9b77b);
+  z-index: 0;
+}
+
+.dow,
+.num,
+.dots,
+.status {
+  position: relative;
+  z-index: 1;
+}
+
+.dow {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #a7abb3);
+  line-height: 1;
+}
+
+.num {
+  font-size: 16px;
+  font-weight: 680;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gridMonth .num {
+  font-size: 14px;
+}
+
+.daySelected {
+  border-color: var(--mk-gold, #d9b77b);
+  color: #181713;
+}
+
+.daySelected .dow {
+  color: #4f3d1f;
+}
+
+.dots {
+  height: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.dotBlue {
+  background: #83afc8;
+}
+
+.dotGreen {
+  background: #82c7a5;
+}
+
+.dotViolet {
+  background: #a9a0e2;
+}
+
+.dotGold {
+  background: #d8b77c;
+}
+
+.dotRose {
+  background: #cf98aa;
+}
+
+.daySelected .dot {
+  background: #5a441f;
+}
+
+.status {
+  min-height: 13px;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.markDone {
+  color: #82c7a5;
+}
+
+.markPartial {
+  color: #d8b77c;
+}
+
+.markNeutral {
+  color: #9fa3ac;
+}
+
+.markPending {
+  color: #8d919a;
+}
+
+.markReflect {
+  color: #d8b77c;
+  font-size: 9.5px;
+}
+
+.daySelected .markDone {
+  color: #1e4b34;
+}
+
+.daySelected .markPartial,
+.daySelected .markNeutral,
+.daySelected .markPending,
+.daySelected .markReflect {
+  color: #3f2f14;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  font-size: 11px;
+  color: var(--color-text-secondary, #a7abb3);
+}
+
+.legend b {
+  font-size: 12px;
+}
+
+.legendDot {
+  color: #83afc8;
+}
+
+.loadingNote {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-text-secondary, #a7abb3);
+}
+
+.errorBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(198, 36, 48, 0.12);
+  border: 1px solid rgba(198, 36, 48, 0.3);
+  font-size: 12px;
+  color: #f3c4c7;
+}
+
+.retryBtn {
+  border: 0;
+  background: transparent;
+  color: var(--mk-gold, #d9b77b);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 359px) {
+  .day {
+    min-height: 68px;
+  }
+
+  .num {
+    font-size: 14.5px;
+  }
+
+  .status {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day,
+  .navBtn,
+  .todayBtn {
+    transition: none;
+  }
+
+  .day:active,
+  .navBtn:active,
+  .todayBtn:active {
+    transform: none;
+  }
+}

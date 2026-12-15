@@ -17,6 +17,7 @@ type Props = {
   initialMode?: 'menu' | 'spontaneous';
   initialActivity?: ActivityOption | null;
   todayIso: string;
+  selectedDate?: string;
   activities?: ActivityOption[];
   plans?: PlanOption[];
   onClose: () => void;
@@ -29,17 +30,19 @@ export function QuickCaptureSheet({
   initialMode = 'menu',
   initialActivity = null,
   todayIso,
+  selectedDate,
   activities = [],
   plans = [],
   onClose,
   onOpenReflection,
   onLogged,
 }: Props) {
+  const effectiveDefaultDay = selectedDate && selectedDate <= todayIso ? selectedDate : todayIso;
   const router = useRouter();
   const [mode, setMode] = useState<'menu' | 'spontaneous'>(initialMode);
   const [title, setTitle] = useState('');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
-  const [day, setDay] = useState(todayIso);
+  const [day, setDay] = useState(effectiveDefaultDay);
   const [status, setStatus] = useState<'DONE' | 'PARTIAL' | 'SKIPPED'>('DONE');
   const [minutesText, setMinutesText] = useState('');
   const [linkedPlanId, setLinkedPlanId] = useState('');
@@ -58,14 +61,14 @@ export function QuickCaptureSheet({
       setSelectedActivityId(null);
       setTitle('');
     }
-    setDay(todayIso);
+    setDay(effectiveDefaultDay);
     setStatus('DONE');
     setMinutesText('');
     setLinkedPlanId('');
     setNote('');
     setError(null);
     setBusy(false);
-  }, [open, initialMode, initialActivity, todayIso]);
+  }, [open, initialMode, initialActivity, effectiveDefaultDay]);
 
   function pickHabitual(act: ActivityOption) {
     if (selectedActivityId === act.id) {
@@ -83,6 +86,10 @@ export function QuickCaptureSheet({
     const cleanTitle = title.trim();
     if (!cleanTitle) {
       setError('Indica qué actividad realizaste.');
+      return;
+    }
+    if (day > todayIso) {
+      setError('Podrás registrar lo ocurrido cuando llegue este día.');
       return;
     }
     const parsedMinutes = minutesText.trim() ? Number(minutesText.trim()) : null;
@@ -294,12 +301,18 @@ export function QuickCaptureSheet({
           </div>
 
           <label className={styles.field}>
-            <span className={styles.fieldLabel}>Fecha</span>
+            <span className={styles.fieldLabel}>
+              {day < todayIso ? 'Fecha (registro retrospectivo)' : 'Fecha'}
+            </span>
             <input
               type="date"
+              max={todayIso}
               className={styles.input}
               value={day}
-              onChange={(event) => setDay(event.target.value)}
+              onChange={(event) => {
+                setDay(event.target.value);
+                setError(null);
+              }}
             />
           </label>
 
