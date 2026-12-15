@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ResultView } from '@/components/ikigai/result-view';
 import { IkigaiShell, trackStops } from '@/components/ikigai/shell';
+import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
   IkigaiApiError,
@@ -18,6 +19,8 @@ import { readStoredSession } from '@/lib/ikigai-ui/storage';
 export function ResultPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [result, setResult] = useState<IkigaiResult | null>(null);
   const [experiment, setExperiment] = useState<ExperimentContext>({ state: 'NONE' });
   const [draftVersion, setDraftVersion] = useState(0);
@@ -29,37 +32,49 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     const stored = readStoredSession();
-    if (!stored || stored.sessionId !== sessionId) {
-      router.replace('/ikigai/empezar');
+    const memberToken = getAccessToken();
+    if (stored && stored.sessionId === sessionId) {
+      setToken(stored.token);
+      setAuthChecked(true);
       return;
     }
-    setToken(stored.token);
+    if (memberToken) {
+      setToken(null);
+      setAuthChecked(true);
+      return;
+    }
+    router.replace('/ikigai/empezar');
   }, [router, sessionId]);
 
   const load = useCallback(async () => {
-    if (!token) return;
+    if (!authChecked) return;
     try {
       const [sessionRes, resultRes] = await Promise.all([
         ikigaiApi.getSession(sessionId, token),
         ikigaiApi.result(sessionId, token),
       ]);
+      setAccessDenied(false);
       setDefinition(sessionRes.definition);
       setResult(resultRes.result);
       setExperiment(resultRes.experiment);
       setDraftVersion(sessionRes.session.draftVersion);
       setDefinitionSha(resultRes.definitionSha256);
       setRevision(resultRes.revision);
-    } catch {
+    } catch (err) {
+      if (err instanceof IkigaiApiError && (err.status === 403 || err.status === 404)) {
+        setAccessDenied(true);
+        return;
+      }
       router.replace(`/ikigai/s/${sessionId}`);
     }
-  }, [router, sessionId, token]);
+  }, [authChecked, router, sessionId, token]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   async function onReopen() {
-    if (!token) return;
+    if (!authChecked) return;
     try {
       await ikigaiApi.reopen(sessionId, token, { draftVersion, definitionSha256: definitionSha });
       router.push(`/ikigai/s/${sessionId}`);
@@ -69,7 +84,7 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
   }
 
   async function onSaveExperiment(body: Omit<IkigaiNextExperiment, 'savedAt'>) {
-    if (!token) return;
+    if (!authChecked) return;
     setBusy(true);
     setError(null);
     try {
@@ -90,6 +105,24 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
 
   const exitHref = typeof window !== 'undefined' && getAccessToken() ? '/proposito' : '/ikigai/empezar';
 
+  if (accessDenied) {
+    return (
+      <IkigaiShell
+        moment="Síntesis"
+        onExit={() => router.push('/ikigai/empezar')}
+        actions={
+          <Button variant="primary" size="lg" block onClick={() => router.push('/ikigai/empezar')}>
+            Volver a mis exploraciones
+          </Button>
+        }
+      >
+        <p className="ik-hint" role="alert">
+          No puedes consultar esta exploración desde esta cuenta.
+        </p>
+      </IkigaiShell>
+    );
+  }
+
   if (!result || !definition) {
     return (
       <IkigaiShell moment="Síntesis" stops={trackStops(6)} onExit={() => router.push(exitHref)}>
@@ -101,6 +134,7 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
   return (
     <IkigaiShell moment="Síntesis" stops={trackStops(6)} onExit={() => router.push(exitHref)}>
       <ResultView
+        sessionId={sessionId}
         result={result}
         revision={revision}
         definition={definition}

@@ -36,6 +36,7 @@ model User {
   masterProfiles      MasterProfile[]
   purposeRevisions    PurposeRevision[]
   personalPlans       PersonalPlan[]
+  ikigaiSessions      IkigaiSession[]
   planTransitions     PlanTransition[]
   planProposals       PlanProposal[]
   planEvidence        PlanEvidence[]
@@ -925,6 +926,9 @@ model IkigaiSession {
   id             String              @id @default(uuid())
   definitionId   String              @map("definition_id")
   definition     IkigaiDefinition    @relation(fields: [definitionId], references: [id])
+  userId         String?             @map("user_id")
+  user           User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  claimedAt      DateTime?           @map("claimed_at")
   tokenHash      String?             @unique @map("token_hash")
   status         IkigaiSessionStatus @default(NEW)
   currentStep    String              @default("PASION") @map("current_step")
@@ -940,6 +944,7 @@ model IkigaiSession {
 
   @@index([status, lastActivityAt])
   @@index([definitionId])
+  @@index([userId, lastActivityAt])
   @@map("ikigai_sessions")
 }
 
@@ -1078,6 +1083,13 @@ model PersonalPlan {
   purposeRevisionId String?       @map("purpose_revision_id")
   /// IKIGAI combination this plan is testing, when it came from the cross.
   sourceCombinationId String?     @map("source_combination_id")
+  /// Discriminated persistent provenance origin: DIRECTION | PURPOSE_COMPONENT | IKIGAI_SESSION | DAILY_REFLECTION
+  originKind          String?     @map("origin_kind")
+  originSourceId      String?     @map("origin_source_id")
+  originVersionId     String?     @map("origin_version_id")
+  originLabel         String?     @map("origin_label")
+  originCapturedText  String?     @map("origin_captured_text")
+  originCapturedAt    DateTime?   @map("origin_captured_at")
   status       PersonalPlanStatus @default(DRAFT)
   /// PREPARING, ACTIVE, PAUSED, MAINTENANCE, CLOSED. Null rows use status via fromLegacy.
   stage        String?            @map("stage")

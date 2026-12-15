@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { getAccessToken } from '@/lib/auth-storage';
 import { fetchMemberIntelligence, type MemberIntelligenceView } from '@/lib/journey-api';
 import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
-import { ikigaiApi, type IkigaiResult } from '@/lib/ikigai-api';
-import { readStoredSession } from '@/lib/ikigai-ui/storage';
+import { ikigaiApi } from '@/lib/ikigai-api';
 import { savedDateLabel } from '@/lib/direction-ui';
 import styles from './DirectionSynthesisContext.module.css';
 
@@ -41,18 +40,11 @@ export function DirectionSynthesisContext({
     if (!token) return;
     let cancelled = false;
 
-    const storedIkigai = readStoredSession();
-
     Promise.all([
       fetchMemberIntelligence(token).catch(() => null as MemberIntelligenceView | null),
       fetchDailyReflections(token).catch(() => [] as DailyReflectionDto[]),
-      storedIkigai
-        ? ikigaiApi.getSession(storedIkigai.sessionId, storedIkigai.token).catch(() => null)
-        : Promise.resolve(null),
-      storedIkigai
-        ? ikigaiApi.result(storedIkigai.sessionId, storedIkigai.token).catch(() => null)
-        : Promise.resolve(null),
-    ]).then(([intel, refs, ikigaiRes, ikigaiResultRes]) => {
+      ikigaiApi.listMine(5).catch(() => null),
+    ]).then(async ([intel, refs, mineRes]) => {
       if (cancelled) return;
       const worked = (intel?.purposeSheet ?? [])
         .filter((row) => Boolean(row.meaning?.trim()))
@@ -70,25 +62,28 @@ export function DirectionSynthesisContext({
         .slice(0, 2);
       setReflections(recentRefs);
 
-      if (ikigaiRes && storedIkigai) {
-        const resObj: IkigaiResult | null = ikigaiResultRes?.result ?? null;
-        const primary = resObj?.selectedHypothesisId
-          ? resObj.hypotheses.find((h) => h.id === resObj.selectedHypothesisId)
-          : resObj?.hypotheses?.[0];
-        const allIdeas = Object.values(ikigaiRes.draft?.items ?? {})
-          .flat()
-          .map((item) => item.text?.trim())
-          .filter((t): t is string => Boolean(t && t.length >= 2))
-          .slice(0, 6);
-        if (primary?.text?.trim() || allIdeas.length > 0) {
-          setIkigai({
-            sessionId: storedIkigai.sessionId,
-            statement: primary?.text?.trim() || null,
-            ideas: allIdeas,
-          });
+      const chosen =
+        mineRes?.sessions.find((s) => s.status === 'COMPLETED' || s.status === 'FOLLOW_UP') ??
+        mineRes?.sessions[0] ??
+        null;
+      if (chosen) {
+        const sessionRes = await ikigaiApi.getSession(chosen.id, null).catch(() => null);
+        if (!cancelled) {
+          const allIdeas = Object.values(sessionRes?.draft?.items ?? {})
+            .flat()
+            .map((item) => item.text?.trim())
+            .filter((t): t is string => Boolean(t && t.length >= 2))
+            .slice(0, 6);
+          if (chosen.synthesisText || allIdeas.length > 0) {
+            setIkigai({
+              sessionId: chosen.id,
+              statement: chosen.synthesisText ?? null,
+              ideas: allIdeas,
+            });
+          }
         }
       }
-      setLoaded(true);
+      if (!cancelled) setLoaded(true);
     });
 
     return () => {

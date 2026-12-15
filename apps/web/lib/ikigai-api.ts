@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from './api';
+import { getAccessToken } from './auth-storage';
 
 export class IkigaiApiError extends Error {
   status: number;
@@ -152,7 +153,16 @@ export type IkigaiSessionView = {
   draftVersion: number;
   definitionRef: string;
   definitionStatus: string;
+  startedAt?: string;
+  lastActivityAt?: string;
   completedAt: string | null;
+  owned?: boolean;
+};
+
+export type IkigaiMemberSessionSummary = IkigaiSessionView & {
+  exploredCircles: number;
+  synthesisText: string | null;
+  latestSnapshotAt: string | null;
 };
 
 async function parseError(res: Response): Promise<IkigaiApiError> {
@@ -176,13 +186,15 @@ async function parseError(res: Response): Promise<IkigaiApiError> {
 
 export async function ikigaiRequest<T>(
   path: string,
-  init: RequestInit & { token?: string } = {},
+  init: RequestInit & { token?: string | null; skipAuth?: boolean } = {},
 ): Promise<T> {
-  const { token, ...rest } = init;
+  const { token, skipAuth, ...rest } = init;
+  const bearer = !skipAuth && typeof window !== 'undefined' ? getAccessToken() : null;
   const res = await fetch(`${getApiBaseUrl()}/api/v1/ikigai${path}`, {
     ...rest,
     headers: {
       ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
       ...(token ? { 'X-Ikigai-Token': token } : {}),
       ...(rest.headers ?? {}),
     },
@@ -195,25 +207,32 @@ export async function ikigaiRequest<T>(
 export const ikigaiApi = {
   definition: () =>
     ikigaiRequest<{ ref: string; status: string; payload: IkigaiDefinition }>('/definition'),
+  listMine: (limit = 20) =>
+    ikigaiRequest<{ sessions: IkigaiMemberSessionSummary[] }>(`/sessions?limit=${limit}`),
   createSession: (source?: Record<string, string>) =>
     ikigaiRequest<{
       session: IkigaiSessionView;
       draft: IkigaiDraft;
       definition: IkigaiDefinition;
       definitionSha256: string;
-      token: string;
+      token?: string;
     }>('/sessions', { method: 'POST', body: JSON.stringify({ source }) }),
-  getSession: (id: string, token: string) =>
+  claimSession: (id: string, token: string) =>
+    ikigaiRequest<{ claimed: boolean; alreadyOwned: boolean; session: IkigaiSessionView }>(
+      `/sessions/${encodeURIComponent(id)}/claim`,
+      { method: 'POST', token },
+    ),
+  getSession: (id: string, token?: string | null, opts?: { skipAuth?: boolean }) =>
     ikigaiRequest<{
       session: IkigaiSessionView;
       draft: IkigaiDraft;
       definition: IkigaiDefinition;
       definitionSha256: string;
       latestSnapshot: { revision: number; createdAt: string } | null;
-    }>(`/sessions/${id}`, { token }),
+    }>(`/sessions/${id}`, { token, skipAuth: opts?.skipAuth }),
   patchDraft: (
     id: string,
-    token: string,
+    token: string | null | undefined,
     body: { draftVersion: number; definitionSha256: string; step?: string; patch: IkigaiDraft },
   ) =>
     ikigaiRequest<{
@@ -223,12 +242,12 @@ export const ikigaiApi = {
       affectedHypothesisIds: string[];
       session: IkigaiSessionView;
     }>(`/sessions/${id}/draft`, { method: 'PATCH', token, body: JSON.stringify(body) }),
-  complete: (id: string, token: string, body: { draftVersion: number; definitionSha256: string }) =>
+  complete: (id: string, token: string | null | undefined, body: { draftVersion: number; definitionSha256: string }) =>
     ikigaiRequest<{ result: IkigaiResult; revision: number; sha256: string; draftVersion: number }>(
       `/sessions/${id}/complete`,
       { method: 'POST', token, body: JSON.stringify(body) },
     ),
-  result: (id: string, token: string) =>
+  result: (id: string, token?: string | null) =>
     ikigaiRequest<{
       result: IkigaiResult;
       experiment: ExperimentContext;
@@ -237,7 +256,7 @@ export const ikigaiApi = {
       createdAt: string;
       definitionSha256: string;
     }>(`/sessions/${id}/result`, { token }),
-  reopen: (id: string, token: string, body: { draftVersion: number; definitionSha256: string }) =>
+  reopen: (id: string, token: string | null | undefined, body: { draftVersion: number; definitionSha256: string }) =>
     ikigaiRequest<{ ok: boolean; draftVersion: number; definitionSha256: string }>(`/sessions/${id}/reopen`, {
       method: 'POST',
       token,
@@ -245,7 +264,7 @@ export const ikigaiApi = {
     }),
   nextExperiment: (
     id: string,
-    token: string,
+    token: string | null | undefined,
     body: Omit<IkigaiNextExperiment, 'savedAt' | 'reviewStatus'> & {
       draftVersion: number;
       definitionSha256: string;

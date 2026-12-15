@@ -118,6 +118,7 @@ function OtherDirections({
 }
 
 export function ResultView({
+  sessionId,
   result,
   definition,
   experiment = { state: 'NONE' },
@@ -126,6 +127,7 @@ export function ResultView({
   busy,
   error,
 }: {
+  sessionId?: string;
   result: IkigaiResult;
   revision: number;
   definition: IkigaiDefinition;

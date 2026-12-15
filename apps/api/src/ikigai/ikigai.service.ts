@@ -1,10 +1,11 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   buildResult,
   emptyDraft,
@@ -31,6 +32,8 @@ import { IkigaiSessionStatus, Prisma } from '@prisma/client';
 type SessionWithDef = {
   id: string;
   definitionId: string;
+  userId?: string | null;
+  claimedAt?: Date | null;
   tokenHash: string | null;
   status: IkigaiSessionStatus;
   currentStep: string;
@@ -154,7 +157,30 @@ function sessionView(session: SessionWithDef) {
     startedAt: session.startedAt,
     lastActivityAt: session.lastActivityAt,
     completedAt: session.completedAt,
+    owned: Boolean(session.userId),
   };
+}
+
+function summarizeDraftFields(draft: IkigaiDraft): number {
+  const keys = ['PASION', 'CAPACIDAD', 'NECESIDAD', 'VALOR'] as const;
+  return keys.filter((k) => (draft.items[k]?.length ?? 0) > 0 || draft.fieldClarity?.[k] === 'UNCLEAR').length;
+}
+
+function extractSynthesisText(session: SessionWithDef): string | null {
+  const latest = session.snapshots[0];
+  if (latest?.payload && typeof latest.payload === 'object') {
+    const res = latest.payload as Partial<IkigaiResult>;
+    const hyps = Array.isArray(res.hypotheses) ? res.hypotheses : [];
+    const primary = res.selectedHypothesisId
+      ? hyps.find((h) => h.id === res.selectedHypothesisId)
+      : hyps[0];
+    if (primary?.text?.trim()) return primary.text.trim();
+  }
+  const draft = asDraft(session.draft);
+  const chosen = draft.selectedHypothesisId
+    ? draft.hypotheses.find((h) => h.id === draft.selectedHypothesisId)
+    : draft.hypotheses[0];
+  return chosen?.text?.trim() || null;
 }
 
 @Injectable()
@@ -214,13 +240,16 @@ export class IkigaiService {
     };
   }
 
-  async createSession(dto: CreateIkigaiSessionDto) {
+  async createSession(dto: CreateIkigaiSessionDto, ownerUserId?: string | null) {
     const definition = await this.activeDefinition();
-    const token = randomBytes(32).toString('base64url');
-    const tokenHash = sha256Utf8(token);
+    const isOwned = Boolean(ownerUserId);
+    const token = isOwned ? null : randomBytes(32).toString('base64url');
+    const tokenHash = token ? sha256Utf8(token) : null;
     const session = await this.prisma.ikigaiSession.create({
       data: {
         definitionId: definition.id,
+        userId: ownerUserId ?? null,
+        claimedAt: isOwned ? new Date() : null,
         tokenHash,
         status: 'NEW',
         currentStep: 'PASION',
@@ -238,7 +267,103 @@ export class IkigaiService {
       draft: asDraft(session.draft),
       definition: session.definition.payload,
       definitionSha256: definitionHash(session.definition.payload),
-      token,
+      ...(token ? { token } : {}),
+    };
+  }
+
+  async listMemberSessions(userId: string, limit = 20) {
+    const rows = await this.prisma.ikigaiSession.findMany({
+      where: { userId },
+      orderBy: [{ lastActivityAt: 'desc' }, { createdAt: 'desc' }],
+      take: limit,
+      include: {
+        definition: { select: { id: true, ref: true, sha256: true, payload: true, status: true } },
+        snapshots: { orderBy: { revision: 'desc' }, take: 1 },
+      },
+    });
+    return {
+      sessions: rows.map((row) => {
+        const typed = row as unknown as SessionWithDef;
+        const draft = asDraft(typed.draft);
+        return {
+          ...sessionView(typed),
+          exploredCircles: summarizeDraftFields(draft),
+          synthesisText: extractSynthesisText(typed),
+          latestSnapshotAt: typed.snapshots[0]?.createdAt ?? null,
+        };
+      }),
+    };
+  }
+
+  async claimSession(userId: string, sessionId: string, rawToken?: string) {
+    if (!rawToken || !rawToken.trim()) {
+      throw new ForbiddenException({ statusCode: 403, message: 'No autorizado', reason: 'FORBIDDEN' });
+    }
+    const session = await this.prisma.ikigaiSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        definition: true,
+        snapshots: { orderBy: { revision: 'desc' }, take: 1 },
+      },
+    });
+    if (!session) {
+      throw new NotFoundException({ statusCode: 404, message: 'No encontrado', reason: 'NOT_FOUND' });
+    }
+    // Never reveal content or owner when claimed by another account
+    if (session.userId && session.userId !== userId) {
+      throw new ForbiddenException({ statusCode: 403, message: 'No autorizado', reason: 'FORBIDDEN' });
+    }
+    if (!session.tokenHash) {
+      throw new ForbiddenException({ statusCode: 403, message: 'No autorizado', reason: 'FORBIDDEN' });
+    }
+    const incoming = Buffer.from(sha256Utf8(rawToken.trim()), 'utf8');
+    const stored = Buffer.from(session.tokenHash, 'utf8');
+    if (incoming.length !== stored.length || !timingSafeEqual(incoming, stored)) {
+      throw new ForbiddenException({ statusCode: 403, message: 'No autorizado', reason: 'FORBIDDEN' });
+    }
+
+    if (session.userId === userId) {
+      return {
+        claimed: true,
+        alreadyOwned: true,
+        session: sessionView(session as unknown as SessionWithDef),
+      };
+    }
+
+    // Atomic compare-and-set so concurrent claims cannot reassign ownership
+    const updated = await this.prisma.ikigaiSession.updateMany({
+      where: { id: sessionId, userId: null },
+      data: { userId, claimedAt: new Date() },
+    });
+    if (updated.count === 0) {
+      const fresh = await this.prisma.ikigaiSession.findUnique({
+        where: { id: sessionId },
+        include: {
+          definition: true,
+          snapshots: { orderBy: { revision: 'desc' }, take: 1 },
+        },
+      });
+      if (fresh?.userId === userId) {
+        return {
+          claimed: true,
+          alreadyOwned: true,
+          session: sessionView(fresh as unknown as SessionWithDef),
+        };
+      }
+      throw new ForbiddenException({ statusCode: 403, message: 'No autorizado', reason: 'FORBIDDEN' });
+    }
+
+    const claimedRow = await this.prisma.ikigaiSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        definition: true,
+        snapshots: { orderBy: { revision: 'desc' }, take: 1 },
+      },
+    });
+    return {
+      claimed: true,
+      alreadyOwned: false,
+      session: sessionView(claimedRow as unknown as SessionWithDef),
     };
   }
 

@@ -17,6 +17,7 @@ import { invalidatePlansListCache } from '@/lib/plans-cache';
 import { resetResolveSession, resolveSession } from '@/lib/resolve-session';
 import { clearDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { clearDesignResume } from '@/lib/design-resume';
+import { clearStoredSession } from '@/lib/ikigai-ui/storage';
 import { clearAllWelcomePasses } from '@/lib/welcome';
 
 const SESSION_ACCOUNT_KEY = 'mk-session-account';
@@ -50,6 +51,7 @@ function clearLocalSession(refreshIdRef: React.MutableRefObject<number>) {
   invalidatePlansListCache();
   clearDirectionExploreHandoff();
   clearDesignResume();
+  clearStoredSession();
   clearAllWelcomePasses();
   window.sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
 }
@@ -80,6 +82,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       if (previous && previous !== me.id) {
         clearDesignResume();
         clearDirectionExploreHandoff();
+        clearStoredSession();
         clearAllWelcomePasses();
       }
       window.sessionStorage.setItem(SESSION_ACCOUNT_KEY, me.id);

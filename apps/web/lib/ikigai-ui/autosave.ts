@@ -149,7 +149,7 @@ export class DraftSaver {
 
 export function useIkigaiAutosave(opts: {
   sessionId: string;
-  token: string;
+  token: string | null | undefined;
   step: string;
   draft: IkigaiDraft;
   draftVersion: number;

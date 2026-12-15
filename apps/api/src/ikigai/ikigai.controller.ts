@@ -1,7 +1,25 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Put, Req, UseGuards, UseInterceptors } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../admin/no-store.interceptor';
+import type { JwtPayload } from '../auth/auth.service';
+import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
 import { IkigaiAccessGuard } from './ikigai-access.guard';
 import { CreateIkigaiSessionDto, NextExperimentDto, PatchIkigaiDraftDto, SessionWriteDto } from './ikigai.dto';
 import { IkigaiService } from './ikigai.service';
@@ -13,18 +31,58 @@ type AuthedIkigaiRequest = {
 @ApiTags('ikigai')
 @Controller('ikigai')
 export class IkigaiController {
-  constructor(private readonly ikigai: IkigaiService) {}
+  constructor(
+    private readonly ikigai: IkigaiService,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
+  ) {}
+
+  private async optionalBearerUserId(authorization?: string): Promise<string | null> {
+    if (!authorization?.startsWith('Bearer ')) return null;
+    try {
+      const payload = await this.jwt.verifyAsync<JwtPayload>(authorization.slice(7), {
+        secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      });
+      return typeof payload?.sub === 'string' ? payload.sub : null;
+    } catch {
+      return null;
+    }
+  }
 
   @Get('definition')
   getDefinition() {
     return this.ikigai.getPublicDefinition();
   }
 
+  @Get('sessions')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(NoStoreInterceptor)
+  listMine(@Req() req: AuthenticatedRequest, @Query('limit') limit?: string) {
+    const parsed = limit ? Number(limit) : 20;
+    const bounded = Number.isFinite(parsed) ? Math.max(1, Math.min(50, Math.floor(parsed))) : 20;
+    return this.ikigai.listMemberSessions(req.user.sub, bounded);
+  }
+
   @Post('sessions')
   @UseInterceptors(NoStoreInterceptor)
   @Throttle({ auth: { limit: 30, ttl: 60_000 } })
-  create(@Body() dto: CreateIkigaiSessionDto) {
-    return this.ikigai.createSession(dto);
+  async create(@Body() dto: CreateIkigaiSessionDto, @Headers('authorization') authorization?: string) {
+    const ownerUserId = await this.optionalBearerUserId(authorization);
+    return this.ikigai.createSession(dto, ownerUserId);
+  }
+
+  @Post('sessions/:id/claim')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(NoStoreInterceptor)
+  claim(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Headers('x-ikigai-token') token?: string,
+  ) {
+    return this.ikigai.claimSession(req.user.sub, id, token);
   }
 
   @Get('sessions/:id')

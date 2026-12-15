@@ -29,6 +29,7 @@ import {
   filledCount,
 } from '@/lib/ikigai-ui/format';
 import { reconcileDraft } from '@/lib/ikigai-ui/reconcile';
+import { getAccessToken } from '@/lib/auth-storage';
 import { readStoredSession } from '@/lib/ikigai-ui/storage';
 
 const STEPS = [
@@ -74,6 +75,8 @@ function momentFor(step: Step) {
 export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [definition, setDefinition] = useState<IkigaiDefinition | null>(null);
   const [draft, setDraft] = useState<IkigaiDraft | null>(null);
   const [draftVersion, setDraftVersion] = useState(0);
@@ -89,21 +92,29 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     const stored = readStoredSession();
-    if (!stored || stored.sessionId !== sessionId) {
-      router.replace('/ikigai/empezar');
+    const memberToken = getAccessToken();
+    if (stored && stored.sessionId === sessionId) {
+      setToken(stored.token);
+      setAuthChecked(true);
       return;
     }
-    setToken(stored.token);
+    if (memberToken) {
+      setToken(null);
+      setAuthChecked(true);
+      return;
+    }
+    router.replace('/ikigai/empezar');
   }, [router, sessionId]);
 
   const load = useCallback(async () => {
-    if (!token) return;
+    if (!authChecked) return;
     try {
       const res = await ikigaiApi.getSession(sessionId, token);
       if (res.session.status === 'COMPLETED' || res.session.status === 'FOLLOW_UP') {
         router.replace(`/ikigai/s/${sessionId}/resultado`);
         return;
       }
+      setAccessDenied(false);
       setDefinition(res.definition);
       setDraft(res.draft);
       setDraftVersion(res.session.draftVersion);
@@ -112,10 +123,14 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
       setStep(incoming === 'REVISION' ? 'HIPOTESIS' : incoming);
       setLoadKey(`${res.session.draftVersion}:${Date.now()}`);
       setNotice(null);
-    } catch {
+    } catch (err) {
+      if (err instanceof IkigaiApiError && (err.status === 403 || err.status === 404)) {
+        setAccessDenied(true);
+        return;
+      }
       router.replace('/ikigai/empezar');
     }
-  }, [router, sessionId, token]);
+  }, [authChecked, router, sessionId, token]);
 
   useEffect(() => {
     void load();
@@ -123,13 +138,13 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
 
   const autosave = useIkigaiAutosave({
     sessionId,
-    token: token ?? '',
+    token,
     step,
     draft: draft ?? emptyUiDraft(),
     draftVersion,
     definitionSha256: definitionSha,
     loadKey,
-    enabled: Boolean(token && definition && draft && definitionSha),
+    enabled: Boolean(authChecked && !accessDenied && definition && draft && definitionSha),
     onVersion: setDraftVersion,
     onCanonical: (next) => setDraft(next),
   });
@@ -202,7 +217,7 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
   }, [draft, step, screens, contrastIndex]);
 
   async function completeWith(nextDraft: IkigaiDraft) {
-    if (!token) return;
+    if (!authChecked) return;
     setDraft(nextDraft);
     setCompleting(true);
     setNotice(null);
@@ -274,7 +289,25 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
     router.push('/ikigai/empezar');
   }
 
-  if (!definition || !draft || !token) {
+  if (accessDenied) {
+    return (
+      <IkigaiShell
+        moment="IKIGAI"
+        onExit={() => router.push('/ikigai/empezar')}
+        actions={
+          <Button variant="primary" size="lg" block onClick={() => router.push('/ikigai/empezar')}>
+            Volver a mis exploraciones
+          </Button>
+        }
+      >
+        <p className="ik-hint" role="alert">
+          No puedes abrir esta exploración desde esta cuenta.
+        </p>
+      </IkigaiShell>
+    );
+  }
+
+  if (!definition || !draft || !authChecked) {
     return (
       <IkigaiShell onExit={() => router.push('/ikigai/empezar')}>
         <p className="ik-hint">Cargando…</p>
@@ -426,7 +459,7 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
               variant="primary"
               size="lg"
               onClick={() => {
-                if (!token) return;
+                if (!authChecked) return;
                 setRestoreOpen(false);
                 void ikigaiApi.getSession(sessionId, token).then((res) => {
                   autosave.replaceWithServer(res.draft, res.session.draftVersion, res.definitionSha256);

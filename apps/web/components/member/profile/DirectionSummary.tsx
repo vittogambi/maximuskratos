@@ -23,25 +23,43 @@ export function DirectionSummary({ direction, shownInHero = false, purposeSheet,
   } | null>(null);
 
   useEffect(() => {
-    const stored = readStoredSession();
-    if (!stored) return;
     let cancelled = false;
-    void Promise.all([
-      ikigaiApi.getSession(stored.sessionId, stored.token).catch(() => null),
-      ikigaiApi.result(stored.sessionId, stored.token).catch(() => null),
-    ]).then(([res, resultRes]) => {
-      if (cancelled || !res) return;
-      const completed = res.session.status === 'COMPLETED' || res.session.status === 'FOLLOW_UP';
-      const resObj: IkigaiResult | null = resultRes?.result ?? null;
-      const primary = resObj?.selectedHypothesisId
-        ? resObj.hypotheses.find((h) => h.id === resObj.selectedHypothesisId)
-        : resObj?.hypotheses?.[0];
-      setIkigaiInfo({
-        sessionId: stored.sessionId,
-        completed,
-        synthesis: primary?.text?.trim() || null,
+    void ikigaiApi
+      .listMine(5)
+      .then((res) => {
+        if (cancelled) return;
+        const completed = res.sessions.find((s) => s.status === 'COMPLETED' || s.status === 'FOLLOW_UP');
+        const active = res.sessions.find((s) => s.status === 'NEW' || s.status === 'IN_PROGRESS');
+        const chosen = completed ?? active ?? null;
+        if (chosen) {
+          setIkigaiInfo({
+            sessionId: chosen.id,
+            completed: chosen.status === 'COMPLETED' || chosen.status === 'FOLLOW_UP',
+            synthesis: chosen.synthesisText ?? null,
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback only when not authenticated or list unavailable
+        const stored = readStoredSession();
+        if (!stored || cancelled) return;
+        void Promise.all([
+          ikigaiApi.getSession(stored.sessionId, stored.token).catch(() => null),
+          ikigaiApi.result(stored.sessionId, stored.token).catch(() => null),
+        ]).then(([res, resultRes]) => {
+          if (cancelled || !res) return;
+          const completed = res.session.status === 'COMPLETED' || res.session.status === 'FOLLOW_UP';
+          const resObj: IkigaiResult | null = resultRes?.result ?? null;
+          const primary = resObj?.selectedHypothesisId
+            ? resObj.hypotheses.find((h) => h.id === resObj.selectedHypothesisId)
+            : resObj?.hypotheses?.[0];
+          setIkigaiInfo({
+            sessionId: stored.sessionId,
+            completed,
+            synthesis: primary?.text?.trim() || null,
+          });
+        });
       });
-    });
     return () => {
       cancelled = true;
     };

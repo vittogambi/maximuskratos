@@ -27,8 +27,7 @@ import {
   type LifeWeekReviewDto,
   type RoutineSnapshotDto,
 } from '@/lib/life-v7-api';
-import { ikigaiApi, type IkigaiResult } from '@/lib/ikigai-api';
-import { readStoredSession } from '@/lib/ikigai-ui/storage';
+import { ikigaiApi } from '@/lib/ikigai-api';
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
 import { toInventoryActivity } from '@/app/prototipos/vida/present';
 import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
@@ -190,21 +189,17 @@ export function MemoryScreen() {
     fetchRoutineSnapshots(token, 25)
       .then(setRoutineSnapshots)
       .catch(() => setRoutineSnapshots([]));
-    const storedIkigai = readStoredSession();
-    if (storedIkigai) {
-      void ikigaiApi
-        .result(storedIkigai.sessionId, storedIkigai.token)
-        .then((res) => {
-          const resObj: IkigaiResult | null = res.result ?? null;
-          const primary = resObj?.selectedHypothesisId
-            ? resObj.hypotheses.find((h) => h.id === resObj.selectedHypothesisId)
-            : resObj?.hypotheses?.[0];
-          if (primary?.text?.trim()) {
-            setIkigaiSynthesis({ sessionId: storedIkigai.sessionId, text: primary.text.trim() });
-          }
-        })
-        .catch(() => setIkigaiSynthesis(null));
-    }
+    void ikigaiApi
+      .listMine(5)
+      .then((res) => {
+        const done = res.sessions.find((s) => (s.status === 'COMPLETED' || s.status === 'FOLLOW_UP') && s.synthesisText);
+        if (done?.synthesisText) {
+          setIkigaiSynthesis({ sessionId: done.id, text: done.synthesisText });
+          return;
+        }
+        setIkigaiSynthesis(null);
+      })
+      .catch(() => setIkigaiSynthesis(null));
     getLife(token, '/life/template')
       .then((res) => {
         if (res.unknown || res.status >= 400 || !res.body) return;
