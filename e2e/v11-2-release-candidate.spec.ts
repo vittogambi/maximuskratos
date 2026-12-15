@@ -572,8 +572,8 @@ test.describe('MK V11.2 — Release Candidate Suite (RC01–RC06)', () => {
     await page.getByRole('button', { name: /Guardar revisión/i }).click();
     await expect(page.getByText(/Decisión guardada/i)).toBeVisible({ timeout: 10_000 });
 
-    // Check Mi recorrido renders cleanly with real facts
-    await page.goto(`${WEB}/ruta`, { waitUntil: 'networkidle' });
+    // Check Mi recorrido renders cleanly at canonical route /memoria with real facts
+    await page.goto(`${WEB}/memoria`, { waitUntil: 'networkidle' });
     await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
 
     expect(errors).toEqual([]);
