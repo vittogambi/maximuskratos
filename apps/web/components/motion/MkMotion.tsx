@@ -94,11 +94,13 @@ export function DirectionalStage({
   stageKey,
   direction = 1,
   className,
+  onSceneEnter,
   children,
 }: {
   stageKey: string;
   direction?: 1 | -1;
   className?: string;
+  onSceneEnter?: () => void;
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
@@ -112,6 +114,16 @@ export function DirectionalStage({
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: -offset * 0.6 }}
         transition={{ duration: reduced ? 0.01 : MK_DURATION.scene, ease: MK_EASE_OUT }}
+        transformTemplate={(_latest, generated) =>
+          generated === 'translateX(0px)' || generated === 'translate3d(0px, 0px, 0px)' || generated === 'none'
+            ? 'none'
+            : generated
+        }
+        onAnimationStart={(definition) => {
+          if (definition && typeof definition === 'object' && 'opacity' in definition && definition.opacity === 1) {
+            onSceneEnter?.();
+          }
+        }}
       >
         {children}
       </motion.div>

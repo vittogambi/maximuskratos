@@ -266,12 +266,14 @@ export function WeeklyTimeline({
   activeDay,
   onSelectDay,
   onSelectActivity,
+  interactionMode = 'preview',
   compact = false,
 }: {
   activities: Activity[];
   activeDay?: number;
   onSelectDay?: (day: number) => void;
   onSelectActivity?: (activityId: string) => void;
+  interactionMode?: 'preview' | 'editable';
   compact?: boolean;
 }) {
   const activeTypes = new Map<ActivityType, string>();
@@ -329,7 +331,9 @@ export function WeeklyTimeline({
                       }}
                       onClick={() => {
                         onSelectDay?.(day);
-                        onSelectActivity?.(block.activityId);
+                        if (interactionMode === 'editable') {
+                          onSelectActivity?.(block.activityId);
+                        }
                       }}
                     >
                       {showLabel ? <span className={styles.timelineBlockLabel}>{block.name}</span> : null}

@@ -229,15 +229,30 @@ export function FoundationV4App({
     void persist(draft);
   }, [draft, ready, persist, conflictRemote]);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [draft.scene]);
-
   const report = useMemo(() => analyzeWeek(draft.activities), [draft.activities]);
   const load = weekLoadMinutes(report);
   const undescribed = remainingMinutes(report);
   const excess = excessMinutes(report);
   const activity = currentActivity(draft);
+  const stepKey = `${draft.scene}-${activity?.id ?? ''}-${draft.modeStep ? 'm' : 'd'}`;
+
+  const resetScrollForNewStep = useCallback(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      const heading = document.querySelector<HTMLElement>('main[data-screen] h1');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    resetScrollForNewStep();
+  }, [stepKey, resetScrollForNewStep]);
   const pendingSchedule = activity && draft.ask && !draft.modeStep ? scheduleFromAsk(draft.ask) : null;
 
   const previewActivities = useMemo(() => {
@@ -548,21 +563,29 @@ export function FoundationV4App({
           </div>
         ) : null}
 
-        <div className={`${styles.shell} ${isWide ? styles.shellWide : ''} ${!showRail ? styles.shellCentered : ''}`}>
+        <div
+          className={[
+            styles.frame,
+            !showRail ? styles.frameWelcome : !showContextPanel ? styles.frameWideMain : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
           {showRail ? (
             <aside className={styles.rail} aria-label="Etapas de Fundación">
-              <div className={styles.brandRow}>
+              <div className={styles.brandLockup}>
                 <img src="/brand/mk-shield.png" alt="" width={24} height={26} />
-                <span className={styles.brandWord}>Maximus Kratos</span>
+                <span className={styles.brandWordmark}>Maximus Kratos</span>
               </div>
-              <ol className={styles.railSteps}>
+              <ol className={styles.railList}>
                 {RAIL_STAGES.map((label, idx) => {
                   const done = idx < activeStageIndex;
                   const current = idx === activeStageIndex;
                   return (
                     <li
                       key={label}
-                      className={`${styles.railItem} ${current ? styles.railItemActive : ''} ${done ? styles.railItemDone : ''}`}
+                      className={styles.railItem}
+                      data-state={current ? 'current' : done ? 'done' : undefined}
                     >
                       <span className={styles.railNum}>
                         {done ? <Check size={12} aria-hidden="true" /> : idx + 1}
@@ -576,12 +599,12 @@ export function FoundationV4App({
           ) : null}
 
           <main className={styles.main} data-screen={draft.scene}>
-            <DirectionalStage stageKey={`${draft.scene}-${activity?.id ?? ''}`} direction={direction}>
+            <DirectionalStage stageKey={stepKey} direction={direction} onSceneEnter={resetScrollForNewStep}>
               {draft.scene === 'welcome' ? <WelcomeScene onStart={() => go('sleep-mode')} /> : null}
 
               {draft.scene === 'hours' || draft.scene === 'sleep-mode' ? (
                 <SleepModeScene
-                  mode={draft.sleepMode}
+                  mode={draft.activities.some((a) => a.role === 'rest' && a.configured) ? draft.sleepMode : null}
                   onSelectMode={(sleepMode) =>
                     patch({ sleepMode, scene: sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex' })
                   }

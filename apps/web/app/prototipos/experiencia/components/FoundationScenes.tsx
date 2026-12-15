@@ -283,7 +283,7 @@ export function SleepModeScene({
   onUnquantified,
   onBack,
 }: {
-  mode: 'clock' | 'flex';
+  mode: 'clock' | 'flex' | null;
   onSelectMode: (mode: 'clock' | 'flex') => void;
   onUnquantified?: () => void;
   onBack: () => void;
@@ -1619,7 +1619,7 @@ export function MapScene({
           </button>
 
           {showEmptyGrid ? (
-            <WeeklyTimeline activities={draft.activities} activeDay={day} onSelectDay={setDay} onSelectActivity={onEdit} />
+            <WeeklyTimeline activities={draft.activities} activeDay={day} onSelectDay={setDay} interactionMode="preview" />
           ) : null}
 
           <p className={styles.note}>Podrás asignar días u horarios más adelante si lo necesitas.</p>
@@ -1637,7 +1637,7 @@ export function MapScene({
             activities={draft.activities}
             activeDay={day}
             onSelectDay={setDay}
-            onSelectActivity={onEdit}
+            interactionMode="preview"
           />
 
           <div className={styles.rowHead}>
@@ -2389,48 +2389,62 @@ export function DoneScene({
         );
       })() : null}
 
-      {projection && loadMinutes > 0 ? (
-        <RevealBlock delay={0.2} className={styles.weekPreviewCard}>
-          <div className={styles.weekPreviewHead}>
-            <strong className={styles.weekPreviewTitle}>
-              <AnimatedMinutes minutes={loadMinutes} durationMs={640} />
-            </strong>
-            <span className={styles.weekPreviewSub}>descritas como punto de partida</span>
-          </div>
-          <div className={styles.weekPreviewCols} aria-label="Resumen visual de tu semana construida">
-            {projection.days.map((day) => (
-              <div key={day.day} className={styles.weekPreviewCol}>
-                <span className={styles.weekPreviewDay}>{DAY_SHORT[day.day]}</span>
-                <div className={styles.weekPreviewTrack}>
-                  {day.clock.map((row) => {
-                    const act = activities.find((a) => a.id === row.activityId);
-                    const color = typeColor(act?.type ?? 'other');
-                    const top = Math.max(0, Math.min(100, (row.order / 1440) * 100));
-                    const height = Math.max(4, Math.min(100 - top, (row.minutes / 1440) * 100));
-                    return (
-                      <i
-                        key={row.key}
-                        className={styles.weekPreviewBlock}
-                        style={{ top: `${top}%`, height: `${height}%`, background: color }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          {legendTypes.length > 0 ? (
-            <div className={styles.weekPreviewLegend}>
-              {legendTypes.map((entry) => (
-                <span key={entry.label}>
-                  <i style={{ background: entry.color }} />
-                  {entry.label}
-                </span>
-              ))}
+      {projection && loadMinutes > 0 ? (() => {
+        const clockedMinutes = Math.max(0, loadMinutes - flex);
+        return (
+          <RevealBlock delay={0.2} className={styles.weekPreviewCard}>
+            <div className={styles.weekPreviewHead}>
+              <strong className={styles.weekPreviewTitle}>
+                <AnimatedMinutes minutes={loadMinutes} durationMs={640} />
+              </strong>
+              <span className={styles.weekPreviewSub}>
+                {clockedMinutes > 0 && flex > 0
+                  ? `${formatMinutes(clockedMinutes)} con horario en el mapa · ${formatMinutes(flex)} flexibles sin hora fija`
+                  : 'descritas como punto de partida'}
+              </span>
             </div>
-          ) : null}
-        </RevealBlock>
-      ) : null}
+            {clockedMinutes > 0 ? (
+              <div className={styles.weekPreviewCols} aria-label="Resumen visual de tu semana construida">
+                {projection.days.map((day) => (
+                  <div key={day.day} className={styles.weekPreviewCol}>
+                    <span className={styles.weekPreviewDay}>{DAY_SHORT[day.day]}</span>
+                    <div className={styles.weekPreviewTrack}>
+                      {day.clock.map((row) => {
+                        const act = activities.find((a) => a.id === row.activityId);
+                        const color = typeColor(act?.type ?? 'other');
+                        const top = Math.max(0, Math.min(100, (row.order / 1440) * 100));
+                        const height = Math.max(4, Math.min(100 - top, (row.minutes / 1440) * 100));
+                        return (
+                          <i
+                            key={row.key}
+                            className={styles.weekPreviewBlock}
+                            style={{ top: `${top}%`, height: `${height}%`, background: color }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {legendTypes.length > 0 ? (
+              <div className={styles.weekPreviewLegend}>
+                {legendTypes.map((entry) => (
+                  <span key={entry.label}>
+                    <i style={{ background: entry.color }} />
+                    {entry.label}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {flex > 0 ? (
+              <p className={styles.note} style={{ margin: '8px 0 0', fontSize: '12.5px' }}>
+                Las actividades flexibles forman parte de tu punto de partida aunque todavía no tengan una hora fija en el mapa.
+              </p>
+            ) : null}
+          </RevealBlock>
+        );
+      })() : null}
 
       {loadMinutes > 0 ? (
         <RevealBlock delay={0.28} className={styles.doneStats}>
