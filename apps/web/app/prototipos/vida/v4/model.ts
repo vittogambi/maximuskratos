@@ -45,6 +45,7 @@ export type ClockRange = {
   start: string;
   end: string;
   spansNextDay: boolean;
+  label?: string;
 };
 
 export type Anchor = {

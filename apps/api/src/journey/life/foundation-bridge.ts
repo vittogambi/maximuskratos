@@ -8,6 +8,7 @@ export type V4ClockRange = {
   start: string;
   end: string;
   spansNextDay: boolean;
+  label?: string;
 };
 
 export type V4Anchor = {
@@ -102,6 +103,7 @@ export function v4ScheduleToDoc(schedule: V4Schedule): ScheduleDoc {
   if (schedule.kind === 'clock') {
     for (const range of schedule.ranges) {
       if (range.days.length === 0) continue;
+      const label = typeof range.label === 'string' && range.label.trim() ? range.label.trim().slice(0, 40) : undefined;
       lines.push({
         key: lineKey(range.id, used, 'c'),
         kind: 'CLOCK',
@@ -109,6 +111,7 @@ export function v4ScheduleToDoc(schedule: V4Schedule): ScheduleDoc {
         start: range.start,
         end: range.end,
         spansNextDay: range.spansNextDay,
+        ...(label ? { label } : {}),
       });
     }
   } else if (schedule.kind === 'duration') {
@@ -210,6 +213,7 @@ export function docToV4Schedule(doc: ScheduleDoc): V4Schedule {
         start: line.start,
         end: line.end,
         spansNextDay: line.spansNextDay,
+        ...(line.label ? { label: line.label } : {}),
       })),
     };
   }

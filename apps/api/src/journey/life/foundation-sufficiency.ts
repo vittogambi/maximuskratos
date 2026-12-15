@@ -56,9 +56,18 @@ export function confirmationBlockers(
     });
   }
   if (report.conflictMinutes > 0) {
+    const byId = new Map(incorporated.map((row) => [row.id, row]));
+    const first = report.conflicts[0];
+    const nameA = first ? ((byId.get(first.a) as { title?: string } | undefined)?.title ?? 'Una actividad') : null;
+    const nameB = first ? ((byId.get(first.b) as { title?: string } | undefined)?.title ?? 'otra actividad') : null;
+    const mins = first?.minutes ?? report.conflictMinutes;
+    const dur = mins % 60 === 0 ? `${Math.round(mins / 60)} h` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
     blockers.push({
       code: 'conflict',
-      text: 'Hay horarios que coinciden y no pueden ocurrir a la vez. Cámbialos o, si realmente ocurren juntos, indícalo.',
+      text:
+        first && nameA && nameB
+          ? `${nameA} y ${nameB} coinciden ${dur} en tu semana y no pueden ocurrir a la vez. Edita uno de los dos o indica que pueden ocurrir juntos.`
+          : 'Hay horarios que coinciden y no pueden ocurrir a la vez. Cámbialos o, si realmente ocurren juntos, indícalo.',
       step: 3,
     });
   }

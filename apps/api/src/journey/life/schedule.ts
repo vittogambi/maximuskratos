@@ -41,6 +41,7 @@ export type ClockLine = {
   start: string;
   end: string;
   spansNextDay: boolean;
+  label?: string;
 };
 
 export type DayLine = {
@@ -147,7 +148,7 @@ function parseLine(raw: unknown): ScheduleLine {
   }
   const kind = raw.kind;
   if (kind === 'CLOCK') {
-    extraKeys(raw, ['key', 'kind', 'days', 'start', 'end', 'spansNextDay']);
+    extraKeys(raw, ['key', 'kind', 'days', 'start', 'end', 'spansNextDay', 'label']);
     if (typeof raw.spansNextDay !== 'boolean') throw new LifeError('SCHEDULE_SHAPE', 'Indica si cruza medianoche.');
     const start = asClock(raw.start, 'de inicio');
     const end = asClock(raw.end, 'de término');
@@ -162,7 +163,16 @@ function parseLine(raw: unknown): ScheduleLine {
     }
     const nominal = nominalClockMinutes(startMin, endMin, raw.spansNextDay);
     if (nominal < 1 || nominal > 1439) throw new LifeError('DURATION_INVALID', 'Ese horario no tiene una duración válida.');
-    return { key: raw.key, kind: 'CLOCK', days: asDays(raw.days), start, end, spansNextDay: raw.spansNextDay };
+    const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim().slice(0, 40) : undefined;
+    return {
+      key: raw.key,
+      kind: 'CLOCK',
+      days: asDays(raw.days),
+      start,
+      end,
+      spansNextDay: raw.spansNextDay,
+      ...(label ? { label } : {}),
+    };
   }
   if (kind === 'DAY') {
     extraKeys(raw, ['key', 'kind', 'days', 'minutes']);
@@ -227,16 +237,38 @@ function parseLine(raw: unknown): ScheduleLine {
   throw new LifeError('SCHEDULE_SHAPE', 'Ese tipo de línea no existe.');
 }
 
-function clocksOverlap(a: ClockLine, b: ClockLine): boolean {
-  const shared = a.days.filter((day) => b.days.includes(day));
-  if (shared.length === 0) return false;
-  const aStart = parseClock(a.start)!;
-  const aEnd = a.spansNextDay ? 1440 : parseClock(a.end)!;
-  const bStart = parseClock(b.start)!;
-  const bEnd = b.spansNextDay ? 1440 : parseClock(b.end)!;
-  const sameDayOverlap = aStart < bEnd && bStart < aEnd;
-  if (sameDayOverlap) return true;
-  if (a.spansNextDay && b.spansNextDay) return true;
+function expandClockLineSpans(line: ClockLine): Array<{ day: number; start: number; end: number }> {
+  const start = parseClock(line.start)!;
+  const end = parseClock(line.end)!;
+  const out: Array<{ day: number; start: number; end: number }> = [];
+  for (const day of line.days) {
+    if (!line.spansNextDay) {
+      out.push({ day, start, end });
+    } else {
+      out.push({ day, start, end: 1440 });
+      if (end > 0) {
+        out.push({ day: day === 7 ? 1 : day + 1, start: 0, end });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Canonical semi-open [start, end) overlap check across all 7 civil days (including
+ * midnight bleed onto nextDay, wrapping Sun 7 -> Mon 1). Contiguous intervals (e.g.
+ * 17:00-18:00 and 18:00-19:00) and non-overlapping same-day blocks (e.g. 23:00-07:00
+ * and 17:00-18:00) do NOT overlap.
+ */
+export function clocksOverlap(a: ClockLine, b: ClockLine): boolean {
+  const spansA = expandClockLineSpans(a);
+  const spansB = expandClockLineSpans(b);
+  for (const sa of spansA) {
+    for (const sb of spansB) {
+      if (sa.day !== sb.day) continue;
+      if (sa.start < sb.end && sb.start < sa.end) return true;
+    }
+  }
   return false;
 }
 

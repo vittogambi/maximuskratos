@@ -394,21 +394,40 @@ export function commuteEstimateMinutes(tripMin: number, tripsPerDay: number, day
   return Math.round(tripMin * tripsPerDay * days);
 }
 
+export function restRangeTitle(
+  range: { start: string; end: string; spansNextDay: boolean; label?: string },
+  index: number,
+  total: number,
+): string {
+  if (range.label && range.label.trim()) return range.label.trim();
+  if (total <= 1) return 'Descanso';
+  const start = parseClock(range.start);
+  const end = parseClock(range.end);
+  const overnight = range.spansNextDay || (start !== null && end !== null && end <= start);
+  if (index === 0) return overnight ? 'Descanso nocturno' : 'Descanso principal';
+  return total === 2 ? 'Descanso complementario' : `Descanso ${index + 1}`;
+}
+
 export function reviewActivitySummary(activity: Activity): string {
   const schedule = activity.schedule;
   if (schedule.kind === 'clock') {
     if (schedule.ranges.length === 0) return 'Horario pendiente';
-    const parts = schedule.ranges.map((range) => {
+    const parts = schedule.ranges.map((range, idx) => {
+      const overnight = range.spansNextDay;
       const daysText =
         range.days.length === 7
-          ? activity.role === 'rest'
+          ? activity.role === 'rest' && overnight
             ? 'Todas las noches'
             : 'Todos los días'
           : dayLetters(range.days);
-      const overnight = range.spansNextDay ? ' (día siguiente)' : '';
-      return `${daysText}, ${range.start} a ${range.end}${overnight}`;
+      const namePrefix =
+        activity.role === 'rest' && schedule.ranges.length > 1
+          ? `${restRangeTitle(range, idx, schedule.ranges.length)}: `
+          : '';
+      const overText = overnight ? ' (día siguiente)' : '';
+      return `${namePrefix}${daysText}, ${range.start} a ${range.end}${overText}`;
     });
-    return activity.role === 'rest' ? parts.join('. ') : `Horario fijo: ${parts.join('. ')}`;
+    return activity.role === 'rest' ? parts.join(' · ') : `Horario fijo: ${parts.join(' · ')}`;
   }
   if (schedule.kind === 'weekly_count') {
     const noun = schedule.times === 1 ? '1 sesión' : `${schedule.times} sesiones`;

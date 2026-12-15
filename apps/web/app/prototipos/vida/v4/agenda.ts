@@ -308,21 +308,47 @@ export type SleepNightIssue = {
   partial: { id: string; field: 'start' | 'end' }[];
 };
 
+/**
+ * Checks sleep/rest ranges for partial hours, missing civil days, and REAL clock-minute
+ * overlaps using semi-open [start, end) intervals (including midnight bleed onto next day).
+ * Sharing a civil day WITHOUT touching minutes (e.g. 23:00-07:00 + 17:00-18:00) is VALID
+ * and NEVER flagged as an overlap!
+ */
 export function sleepNightIssues(ranges: ClockRange[]): SleepNightIssue {
-  const seen = new Map<number, number>();
-  const overlap: number[] = [];
+  const seenDays = new Set<number>();
   const partial: SleepNightIssue['partial'] = [];
-  for (const range of ranges) {
+  const spans: Array<{ rangeIndex: number; day: number; start: number; end: number }> = [];
+
+  ranges.forEach((range, rangeIndex) => {
     if (range.start && !range.end) partial.push({ id: range.id, field: 'end' });
     if (!range.start && range.end) partial.push({ id: range.id, field: 'start' });
+    const start = clockMinute(range.start);
+    const end = clockMinute(range.end);
     for (const day of range.days) {
-      const count = (seen.get(day) ?? 0) + 1;
-      seen.set(day, count);
-      if (count === 2) overlap.push(day);
+      seenDays.add(day);
+      if (start === null || end === null || start === end) continue;
+      const overnight = range.spansNextDay || end < start;
+      if (!overnight) {
+        spans.push({ rangeIndex, day, start, end });
+      } else {
+        spans.push({ rangeIndex, day, start, end: 1440 });
+        if (end > 0) spans.push({ rangeIndex, day: nextCivilDay(day), start: 0, end });
+      }
+    }
+  });
+
+  const overlapSet = new Set<number>();
+  for (let i = 0; i < spans.length; i += 1) {
+    for (let j = i + 1; j < spans.length; j += 1) {
+      const a = spans[i]!;
+      const b = spans[j]!;
+      if (a.rangeIndex === b.rangeIndex || a.day !== b.day) continue;
+      if (a.start < b.end && b.start < a.end) overlapSet.add(a.day);
     }
   }
-  const missing = [1, 2, 3, 4, 5, 6, 7].filter((day) => !seen.has(day));
-  return { missing, overlap, partial };
+
+  const missing = [1, 2, 3, 4, 5, 6, 7].filter((day) => !seenDays.has(day));
+  return { missing, overlap: [...overlapSet].sort((a, b) => a - b), partial };
 }
 
 function clockMinute(value: string): number | null {
