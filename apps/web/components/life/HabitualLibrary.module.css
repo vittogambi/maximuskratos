@@ -1,0 +1,294 @@
+.wrap {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+  padding-bottom: calc(var(--mk-tabbar-h, 80px) + 24px);
+  color: var(--color-text, #f3f1ed);
+}
+
+.header {
+  display: grid;
+  gap: 10px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 28px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  color: var(--color-text, #f3f1ed);
+}
+
+.sub {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+  line-height: 1.4;
+}
+
+.scopeBar {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+  max-width: 100%;
+}
+
+.scopeBar button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scopeBar button[aria-selected='true'] {
+  background: rgba(221, 184, 120, 0.16);
+  color: var(--mk-gold, #ddb878);
+  box-shadow: inset 0 0 0 1px rgba(221, 184, 120, 0.32);
+}
+
+.summaryCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 240, 232, 0.085);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.summaryHint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.bigMetric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.bigMetric strong {
+  font-family: var(--font-display-metric, 'Barlow Condensed', sans-serif);
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text, #f3f1ed);
+}
+
+.bigMetric span {
+  font-size: 14px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.barTrack {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(244, 240, 232, 0.1);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-success, #62c48c);
+}
+
+.metaSplit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
+}
+
+.conflictNote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(232, 121, 121, 0.3);
+  background: rgba(232, 121, 121, 0.1);
+  color: #f3f1ed;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.sectionHead h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--color-text, #f3f1ed);
+}
+
+.sectionCount {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 240, 232, 0.08);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+}
+
+.rowCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 240, 232, 0.08);
+  background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.iconTile {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+}
+
+.rowCopy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.rowCopy strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--color-text, #f3f1ed);
+}
+
+.rowCopy small {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+  line-height: 1.35;
+}
+
+.editLink {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--mk-gold, #ddb878);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tramoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(244, 240, 232, 0.075);
+}
+
+.scopeFoot {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted, #8b909c);
+  text-align: center;
+}
+
+.emptyCard {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 240, 232, 0.08);
+  background: var(--mk-surface, #14161a);
+}
+
+.emptyCard strong {
+  font-size: 15px;
+  color: var(--color-text, #f3f1ed);
+}
+
+.emptyCard p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.secondaryToggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rowCard:focus-visible,
+.editLink:focus-visible,
+.scopeBar button:focus-visible,
+.secondaryToggle:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}

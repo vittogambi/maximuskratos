@@ -16,11 +16,11 @@ import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, week
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
 import { ConflictSheet } from '@/app/prototipos/vida/v4/ConflictSheet';
 import { InsightScreen } from '@/app/prototipos/vida/v4/InsightScreen';
-import { InventoryScreen } from '@/app/prototipos/vida/v4/InventoryScreen';
-import { suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
+import { HabitualLibrary } from '@/components/life/HabitualLibrary';
+import { AddActivitySheet } from '@/components/life/AddActivitySheet';
 import styles from '@/app/prototipos/vida/v4/Fundacion.module.css';
 import weekLiveStyles from '@/components/life/WeekLive.module.css';
-import type { Incorporation, Schedule } from '@/app/prototipos/vida/v4/model';
+import type { ActivityType, Incorporation } from '@/app/prototipos/vida/v4/model';
 import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
 import { analyzeWeek, formatMinutes, type ConflictPair } from '@/app/prototipos/vida/v4/time';
 import { LineSheet, type Draft } from '@/app/prototipos/vida/LineSheet';
@@ -114,14 +114,21 @@ export function SemanaApp() {
   const [dated, setDated] = useState<SnapshotResponse | null>(null);
   const [datedMode, setDatedMode] = useState<'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT' | null>(null);
   const [surface, setSurface] = useState<Surface>(
-    lifeWeek || requestedDiaParam || vista === 'reloj'
-      ? 'dated'
-      : searchParams.get('anadir') === '1'
-        ? 'inventory'
-        : 'habitual',
+    vista === 'habitual' ? 'habitual' : 'dated',
   );
+  const [addSheetOpen, setAddSheetOpen] = useState<boolean>(searchParams.get('anadir') === '1');
   const [period, setPeriod] = useState<Period>('day');
   const [presentation, setPresentation] = useState<Presentation>('list');
+  const desktopInitRef = useRef(false);
+
+  useEffect(() => {
+    if (desktopInitRef.current) return;
+    desktopInitRef.current = true;
+    if (typeof window !== 'undefined' && window.innerWidth >= 960) {
+      setPeriod('week');
+      setPresentation('grid');
+    }
+  }, []);
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
@@ -344,8 +351,8 @@ export function SemanaApp() {
     if (typeKey === 'sleep' || catalogKey === 'sleep') {
       const existing = activities.find((row) => row.catalogKey === 'sleep' || row.policy?.typeKey === 'sleep');
       if (existing) {
+        setAddSheetOpen(false);
         setEditingId(existing.id);
-        setSurface('inventory');
         return;
       }
     }
@@ -362,8 +369,8 @@ export function SemanaApp() {
     const id =
       created?.activities?.find((row: { policy?: { title?: string } }) => row.policy?.title === title)?.id ??
       created?.activities?.at(-1)?.id;
+    setAddSheetOpen(false);
     if (id) setEditingId(id);
-    setSurface('inventory');
   }
 
   function goWeek(monday: string | null, nextSurface: Surface) {
@@ -614,9 +621,26 @@ export function SemanaApp() {
                 : 'Semana guardada.'}
           </p>
         ) : null}
-        {(surface === 'habitual' || surface === 'dated') && template ? (
+        {surface === 'habitual' && template ? (
+          <HabitualLibrary
+            template={template}
+            report={report}
+            datedTabLabel={viewingCurrent ? 'Esta semana' : 'Semana concreta'}
+            onSelectDated={() => goWeek(currentMonday, 'dated')}
+            onEdit={(id) => {
+              setError(null);
+              setEditingId(id);
+            }}
+            onAdd={() => {
+              setError(null);
+              setAddSheetOpen(true);
+            }}
+          />
+        ) : null}
+        {surface === 'dated' && template ? (
           <WeekSurface
             scope={surface}
+            viewingCurrent={viewingCurrent}
             absent={Boolean(liveSnapshot && liveSnapshot.mode === 'ABSENT')}
             readOnly={surface === 'dated' && (readOnly || !viewingCurrent)}
             weekStart={liveSnapshot?.weekStart ?? template.weekStart}
@@ -642,11 +666,14 @@ export function SemanaApp() {
             onRetryWeek={() => token && void refresh(token)}
             onRow={onAgendaRow}
             onProposeMove={surface === 'dated' && !readOnly && liveSnapshot?.mode !== 'ABSENT' ? handleProposeMove : undefined}
-            onAdd={() => setSurface('inventory')}
+            onAdd={() => {
+              setError(null);
+              setAddSheetOpen(true);
+            }}
             onGap={(day, minute) => {
               const free = freeSessions[0];
               if (!free) {
-                setSurface('inventory');
+                setAddSheetOpen(true);
                 return;
               }
               setSessionId(free.id);
@@ -817,39 +844,22 @@ export function SemanaApp() {
             onFocusDay={setFocusDay}
           />
         ) : null}
-        {surface === 'inventory' ? (
-          <InventoryScreen
-            activities={inventory}
-            onIntent={(key, incorporation) => {
-              const current = activities.find((row) => row.catalogKey === key);
-              if (current) {
-                setEditingId(current.id);
-                return;
-              }
-              const suggestion = suggestionByKey(key);
-              if (!suggestion || suggestion.type === 'metric') return;
-              void createActivity(suggestion.name, suggestion.type, incorporation, suggestion.key);
-            }}
-            onCustom={(name, type, incorporation) => {
-              void createActivity(name, type, incorporation ?? 'INCORPORATED', null);
-            }}
-            onEdit={(id) => setEditingId(id)}
-            showIndicators={false}
-            onSleepMode={() => {
-              const rest = inventory.find((row) => row.role === 'rest');
-              if (rest) setEditingId(rest.id);
-            }}
-            onSleepSchedule={(id) => setEditingId(id)}
-            onRemove={(id) => {
-              const row = activities.find((item) => item.id === id);
-              if (!row) return;
-              void mutate(`/life/activities/${id}/archive`, {
-                commandKey: commandKey('archive'),
-                expectedPolicyRevision: row.policyRevision,
-              });
-            }}
-          />
-        ) : null}
+        <AddActivitySheet
+          open={addSheetOpen}
+          busy={pendingControl !== null}
+          existingActivities={activities}
+          onClose={() => setAddSheetOpen(false)}
+          onPickCatalog={(catalogKey, title, typeKey, incorporation) => {
+            void createActivity(title, typeKey, incorporation, catalogKey);
+          }}
+          onCreateCustom={(title, typeKey: ActivityType, incorporation) => {
+            void createActivity(title, typeKey, incorporation, null);
+          }}
+          onEditExisting={(id) => {
+            setAddSheetOpen(false);
+            setEditingId(id);
+          }}
+        />
         {error ? (
           <p className={styles.muted} role="alert">
             {error}

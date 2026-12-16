@@ -5,6 +5,7 @@ export type ClockLine = {
   start: string;
   end: string;
   spansNextDay: boolean;
+  label?: string | null;
 };
 
 export type DayLine = {

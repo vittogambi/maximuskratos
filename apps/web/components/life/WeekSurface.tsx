@@ -160,6 +160,7 @@ export type DragMoveProposal = {
 
 export function WeekSurface({
   scope,
+  viewingCurrent = true,
   absent,
   readOnly,
   weekStart,
@@ -187,6 +188,7 @@ export function WeekSurface({
   freeSessions,
 }: {
   scope: 'habitual' | 'dated';
+  viewingCurrent?: boolean;
   absent: boolean;
   readOnly: boolean;
   weekStart: string;
@@ -216,7 +218,7 @@ export function WeekSurface({
   const [now, setNow] = useState<number | null>(null);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [weekMode, setWeekMode] = useState<'organized' | 'lived'>('organized');
-  const [panelOpen, setPanelOpen] = useState<boolean>(false);
+  const [panelOpen, setPanelOpen] = useState<boolean>(true);
   const [panelDrawerOpen, setPanelDrawerOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -224,6 +226,7 @@ export function WeekSurface({
       const saved = window.localStorage.getItem('mk_week_panel_open');
       if (saved === '1') setPanelOpen(true);
       else if (saved === '0') setPanelOpen(false);
+      else setPanelOpen(window.innerWidth >= 1340);
     } catch {
       /* ignore storage errors */
     }
@@ -362,6 +365,15 @@ export function WeekSurface({
             </p>
           </div>
           <div className={styles.headActions}>
+            {scope === 'dated' && !unifiedGridMode && selectedIso !== today ? (
+              <button
+                type="button"
+                className={styles.compactTodayBtn}
+                onClick={() => handleSelectCalendarIso(today)}
+              >
+                Hoy
+              </button>
+            ) : null}
             {scope === 'habitual' && onShiftWeek ? (
               <>
                 <button
@@ -397,11 +409,11 @@ export function WeekSurface({
         <div className={styles.controlsRow}>
           <div className={styles.leftControls}>
             <div className={styles.scope} role="tablist" aria-label="Alcance">
+              <button type="button" role="tab" aria-selected={scope === 'dated'} onClick={() => onScope('dated')}>
+                {viewingCurrent ? 'Esta semana' : 'Semana concreta'}
+              </button>
               <button type="button" role="tab" aria-selected={scope === 'habitual'} onClick={() => onScope('habitual')}>
                 Rutina habitual
-              </button>
-              <button type="button" role="tab" aria-selected={scope === 'dated'} onClick={() => onScope('dated')}>
-                Esta semana
               </button>
             </div>
           </div>
@@ -698,6 +710,7 @@ export function WeekSurface({
                   key={day}
                   day={day}
                   weekStart={weekStart}
+                  today={today}
                   projection={projection}
                   activities={activities}
                   now={showNow && day === focusDay ? now : null}
@@ -749,6 +762,7 @@ function activityOwner(activities: Activity[], id: string): Activity | undefined
 function DayList({
   day,
   weekStart,
+  today,
   projection,
   activities,
   now,
@@ -758,6 +772,7 @@ function DayList({
 }: {
   day: number;
   weekStart: string;
+  today?: string;
   projection: AgendaProjection;
   activities: Activity[];
   now: number | null;
@@ -769,6 +784,13 @@ function DayList({
   if (!slice) return null;
   const clock = slice.clock;
   const open = slice.open;
+  const dayIso = weekStart ? isoFromWeekday(weekStart, day) : '';
+  const emptyDayNote =
+    today && dayIso && dayIso > today
+      ? `Sin bloques con horario fijo previstos para el ${DAY_LABEL[day].toLowerCase()}.`
+      : today && dayIso && dayIso < today
+        ? `No hubo bloques con horario fijo el ${DAY_LABEL[day].toLowerCase()}.`
+        : `Sin bloques con horario fijo para hoy (${DAY_LABEL[day].toLowerCase()}).`;
   let marked = false;
 
   return (
@@ -834,7 +856,7 @@ function DayList({
         </ul>
       ) : (
         <div className={styles.banner}>
-          <p>Sin bloques con horario fijo para el {DAY_LABEL[day].toLowerCase()}.</p>
+          <p>{emptyDayNote}</p>
         </div>
       )}
 
