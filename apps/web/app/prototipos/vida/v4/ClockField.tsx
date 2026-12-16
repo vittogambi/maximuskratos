@@ -1,14 +1,19 @@
 'use client';
 
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS } from './model';
-import { parseClock } from './time';
+import { CompactClock } from '@/app/prototipos/experiencia/components/TimeControls';
 import styles from './Fundacion.module.css';
 
-const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'));
 const STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
-
 const HOUR_OPTIONS = Array.from({ length: 25 }, (_, index) => index);
 
+/**
+ * Portal-anchored duration picker (hours + minutes) with viewport flip, scroll/resize tracking,
+ * Escape & outside click close, and focus restoration — eliminates native <select> mispositioning
+ * inside modals, BottomSheets, and scrolled containers.
+ */
 export function DurationParts({
   label,
   minutes,
@@ -29,44 +34,195 @@ export function DurationParts({
       : STEPS.includes(String(mins).padStart(2, '0'))
         ? STEPS
         : [...STEPS, String(mins).padStart(2, '0')].sort();
+  const validHours = HOUR_OPTIONS.filter((h) => h <= maxHours);
+
+  const [openPart, setOpenPart] = useState<'hours' | 'minutes' | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number; side: 'bottom' | 'top' } | null>(null);
+  const hBtnRef = useRef<HTMLButtonElement>(null);
+  const mBtnRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+
+  const closeAndRestore = useCallback((part: 'hours' | 'minutes' | null) => {
+    setOpenPart(null);
+    setCoords(null);
+    if (part === 'hours') window.requestAnimationFrame(() => hBtnRef.current?.focus({ preventScroll: true }));
+    else if (part === 'minutes') window.requestAnimationFrame(() => mBtnRef.current?.focus({ preventScroll: true }));
+  }, []);
+
+  const reposition = useCallback(() => {
+    if (!openPart) return;
+    const trig = openPart === 'hours' ? hBtnRef.current : mBtnRef.current;
+    if (!trig) return;
+    const rect = trig.getBoundingClientRect();
+    const popW = 240;
+    const popH = openPart === 'hours' ? 280 : 176;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const side: 'bottom' | 'top' = spaceBelow < popH + 16 && rect.top > popH + 16 ? 'top' : 'bottom';
+    const rawTop = side === 'bottom' ? rect.bottom + 6 : rect.top - popH - 6;
+    const top = Math.max(10, Math.min(window.innerHeight - popH - 10, rawTop));
+    const left = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.left + rect.width / 2 - popW / 2));
+    setCoords({ top, left, side });
+  }, [openPart]);
+
+  useLayoutEffect(() => {
+    if (!openPart) return;
+    reposition();
+  }, [openPart, reposition]);
+
+  useEffect(() => {
+    if (!openPart) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAndRestore(openPart);
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (popRef.current?.contains(target) || hBtnRef.current?.contains(target) || mBtnRef.current?.contains(target)) {
+        return;
+      }
+      setOpenPart(null);
+      setCoords(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    };
+  }, [openPart, closeAndRestore, reposition]);
 
   return (
     <div className={styles.clockField}>
       <span className={styles.clockLabel}>{label}</span>
       <div className={styles.clockPair}>
-        <select
+        <button
+          ref={hBtnRef}
+          type="button"
           aria-label={`${label}, horas`}
+          aria-haspopup="listbox"
+          aria-expanded={openPart === 'hours'}
           className={styles.clockSelect}
-          value={String(cappedHours)}
-          onChange={(event) => {
-            const nextHours = Number(event.target.value);
-            const nextMins = nextHours >= maxHours ? 0 : mins;
-            onChange(nextHours * 60 + nextMins);
-          }}
+          style={{ minHeight: 44, cursor: 'pointer', textAlign: 'center' }}
+          onClick={() => setOpenPart((cur) => (cur === 'hours' ? null : 'hours'))}
         >
-          {HOUR_OPTIONS.filter((hour) => hour <= maxHours).map((hour) => (
-            <option key={hour} value={hour}>
-              {hour} h
-            </option>
-          ))}
-        </select>
-        <select
+          {`${cappedHours} h`}
+        </button>
+        <button
+          ref={mBtnRef}
+          type="button"
           aria-label={`${label}, minutos`}
+          aria-haspopup="listbox"
+          aria-expanded={openPart === 'minutes'}
           className={styles.clockSelect}
-          value={cappedHours >= maxHours ? '0' : String(mins)}
-          onChange={(event) => onChange(cappedHours * 60 + Number(event.target.value))}
+          style={{ minHeight: 44, cursor: 'pointer', textAlign: 'center' }}
+          onClick={() => setOpenPart((cur) => (cur === 'minutes' ? null : 'minutes'))}
         >
-          {minuteOptions.map((step) => (
-            <option key={step} value={Number(step)}>
-              {Number(step)} min
-            </option>
-          ))}
-        </select>
+          {`${cappedHours >= maxHours ? 0 : mins} min`}
+        </button>
       </div>
+
+      {openPart && coords && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              ref={popRef}
+              role="listbox"
+              aria-label={openPart === 'hours' ? `${label}, elegir horas` : `${label}, elegir minutos`}
+              data-duration-popover="open"
+              style={{
+                position: 'fixed',
+                top: `${coords.top}px`,
+                left: `${coords.left}px`,
+                width: '240px',
+                zIndex: 170,
+                padding: 10,
+                borderRadius: 14,
+                border: '1px solid rgba(221, 184, 120, 0.3)',
+                background: '#17191f',
+                boxShadow: '0 18px 42px rgba(0, 0, 0, 0.65)',
+                color: '#f3f1ed',
+                maxHeight: '280px',
+                overflowY: 'auto',
+              }}
+            >
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#ddb878', padding: '2px 4px 8px' }}>
+                {openPart === 'hours' ? `${label} · Horas` : `${label} · Minutos`}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
+                {openPart === 'hours'
+                  ? validHours.map((h) => {
+                      const active = h === cappedHours;
+                      return (
+                        <button
+                          key={h}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          style={{
+                            minHeight: 40,
+                            borderRadius: 8,
+                            border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.07)',
+                            background: active ? 'rgba(221,184,120,0.2)' : '#101216',
+                            color: active ? '#f8e5bf' : '#f3f1ed',
+                            fontSize: 14,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => {
+                            const nextMins = h >= maxHours ? 0 : mins;
+                            onChange(h * 60 + nextMins);
+                            closeAndRestore('hours');
+                          }}
+                        >
+                          {`${h} h`}
+                        </button>
+                      );
+                    })
+                  : minuteOptions.map((step) => {
+                      const num = Number(step);
+                      const active = num === (cappedHours >= maxHours ? 0 : mins);
+                      return (
+                        <button
+                          key={step}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          style={{
+                            minHeight: 40,
+                            borderRadius: 8,
+                            border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.07)',
+                            background: active ? 'rgba(221,184,120,0.2)' : '#101216',
+                            color: active ? '#f8e5bf' : '#f3f1ed',
+                            fontSize: 14,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => {
+                            onChange(cappedHours * 60 + num);
+                            closeAndRestore('minutes');
+                          }}
+                        >
+                          {`${num} m`}
+                        </button>
+                      );
+                    })}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
 
+/** Shared portal-anchored 24h clock control across Foundation, LineSheet, and SessionEditor. */
 export function ClockField({
   label,
   value,
@@ -76,77 +232,41 @@ export function ClockField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const parsed = parseClock(value);
-  const hours = parsed === null ? '' : String(Math.floor(parsed / 60)).padStart(2, '0');
-  const minutes = parsed === null ? '' : String(parsed % 60).padStart(2, '0');
-  const minuteOptions = minutes && STEPS.includes(minutes) ? STEPS : minutes ? [...STEPS, minutes].sort() : STEPS;
-
-  function set(nextHours: string, nextMinutes: string) {
-    if (!nextHours) {
-      onChange('');
-      return;
-    }
-    onChange(`${nextHours}:${nextMinutes || '00'}`);
-  }
-
-  return (
-    <div className={styles.clockField}>
-      <span className={styles.clockLabel}>{label}</span>
-      <div className={styles.clockPair}>
-        <select
-          aria-label={`${label}, hora`}
-          className={styles.clockSelect}
-          value={hours}
-          onChange={(event) => set(event.target.value, minutes)}
-        >
-          <option value="">—</option>
-          {HOURS.map((hour) => (
-            <option key={hour} value={hour}>
-              {hour}
-            </option>
-          ))}
-        </select>
-        <span aria-hidden="true">:</span>
-        <select
-          aria-label={`${label}, minutos`}
-          className={styles.clockSelect}
-          value={minutes}
-          onChange={(event) => set(hours, event.target.value)}
-        >
-          <option value="">—</option>
-          {minuteOptions.map((step) => (
-            <option key={step} value={step}>
-              {step}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
+  return <CompactClock label={label} value={value} onChange={onChange} />;
 }
 
 export function DayPresets({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {
   const all = days.length === 7;
   const weekdays = days.length === 5 && days.every((day) => day <= 5);
   const weekend = days.length === 2 && days.includes(6) && days.includes(7);
+
   return (
-    <div className={styles.presets} role="group" aria-label="Ayudas de días">
-      <button type="button" className={all ? styles.modeOn : styles.mode} onClick={() => onChange([1, 2, 3, 4, 5, 6, 7])}>
-        Todos los días
+    <div className={styles.presets} role="group" aria-label="Atajos de días">
+      <button type="button" aria-pressed={all} onClick={() => onChange([...WEEKDAYS])}>
+        Todos
       </button>
-      <button type="button" className={weekdays ? styles.modeOn : styles.mode} onClick={() => onChange([1, 2, 3, 4, 5])}>
-        Lunes a viernes
+      <button type="button" aria-pressed={weekdays} onClick={() => onChange([1, 2, 3, 4, 5])}>
+        Lun a vie
       </button>
-      <button type="button" className={weekend ? styles.modeOn : styles.mode} onClick={() => onChange([6, 7])}>
+      <button type="button" aria-pressed={weekend} onClick={() => onChange([6, 7])}>
         Fin de semana
       </button>
+      <span className={styles.srOnly}>{days.map((day) => DAY_LABEL[day]).join(', ') || DAY_SHORT[1]}</span>
     </div>
   );
 }
 
-export function DayPicker({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {
+export function DayPicker({
+  days,
+  onChange,
+  label = 'Días',
+}: {
+  days: number[];
+  onChange: (days: number[]) => void;
+  label?: string;
+}) {
   return (
-    <div className={styles.weekdays} role="group" aria-label="Días">
+    <div className={styles.weekdays} role="group" aria-label={label}>
       {WEEKDAYS.map((day) => {
         const on = days.includes(day);
         return (

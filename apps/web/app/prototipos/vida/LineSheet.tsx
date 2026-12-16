@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { SelectField, TextField } from '@/components/ui/Field';
+import { TextField } from '@/components/ui/Field';
 import { ClockField, DurationParts } from './v4/ClockField';
 import { COMMITMENT_COPY, TRACKING_COPY, TYPE_LABEL } from './v4/catalog';
 import styles from './v4/Fundacion.module.css';
@@ -63,14 +64,18 @@ export function LineSheet({
         if (!open) onClose();
       }}
       title={draft?.title ?? 'Actividad'}
-      description={policy ? TYPE_LABEL[policy.typeKey as ActivityType] ?? policy.typeKey : undefined}
+      description={
+        policy
+          ? `${TYPE_LABEL[policy.typeKey as ActivityType] ?? policy.typeKey} · Rutina habitual (no modifica días pasados)`
+          : undefined
+      }
       actions={
         draft && draft.incorporation === 'INCORPORATED' ? (
-          <Button variant="secondary" className={styles.cta} loading={busy} onClick={() => onSave(draft)}>
+          <Button variant="primary" className={styles.cta} loading={busy} onClick={() => onSave(draft)}>
             Guardar horario habitual
           </Button>
         ) : draft ? (
-          <Button variant="secondary" className={styles.cta} loading={busy} onClick={() => onSave(draft)}>
+          <Button variant="primary" className={styles.cta} loading={busy} onClick={() => onSave(draft)}>
             Guardar deseo
           </Button>
         ) : null
@@ -79,30 +84,72 @@ export function LineSheet({
       {draft && policy ? (
         <div className={styles.sheetGrid}>
           <TextField label="Nombre" value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
-          <SelectField
-            label="Compromiso"
-            value={draft.commitment}
-            onChange={(event) => setDraft({ ...draft, commitment: event.target.value })}
-          >
-            {COMMITMENT_COPY.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </SelectField>
-          {commitment ? <p className={styles.hint}>{commitment.text}</p> : null}
-          <SelectField
-            label="Seguimiento"
-            value={draft.tracking}
-            onChange={(event) => setDraft({ ...draft, tracking: event.target.value })}
-          >
-            {TRACKING_COPY.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </SelectField>
-          {tracking ? <p className={styles.hint}>{tracking.text}</p> : null}
+
+          <div style={{ display: 'grid', gap: 6 }}>
+            <span className={styles.fieldLabel}>Compromiso</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }} role="radiogroup" aria-label="Compromiso">
+              {COMMITMENT_COPY.map((item) => {
+                const active = draft.commitment === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setDraft({ ...draft, commitment: item.id })}
+                    style={{
+                      minHeight: 44,
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
+                      background: active ? 'rgba(221,184,120,0.15)' : '#101216',
+                      color: active ? '#f8e5bf' : '#f3f1ed',
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {item.title}
+                  </button>
+                );
+              })}
+            </div>
+            {commitment ? <p className={styles.hint}>{commitment.text}</p> : null}
+          </div>
+
+          <div style={{ display: 'grid', gap: 6 }}>
+            <span className={styles.fieldLabel}>Seguimiento</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }} role="radiogroup" aria-label="Seguimiento">
+              {TRACKING_COPY.map((item) => {
+                const active = draft.tracking === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setDraft({ ...draft, tracking: item.id })}
+                    style={{
+                      minHeight: 44,
+                      padding: '8px 8px',
+                      borderRadius: 10,
+                      border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
+                      background: active ? 'rgba(221,184,120,0.15)' : '#101216',
+                      color: active ? '#f8e5bf' : '#f3f1ed',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      textAlign: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {item.title}
+                  </button>
+                );
+              })}
+            </div>
+            {tracking ? <p className={styles.hint}>{tracking.text}</p> : null}
+          </div>
           {draft.incorporation === 'INCORPORATED' ? (
             <LinesEditor
               schedule={draft.schedule}
@@ -247,36 +294,127 @@ function LineFields({ line, onChange }: { line: ScheduleLine; onChange: (line: S
     );
   }
   if (line.kind === 'COUNT') {
+    const derivedTotal = line.count * line.minutesEach;
     return (
       <>
-        <TextField
-          label="Sesiones por semana"
-          inputMode="numeric"
-          value={String(line.count)}
-          onChange={(event) => onChange({ ...line, count: Math.max(1, Number(event.target.value) || 1) })}
-        />
+        <div style={{ display: 'grid', gap: 6 }}>
+          <span className={styles.fieldLabel}>Sesiones por semana</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                aria-label="Restar una sesión"
+                disabled={line.count <= 1}
+                onClick={() => onChange({ ...line, count: Math.max(1, line.count - 1) })}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 10,
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  background: '#101216',
+                  color: '#f3f1ed',
+                  display: 'grid',
+                  placeItems: 'center',
+                  cursor: line.count <= 1 ? 'not-allowed' : 'pointer',
+                  opacity: line.count <= 1 ? 0.45 : 1,
+                }}
+              >
+                <Minus size={16} aria-hidden="true" />
+              </button>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={21}
+                aria-label="Sesiones por semana"
+                value={line.count}
+                onChange={(event) => onChange({ ...line, count: Math.min(21, Math.max(1, Number(event.target.value) || 1)) })}
+                style={{
+                  width: 64,
+                  minHeight: 44,
+                  textAlign: 'center',
+                  borderRadius: 10,
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  background: '#101216',
+                  color: '#f3f1ed',
+                  fontSize: 16,
+                  fontWeight: 700,
+                }}
+              />
+              <button
+                type="button"
+                aria-label="Sumar una sesión"
+                disabled={line.count >= 21}
+                onClick={() => onChange({ ...line, count: Math.min(21, line.count + 1) })}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 10,
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  background: '#101216',
+                  color: '#f3f1ed',
+                  display: 'grid',
+                  placeItems: 'center',
+                  cursor: line.count >= 21 ? 'not-allowed' : 'pointer',
+                  opacity: line.count >= 21 ? 0.45 : 1,
+                }}
+              >
+                <Plus size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <span style={{ fontSize: 12.5, color: '#ddb878', fontWeight: 600 }}>
+              {`${line.count} × ${formatMinutes(line.minutesEach)} = ${formatMinutes(derivedTotal)}`}
+            </span>
+          </div>
+        </div>
         <DurationParts
           label="Duración de cada sesión"
           minutes={line.minutesEach}
           onChange={(minutesEach) => onChange({ ...line, minutesEach })}
         />
-        <SelectField
-          label="Días posibles"
-          value={line.dayConstraint}
-          onChange={(event) => {
-            const dayConstraint = event.target.value === 'ONLY' ? 'ONLY' : 'ANY';
-            onChange({
-              ...line,
-              dayConstraint,
-              days: dayConstraint === 'ANY' ? [] : line.days.length ? line.days : [4, 5, 6],
-            });
-          }}
-        >
-          <option value="ANY">Cualquier día</option>
-          <option value="ONLY">Solo algunos días</option>
-        </SelectField>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <span className={styles.fieldLabel}>Días posibles</span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }} role="radiogroup" aria-label="Días posibles">
+            {(
+              [
+                ['ANY', 'Cualquier día'],
+                ['ONLY', 'Solo algunos días'],
+              ] as const
+            ).map(([val, label]) => {
+              const active = line.dayConstraint === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() =>
+                    onChange({
+                      ...line,
+                      dayConstraint: val,
+                      days: val === 'ANY' ? [] : line.days.length ? line.days : [1, 3, 5],
+                    })
+                  }
+                  style={{
+                    minHeight: 44,
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
+                    background: active ? 'rgba(221,184,120,0.15)' : '#101216',
+                    color: active ? '#f8e5bf' : '#f3f1ed',
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {line.dayConstraint === 'ONLY' ? (
-          <DayPicker days={line.days} onChange={(days) => onChange({ ...line, days: days.length ? days : [4] })} />
+          <DayPicker days={line.days} onChange={(days) => onChange({ ...line, days: days.length ? days : [1] })} />
         ) : null}
       </>
     );
