@@ -11,7 +11,7 @@ export function isMemberNavActive(pathname: string, href: string): boolean {
     case '/panel':
       return false;
     case '/planes':
-      return pathname.startsWith('/planes');
+      return pathname.startsWith('/planes') || pathname.startsWith('/disenar');
     case '/semana':
       return pathname.startsWith('/semana');
     case '/disenar':

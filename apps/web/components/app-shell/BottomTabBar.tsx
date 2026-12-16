@@ -63,7 +63,41 @@ export function BottomTabBar({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  const moreActive = moreLinks.some((link) => isMemberNavActive(currentPath, link.href));
+  const [compact, setCompact] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const lastScrollY = useRef(0);
+  const moreActive = moreLinks.some(
+    (link) => link.href !== '/disenar' && isMemberNavActive(currentPath, link.href),
+  );
+
+  // Subtle scroll compaction without hiding tabs or triggering layout reflow
+  useEffect(() => {
+    if (reduced) {
+      setCompact(false);
+      return;
+    }
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      if (Math.abs(delta) < 12) return;
+      if (y > 64 && delta > 0) setCompact(true);
+      else if (delta < 0 || y <= 32) setCompact(false);
+      lastScrollY.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [reduced]);
+
+  // Visually hide & disable dock interaction while a modal dialog / BottomSheet is open
+  useEffect(() => {
+    const syncDialog = () => {
+      setModalOpen(Boolean(document.querySelector('[role="dialog"]')));
+    };
+    syncDialog();
+    const obs = new MutationObserver(syncDialog);
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['role', 'data-open'] });
+    return () => obs.disconnect();
+  }, []);
 
   function close(focusButton = true) {
     setOpen(false);
@@ -110,7 +144,12 @@ export function BottomTabBar({
   const MoreIcon = open ? X : Menu;
 
   return (
-    <nav className="mk-bottom-tabs" aria-label="Navegación principal">
+    <nav
+      className={cn('mk-bottom-tabs', styles.dock, compact && styles.dockCompact, modalOpen && styles.dockHidden)}
+      aria-label="Navegación principal"
+      aria-hidden={modalOpen || undefined}
+      data-dock-compact={compact ? '1' : '0'}
+    >
       {tabs.map((tab) => {
         const active = isMemberNavActive(currentPath, tab.href);
         const TabIcon = tab.icon;

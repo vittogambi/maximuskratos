@@ -304,7 +304,13 @@ export function WeekReviewScreen() {
         <h1 className={styles.introTitle}>
           {interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Mira atrás para seguir adelante.'}
         </h1>
-        {viewedWeek && weekEnd ? <p className={styles.meta}>{formatWeekRange(viewedWeek, weekEnd)} · Los registros son un punto de partida, no una nota sobre tu vida.</p> : null}
+        {viewedWeek && weekEnd ? (
+          <p className={styles.meta}>
+            {formatWeekRange(viewedWeek, weekEnd)}
+            {offset === 0 ? ' · Semana en curso' : ''}
+            {' · Los registros son un punto de partida, no una nota sobre tu vida.'}
+          </p>
+        ) : null}
         {organizationHref ? (
           <ButtonLink variant="ghost" className={styles.alignStart} href={organizationHref}>
             Revisar la organización
@@ -418,39 +424,59 @@ export function WeekReviewScreen() {
             </p>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '10px',
-              padding: '14px',
-              borderRadius: '14px',
-              background: '#101113',
-              border: '1px solid rgba(243, 240, 234, 0.06)',
-            }}
-          >
-            <div style={{ display: 'grid', gap: '2px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#80c5a5', fontVariantNumeric: 'tabular-nums' }}>
-                {generalLogCounts.done}
-              </strong>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
+          {generalLogCounts.total > 0 ? (
+            <>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: '10px',
+                  padding: '14px',
+                  borderRadius: '14px',
+                  background: '#101113',
+                  border: '1px solid rgba(243, 240, 234, 0.06)',
+                }}
+              >
+                <div style={{ display: 'grid', gap: '2px' }}>
+                  <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#80c5a5', fontVariantNumeric: 'tabular-nums' }}>
+                    {generalLogCounts.done}
+                  </strong>
+                  <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
+                </div>
+                <div style={{ display: 'grid', gap: '2px' }}>
+                  <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#d9b87b', fontVariantNumeric: 'tabular-nums' }}>
+                    {generalLogCounts.partial}
+                  </strong>
+                  <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Parciales</span>
+                </div>
+                <div style={{ display: 'grid', gap: '2px' }}>
+                  <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#b8bac0', fontVariantNumeric: 'tabular-nums' }}>
+                    {generalLogCounts.skipped}
+                  </strong>
+                  <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
+                </div>
+              </div>
+              <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--color-text-muted)' }}>
+                Sin registro no significa incumplimiento.
+              </p>
+            </>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gap: '4px',
+                padding: '14px',
+                borderRadius: '14px',
+                background: '#101113',
+                border: '1px solid rgba(243, 240, 234, 0.06)',
+              }}
+            >
+              <strong style={{ fontSize: '14.5px', color: '#f3f0ea' }}>Todavía no hay registros en esta semana.</strong>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                Puedes recordar algo importante o decidir cómo quieres seguir.
+              </p>
             </div>
-            <div style={{ display: 'grid', gap: '2px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#d9b87b', fontVariantNumeric: 'tabular-nums' }}>
-                {generalLogCounts.partial}
-              </strong>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Parciales</span>
-            </div>
-            <div style={{ display: 'grid', gap: '2px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#b8bac0', fontVariantNumeric: 'tabular-nums' }}>
-                {generalLogCounts.skipped}
-              </strong>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
-            </div>
-          </div>
-          <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--color-text-muted)' }}>
-            Sin registro no significa incumplimiento.
-          </p>
+          )}
         </section>
       ) : null}
       <div className={styles.flow}>
@@ -695,17 +721,9 @@ export function WeekReviewScreen() {
             {(
               [
                 { value: 'KEEP', label: 'Mantener lo que funciona', desc: 'Conservar tu organización actual.' },
-                {
-                  value: 'ADJUST_NEXT_WEEK',
-                  label: 'Adaptar la próxima semana',
-                  desc: 'Alcance: solo fechas concretas futuras. No altera tu rutina habitual ni el pasado.',
-                },
-                {
-                  value: 'ADJUST_ROUTINE',
-                  label: 'Cambiar mi rutina habitual',
-                  desc: 'Alcance: próximas semanas desde tu plantilla. El historial queda intacto.',
-                },
-                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: 'Guardar la reflexión sin modificar actividades.' },
+                { value: 'ADJUST_NEXT_WEEK', label: 'Adaptar la próxima semana', desc: 'Mover sesiones solo en fechas próximas.' },
+                { value: 'ADJUST_ROUTINE', label: 'Cambiar mi rutina habitual', desc: 'Ajustar tu plantilla para las próximas semanas.' },
+                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: 'Guardar tu reflexión sin modificar actividades.' },
               ] as const
             ).map((opt) => {
               const active = reviewDecision === opt.value;
@@ -733,6 +751,15 @@ export function WeekReviewScreen() {
                 </button>
               );
             })}
+            {reviewDecision === 'ADJUST_NEXT_WEEK' ? (
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#ddb878' }}>
+                Alcance: solo fechas concretas de la próxima semana. Tu rutina habitual y el pasado no cambian.
+              </p>
+            ) : reviewDecision === 'ADJUST_ROUTINE' ? (
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#ddb878' }}>
+                Alcance: actualiza tu plantilla habitual para las próximas semanas. Tu historial queda intacto.
+              </p>
+            ) : null}
           </div>
 
           {/* 04 · Ajuste opcional (solo si se elige adaptar o se despliega explícitamente) */}

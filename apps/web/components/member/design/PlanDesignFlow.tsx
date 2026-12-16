@@ -210,7 +210,14 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
           onBackToPicker={() => requestLeave(() => router.push('/disenar?elegir=1'))}
           plansLink={step !== 1 && Boolean(user)}
         />
-        <DirectionalStage stageKey={`design-step-${step}`} direction={1}>
+        <DirectionalStage
+          stageKey={`design-step-${step}`}
+          direction={1}
+          onSceneEnter={() => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            document.documentElement.scrollTop = 0;
+          }}
+        >
           <div className={`mk-dn-step${step === 1 ? ' mk-dn-step--change' : ''}${step === 2 ? ' mk-dn-step--result' : ''}`}>
             {step === 1 ? (
               <StepChange

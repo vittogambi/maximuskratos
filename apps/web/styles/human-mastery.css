@@ -1075,9 +1075,13 @@
 
 /* MK6-03: reserve full BottomTabBar height plus clearance on mobile member scroll & keyboard focus */
 @media (max-width: 959px) {
+  [data-mk-surface='member'] {
+    --mk-tabbar-h: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
   html:has([data-mk-surface='member']) {
     scroll-behavior: auto;
-    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
   [data-mk-surface='member'] .mk-app-content {

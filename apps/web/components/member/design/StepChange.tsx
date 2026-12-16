@@ -328,21 +328,16 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         )}
 
         {showUnclearHelp ? (
-          <section className={styles.help} aria-labelledby="design-unclear-title">
-            <div className={styles.helpHead}>
-              <span className={styles.helpIcon} aria-hidden="true">
-                <MkIcon concept="tool.exploracion" size={16} />
-              </span>
-              <div className={styles.helpCopy}>
-                <h3 id="design-unclear-title" className={styles.helpTitle}>¿Todavía no tienes claro qué cambiar?</h3>
-                <p className={styles.helpBody}>{exploreHelp}</p>
-              </div>
+          <details className={`mk-dp-context ${styles.fold}`}>
+            <summary className="mk-dp-context__title">¿Todavía no tienes claro qué cambiar?</summary>
+            <div className={styles.foldBody} style={{ display: 'grid', gap: 10, paddingTop: 8 }}>
+              <p className={styles.helpBody} style={{ margin: 0 }}>{exploreHelp}</p>
+              <Button variant="ghost" className={styles.helpAction} onClick={() => setExploreOpen(true)}>
+                {exploreAction}
+                <ChevronRight size={16} aria-hidden="true" />
+              </Button>
             </div>
-            <Button variant="ghost" className={styles.helpAction} onClick={() => setExploreOpen(true)}>
-              {exploreAction}
-              <ChevronRight size={16} aria-hidden="true" />
-            </Button>
-          </section>
+          </details>
         ) : null}
 
         {showAnswersHelp ? (
