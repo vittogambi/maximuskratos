@@ -10,6 +10,7 @@ import { formatMinutes, parseClock } from '@/app/prototipos/vida/v4/time';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import { AnimatedNumber, CollapseMotion } from '@/components/motion/MkMotion';
 import { MK_SPRING_CHIP, MK_SPRING_TACTILE } from '@/components/motion/tokens';
+import { useSurfaceContainer } from '@/components/ui/surface';
 import { spansNextDay } from '../experience-model';
 import styles from './FoundationTokens.module.css';
 
@@ -88,6 +89,7 @@ export function CompactClock({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const surfaceContainer = useSurfaceContainer();
   const parsed = parseClock(value);
   const hh = parsed === null ? '' : String(Math.floor(parsed / 60)).padStart(2, '0');
   const mm = parsed === null ? '' : String(parsed % 60).padStart(2, '0');
@@ -139,11 +141,40 @@ export function CompactClock({
   }, [openPart, positionPopover]);
 
   useEffect(() => {
+    if (!openPart || !coords) return;
+    window.requestAnimationFrame(() => {
+      const selected = popoverRef.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"]');
+      const first = popoverRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
+      (selected ?? first)?.focus({ preventScroll: true });
+    });
+  }, [openPart, Boolean(coords)]);
+
+  useEffect(() => {
     if (!openPart) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         closeAndRestore(openPart);
+        return;
+      }
+      const pop = popoverRef.current;
+      if (!pop || !pop.contains(document.activeElement)) return;
+      const opts = Array.from(pop.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+      if (!opts.length) return;
+      const idx = opts.indexOf(document.activeElement as HTMLButtonElement);
+      const cols = 4;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = Math.min(opts.length - 1, idx + 1);
+      else if (e.key === 'ArrowLeft') nextIdx = Math.max(0, idx - 1);
+      else if (e.key === 'ArrowDown') nextIdx = Math.min(opts.length - 1, idx + cols);
+      else if (e.key === 'ArrowUp') nextIdx = Math.max(0, idx - cols);
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = opts.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        opts[nextIdx]?.focus();
       }
     };
     const onPointerDown = (e: PointerEvent) => {
@@ -155,12 +186,12 @@ export function CompactClock({
       setCoords(null);
     };
     const onReposition = () => positionPopover();
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('scroll', onReposition, true);
     window.addEventListener('resize', onReposition);
     return () => {
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('scroll', onReposition, true);
       window.removeEventListener('resize', onReposition);
@@ -244,7 +275,7 @@ export function CompactClock({
                 })}
               </div>
             </div>,
-            document.body,
+            surfaceContainer ?? document.body,
           )
         : null}
     </div>

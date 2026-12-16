@@ -881,7 +881,11 @@ export function SemanaApp() {
       <LineSheet
         activity={editing}
         busy={pendingControl !== null}
-        onClose={() => setEditingId(null)}
+        error={editing ? error : null}
+        onClose={() => {
+          setEditingId(null);
+          setError(null);
+        }}
         onSave={(draft: Draft) => {
           if (!editing) return;
           void mutate(`/life/activities/${editing.id}/policy`, {

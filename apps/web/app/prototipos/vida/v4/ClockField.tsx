@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronDown } from 'lucide-react';
+import { useSurfaceContainer } from '@/components/ui/surface';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS } from './model';
 import { CompactClock } from '@/app/prototipos/experiencia/components/TimeControls';
 import styles from './Fundacion.module.css';
@@ -10,9 +12,9 @@ const STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50',
 const HOUR_OPTIONS = Array.from({ length: 25 }, (_, index) => index);
 
 /**
- * Portal-anchored duration picker (hours + minutes) with viewport flip, scroll/resize tracking,
- * Escape & outside click close, and focus restoration — eliminates native <select> mispositioning
- * inside modals, BottomSheets, and scrolled containers.
+ * Portal-anchored duration picker (hours + minutes) with trigger-matched width, dynamic viewport
+ * max-height + scroll, full keyboard navigation (Arrow/Home/End/Enter/Escape), outside click close,
+ * modal surface-container integration, and focus restoration.
  */
 export function DurationParts({
   label,
@@ -25,6 +27,7 @@ export function DurationParts({
   onChange: (minutes: number) => void;
   maxHours?: number;
 }) {
+  const surfaceContainer = useSurfaceContainer();
   const hours = Math.floor(Math.max(0, minutes) / 60);
   const mins = Math.max(0, minutes) % 60;
   const cappedHours = Math.min(hours, maxHours);
@@ -37,7 +40,7 @@ export function DurationParts({
   const validHours = HOUR_OPTIONS.filter((h) => h <= maxHours);
 
   const [openPart, setOpenPart] = useState<'hours' | 'minutes' | null>(null);
-  const [coords, setCoords] = useState<{ top: number; left: number; side: 'bottom' | 'top' } | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const hBtnRef = useRef<HTMLButtonElement>(null);
   const mBtnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -54,14 +57,19 @@ export function DurationParts({
     const trig = openPart === 'hours' ? hBtnRef.current : mBtnRef.current;
     if (!trig) return;
     const rect = trig.getBoundingClientRect();
-    const popW = 240;
-    const popH = openPart === 'hours' ? 280 : 176;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const side: 'bottom' | 'top' = spaceBelow < popH + 16 && rect.top > popH + 16 ? 'top' : 'bottom';
-    const rawTop = side === 'bottom' ? rect.bottom + 6 : rect.top - popH - 6;
-    const top = Math.max(10, Math.min(window.innerHeight - popH - 10, rawTop));
-    const left = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.left + rect.width / 2 - popW / 2));
-    setCoords({ top, left, side });
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const popW = Math.min(vw - 20, Math.max(Math.round(rect.width), 268));
+    const idealH = openPart === 'hours' ? 320 : 196;
+    const spaceBelow = vh - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openAbove = spaceBelow < Math.min(idealH, 210) && spaceAbove > spaceBelow;
+    const availH = Math.max(140, openAbove ? spaceAbove - 6 : spaceBelow - 6);
+    const maxHeight = Math.min(idealH, availH, vh - 24);
+    const rawTop = openAbove ? rect.top - maxHeight - 6 : rect.bottom + 6;
+    const top = Math.max(10, Math.min(vh - maxHeight - 10, rawTop));
+    const left = Math.max(10, Math.min(vw - popW - 10, rect.left));
+    setCoords({ top, left, width: popW, maxHeight });
   }, [openPart]);
 
   useLayoutEffect(() => {
@@ -70,12 +78,40 @@ export function DurationParts({
   }, [openPart, reposition]);
 
   useEffect(() => {
+    if (!openPart || !coords) return;
+    window.requestAnimationFrame(() => {
+      const selected = popRef.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"]');
+      const first = popRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
+      (selected ?? first)?.focus({ preventScroll: true });
+    });
+  }, [openPart, Boolean(coords)]);
+
+  useEffect(() => {
     if (!openPart) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         closeAndRestore(openPart);
+        return;
+      }
+      const pop = popRef.current;
+      if (!pop || !pop.contains(document.activeElement)) return;
+      const options = Array.from(pop.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+      if (!options.length) return;
+      const idx = options.indexOf(document.activeElement as HTMLButtonElement);
+      const cols = 4;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = Math.min(options.length - 1, idx + 1);
+      else if (e.key === 'ArrowLeft') nextIdx = Math.max(0, idx - 1);
+      else if (e.key === 'ArrowDown') nextIdx = Math.min(options.length - 1, idx + cols);
+      else if (e.key === 'ArrowUp') nextIdx = Math.max(0, idx - cols);
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = options.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        options[nextIdx]?.focus();
       }
     };
     const onDown = (e: PointerEvent) => {
@@ -99,6 +135,8 @@ export function DurationParts({
     };
   }, [openPart, closeAndRestore, reposition]);
 
+  const portalTarget = typeof document !== 'undefined' ? (surfaceContainer ?? document.body) : null;
+
   return (
     <div className={styles.clockField}>
       <span className={styles.clockLabel}>{label}</span>
@@ -110,10 +148,18 @@ export function DurationParts({
           aria-haspopup="listbox"
           aria-expanded={openPart === 'hours'}
           className={styles.clockSelect}
-          style={{ minHeight: 44, cursor: 'pointer', textAlign: 'center' }}
+          style={{
+            minHeight: 44,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 12px',
+          }}
           onClick={() => setOpenPart((cur) => (cur === 'hours' ? null : 'hours'))}
         >
-          {`${cappedHours} h`}
+          <span>{`${cappedHours} h`}</span>
+          <ChevronDown size={15} aria-hidden="true" style={{ opacity: 0.65 }} />
         </button>
         <button
           ref={mBtnRef}
@@ -122,14 +168,22 @@ export function DurationParts({
           aria-haspopup="listbox"
           aria-expanded={openPart === 'minutes'}
           className={styles.clockSelect}
-          style={{ minHeight: 44, cursor: 'pointer', textAlign: 'center' }}
+          style={{
+            minHeight: 44,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 12px',
+          }}
           onClick={() => setOpenPart((cur) => (cur === 'minutes' ? null : 'minutes'))}
         >
-          {`${cappedHours >= maxHours ? 0 : mins} min`}
+          <span>{`${cappedHours >= maxHours ? 0 : mins} min`}</span>
+          <ChevronDown size={15} aria-hidden="true" style={{ opacity: 0.65 }} />
         </button>
       </div>
 
-      {openPart && coords && typeof document !== 'undefined'
+      {openPart && coords && portalTarget
         ? createPortal(
             <div
               ref={popRef}
@@ -140,22 +194,23 @@ export function DurationParts({
                 position: 'fixed',
                 top: `${coords.top}px`,
                 left: `${coords.left}px`,
-                width: '240px',
+                width: `${coords.width}px`,
+                maxHeight: `${coords.maxHeight}px`,
                 zIndex: 170,
                 padding: 10,
                 borderRadius: 14,
-                border: '1px solid rgba(221, 184, 120, 0.3)',
+                border: '1px solid rgba(221, 184, 120, 0.34)',
                 background: '#17191f',
-                boxShadow: '0 18px 42px rgba(0, 0, 0, 0.65)',
+                boxShadow: '0 18px 42px rgba(0, 0, 0, 0.68)',
                 color: '#f3f1ed',
-                maxHeight: '280px',
                 overflowY: 'auto',
+                overscrollBehavior: 'contain',
               }}
             >
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#ddb878', padding: '2px 4px 8px' }}>
-                {openPart === 'hours' ? `${label} · Horas` : `${label} · Minutos`}
+                {openPart === 'hours' ? `${label} · Horas (0–${maxHours} h)` : `${label} · Minutos`}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 5 }}>
                 {openPart === 'hours'
                   ? validHours.map((h) => {
                       const active = h === cappedHours;
@@ -168,8 +223,8 @@ export function DurationParts({
                           style={{
                             minHeight: 40,
                             borderRadius: 8,
-                            border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.07)',
-                            background: active ? 'rgba(221,184,120,0.2)' : '#101216',
+                            border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.08)',
+                            background: active ? 'rgba(221,184,120,0.22)' : '#101216',
                             color: active ? '#f8e5bf' : '#f3f1ed',
                             fontSize: 14,
                             fontWeight: 600,
@@ -197,8 +252,8 @@ export function DurationParts({
                           style={{
                             minHeight: 40,
                             borderRadius: 8,
-                            border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.07)',
-                            background: active ? 'rgba(221,184,120,0.2)' : '#101216',
+                            border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.08)',
+                            background: active ? 'rgba(221,184,120,0.22)' : '#101216',
                             color: active ? '#f8e5bf' : '#f3f1ed',
                             fontSize: 14,
                             fontWeight: 600,
@@ -209,13 +264,13 @@ export function DurationParts({
                             closeAndRestore('minutes');
                           }}
                         >
-                          {`${num} m`}
+                          {`${num} min`}
                         </button>
                       );
                     })}
               </div>
             </div>,
-            document.body,
+            portalTarget,
           )
         : null}
     </div>

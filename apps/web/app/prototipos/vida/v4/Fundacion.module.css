@@ -1471,7 +1471,7 @@
 .sheetGrid {
   display: grid;
   gap: 14px;
-  padding-bottom: 32px;
+  padding-bottom: 8px;
 }
 
 .modes {
@@ -2195,18 +2195,6 @@
   flex-wrap: wrap;
   gap: 4px;
   justify-content: flex-end;
-}
-
-.sheetTotal {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border-radius: var(--radius-panel);
-  background: var(--mk-elevated);
-}
-
-.sheetTotal small {
-  color: var(--color-text-secondary);
 }
 
 .day {

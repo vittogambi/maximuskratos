@@ -1,6 +1,7 @@
 'use client';
 
 import { Dialog } from '@base-ui/react/dialog';
+import { X } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { useSurfaceContainer } from './surface';
 import styles from './BottomSheet.module.css';
@@ -19,7 +20,7 @@ type Props = {
   size?: 'default' | 'full';
 };
 
-/** Modal task on mobile: a sheet from the bottom edge. On 768 px and up, a centered dialog. */
+/** Modal task on mobile: a sheet anchored to the bottom edge. On 768 px and up, a centered dialog. */
 export function BottomSheet({ open, onOpenChange, title, description, children, actions, finalFocus, size = 'default' }: Props) {
   const container = useSurfaceContainer();
   return (
@@ -29,8 +30,15 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
         <Dialog.Popup className={styles.popup} data-size={size} finalFocus={finalFocus}>
           <div className={styles.header}>
             <span className={styles.handle} aria-hidden="true" />
-            <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-            {description ? <Dialog.Description className={styles.description}>{description}</Dialog.Description> : null}
+            <div className={styles.headerRow}>
+              <div className={styles.headerCopy}>
+                <Dialog.Title className={styles.title}>{title}</Dialog.Title>
+                {description ? <Dialog.Description className={styles.description}>{description}</Dialog.Description> : null}
+              </div>
+              <Dialog.Close className={styles.closeBtn} aria-label="Cerrar">
+                <X size={20} aria-hidden="true" />
+              </Dialog.Close>
+            </div>
           </div>
           {children ? (
             <div

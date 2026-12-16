@@ -60,6 +60,7 @@ export function BottomTabBar({
   const reduced = useReducedMotion();
   const container = useSurfaceContainer();
   const panelId = useId();
+  const navRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -70,28 +71,37 @@ export function BottomTabBar({
     (link) => link.href !== '/disenar' && isMemberNavActive(currentPath, link.href),
   );
 
-  // Subtle scroll compaction without hiding tabs or triggering layout reflow
+  // Subtle scroll compaction with hysteresis (never on micro-scroll, drag, or reduced motion)
   useEffect(() => {
     if (reduced) {
       setCompact(false);
       return;
     }
     const onScroll = () => {
+      if (document.querySelector('[data-dragging="1"]')) return;
       const y = window.scrollY;
       const delta = y - lastScrollY.current;
-      if (Math.abs(delta) < 12) return;
-      if (y > 64 && delta > 0) setCompact(true);
-      else if (delta < 0 || y <= 32) setCompact(false);
+      if (Math.abs(delta) < 28) return;
+      if (y > 96 && delta > 0) setCompact(true);
+      else if (delta < -20 || y <= 40) setCompact(false);
       lastScrollY.current = y;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [reduced]);
 
-  // Visually hide & disable dock interaction while a modal dialog / BottomSheet is open
+  // Visually hide & disable focus/interaction (inert) while a modal dialog / BottomSheet is open
   useEffect(() => {
     const syncDialog = () => {
-      setModalOpen(Boolean(document.querySelector('[role="dialog"]')));
+      const hasDialog = Boolean(document.querySelector('[role="dialog"]'));
+      setModalOpen(hasDialog);
+      const nav = navRef.current;
+      if (nav) {
+        (nav as HTMLElement & { inert: boolean }).inert = hasDialog;
+        if (hasDialog && document.activeElement && nav.contains(document.activeElement)) {
+          (document.activeElement as HTMLElement).blur();
+        }
+      }
     };
     syncDialog();
     const obs = new MutationObserver(syncDialog);
@@ -145,10 +155,12 @@ export function BottomTabBar({
 
   return (
     <nav
+      ref={navRef}
       className={cn('mk-bottom-tabs', styles.dock, compact && styles.dockCompact, modalOpen && styles.dockHidden)}
       aria-label="Navegación principal"
       aria-hidden={modalOpen || undefined}
       data-dock-compact={compact ? '1' : '0'}
+      data-dock-hidden={modalOpen ? '1' : '0'}
     >
       {tabs.map((tab) => {
         const active = isMemberNavActive(currentPath, tab.href);
@@ -157,6 +169,7 @@ export function BottomTabBar({
           <Link
             key={tab.href}
             href={tab.href}
+            tabIndex={modalOpen ? -1 : undefined}
             className={cn(styles.tab, active && styles.active)}
             aria-current={active ? 'page' : undefined}
             aria-label={tab.externalNote ? `${tab.label}. ${tab.externalNote}` : undefined}
@@ -175,6 +188,7 @@ export function BottomTabBar({
         <button
           ref={buttonRef}
           type="button"
+          tabIndex={modalOpen ? -1 : undefined}
           className={cn(styles.tab, (open || moreActive) && styles.active)}
           aria-expanded={open}
           aria-controls={panelId}
