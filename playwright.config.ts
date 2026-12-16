@@ -17,7 +17,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // Safari engine for the member mobile standard. It is not an iPhone: no keyboard, toolbar or home indicator.
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /mobile-ui-standard|m12-welcome|m121-welcome-experience|m122-welcome-experience|m123-welcome-experience|m124-welcome-experience|m125-welcome-experience|m126-welcome-experience|experiencia-v2-webkit|experiencia-v21|v11-2-webkit-smoke/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /mobile-ui-standard|m12-welcome|m121-welcome-experience|m122-welcome-experience|m123-welcome-experience|m124-welcome-experience|m125-welcome-experience|m126-welcome-experience|experiencia-v2-webkit|experiencia-v21|v11-2-webkit-smoke|v11-8-product-closure/ },
   ],
   webServer: auditWeb
     ? [
