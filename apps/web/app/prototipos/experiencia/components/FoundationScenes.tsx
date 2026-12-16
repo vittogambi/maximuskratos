@@ -394,6 +394,7 @@ export function SleepClockScene({
   draft,
   before,
   after,
+  initialEditRangeId,
   onBack,
   onSwitchFlex,
   onSave,
@@ -402,6 +403,7 @@ export function SleepClockScene({
   draft: Draft;
   before: TimeReport;
   after: TimeReport;
+  initialEditRangeId?: string | null;
   onBack: () => void;
   onSwitchFlex: () => void;
   onSave: (schedule: Schedule) => void;
@@ -418,6 +420,10 @@ export function SleepClockScene({
     draft: SleepPattern;
   } | null>(() => {
     const initial = initialSleepPatterns(draft);
+    const targeted = initialEditRangeId ? initial.find((r) => r.id === initialEditRangeId) : null;
+    if (targeted) {
+      return { id: targeted.id, isNew: false, replaceOverlappingDays: false, draft: { ...targeted, days: [...targeted.days] } };
+    }
     return initial.length === 1
       ? { id: initial[0].id, isNew: false, replaceOverlappingDays: false, draft: { ...initial[0], days: [...initial[0].days] } }
       : null;
@@ -1686,7 +1692,7 @@ export function MapScene({
   onNext,
 }: {
   draft: Draft;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, rangeId?: string | null) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -1820,7 +1826,7 @@ export function MapScene({
                     : row.piece === 'from'
                       ? 'Continúa mañana'
                       : formatMinutes(row.minutes);
-                const rowTitle = (() => {
+                const matchedRange = (() => {
                   if (owner?.role === 'rest' && owner.schedule.kind === 'clock' && owner.schedule.ranges.length > 1) {
                     const idx = owner.schedule.ranges.findIndex((r) => {
                       const rs = parseClock(r.start);
@@ -1830,13 +1836,17 @@ export function MapScene({
                       if (!ov) return row.order >= rs && row.order + row.minutes <= re;
                       return (row.order >= rs && row.order + row.minutes <= 1440) || (row.order >= 0 && row.order + row.minutes <= re);
                     });
-                    if (idx >= 0) return restRangeTitle(owner.schedule.ranges[idx]!, idx, owner.schedule.ranges.length);
+                    if (idx >= 0) {
+                      const found = owner.schedule.ranges[idx]!;
+                      return { id: found.id, title: restRangeTitle(found, idx, owner.schedule.ranges.length) };
+                    }
                   }
-                  return presentNameByRaw(row.name, owner?.catalogKey);
+                  return null;
                 })();
+                const rowTitle = matchedRange?.title ?? presentNameByRaw(row.name, owner?.catalogKey);
                 return (
                   <li key={row.key}>
-                    <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
+                    <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId, matchedRange?.id)}>
                       <span
                         className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
                         style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
@@ -2375,7 +2385,27 @@ export function InsightScene(props: {
   );
 }
 
-function reviewEntries(item: Activity, conflictIds: Set<string>) {
+function rangeIntersectsConflictClock(
+  range: { start: string; end: string; spansNextDay: boolean },
+  clockStr: string,
+): boolean {
+  const match = /^(\d{2}:\d{2})\s+a\s+(\d{2}:\d{2})$/.exec(clockStr.trim());
+  if (!match) return false;
+  const cStart = parseClock(match[1]!);
+  const cEnd = parseClock(match[2]!);
+  const rStart = parseClock(range.start);
+  const rEnd = parseClock(range.end);
+  if (cStart === null || cEnd === null || rStart === null || rEnd === null) return false;
+  const overnight = range.spansNextDay || rEnd <= rStart;
+  if (!overnight) return cStart < rEnd && cEnd > rStart;
+  return (cStart < 1440 && cEnd > rStart) || (cStart < rEnd && cEnd > 0);
+}
+
+function reviewEntries(
+  item: Activity,
+  conflicts: ReturnType<typeof explainConflicts>,
+) {
+  const itemConflicts = conflicts.filter((row) => row.a === item.id || row.b === item.id);
   if (item.role === 'rest' && item.schedule.kind === 'clock' && item.schedule.ranges.length > 1) {
     return item.schedule.ranges.map((range, index) => {
       const start = parseClock(range.start);
@@ -2383,23 +2413,27 @@ function reviewEntries(item: Activity, conflictIds: Set<string>) {
       const overnight = range.spansNextDay || (start !== null && end !== null && end <= start);
       const each = start === null || end === null ? 0 : overnight ? (1440 - start) + end : end - start;
       const title = restRangeTitle(range, index, item.schedule.kind === 'clock' ? item.schedule.ranges.length : 1);
-      const days = title === 'Descanso de noche' ? sleepNightsHeadline(range.days) : range.days.length === 7 ? 'Todos los días' : dayLetters(range.days);
+      const days = sleepNightsHeadline(range.days, overnight);
+      const rangeHasConflict = itemConflicts.some((c) => rangeIntersectsConflictClock(range, c.clock));
       return {
         key: range.id,
         activityId: item.id,
+        rangeId: range.id,
         title,
-        summary: `${days}, ${range.start} a ${range.end}${overnight ? ', hasta el día siguiente' : ''}${conflictIds.has(item.id) ? '. Coincide con otro horario.' : ''}`,
-        minutes: each * range.days.length,
+        summary: `${days}, ${range.start} a ${range.end}${overnight ? ', hasta el día siguiente' : ''}${rangeHasConflict ? '. Coincide con otro horario.' : ''}`,
+        minutes: each * range.days.length as number | null,
       };
     });
   }
   const part = scheduleContribution(item);
+  const isUnquantified = item.schedule.kind === 'unquantified';
   return [{
     key: item.id,
     activityId: item.id,
+    rangeId: null as string | null,
     title: presentActivityName(item),
-    summary: `${reviewActivitySummary(item)}${conflictIds.has(item.id) ? ' Coincide con otro horario.' : ''}`,
-    minutes: part.reserved + part.estimated,
+    summary: `${reviewActivitySummary(item)}${itemConflicts.length > 0 ? ' · Coincide con otro horario.' : ''}`,
+    minutes: isUnquantified ? null : (part.reserved + part.estimated),
   }];
 }
 
@@ -2416,7 +2450,7 @@ export function ReviewScene({
 }: {
   draft: Draft;
   excess: number;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, rangeId?: string | null) => void;
   onAccept: (value: boolean) => void;
   onAllowTogether?: (a: string, b: string) => void;
   onBack: () => void;
@@ -2424,7 +2458,6 @@ export function ReviewScene({
 }) {
   const report = analyzeWeek(draft.activities);
   const conflicts = explainConflicts(draft.activities, report.conflicts);
-  const conflictIds = new Set(conflicts.flatMap((row) => [row.a, row.b]));
   const blocked = (excess > 0 && !draft.overloadAccepted) || conflicts.length > 0;
   const items = draft.activities.filter(
     (item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED',
@@ -2472,11 +2505,11 @@ export function ReviewScene({
       ) : null}
 
       <ul className={styles.itemList}>
-        {items.flatMap((item) => reviewEntries(item, conflictIds).map((row) => ({ ...row, item }))).map((row) => {
+        {items.flatMap((item) => reviewEntries(item, conflicts).map((row) => ({ ...row, item }))).map((row) => {
           const color = typeColor(row.item.type);
           return (
             <li key={row.key}>
-              <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId)}>
+              <button type="button" className={styles.itemRowBtn} onClick={() => onEdit(row.activityId, row.rangeId)}>
                 <span
                   className={`${styles.iconBadge} ${styles.iconBadgeSm}`}
                   style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
@@ -2488,7 +2521,7 @@ export function ReviewScene({
                   <small>{row.summary}</small>
                 </span>
                 <span className={styles.itemRowRight}>
-                  <b>{formatMinutes(row.minutes)}</b>
+                  {row.minutes !== null ? <b>{formatMinutes(row.minutes)}</b> : null}
                   <span>Editar</span>
                 </span>
               </button>

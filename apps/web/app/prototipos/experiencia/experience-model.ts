@@ -452,6 +452,9 @@ export function reviewActivitySummary(activity: Activity): string {
     const dur = h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
     return `Duración flexible: ${dur} en la semana, sin día fijo`;
   }
+  if (schedule.kind === 'unquantified') {
+    return 'Sin horario ni duración indicada';
+  }
   return 'Sin configurar';
 }
 

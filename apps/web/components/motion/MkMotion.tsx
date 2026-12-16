@@ -71,17 +71,16 @@ export function AnimatedNumber({
 
 export function AnimatedMinutes({
   minutes,
-  durationMs = 440,
   className,
 }: {
   minutes: number;
   durationMs?: number;
   className?: string;
 }) {
-  const shown = useAnimatedNumber(minutes, durationMs);
+  // Always display exact discrete domain minutes — never interpolate fake intermediate hours/minutes.
   return (
     <span className={className} style={{ fontVariantNumeric: 'tabular-nums' }}>
-      {formatMinutes(shown)}
+      {formatMinutes(minutes)}
     </span>
   );
 }

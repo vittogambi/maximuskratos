@@ -451,8 +451,11 @@ export function FoundationV4App({
     });
   }
 
-  function editActivity(id: string, resume: Scene) {
+  const [sleepFocusRangeId, setSleepFocusRangeId] = useState<string | null>(null);
+
+  function editActivity(id: string, resume: Scene, rangeId?: string | null) {
     setDirection(-1);
+    setSleepFocusRangeId(rangeId ?? null);
     setDraft((current) => {
       const item = current.activities.find((row) => row.id === id);
       if (!item) return current;
@@ -555,7 +558,7 @@ export function FoundationV4App({
           </span>
         </div>
 
-        {error && !conflictRemote ? (
+        {error && !conflictRemote && !(draft.scene === 'review' && error.includes('horarios que coinciden')) ? (
           <div style={{ maxWidth: 680, margin: '8px auto 0', padding: '0 16px' }}>
             <div className={styles.alertBox} role="alert">
               <span>{error}</span>
@@ -618,9 +621,10 @@ export function FoundationV4App({
                   draft={draft}
                   before={report}
                   after={previewReport}
-                  onBack={() => go(draft.resume ?? 'sleep-mode')}
+                  initialEditRangeId={sleepFocusRangeId}
+                  onBack={() => { setSleepFocusRangeId(null); go(draft.resume ?? 'sleep-mode'); }}
                   onSwitchFlex={() => patch({ sleepMode: 'flex', scene: 'sleep-flex' })}
-                  onSave={saveSleepSchedule}
+                  onSave={(sched) => { setSleepFocusRangeId(null); saveSleepSchedule(sched); }}
                   onPreview={setSleepPreview}
                 />
               ) : null}
@@ -697,7 +701,7 @@ export function FoundationV4App({
               {draft.scene === 'map' ? (
                 <MapScene
                   draft={draft}
-                  onEdit={(id) => editActivity(id, 'map')}
+                  onEdit={(id, rangeId) => editActivity(id, 'map', rangeId)}
                   onBack={() => go('pick')}
                   onNext={() => go('insight')}
                 />
@@ -721,8 +725,23 @@ export function FoundationV4App({
                 <ReviewScene
                   draft={draft}
                   excess={excess}
-                  onEdit={(id) => editActivity(id, 'review')}
+                  onEdit={(id, rangeId) => {
+                    setError(null);
+                    editActivity(id, 'review', rangeId);
+                  }}
                   onAccept={(overloadAccepted) => patch({ overloadAccepted })}
+                  onAllowTogether={(a, b) => {
+                    setError(null);
+                    setDraft((current) => ({
+                      ...current,
+                      activities: current.activities.map((item) => {
+                        if (item.id !== a && item.id !== b) return item;
+                        const other = item.id === a ? b : a;
+                        if (item.compatibleWith.includes(other)) return item;
+                        return { ...item, compatibleWith: [...item.compatibleWith, other] };
+                      }),
+                    }));
+                  }}
                   onBack={() => go('insight')}
                   onNext={() => void confirmRoutine()}
                 />
