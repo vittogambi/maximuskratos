@@ -643,7 +643,7 @@ export function SemanaApp() {
             viewingCurrent={viewingCurrent}
             absent={Boolean(liveSnapshot && liveSnapshot.mode === 'ABSENT')}
             readOnly={surface === 'dated' && (readOnly || !viewingCurrent)}
-            weekStart={liveSnapshot?.weekStart ?? template.weekStart}
+            weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
             today={template.today}
             focusDay={focusDay}
             period={period}

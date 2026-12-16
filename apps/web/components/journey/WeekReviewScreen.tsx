@@ -116,6 +116,13 @@ export function WeekReviewScreen() {
   const currentWeek = data?.weekStart ?? '';
   const viewedWeek = currentWeek ? addDays(currentWeek, offset * 7) : '';
   const weekEnd = viewedWeek ? addDays(viewedWeek, 6) : '';
+  const civilToday = data?.today ?? '';
+  const isCurrentWeek = Boolean(
+    civilToday && viewedWeek && weekEnd
+      ? civilToday >= viewedWeek && civilToday <= weekEnd
+      : offset === 0,
+  );
+  const isFutureWeek = Boolean(civilToday && viewedWeek && viewedWeek > civilToday);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -299,6 +306,7 @@ export function WeekReviewScreen() {
       onNextWeek={() => syncWeek(offset + 1)}
       onToday={() => syncWeek(0)}
     >
+      <div style={{ maxWidth: 780, width: '100%', marginInline: 'auto', display: 'grid', gap: 16 }}>
       <header className={styles.intro}>
         <p className={styles.kicker}>Revisión semanal</p>
         <h1 className={styles.introTitle}>
@@ -307,7 +315,7 @@ export function WeekReviewScreen() {
         {viewedWeek && weekEnd ? (
           <p className={styles.meta}>
             {formatWeekRange(viewedWeek, weekEnd)}
-            {offset === 0 ? ' · Semana en curso' : ''}
+            {isCurrentWeek ? ' · Semana en curso' : isFutureWeek ? ' · Semana futura' : ''}
             {' · Los registros son un punto de partida, no una nota sobre tu vida.'}
           </p>
         ) : null}
@@ -414,18 +422,18 @@ export function WeekReviewScreen() {
             background: '#17191c',
           }}
         >
-          <div style={{ display: 'grid', gap: '4px' }}>
-            <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#d9b87b' }}>
-              01 · Lo que ocurrió
-            </span>
-            <h2 style={{ margin: 0, fontSize: '19px', color: '#f3f0ea' }}>Una semana vivida.</h2>
-            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--color-text-secondary)' }}>
-              Reconoce lo ocurrido y decide cómo quieres seguir, sin necesidad de tener un plan activo.
-            </p>
-          </div>
+          <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#d9b87b' }}>
+            01 · Lo que ocurrió
+          </span>
 
           {generalLogCounts.total > 0 ? (
             <>
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <h2 style={{ margin: 0, fontSize: '19px', color: '#f3f0ea' }}>Experiencias registradas</h2>
+                <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--color-text-secondary)' }}>
+                  Reconoce lo ocurrido y decide cómo quieres seguir, sin necesidad de tener un plan activo.
+                </p>
+              </div>
               <div
                 style={{
                   display: 'grid',
@@ -456,24 +464,44 @@ export function WeekReviewScreen() {
                   <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
                 </div>
               </div>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '8px' }}>
+                {weekLogs.map((log) => (
+                  <li
+                    key={log.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      paddingTop: '8px',
+                      borderTop: '1px solid rgba(243, 240, 234, 0.06)',
+                    }}
+                  >
+                    <div style={{ display: 'grid', gap: '2px', minWidth: 0 }}>
+                      <strong style={{ fontSize: '14px', color: '#f3f0ea' }}>{log.title}</strong>
+                      <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                        {longCivilDay(log.day)}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: '12px', color: log.status === 'DONE' ? '#80c5a5' : log.status === 'PARTIAL' ? '#d9b87b' : '#b8bac0', fontWeight: 600 }}>
+                      {log.status === 'DONE' ? 'Realizada' : log.status === 'PARTIAL' ? 'Parcial' : 'No realizada'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
               <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--color-text-muted)' }}>
                 Sin registro no significa incumplimiento.
               </p>
             </>
           ) : (
-            <div
-              style={{
-                display: 'grid',
-                gap: '4px',
-                padding: '14px',
-                borderRadius: '14px',
-                background: '#101113',
-                border: '1px solid rgba(243, 240, 234, 0.06)',
-              }}
-            >
-              <strong style={{ fontSize: '14.5px', color: '#f3f0ea' }}>Todavía no hay registros en esta semana.</strong>
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Puedes recordar algo importante o decidir cómo quieres seguir.
+            <div style={{ display: 'grid', gap: '6px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', color: '#f3f0ea' }}>
+                {isFutureWeek ? 'Esta semana todavía no comienza.' : 'Todavía no hay registros en esta semana.'}
+              </h2>
+              <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--color-text-secondary)' }}>
+                {isFutureWeek
+                  ? 'Cuando comiencen estos días podrás registrar lo que ocurra y revisarlo aquí.'
+                  : 'Puedes recordar algo importante o decidir cómo quieres seguir.'}
               </p>
             </div>
           )}
@@ -815,6 +843,7 @@ export function WeekReviewScreen() {
           </div>
         </section>
       ) : null}
+      </div>
       </div>
     </WeekScreenShell>
   );

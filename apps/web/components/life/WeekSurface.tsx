@@ -124,7 +124,7 @@ function rowText(row: AgendaRow): { start: string; end: string; title: string; d
     start: from ?? row.label,
     end: to ?? '',
     title,
-    detail: row.bucket === 'clock' ? formatMinutes(row.minutes) : row.detail,
+    detail: row.bucket === 'clock' ? 'Horario habitual' : row.detail,
     badge: formatMinutes(row.minutes),
   };
 }

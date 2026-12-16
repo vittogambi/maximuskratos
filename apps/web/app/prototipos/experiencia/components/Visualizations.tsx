@@ -49,13 +49,15 @@ export function WeeklyTimeBudget({
   const deltaLabel =
     excess > 0
       ? `Sobrecarga: +${formatMinutes(excess)}`
-      : delta.described > 0
-        ? `+${formatMinutes(delta.described)} por confirmar`
-        : delta.described < 0
-          ? `−${formatMinutes(Math.abs(delta.described))} al guardar`
-          : delta.clocked !== 0 || delta.flexible !== 0
-            ? 'Cambia el reparto'
-            : 'Sin cambios pendientes';
+      : confirmedLoad === 0 && afterLoad > 0
+        ? 'Propuesta inicial'
+        : delta.described > 0
+          ? `+${formatMinutes(delta.described)} en propuesta`
+          : delta.described < 0
+            ? `−${formatMinutes(Math.abs(delta.described))} en propuesta`
+            : delta.clocked !== 0 || delta.flexible !== 0
+              ? 'Cambia el reparto'
+              : 'Sin cambios pendientes';
 
   const deltaClass =
     excess > 0
@@ -76,7 +78,7 @@ export function WeeklyTimeBudget({
       ) : null}
       <div className={styles.budgetTopRow}>
         <div>
-          <p className={styles.kicker}>Tu semana va tomando forma</p>
+          <p className={styles.kicker}>Propuesta de rutina</p>
           <p className={styles.budgetHeadline}>
             <strong className={styles.budgetValue}>
               <AnimatedMinutes minutes={afterLoad} durationMs={380} />
@@ -90,7 +92,7 @@ export function WeeklyTimeBudget({
       <div
         className={styles.budgetBar}
         role="img"
-        aria-label={`${formatMinutes(after.occupiedMinutes)} con horario, ${formatMinutes(after.estimatedMinutes)} sin horario fijo, ${formatMinutes(quiet)} sin describir`}
+        aria-label={`${formatMinutes(after.occupiedMinutes)} con horario, ${formatMinutes(after.estimatedMinutes)} sin horario fijo, ${formatMinutes(quiet)} sin bloques fijos`}
       >
         {baseClock > 0 ? <i className={styles.budgetSeg} data-part="clock" style={{ width: pct(baseClock) }} /> : null}
         {baseFlex > 0 ? <i className={styles.budgetSeg} data-part="flex" style={{ width: pct(baseFlex) }} /> : null}
@@ -104,9 +106,9 @@ export function WeeklyTimeBudget({
       </div>
 
       <div className={styles.budgetMetaRow}>
-        <span className={styles.budgetConfirmed}>{formatMinutes(confirmedLoad)} confirmadas</span>
+        <span className={styles.budgetConfirmed}>{`Con horario ${formatMinutes(after.occupiedMinutes)}`}</span>
         <span className={styles.budgetConfirmed}>
-          {excess > 0 ? `Exceso ${formatMinutes(excess)}` : `${formatMinutes(quiet)} sin describir`}
+          {excess > 0 ? `Exceso ${formatMinutes(excess)}` : `${formatMinutes(quiet)} sin bloques fijos`}
         </span>
       </div>
 
@@ -119,18 +121,16 @@ export function WeeklyTimeBudget({
               <b>{formatMinutes(after.occupiedMinutes)}</b>
             </li>
             <li>
-              <span><i className={styles.dot} style={{ background: 'var(--v3-gold)' }} />Sin horario fijo</span>
+              <span><i className={styles.dot} style={{ background: 'var(--v3-gold)' }} />Flexibles</span>
               <b>{formatMinutes(after.estimatedMinutes)}</b>
             </li>
             <li>
-              <span><i className={styles.dot} style={{ background: 'var(--v3-track)' }} />{excess > 0 ? 'Exceso sobre 168 h' : 'Sin describir'}</span>
+              <span><i className={styles.dot} style={{ background: 'var(--v3-track)' }} />{excess > 0 ? 'Exceso sobre 168 h' : 'Sin bloques fijos'}</span>
               <b>{excess > 0 ? `+${formatMinutes(excess)}` : formatMinutes(quiet)}</b>
             </li>
           </ul>
           <p className={styles.note}>
-            {delta.described === 0 && delta.clocked === 0 && delta.flexible === 0 && delta.declaredGap <= 0
-              ? 'Tu respuesta actualiza la representación de tu semana.'
-              : deltaCopy(delta)}
+            La rutina completa está pendiente de confirmación.
           </p>
         </>
       ) : delta.declaredGap > 0 || delta.conflict > 0 || excess > 0 ? (

@@ -17,6 +17,7 @@ import {
   Target,
 } from 'lucide-react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
+import { useAuthSession } from '@/components/auth-session-provider';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
   fetchCalendarSummary,
@@ -191,23 +192,27 @@ export function LifeHome({
     [router, searchParams, today],
   );
 
+  const { user } = useAuthSession();
+  const orientationStorageKey = `mk-life-home-orientation-dismissed:${user?.id ?? 'default'}`;
   const [showEarlier, setShowEarlier] = useState(false);
-  const [orientationDismissed, setOrientationDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+  const [orientationDismissed, setOrientationDismissed] = useState<boolean>(false);
+
+  useEffect(() => {
     try {
-      return window.localStorage.getItem('mk-life-home-orientation-dismissed') === '1';
+      setOrientationDismissed(window.localStorage.getItem(orientationStorageKey) === '1');
     } catch {
-      return false;
+      setOrientationDismissed(false);
     }
-  });
+  }, [orientationStorageKey]);
+
   const dismissOrientation = useCallback(() => {
     setOrientationDismissed(true);
     try {
-      window.localStorage.setItem('mk-life-home-orientation-dismissed', '1');
+      window.localStorage.setItem(orientationStorageKey, '1');
     } catch {
       /* ignore storage errors */
     }
-  }, []);
+  }, [orientationStorageKey]);
   const [activePlans, setActivePlans] = useState<PlanRow[]>([]);
   const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [todayReflection, setTodayReflection] = useState<DailyReflectionDto | null>(null);
@@ -868,8 +873,8 @@ export function LifeHome({
               )}
             </RevealBlock>
 
-            {/* 1b. Contextual, dismissible first-run orientation when member has no active plans yet */}
-            {!leadPlan && isToday && !orientationDismissed ? (
+            {/* 1b. Contextual, dismissible first-run orientation: full card only when member has neither active plans nor sessions today; compact bar when member already has sessions */}
+            {!leadPlan && isToday && !orientationDismissed && agenda.length === 0 ? (
               <RevealBlock delay={0.04}>
                 <section
                   aria-label="Por dónde empezar"
@@ -931,7 +936,7 @@ export function LifeHome({
                       <ChevronRight size={16} aria-hidden="true" />
                     </Link>
                     <Link
-                      href="/planes"
+                      href="/disenar"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -975,6 +980,46 @@ export function LifeHome({
                   </div>
                 </section>
               </RevealBlock>
+            ) : !leadPlan && isToday && !orientationDismissed && agenda.length > 0 ? (
+              <section
+                aria-label="Siguientes opciones"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  padding: '10px 14px',
+                  borderRadius: 14,
+                  border: '1px solid rgba(244, 240, 232, 0.08)',
+                  background: '#14161a',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
+                  <Link href="/disenar" style={{ color: '#ddb878', fontWeight: 600, textDecoration: 'none' }}>
+                    Diseñar un cambio →
+                  </Link>
+                  <Link href="/diagnostico" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
+                    Explorar quién soy
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissOrientation}
+                  aria-label="Ocultar orientación inicial"
+                  style={{
+                    minHeight: 36,
+                    padding: '0 6px',
+                    border: 0,
+                    background: 'transparent',
+                    color: 'var(--color-text-muted)',
+                    fontSize: 12,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Ocultar
+                </button>
+              </section>
             ) : null}
 
             {/* 2. Primary Hero Card: Active Change (compact single row for 1 session; max 4 chips + expand for multi) */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { refreshAccessOnce } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth-storage';
 import {
   fetchNotificationsInbox,
@@ -55,9 +56,10 @@ export function NotificationPreferencesScreen() {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setError(null);
-    const token = getAccessToken();
+    let token = getAccessToken();
+    if (!token) token = await refreshAccessOnce();
     if (!token) {
       setError('Inicia sesión para gestionar tus notificaciones.');
       return;
@@ -67,16 +69,17 @@ export function NotificationPreferencesScreen() {
     } else {
       setPermission('unsupported');
     }
-    fetchNotificationsInbox(token)
-      .then((res) => {
-        setPrefs(res.preferences);
-        setSandboxMode(res.sandboxMode);
-      })
-      .catch(() => setError('No pudimos cargar tus preferencias. Inténtalo nuevamente.'));
+    try {
+      const res = await fetchNotificationsInbox(token);
+      setPrefs(res.preferences);
+      setSandboxMode(res.sandboxMode);
+    } catch {
+      setError('No pudimos cargar tus preferencias. Inténtalo nuevamente.');
+    }
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const save = async () => {

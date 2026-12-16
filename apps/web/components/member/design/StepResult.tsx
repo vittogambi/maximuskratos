@@ -9,7 +9,7 @@ import { HORIZON_OPTIONS, weeksLabel } from '@/lib/plan-design';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button } from '@/components/ui/Button';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
-import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { TextAreaField, TextField } from '@/components/ui/Field';
 import { MkIcon } from '@/components/ui/MkIcon';
 import { DesignStepContext } from './DesignStepContext';
 import styles from './StepResult.module.css';
@@ -255,9 +255,39 @@ export function StepResult({ design, onSaved }: Props) {
       ) : null}
 
       {mode ? (
-        <SelectField label="¿Cuándo lo revisas?" value={horizon} onChange={(event) => setHorizon(Number(event.target.value))}>
-          {HORIZON_OPTIONS.map((weeks) => <option key={weeks} value={weeks}>En {weeksLabel(weeks)}</option>)}
-        </SelectField>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+            ¿Cuándo lo revisas?
+          </span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="radiogroup" aria-label="¿Cuándo lo revisas?">
+            {HORIZON_OPTIONS.map((weeks) => {
+              const active = horizon === weeks;
+              return (
+                <button
+                  key={weeks}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setHorizon(weeks)}
+                  style={{
+                    minHeight: 44,
+                    padding: '8px 14px',
+                    borderRadius: 12,
+                    border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
+                    background: active ? 'rgba(221,184,120,0.16)' : '#14161a',
+                    color: active ? '#f8e5bf' : '#f3f1ed',
+                    font: 'inherit',
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {`En ${weeksLabel(weeks)}`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ) : null}
 
       <DesignStepContext design={design} omitChange />

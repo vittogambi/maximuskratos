@@ -514,7 +514,18 @@ export function FoundationV4App({
   const selected = new Set(others.map((item) => item.catalogKey).filter((item): item is string => Boolean(item)));
   const canPick = inventoryReady(draft.activities);
 
-  const headerSave = saveStatusLabel(saveKind, adapter.saver.hasUnsaved && saveKind === 'saved');
+  const hasLocalProposal = weekLoadMinutes(previewReport) !== weekLoadMinutes(report);
+  const rawSaveLabel = saveStatusLabel(saveKind, adapter.saver.hasUnsaved && saveKind === 'saved');
+  const headerSave =
+    draft.confirmed
+      ? 'Rutina confirmada'
+      : saveKind === 'saved'
+        ? hasLocalProposal
+          ? 'Cambios por aplicar'
+          : 'Borrador guardado'
+        : saveKind === 'saving'
+          ? 'Guardando borrador…'
+          : rawSaveLabel;
   const isWelcome = draft.scene === 'welcome';
   const isWide = isWelcome || draft.scene === 'map' || draft.scene === 'insight';
   const showRail = !isWelcome && draft.scene !== 'done';

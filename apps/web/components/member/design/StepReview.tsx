@@ -244,6 +244,20 @@ export function StepReview({ design, onGo, onReload }: Props) {
         />
       ) : null}
 
+      <div
+        style={{
+          borderLeft: '2px solid #a88c55',
+          background: 'rgba(221, 184, 120, 0.08)',
+          padding: '10px 12px',
+          borderRadius: '0 10px 10px 0',
+          color: '#d4c7ae',
+          fontSize: 12.5,
+          lineHeight: 1.4,
+        }}
+      >
+        Activar el plan no registra ninguna acción como realizada. El resultado comienza sin comprobar.
+      </div>
+
       <CheckboxField
         checked={confirmed}
         disabled={!design.readiness.ready}

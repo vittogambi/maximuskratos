@@ -1,3 +1,5 @@
+import { fetchAuthed } from './api';
+
 export type NotificationPreferenceView = {
   id: string;
   enabled: boolean;
@@ -31,11 +33,10 @@ export type NotificationsInboxView = {
 };
 
 async function req<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetchAuthed(token, path, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
       ...(init?.headers ?? {}),
     },
   });

@@ -35,21 +35,28 @@ export class NotificationsService {
   ) {}
 
   async getPreferences(userId: string) {
-    const existing = await this.prisma.notificationPreference.findUnique({ where: { userId } });
-    if (existing) return existing;
-    return this.prisma.notificationPreference.create({
-      data: {
-        userId,
-        enabled: true,
-        inAppEnabled: true,
-        webPushEnabled: false,
-        emailEnabled: false,
-        quietStart: '22:00',
-        quietEnd: '08:00',
-        timezone: 'America/Santiago',
-        enabledKinds: [...DEFAULT_KINDS],
-      },
-    });
+    try {
+      return await this.prisma.notificationPreference.upsert({
+        where: { userId },
+        update: {},
+        create: {
+          userId,
+          enabled: true,
+          inAppEnabled: true,
+          webPushEnabled: false,
+          emailEnabled: false,
+          quietStart: '22:00',
+          quietEnd: '08:00',
+          timezone: 'America/Santiago',
+          enabledKinds: [...DEFAULT_KINDS],
+        },
+      });
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === 'P2002') {
+        return this.prisma.notificationPreference.findUniqueOrThrow({ where: { userId } });
+      }
+      throw err;
+    }
   }
 
   async updatePreferences(
