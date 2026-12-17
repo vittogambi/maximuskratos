@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { apiDiagnosticStart } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { routeDiagnosticFromState, settleModuleOutro } from '@/lib/diagnostic-continue';
 
 /**

@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/users/user-1/recorrido',
   useRouter: () => ({ replace: vi.fn() }),
 }));
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token' }));
 
 import { RecorridoScreen } from '@/components/admin/recorrido-screen';
 import { RecorridoView } from '@/components/admin/recorrido-view';

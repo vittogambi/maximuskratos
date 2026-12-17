@@ -1,5 +1,5 @@
 import { getApiBaseUrl } from './api';
-import { getAccessToken } from './auth-storage';
+import { getAccessToken } from './auth/auth-storage';
 
 export class IkigaiApiError extends Error {
   status: number;

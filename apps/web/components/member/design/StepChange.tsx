@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   clearDesignResume,
   readDesignResume,

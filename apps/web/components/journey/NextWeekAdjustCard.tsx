@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Calendar, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, postLife } from '@/lib/life-client';
 import { addDays } from '@/lib/week-screen';
 import { saveLifeWeekReview } from '@/lib/life-v7-api';

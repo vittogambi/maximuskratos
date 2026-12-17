@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { ChoiceToggle } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';
 import { formatWeekRange, addDays } from '@/lib/week-screen';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   confirmMenA1WeekPrep,
   fetchMenA1WeekPrep,

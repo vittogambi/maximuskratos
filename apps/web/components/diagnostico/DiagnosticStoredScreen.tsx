@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Check, ChevronRight, Compass, Eye, Minus, Plus } from 'lucide-react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   apiDiagnosticDeclaredResponses,
   type DeclaredResponseItem,

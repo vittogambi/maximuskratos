@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { AppIcon } from '@/components/app-icon';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { publicNavAuth } from '@/lib/design';
 
 type PublicAuthActionsProps = {

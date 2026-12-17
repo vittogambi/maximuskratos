@@ -15,7 +15,7 @@ import {
   weekBoundsFor,
   type DayActivitySummaryDto,
 } from '@/lib/calendar-summary-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';
 import { blocksOnDay } from '@/lib/life/blocks';
 import { TYPE_LABEL } from '@/lib/life/catalog';

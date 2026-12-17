@@ -3,7 +3,7 @@ import {
   clearAccessToken,
   getAccessToken,
   setAccessToken,
-} from '@/lib/auth-storage';
+} from '@/lib/auth/auth-storage';
 
 let inflight: Promise<MeResponse | null> | null = null;
 let resolveEpoch = 0;

@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuthSession } from '@/components/auth-session-provider';
-import { getAccessToken } from '@/lib/auth-storage';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { civilDayLabel, dashboardNextStep, type DashboardNext } from '@/lib/dashboard-next';
 import { homeHeroUsesOccasion, selectHomeOccasions, type HomeOccasion } from '@/lib/home-today';
 import { homeWeekStrip, type HomeWeekStripItem } from '@/lib/home-week-strip';

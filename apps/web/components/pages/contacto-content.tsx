@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AppIcon } from '@/components/app-icon';
 import type { AppIconName } from '@/components/icons/registry';
-import { AuthCta } from '@/components/auth-cta';
+import { AuthCta } from '@/features/auth/auth-cta';
 import { ContactForm, type ContactReason } from '@/components/contact-form';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import { LANDING_IMAGES } from '@/lib/assets';

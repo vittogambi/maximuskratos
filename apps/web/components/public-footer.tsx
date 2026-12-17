@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { AuthCta } from '@/components/auth-cta';
+import { AuthCta } from '@/features/auth/auth-cta';
 import { LandingHashLink } from '@/components/landing-hash-link';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { FooterSocialBar } from './footer-social-bar';
 import { Logo } from './logo';
 import styles from './public-footer.module.css';

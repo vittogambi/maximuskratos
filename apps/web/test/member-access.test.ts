@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { continueHint } from '@/components/diagnostico/QuestionCard';
 import type { MeResponse, QuestionDto } from '@/lib/api';
-import { getPostAuthPath, safeNextPath } from '@/lib/auth-redirect';
+import { getPostAuthPath, safeNextPath } from '@/lib/auth/auth-redirect';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';
 
 type Who = Pick<MeResponse, 'role' | 'onboardingStep' | 'access'>;

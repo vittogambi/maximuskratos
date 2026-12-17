@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { PwaInstallCard } from '@/components/pwa/PwaInstallCard';
 import styles from './CuentaContent.module.css';
@@ -10,7 +10,7 @@ import { AppReveal, useAppEntranceOnce } from '@/components/motion/app-reveal';
 import { MOTION_SESSION } from '@/components/motion/tokens';
 import { formatAdminDate } from '@/lib/admin-format';
 import { fetchMyMembership, type MembershipView } from '@/lib/billing-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';
 import { isEarlyAccessMode } from '@/lib/product-phase';
 import { useTrialDays } from '@/lib/use-trial-days';

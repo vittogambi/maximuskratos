@@ -1,5 +1,5 @@
 import { fetchAuthed, refreshAccessOnce } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 export type FoundationSaveKind =
   | 'loading'

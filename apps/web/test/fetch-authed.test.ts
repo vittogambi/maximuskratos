@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/auth-storage', () => ({
+vi.mock('@/lib/auth/auth-storage', () => ({
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(),
   clearAccessToken: vi.fn(),

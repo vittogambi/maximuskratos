@@ -2,9 +2,9 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { apiDiagnosticState, type AuditCloseDto, type DiagnosticState } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { continuePastModule } from '@/lib/diagnostic-continue';
 import { questionnaireStageLabel, ProgressRail } from './ProgressRail';
 import { PlayerStage } from './PlayerStage';

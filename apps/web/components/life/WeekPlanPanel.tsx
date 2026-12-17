@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BarChart3, Check, ChevronDown, ChevronRight, Link2, Target } from 'lucide-react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeyCalendar, type CalendarPayload } from '@/lib/journey-api';
 import { fetchActionLinks, type PlanActionActivityLinkDto } from '@/lib/life-v7-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';

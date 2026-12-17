@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
 import {
   apiDiagnosticStart,
@@ -11,7 +11,7 @@ import {
   apiDiagnosticWelcomeSeen,
   type DiagnosticState,
 } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { routeDiagnosticFromState, settleModuleOutro } from '@/lib/diagnostic-continue';
 import { questionnaireStageLabel, ProgressRail } from './ProgressRail';
 import { PlayerStage } from './PlayerStage';

@@ -20,9 +20,9 @@ vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
-vi.mock('@/components/auth-session-provider', () => ({
+vi.mock('@/features/auth/auth-session-provider', () => ({
   useAuthSession: () => ({
     status: authStatusRef.status,
     user: authStatusRef.userId ? { id: authStatusRef.userId, email: 'a@fixtures.mk.invalid' } : null,

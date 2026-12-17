@@ -21,7 +21,7 @@ import {
   formatOnboarding,
   formatRelativeAdmin,
 } from '@/lib/admin-format';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 type LoadState = 'loading' | 'ready' | 'error';
 

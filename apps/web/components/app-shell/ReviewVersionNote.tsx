@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { isMemberPreview } from '@/lib/member-access';
 
 /** Shown only to accounts in the private review list while early access is on. */

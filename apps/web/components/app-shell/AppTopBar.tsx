@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { Logo } from '@/components/logo';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import styles from './AppTopBar.module.css';

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { civilDayLabel } from '@/lib/dashboard-next';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   newCommandKey,
   recordOutcomeAssessment,

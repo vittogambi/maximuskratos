@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { addAction, createPlan, type SynthesisActivity, type SynthesisPayload } from '@/lib/journey-api';
 import { ExperimentObservations } from './ExperimentObservations';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 const FIELDS = ['pasion', 'vocacion', 'mision', 'profesion'] as const;
 type Field = (typeof FIELDS)[number];

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError } from '@/lib/journey-api';
 import { designSaveError } from '@/lib/design-flow';
 import { patchDesign, type DesignStrategy, type DesignView, type Template, type WorkPattern } from '@/lib/intervention-api';

@@ -18,7 +18,7 @@ import {
   type WeekPlanDraftView,
   type WeekPlanPayload,
 } from '@/lib/week-plan-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { WEEK_ORGANIZE_PAGE_TITLE, WEEK_ORGANIZE_SAVE_NOTE } from '@/lib/mk-product-copy';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { MemberPage } from '@/components/member/MemberPage';

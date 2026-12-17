@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Calendar, Check, CircleDashed, Contrast, Minus } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError, saveRecord } from '@/lib/journey-api';
 import { longCivilDay, santiagoToday } from '@/lib/life-week';
 import styles from './ActionRecordSheet.module.css';

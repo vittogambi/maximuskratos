@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Check, Contrast, Minus, X } from 'lucide-react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeyCalendar, type CalendarPayload } from '@/lib/journey-api';
 import {
   fetchActionLinks,

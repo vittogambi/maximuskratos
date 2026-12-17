@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError, transitionPlanStage } from '@/lib/journey-api';
 import { civilDayLabel } from '@/lib/dashboard-next';
 import { changeLine, nextWeekLoad, weekLabel } from '@/lib/action-review';

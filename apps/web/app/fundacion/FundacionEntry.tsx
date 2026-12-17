@@ -4,9 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { FoundationApp } from '@/app/fundacion/FoundationApp';
 import { FoundationV4App } from './FoundationV4App';
-import { useAuthSession } from '@/components/auth-session-provider';
-import { safeNextPath } from '@/lib/auth-redirect';
-import { getAccessToken } from '@/lib/auth-storage';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { safeNextPath } from '@/lib/auth/auth-redirect';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { readFoundationAccess } from '@/lib/foundation-access';
 
 export function FundacionEntry() {

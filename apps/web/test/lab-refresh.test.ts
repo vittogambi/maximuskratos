@@ -4,7 +4,7 @@ const getAccessToken = vi.fn();
 const setAccessToken = vi.fn();
 const apiRefresh = vi.fn();
 
-vi.mock('@/lib/auth-storage', () => ({
+vi.mock('@/lib/auth/auth-storage', () => ({
   getAccessToken: () => getAccessToken(),
   setAccessToken: (token: string) => setAccessToken(token),
 }));

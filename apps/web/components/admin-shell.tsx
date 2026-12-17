@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { AppIcon } from '@/components/app-icon';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { UnsavedChangesProvider, useUnsavedChanges } from '@/components/admin/unsaved-changes';
 import { BottomSheet, Button, ButtonLink } from '@/components/ui';
 import styles from './admin-shell.module.css';

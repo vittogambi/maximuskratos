@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError } from '@/lib/journey-api';
 import { newCommandKey, patchOutcomeContract } from '@/lib/intervention-api';
 import type { OutcomeContractMeta, PlanOutcomeContractView } from '@/lib/intervention-api';

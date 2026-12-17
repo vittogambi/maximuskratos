@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { weekPeriodLabel } from '@/lib/dashboard-next';
 import { weekLabel } from '@/lib/action-review';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   applyInterventionWeekReview,
   fetchPendingInterventionWeek,

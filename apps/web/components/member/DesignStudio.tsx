@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppIcon } from '@/components/app-icon';
-import { useAuthSession } from '@/components/auth-session-provider';
-import { getAccessToken } from '@/lib/auth-storage';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   availableDesignTerritoryOptions,
   designDraftTerritoryCode,

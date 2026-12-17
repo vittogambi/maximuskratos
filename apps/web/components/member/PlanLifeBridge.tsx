@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Check, ChevronRight, Clock, Link2, Plus, Sparkles, Unlink } from 'lucide-react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, postLife } from '@/lib/life-client';
 import {
   fetchActionLinks,

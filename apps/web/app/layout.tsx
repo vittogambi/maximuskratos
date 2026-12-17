@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import localFont from 'next/font/local';
 import './globals.css';
-import { AuthSessionProvider } from '@/components/auth-session-provider';
+import { AuthSessionProvider } from '@/features/auth/auth-session-provider';
 import {
   organizationJsonLd,
   serializeJsonLd,

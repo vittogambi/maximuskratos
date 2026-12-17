@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Heart, Link2, Moon, Repeat, SlidersHorizontal, Sun } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   deleteDailyReflection,
   saveDailyReflection,

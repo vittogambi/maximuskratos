@@ -7,7 +7,7 @@ import { Button, TextField } from '@/components/ui';
 import styles from '@/components/admin/recorrido.module.css';
 import { apiAdminAlerts, type AdminAlertPage } from '@/lib/api';
 import { formatAlignmentDate } from '@/lib/journey-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 const PAGE_SIZE = 30;
 

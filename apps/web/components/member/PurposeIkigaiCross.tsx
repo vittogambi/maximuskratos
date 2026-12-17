@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeySynthesis, saveSynthesis, type SynthesisActivity, type SynthesisPayload } from '@/lib/journey-api';
 import { CROSS_VALUATION, crossValuationLabel } from '@/lib/direction-ui';
 import { Button } from '@/components/ui/Button';

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ButtonLink } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchMenA1WeekPrep, type MenA1WeekPrepView } from '@/lib/intervention-api';
 import styles from './MenA1PrepBar.module.css';
 

@@ -7,7 +7,7 @@ import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { civilDayLabel } from '@/lib/dashboard-next';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
 import {
   fetchPlanSummary,

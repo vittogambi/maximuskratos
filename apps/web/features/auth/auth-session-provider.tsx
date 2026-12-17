@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { apiLogout, type MeResponse } from '@/lib/api';
-import { clearAccessToken, getAccessToken } from '@/lib/auth-storage';
+import { clearAccessToken, getAccessToken } from '@/lib/auth/auth-storage';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
 import { resetResolveSession, resolveSession } from '@/lib/resolve-session';
 import { clearDirectionExploreHandoff } from '@/lib/direction-explore-handoff';

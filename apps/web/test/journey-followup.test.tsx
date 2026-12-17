@@ -34,7 +34,7 @@ vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 
-vi.mock('@/components/auth-session-provider', () => ({
+vi.mock('@/features/auth/auth-session-provider', () => ({
   useAuthSession: () => ({ status: 'member', user: { id: 'user-fix', email: 'a@fixtures.mk.invalid' } }),
 }));
 
@@ -50,7 +50,7 @@ vi.mock('@/lib/week-plan-api', async () => {
   };
 });
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api');

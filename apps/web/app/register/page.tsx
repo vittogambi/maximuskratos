@@ -2,17 +2,17 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useEffect, useState } from 'react';
-import { useAuthSession } from '@/components/auth-session-provider';
-import { AuthFormError } from '@/components/auth-form-error';
-import { AuthFooterLink, AuthShell } from '@/components/auth-shell';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { AuthFormError } from '@/features/auth/auth-form-error';
+import { AuthFooterLink, AuthShell } from '@/features/auth/auth-shell';
 import { PreloadStill } from '@/components/still-picture';
 import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES } from '@/lib/assets';
-import { AuthSubmitButton } from '@/components/auth-submit-button';
-import { PasswordInput } from '@/components/password-input';
+import { AuthSubmitButton } from '@/features/auth/auth-submit-button';
+import { PasswordInput } from '@/features/auth/password-input';
 import { resolvePostAuthPath } from '@/lib/foundation-access';
 import { apiMe, apiRegister } from '@/lib/api';
-import { useRequireGuest } from '@/lib/use-require-guest';
-import { setAccessToken } from '@/lib/auth-storage';
+import { useRequireGuest } from '@/features/auth/use-require-guest';
+import { setAccessToken } from '@/lib/auth/auth-storage';
 
 function RegisterDescription() {
   return (

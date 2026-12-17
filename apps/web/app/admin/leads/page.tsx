@@ -8,7 +8,7 @@ import { Badge, Button } from '@/components/ui';
 import styles from '@/components/admin/admin.module.css';
 import { apiAdminLeads, downloadAdminLeadsCsv, type Lead } from '@/lib/api';
 import { formatAdminDateTime } from '@/lib/admin-format';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 export default function AdminLeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);

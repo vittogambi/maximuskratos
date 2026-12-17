@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MemberPage } from '@/components/member/MemberPage';
 import { MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   WeekPlanStaleError,
   fetchWeekPlanWeek,

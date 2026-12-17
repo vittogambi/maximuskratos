@@ -15,7 +15,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchMemberIntelligence, type MemberIntelligenceView } from '@/lib/journey-api';
 import { TERRITORIES, territoryHref } from '@/lib/welcome';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';

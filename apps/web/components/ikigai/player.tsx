@@ -29,7 +29,7 @@ import {
   filledCount,
 } from '@/lib/ikigai-ui/format';
 import { reconcileDraft } from '@/lib/ikigai-ui/reconcile';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { readStoredSession } from '@/lib/ikigai-ui/storage';
 
 const STEPS = [

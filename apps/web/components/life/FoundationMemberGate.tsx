@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 const ALLOW = ['/login', '/register', '/forgot-password', '/reset-password', '/fundacion'];
 

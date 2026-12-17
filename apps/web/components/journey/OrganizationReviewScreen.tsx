@@ -9,7 +9,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';
 import { ReviewSummaryWidget, type ReviewSummaryEntry } from '@/components/widgets';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { designSaveError } from '@/lib/design-flow';
 import { JourneyApiError } from '@/lib/journey-api';
 import { addDays, formatWeekRange } from '@/lib/week-screen';

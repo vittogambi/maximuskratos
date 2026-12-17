@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState, type ReactNode, Suspense } from 'react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { AppTopBar } from './AppTopBar';
 import { BottomTabBar } from './BottomTabBar';
 import { MemberSideNav } from './MemberSideNav';
@@ -12,7 +12,7 @@ import { MkMotionProvider } from '@/components/motion/MkMotion';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
 import { refreshAccessOnce } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { foundationSkipsCinematicWelcome, readFoundationAccess } from '@/lib/foundation-access';
 import { shouldHoldWelcomeOnHome, shouldOpenWelcome } from '@/lib/welcome';
 import '@/styles/human-mastery.css';

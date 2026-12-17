@@ -24,11 +24,11 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/components/auth-session-provider', () => ({
+vi.mock('@/features/auth/auth-session-provider', () => ({
   useAuthSession: () => ({ status: 'member', user: { id: 'user-1', email: 'a@fixtures.mk.invalid' } }),
 }));
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
 vi.mock('@/lib/foundation-access', () => ({
   readFoundationAccess: vi.fn(async () => ({ status: 'off', allowed: true, confirmed: false })),

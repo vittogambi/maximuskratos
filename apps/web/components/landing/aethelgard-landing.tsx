@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
-import { AuthCta } from '@/components/auth-cta';
+import { AuthCta } from '@/features/auth/auth-cta';
 import { PublicFooter } from '@/components/public-footer';
 import { PublicNav } from '@/components/public-nav';
 import { FaqAccordionItem } from '@/components/pages/faq-accordion-item';

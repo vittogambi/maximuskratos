@@ -8,7 +8,7 @@ import { usePublicInstantScroll } from '@/components/use-public-instant-scroll';
 import { AppIcon } from '@/components/app-icon';
 import { handleLandingHashClick } from '@/components/landing-hash-link';
 import { Logo } from './logo';
-import { PublicAuthActions } from '@/components/public-auth-actions';
+import { PublicAuthActions } from '@/features/auth/public-auth-actions';
 import styles from './public-nav.module.css';
 import {
   drawerConoceMkNav,

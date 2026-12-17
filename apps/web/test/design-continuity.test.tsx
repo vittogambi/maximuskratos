@@ -44,9 +44,9 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
-vi.mock('@/components/auth-session-provider', () => ({
+vi.mock('@/features/auth/auth-session-provider', () => ({
   useAuthSession: () => ({
     status: authUserRef.id ? 'authenticated' : 'guest',
     user: authUserRef.id ? { id: authUserRef.id, email: 'a@fixtures.mk.invalid' } : null,

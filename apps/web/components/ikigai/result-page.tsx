@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ResultView } from '@/components/ikigai/result-view';
 import { IkigaiShell, trackStops } from '@/components/ikigai/shell';
 import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   IkigaiApiError,
   ikigaiApi,

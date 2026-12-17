@@ -1,4 +1,4 @@
-import { AuthCta } from '@/components/auth-cta';
+import { AuthCta } from '@/features/auth/auth-cta';
 import { DeviceShowcase } from '@/components/device-showcase';
 import { LandingHashLink } from '@/components/landing-hash-link';
 import { HeroBeamMedia } from '@/components/landing/hero-beam-media';

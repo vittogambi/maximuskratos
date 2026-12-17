@@ -10,11 +10,11 @@ const state = vi.fn();
 const welcomeSeen = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
-vi.mock('@/components/auth-session-provider', () => ({
+vi.mock('@/features/auth/auth-session-provider', () => ({
   useAuthSession: () => ({ status: 'authenticated', refresh: vi.fn().mockResolvedValue(undefined) }),
 }));
 vi.mock('@/components/app-shell/ReviewVersionNote', () => ({ ReviewVersionNote: () => null }));
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token' }));
 vi.mock('@/lib/api', () => ({
   apiDiagnosticStart: (...args: unknown[]) => start(...args),
   apiDiagnosticState: (...args: unknown[]) => state(...args),

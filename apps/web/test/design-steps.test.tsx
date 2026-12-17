@@ -10,7 +10,7 @@ import type { DesignContext, DesignView } from '@/lib/intervention-api';
 
 const patchDesignMock = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
 vi.mock('@/lib/intervention-api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/intervention-api')>('@/lib/intervention-api');

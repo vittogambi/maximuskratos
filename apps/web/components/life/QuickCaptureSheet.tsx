@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, Calendar, Check, ChevronRight, Compass } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { saveLifeActivityLog, type LifeActivityLogDto } from '@/lib/life-v7-api';
 import styles from './QuickCaptureSheet.module.css';
 

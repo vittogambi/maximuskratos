@@ -1,5 +1,5 @@
-import { setAccessToken } from './auth-storage';
-import { toAuthUserMessage, type AuthErrorContext } from './auth-errors';
+import { setAccessToken } from './auth/auth-storage';
+import { toAuthUserMessage, type AuthErrorContext } from './auth/auth-errors';
 import type { WelcomeState } from './welcome';
 
 /** Absolute API origin (Swagger, server-side). */

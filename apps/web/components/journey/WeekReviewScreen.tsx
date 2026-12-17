@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { weekPeriodLabel } from '@/lib/dashboard-next';
 import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';

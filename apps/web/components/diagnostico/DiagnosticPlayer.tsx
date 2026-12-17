@@ -3,14 +3,14 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import {
   apiDiagnosticState,
   apiDiagnosticSubmitResponse,
   type DiagnosticState,
   type QuestionDto,
 } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeySynthesis, saveSynthesis } from '@/lib/journey-api';
 import { ambitoPathForTerritory, continuePastModule } from '@/lib/diagnostic-continue';
 import { AppIcon } from '@/components/app-icon';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { getAccessToken, setAccessToken } from '@/lib/auth-storage';
+import { getAccessToken, setAccessToken } from '@/lib/auth/auth-storage';
 import { suggestionByKey } from '@/lib/life/catalog';
 import styles from '@/components/life/Fundacion.module.css';
 import { InventoryScreen } from '@/app/fundacion/InventoryScreen';

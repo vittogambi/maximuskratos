@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronLeft, Edit3, Plus, Target } from 'lucide-react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchMemberIntelligence, savePurposeComponent, type MemberIntelligenceView } from '@/lib/journey-api';
 import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { MemberPage } from './MemberPage';

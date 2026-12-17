@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { IkigaiShell } from '@/components/ikigai/shell';
 import { IkigaiRings } from '@/components/member/visuals/MasteryArt';
 import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   IkigaiApiError,
   ikigaiApi,

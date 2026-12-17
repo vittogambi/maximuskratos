@@ -533,7 +533,7 @@ El monorepo tiene tres piezas que arman este ciclo.
 
 El navegador no llama al puerto 4000. `apps/web/lib/api.ts` usa origen vacío en local, así que el fetch va a `/api/v1/...` del mismo host. `apps/web/next.config.ts` reescribe `/api/v1/:path*` hacia `http://localhost:4000/api/v1/:path*`. El prefijo global de Nest está en `apps/api/src/main.ts`: `api/v1`.
 
-Casi todas las rutas de miembro exigen `JwtAuthGuard` y `DiagnosticOpenGuard`. El token de acceso vive en el cliente (`apps/web/lib/auth-storage.ts`). El refresh va por cookie. El helper `send` de `apps/web/lib/journey-api.ts` pone `Authorization: Bearer` y `Content-Type: application/json`.
+Casi todas las rutas de miembro exigen `JwtAuthGuard` y `DiagnosticOpenGuard`. El token de acceso vive en el cliente (`apps/web/lib/auth/auth-storage.ts`). El refresh va por cookie. El helper `send` de `apps/web/lib/journey-api.ts` pone `Authorization: Bearer` y `Content-Type: application/json`.
 
 `JourneyModule` (`apps/api/src/journey/journey.module.ts`) registra tres controladores: `JourneyController`, `AccompanimentController` e `InterventionController`, más `JourneyService`, `AccompanimentService` e `InterventionService`.
 

@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { FormEvent, Suspense, useState } from 'react';
-import { AuthShell } from '@/components/auth-shell';
-import { useRequireGuest } from '@/lib/use-require-guest';
-import { AuthSubmitButton } from '@/components/auth-submit-button';
+import { AuthShell } from '@/features/auth/auth-shell';
+import { useRequireGuest } from '@/features/auth/use-require-guest';
+import { AuthSubmitButton } from '@/features/auth/auth-submit-button';
 import { apiForgotPassword } from '@/lib/api';
 
 function ForgotPasswordForm() {

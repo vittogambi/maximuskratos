@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { AppIcon } from '@/components/app-icon';
-import { AuthCta } from '@/components/auth-cta';
+import { AuthCta } from '@/features/auth/auth-cta';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import {
   INTERACTION_SPRING,

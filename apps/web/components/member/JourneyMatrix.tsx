@@ -6,7 +6,7 @@ import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { apiDiagnosticStartTerritory } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import {
   actActionLabel,

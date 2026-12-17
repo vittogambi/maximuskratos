@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useAuthSession } from '@/components/auth-session-provider';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import {
   JourneyApiError,
   fetchOccasionSummary,
@@ -14,7 +14,7 @@ import {
   type CalendarPayload,
   type OccasionSummaryPayload,
 } from '@/lib/journey-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { civilDayLabel } from '@/lib/dashboard-next';
 import { mondayOf } from '@/lib/life-week';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';

@@ -6,7 +6,7 @@ vi.mock('../lib/life-slice-gate', () => ({
   lifeSliceEnabled: vi.fn(),
 }));
 
-vi.mock('@/lib/auth-storage', () => ({
+vi.mock('@/lib/auth/auth-storage', () => ({
   getAccessToken: vi.fn(() => 'token'),
   setAccessToken: vi.fn(),
   clearAccessToken: vi.fn(),

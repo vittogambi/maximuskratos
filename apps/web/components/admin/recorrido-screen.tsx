@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { RecorridoView } from '@/components/admin/recorrido-view';
 import { apartadoFrom, patchRecorridoQuery, vistaFrom, type Apartado, type Vista } from '@/components/admin/recorrido-reading';
 import { apiAdminJourney, apiAdminResponses, type AdminJourney, type AdminResponsePage } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 type Load<T> = { key: string; data: T | null; error: string; loading: boolean };
 

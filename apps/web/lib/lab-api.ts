@@ -1,5 +1,5 @@
 import { apiRefresh, getApiBaseUrl } from './api';
-import { getAccessToken, setAccessToken } from './auth-storage';
+import { getAccessToken, setAccessToken } from './auth/auth-storage';
 
 export class LabApiError extends Error {
   status: number;

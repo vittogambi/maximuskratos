@@ -17,8 +17,8 @@ import {
   Target,
 } from 'lucide-react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
-import { useAuthSession } from '@/components/auth-session-provider';
-import { getAccessToken } from '@/lib/auth-storage';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   fetchCalendarSummary,
   monthGridBoundsFor,

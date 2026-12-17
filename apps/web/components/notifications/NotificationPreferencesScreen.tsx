@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { refreshAccessOnce } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   fetchNotificationsInbox,
   updateNotificationPreferences,

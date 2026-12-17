@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';

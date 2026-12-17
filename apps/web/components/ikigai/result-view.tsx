@@ -7,7 +7,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';
 import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import type {
   ExperimentContext,

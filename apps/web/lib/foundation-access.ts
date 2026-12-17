@@ -1,6 +1,6 @@
 import { fetchAuthed, type MeResponse } from '@/lib/api';
-import { getPostAuthPath, safeNextPath } from '@/lib/auth-redirect';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getPostAuthPath, safeNextPath } from '@/lib/auth/auth-redirect';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 
 export type FoundationAccessStatus =

@@ -2,14 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { AuthShell } from '@/components/auth-shell';
+import { AuthShell } from '@/features/auth/auth-shell';
 import { resolvePostAuthPath } from '@/lib/foundation-access';
 import { apiMe, apiRefresh } from '@/lib/api';
 import {
   clearAccessToken,
   getAccessToken,
   setAccessToken,
-} from '@/lib/auth-storage';
+} from '@/lib/auth/auth-storage';
 
 /** Legacy route — redirects to admin or home. */
 export default function AppRedirectPage() {

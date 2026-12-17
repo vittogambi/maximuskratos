@@ -8,7 +8,7 @@ import { CheckboxField } from '@/components/ui/Checkbox';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { cn } from '@/lib/cn';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError, fetchPlanSummary } from '@/lib/journey-api';
 import { activateInterventionPlan, newCommandKey, type DesignView } from '@/lib/intervention-api';
 import { getLife } from '@/lib/life-client';

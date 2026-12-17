@@ -23,11 +23,11 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/components/auth-session-provider', () => ({
+vi.mock('@/features/auth/auth-session-provider', () => ({
   useAuthSession: () => ({ status: 'authenticated', user: { id: 'u-6b', email: 'u@fixtures.mk.invalid' } }),
 }));
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-6b' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-6b' }));
 
 vi.mock('@/lib/week-plan-api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/week-plan-api')>('@/lib/week-plan-api');

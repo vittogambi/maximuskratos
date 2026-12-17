@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { clearDirectionExploreHandoff, resolveDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { designSaveError } from '@/lib/design-flow';
 import { patchDesign, type DesignView, type ResultMode } from '@/lib/intervention-api';

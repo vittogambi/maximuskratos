@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useState } from 'react';
-import { AuthShell } from '@/components/auth-shell';
-import { AuthSubmitButton } from '@/components/auth-submit-button';
-import { PasswordInput } from '@/components/password-input';
+import { AuthShell } from '@/features/auth/auth-shell';
+import { AuthSubmitButton } from '@/features/auth/auth-submit-button';
+import { PasswordInput } from '@/features/auth/password-input';
 import { apiResetPassword } from '@/lib/api';
 
 function ResetPasswordForm() {

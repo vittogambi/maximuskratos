@@ -1,4 +1,4 @@
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 const KEY = 'mk-design-resume';
 

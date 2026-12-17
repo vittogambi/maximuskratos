@@ -3,7 +3,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchDirectionOverview, type DirectionOverview } from '@/lib/journey-api';
 import { MemberLoading, MemberNote } from './MemberState';
 import { PurposeEvidence } from './PurposeEvidence';

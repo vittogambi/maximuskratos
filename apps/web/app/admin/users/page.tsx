@@ -8,7 +8,7 @@ import styles from '@/components/admin/admin.module.css';
 import { Badge } from '@/components/ui/badge';
 import { apiAdminUsers, type AdminUser } from '@/lib/api';
 import { formatAdminDate, formatOnboarding } from '@/lib/admin-format';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 type RoleFilter = 'ALL' | 'ADMIN' | 'USER';
 

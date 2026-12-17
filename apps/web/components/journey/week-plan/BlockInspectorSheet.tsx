@@ -21,7 +21,7 @@ import {
   type RestWindow,
   type WeekPlanWeekView,
 } from '@/lib/week-plan-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import styles from './BlockInspectorSheet.module.css';
 
 const DAY_PILLS = [

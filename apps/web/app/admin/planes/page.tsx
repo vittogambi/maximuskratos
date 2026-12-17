@@ -13,7 +13,7 @@ import {
   type PlanInput,
 } from '@/lib/api';
 import { formatCurrency, formatPeriod } from '@/lib/billing-format';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 
 type PlanFormValues = {
   priceAmount: string;

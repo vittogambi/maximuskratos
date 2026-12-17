@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { closeWeek, previewWeek, type CalendarPayload } from '@/lib/journey-api';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { reviewGuidance } from '@/lib/review-guidance';
 import { addDays } from '@/lib/week-screen';
 import { Button, ButtonLink } from '@/components/ui/Button';

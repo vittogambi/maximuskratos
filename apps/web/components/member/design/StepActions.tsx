@@ -11,7 +11,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
 import { cn } from '@/lib/cn';
 import { DesignStepContext } from './DesignStepContext';
-import { getAccessToken } from '@/lib/auth-storage';
+import { getAccessToken } from '@/lib/auth/auth-storage';
 import { designSaveError } from '@/lib/design-flow';
 import { patchDesign, type ContentMark, type DesignAction, type DesignView, type Template } from '@/lib/intervention-api';
 import {

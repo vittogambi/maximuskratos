@@ -1,4 +1,4 @@
-import { authErrorTitle, type AuthErrorContext } from '@/lib/auth-errors';
+import { authErrorTitle, type AuthErrorContext } from '@/lib/auth/auth-errors';
 
 type AuthFormErrorProps = {
   message: string;

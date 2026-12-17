@@ -21,7 +21,7 @@ vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 
-vi.mock('@/lib/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
 
 vi.mock('@/lib/week-plan-api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/week-plan-api')>('@/lib/week-plan-api');
