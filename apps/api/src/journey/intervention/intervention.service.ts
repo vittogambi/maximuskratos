@@ -1,18 +1,18 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { parseOriginInput, presentPlanOrigin, resolveVerifiedPlanOrigin } from './plan-origin';
-import { answerLedger } from '../instrumentos/answer-ledger';
-import { loadActionSchedules } from './action-schedules.db';
-import { addIsoDays } from './civil-date';
-import { reviewAppliesFrom, weekStartForDay } from './civil-week';
-import { JourneyClock, journeyNow } from './journey-clock';
-import { JourneyService, type WeekExtras } from './journey.service';
-import { activationBlock, planActivationInput, weekFallsInPause } from './plan-lifecycle';
-import { previewWeek } from './apply-week';
-import { weekCounts } from './week-count';
-import { executionStats } from './intervention/execution-coverage';
-import { choicesForReview, weekDecisionFromChoice, type MemberReviewChoice } from './intervention/review-decision';
+import { PrismaService } from '../../prisma/prisma.service';
+import { parseOriginInput, presentPlanOrigin, resolveVerifiedPlanOrigin } from '../plan-origin';
+import { answerLedger } from '../../instrumentos/answer-ledger';
+import { loadActionSchedules } from '../action-schedules.db';
+import { addIsoDays } from '../civil-date';
+import { reviewAppliesFrom, weekStartForDay } from '../civil-week';
+import { JourneyClock, journeyNow } from '../journey-clock';
+import { JourneyService, type WeekExtras } from '../journey.service';
+import { activationBlock, planActivationInput, weekFallsInPause } from '../plan-lifecycle';
+import { previewWeek } from '../apply-week';
+import { weekCounts } from '../week-count';
+import { executionStats } from './execution-coverage';
+import { choicesForReview, weekDecisionFromChoice, type MemberReviewChoice } from './review-decision';
 import {
   digestAction,
   pendingForWeek,
@@ -21,7 +21,7 @@ import {
   withReviewHistory,
   type PendingPlanReview,
   type ReviewMeaning,
-} from './intervention/week-review-pending';
+} from './week-review-pending';
 import {
   deriveIndicatorFromReview,
   digestMenA1Evidence,
@@ -31,9 +31,9 @@ import {
   validateConfirmPrep,
   type MenA1PrepPayload,
   type MenA1ReviewOutcomes,
-} from './intervention/men-a1-prep';
-import { parseContentTags, PLAN_LINKS } from './plan-gate';
-import { readDirectionFields } from './member-direction';
+} from './men-a1-prep';
+import { parseContentTags, PLAN_LINKS } from '../plan-gate';
+import { readDirectionFields } from '../member-direction';
 import {
   buildOutcomeContract,
   contractFromPlanRow,
@@ -47,7 +47,7 @@ import {
   suggestIndicatorLink,
   type OutcomeAssessmentRow,
   type PlanOutcomeContractStore,
-} from './plan-outcome-contract';
+} from '../plan-outcome-contract';
 import {
   activeIndicators,
   buildReadings,
@@ -63,8 +63,8 @@ import {
   type Recognition,
   type StoredRecognition,
   type Template,
-} from './intervention/engine';
-import { packByTerritory } from './intervention/registry';
+} from './engine';
+import { packByTerritory } from './registry';
 import {
   presentGoals,
   presentModifiers,
@@ -72,7 +72,7 @@ import {
   presentStoredIndicator,
   presentStoredTemplate,
   presentTemplate,
-} from './intervention/presentation-copy';
+} from './presentation-copy';
 import {
   DesignInputError,
   HEALTH_MARKS,
@@ -96,9 +96,9 @@ import {
   type PlanDesign,
   type ResultMode,
   type WorkPattern,
-} from './intervention/plan-design';
-import { decideAction } from '../instrumentos/restrictions';
-import { actionCountsInWeek } from './action-window';
+} from './plan-design';
+import { decideAction } from '../../instrumentos/restrictions';
+import { actionCountsInWeek } from '../action-window';
 import {
   ReviewInputError,
   actionChangesResultMeaning,
@@ -109,7 +109,7 @@ import {
   type PendingActionChange,
   type PendingAddition,
   type ReviewActionKind,
-} from './intervention/action-review';
+} from './action-review';
 
 const PROPOSAL_KIND = 'INTERVENTION_PLAN';
 const MEASURE_STATUS = 'MEASURED';
@@ -133,7 +133,7 @@ type ProposalPayload = {
   lastReviewChoice?: MemberReviewChoice | null;
   lastReviewAt?: string | null;
   pendingReviews?: Record<string, PendingPlanReview>;
-  reviewHistory?: Record<string, import('./intervention/week-review-pending').ReviewHistoryEntry>;
+  reviewHistory?: Record<string, import('./week-review-pending').ReviewHistoryEntry>;
   design?: PlanDesign;
 };
 
@@ -2525,7 +2525,7 @@ export class InterventionService {
       }),
       history: [],
     };
-    const patch: Partial<import('./plan-outcome-contract').PlanOutcomeContract> = {};
+    const patch: Partial<import('../plan-outcome-contract').PlanOutcomeContract> = {};
     if (input.soughtOutcome !== undefined) patch.soughtOutcome = input.soughtOutcome.trim();
     if (input.criterion !== undefined) patch.criterion = input.criterion.trim();
     if (input.criterionStatus !== undefined) patch.criterionStatus = input.criterionStatus;

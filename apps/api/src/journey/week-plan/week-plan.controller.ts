@@ -1,11 +1,11 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Request, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import { NoStoreInterceptor } from '../admin/no-store.interceptor';
-import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
-import { CommercialWriteGuard } from '../billing/commercial-write.guard';
-import { DiagnosticOpenGuard } from '../diagnostic/diagnostic-open.guard';
-import { FoundationAccessGuard } from './life/foundation.guard';
+import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
+import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { CommercialWriteGuard } from '../../billing/commercial-write.guard';
+import { DiagnosticOpenGuard } from '../../diagnostic/diagnostic-open.guard';
+import { FoundationAccessGuard } from '../life/foundation.guard';
 import { WeekPlanService } from './week-plan.service';
 
 @ApiTags('journey')

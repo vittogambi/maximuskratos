@@ -7,20 +7,20 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { ContentTag } from '../instrumentos/restrictions';
-import { PrismaService } from '../prisma/prisma.service';
-import { loadActionSchedules } from './action-schedules.db';
-import { JourneyClock, journeyNow } from './journey-clock';
-import { JourneyService } from './journey.service';
-import { addIsoDays } from './civil-date';
-import { weekEndSunday } from './civil-week';
+import type { ContentTag } from '../../instrumentos/restrictions';
+import { PrismaService } from '../../prisma/prisma.service';
+import { loadActionSchedules } from '../action-schedules.db';
+import { JourneyClock, journeyNow } from '../journey-clock';
+import { JourneyService } from '../journey.service';
+import { addIsoDays } from '../civil-date';
+import { weekEndSunday } from '../civil-week';
 import {
   assertOrganizationReviewComplete,
   parseOrganizationReview,
   type OrganizationReview,
-} from './week-plan/week-organization-review';
-import { buildOutcomeContract } from './plan-outcome-contract';
-import { parseContentTags } from './plan-gate';
+} from './week-organization-review';
+import { buildOutcomeContract } from '../plan-outcome-contract';
+import { parseContentTags } from '../plan-gate';
 import {
   TIMEZONE,
   WEEK_PLAN_STATUS_CONFIRMED,
@@ -54,7 +54,7 @@ import {
   type ActionReference,
   type PlanTerritory,
   type WeekPlanPayload,
-} from './week-plan/week-plan';
+} from './week-plan';
 import {
   WeekPlanReferenceError,
   buildAvailableActions,
@@ -62,7 +62,7 @@ import {
   validatePlacements,
   type PersonalPlanRow,
   type ReferenceStatus,
-} from './week-plan/week-actions';
+} from './week-actions';
 
 const PLAN_ACTION_SELECT = {
   id: true,

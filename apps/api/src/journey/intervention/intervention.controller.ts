@@ -1,13 +1,13 @@
 import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query, Request, UseGuards, UseInterceptors } from '@nestjs/common';
-import type { MemberReviewChoice } from './intervention/review-decision';
-import type { ActionChangeInput, AdditionInput } from './intervention/action-review';
-import type { MenA1ReviewOutcomes } from './intervention/men-a1-prep';
+import type { MemberReviewChoice } from './review-decision';
+import type { ActionChangeInput, AdditionInput } from './action-review';
+import type { MenA1ReviewOutcomes } from './men-a1-prep';
 import { SkipThrottle } from '@nestjs/throttler';
-import { NoStoreInterceptor } from '../admin/no-store.interceptor';
-import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
-import { CommercialWriteGuard } from '../billing/commercial-write.guard';
-import { DiagnosticOpenGuard } from '../diagnostic/diagnostic-open.guard';
-import { FoundationAccessGuard } from './life/foundation.guard';
+import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
+import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { CommercialWriteGuard } from '../../billing/commercial-write.guard';
+import { DiagnosticOpenGuard } from '../../diagnostic/diagnostic-open.guard';
+import { FoundationAccessGuard } from '../life/foundation.guard';
 import { InterventionService } from './intervention.service';
 
 @Controller('journey/intervention')

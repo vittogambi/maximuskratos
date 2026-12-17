@@ -2,21 +2,21 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { FORMULARIO_COMPLETO_REF } from '@mk/database';
-import { PrismaService } from '../prisma/prisma.service';
-import { TERRITORIES, type Territory } from '../instrumentos/glossary';
-import { decideAction, type ContentTag } from '../instrumentos/restrictions';
-import { answerLedger } from '../instrumentos/answer-ledger';
-import { accountTextsFromLedger, healthFactFromLedger } from '../instrumentos/ledger-account';
-import { parseContentTags, parseConversation, parseHealthLimit, unfinishedHelp, type HealthLimitOutcome } from './plan-gate';
-import { JourneyClock } from './journey-clock';
-import { canonicalHash } from './accompaniment/canon';
-import { devolutionOf, type AccountSources } from './accompaniment/devolution';
-import { familyById } from './accompaniment/families';
-import { draftAccompanimentHelp, type HelpDraftV2 } from './accompaniment/help';
-import { assessObservation, depthContrast, type ExperimentAspect, type ExperimentDecision, type ObservationStatus, type RecipientState } from './accompaniment/experiments';
-import { limitsForAction, proposeAccompaniment, type AccompanimentInput, type AccompanimentProposal } from './accompaniment/rules';
-import type { RejectedInterpretation } from './accompaniment/personalization';
-import { BARRIERS, declarationToGoal, isGoalKind, RULES_VERSION, type BarrierChoice, type BarrierKind, type GoalKind, type Situation } from './accompaniment/vocab';
+import { PrismaService } from '../../prisma/prisma.service';
+import { TERRITORIES, type Territory } from '../../instrumentos/glossary';
+import { decideAction, type ContentTag } from '../../instrumentos/restrictions';
+import { answerLedger } from '../../instrumentos/answer-ledger';
+import { accountTextsFromLedger, healthFactFromLedger } from '../../instrumentos/ledger-account';
+import { parseContentTags, parseConversation, parseHealthLimit, unfinishedHelp, type HealthLimitOutcome } from '../plan-gate';
+import { JourneyClock } from '../journey-clock';
+import { canonicalHash } from './canon';
+import { devolutionOf, type AccountSources } from './devolution';
+import { familyById } from './families';
+import { draftAccompanimentHelp, type HelpDraftV2 } from './help';
+import { assessObservation, depthContrast, type ExperimentAspect, type ExperimentDecision, type ObservationStatus, type RecipientState } from './experiments';
+import { limitsForAction, proposeAccompaniment, type AccompanimentInput, type AccompanimentProposal } from './rules';
+import type { RejectedInterpretation } from './personalization';
+import { BARRIERS, declarationToGoal, isGoalKind, RULES_VERSION, type BarrierChoice, type BarrierKind, type GoalKind, type Situation } from './vocab';
 
 export type AccompanimentBody = {
   goalText?: string | null;
