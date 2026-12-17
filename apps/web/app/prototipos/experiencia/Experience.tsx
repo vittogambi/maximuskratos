@@ -740,6 +740,17 @@ export function Experience() {
               excess={excess}
               onEdit={(id) => editActivity(id, 'review')}
               onAccept={(overloadAccepted) => patch({ overloadAccepted })}
+              onAllowTogether={(a, b) =>
+                setDraft((current) => ({
+                  ...current,
+                  activities: current.activities.map((item) => {
+                    if (item.id !== a && item.id !== b) return item;
+                    const other = item.id === a ? b : a;
+                    if (item.compatibleWith.includes(other)) return item;
+                    return { ...item, compatibleWith: [...item.compatibleWith, other] };
+                  }),
+                }))
+              }
               onBack={() => go('insight')}
               onNext={() => go('done')}
             />

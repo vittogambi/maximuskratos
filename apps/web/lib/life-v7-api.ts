@@ -282,13 +282,13 @@ export type RoutineSnapshotDto = {
 };
 
 export async function fetchRoutineSnapshots(token: string, limit = 20): Promise<RoutineSnapshotDto[]> {
-  const res = await getLife<{ snapshots?: RoutineSnapshotDto[] }>(`/routine-snapshots?limit=${limit}`, token);
-  if (!res.ok || !Array.isArray(res.body?.snapshots)) return [];
-  return res.body.snapshots;
+  const res = await getLife(token, `/life/routine-snapshots?limit=${limit}`);
+  if (res.unknown || res.status >= 400 || !Array.isArray(res.body?.snapshots)) return [];
+  return res.body.snapshots as RoutineSnapshotDto[];
 }
 
 export async function fetchRoutineSnapshotById(token: string, id: string): Promise<RoutineSnapshotDto | null> {
-  const res = await getLife<{ snapshot?: RoutineSnapshotDto }>(`/routine-snapshots/${encodeURIComponent(id)}`, token);
-  if (!res.ok || !res.body?.snapshot) return null;
-  return res.body.snapshot;
+  const res = await getLife(token, `/life/routine-snapshots/${encodeURIComponent(id)}`);
+  if (res.unknown || res.status >= 400 || !res.body?.snapshot) return null;
+  return res.body.snapshot as RoutineSnapshotDto;
 }

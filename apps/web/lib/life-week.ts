@@ -22,6 +22,36 @@ export function isoFromWeekday(weekStart: string, weekday: number): string {
   return addIsoDays(weekStart, weekday - 1);
 }
 
+const WEEKDAY_LONG = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
+const MONTH_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
+const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
+
+function civilParts(iso: string): { year: number; month: number; day: number } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [year, month, day] = iso.split('-').map(Number);
+  if (!year || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+/** Weekday and calendar day taken from the civil date, not from a UTC instant of local midnight. */
+export function longCivilDay(iso: string): string {
+  const parts = civilParts(iso);
+  if (!parts) return iso;
+  const weekday = WEEKDAY_LONG[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()];
+  return `${weekday} ${parts.day} de ${MONTH_LONG[parts.month - 1]}`;
+}
+
+/** Compact range of a Monday-start week, for example 7–13 dic. */
+export function shortWeekRange(weekStart: string): string {
+  const parts = civilParts(weekStart);
+  if (!parts) return weekStart;
+  const endIso = addIsoDays(weekStart, 6);
+  const end = civilParts(endIso);
+  if (!end) return weekStart;
+  if (parts.month === end.month) return `${parts.day}–${end.day} ${MONTH_SHORT[parts.month - 1]}`;
+  return `${parts.day} ${MONTH_SHORT[parts.month - 1]}–${end.day} ${MONTH_SHORT[end.month - 1]}`;
+}
+
 export function santiagoToday(clock = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(clock);
 }
