@@ -7,7 +7,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 import { FieldStep } from '@/components/ikigai/field-step';
-import { IkigaiHypothesisBuilder } from '@/components/ikigai/hypothesis-step';
 import { IkigaiIdeaLibrary } from '@/components/ikigai/idea-library';
 import { ResultView } from '@/components/ikigai/result-view';
 import { IkigaiShell } from '@/components/ikigai/shell';
@@ -111,18 +110,17 @@ describe('ikigai player copy', () => {
   it('renders start screen', () => {
     const html = renderToStaticMarkup(<StartView />);
     const body = text(html);
-    expect(body).toContain('Empieza por ordenar las piezas.');
+    expect(body).toContain('Descubre conexiones.');
     expect(body).toContain('Tu avance queda guardado y tus respuestas no se publican.');
+    expect(body).toContain('Consultando tus exploraciones');
     expect(body).not.toContain('este dispositivo');
-    expect(body).toContain('Empezar');
+    expect(body).not.toContain('Empezar');
     expect(body).toContain('Salir');
     expect(html).toContain('mk-shield.png');
     expect(body).not.toMatch(/\bMK\b/);
     expect(body).toContain('Versión en revisión');
-    expect(html).toContain('/images/ikigai/ikigai-hero-960.webp');
-    expect(html).toContain('image/avif');
-    expect(html).toContain('fetchPriority="high"');
-    expect(html).not.toMatch(/ikigai-hero-960\.webp"[^>]*loading="lazy"/);
+    expect(html).toContain('Cuatro círculos conectados alrededor de ti');
+    expect(body).toContain('Tú');
     expect(body).not.toContain('Antes de empezar');
     expect(body).not.toMatch(/hipótesis/i);
     expect(body).not.toMatch(/purpose_score|este es tu propósito|Mi propósito es/i);
@@ -197,27 +195,6 @@ describe('ikigai player copy', () => {
     const selectable = selectableByField(draft);
     expect(selectable.PASION.map((i) => i.text)).toEqual(['explicar cosas difíciles']);
     expect(selectable.CAPACIDAD).toEqual([]);
-    const html = renderToStaticMarkup(
-      <IkigaiHypothesisBuilder
-        definition={definition}
-        draft={draft}
-        onChange={() => undefined}
-        onExplore={() => undefined}
-        onStopExplore={() => undefined}
-        onNoHypothesis={() => undefined}
-        onEditField={() => undefined}
-      />,
-    );
-    expect(html).toContain('1 idea');
-    expect(html).toContain('Conecta tus ideas');
-    expect(html).toContain('Guardar posibilidad');
-    expect(html).toContain('PASIÓN');
-    expect(html).toContain('IKIGAI');
-    expect(html).toContain('explicar cosas difíciles');
-    expect(html).not.toContain('¿Qué actividades disfrutas');
-    expect(html).not.toContain('Lo que te mueve: no');
-    expect(html).not.toContain('Ayuda de campo');
-    expect(html).not.toContain('3 de 4');
   });
 
   it('renders empty-hypothesis result without scores', () => {

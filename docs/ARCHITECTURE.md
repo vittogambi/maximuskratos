@@ -96,7 +96,7 @@ Esto sigue en el código. No está resuelto.
 - Hay dos ciclos: `lib/journey-api.ts` con `lib/intervention-api.ts`, y `ClockField.tsx` con `TimeControls.tsx`.
 - `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` concentran demasiadas responsabilidades.
 - Siguen montados `?legacy=1`, `/semana/acciones` y el organizador de `WeekPlan`. No se retiran hasta demostrar que la pantalla vigente cubre el mismo caso.
-- Hay pantallas que solo importan los tests: `PlansScreen`, `PurposeScreen`, `ExcelProfile` y un grupo pequeño alrededor de `PlansScreen`. El inventario fino sale de Knip. No se borran en el mismo cambio que este documento.
+- `PlansScreen`, `PurposeScreen`, `ExcelProfile` y el formulario de plan que solo usaban los tests ya no están. El perfil vigente es `MasterProfileScreen`. La dirección vigente es `DirectionScreen`. El diseño de un plan es `DesignStudio`. `IkigaiCross` sigue porque el cruce vigente (`PurposeIkigaiCross`) no cubre el mismo editor.
 
 ## Objetivo, todavía no implementado
 

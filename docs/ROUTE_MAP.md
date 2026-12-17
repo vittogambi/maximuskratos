@@ -66,6 +66,5 @@ No está muerto. Sigue en un recorrido real, aunque no sea el principal.
 
 No los trates como la pantalla vigente.
 
-- `components/journey/PlansScreen.tsx` y `PurposeScreen.tsx`: el recorrido usa `PlansIndex` y `DirectionScreen`. Esos dos archivos solo los importan tests.
-- `components/profile/ExcelProfile.tsx`: el perfil vigente es `MasterProfileScreen`.
+- `PlansScreen`, `PurposeScreen` y `ExcelProfile` se retiraron. El recorrido usa `PlansIndex`, `DirectionScreen` y `MasterProfileScreen`.
 - `app/prototipos/vida` y `app/prototipos/experiencia`: las rutas `/prototipos/*` responden 404 si `MK_LIFE_LAB` no está autorizado. Varios módulos de esas carpetas sí los importa el producto. Están listados como deuda en `docs/ARCHITECTURE.md`.

@@ -86,7 +86,7 @@ export function parseContentTags(value: unknown): ContentTag[] | null {
 
 /**
  * Content tags per guide. Guides only prepare a draft, so none of them carry tags.
- * Keys must match apps/web/lib/plan-guides.ts.
+ * The retired plan form used these ids. The gate still recognizes them.
  */
 export const GUIDE_TAGS: Record<string, ContentTag[]> = {
   resultado: [],

@@ -101,7 +101,7 @@ describe('P09b pasos 2 y 3', () => {
     const user = userEvent.setup();
     render(<StepResult design={baseDesign()} onSaved={vi.fn()} />);
     expect(screen.getByText('Ordenar la semana')).toBeTruthy();
-    expect(screen.getByText('¿Qué quieres conseguir?')).toBeTruthy();
+    expect(screen.getByText('¿Qué quieres que sea distinto?')).toBeTruthy();
     const card = document.querySelector('.mk-dp-result__change-card');
     expect(card?.textContent).not.toContain('Para no improvisar');
     await user.click(screen.getByText('Detalles adicionales'));
@@ -113,7 +113,7 @@ describe('P09b pasos 2 y 3', () => {
     const user = userEvent.setup();
     render(<StepStrategy design={baseDesign({ resumeStep: 3 })} onSaved={vi.fn()} />);
     expect(screen.queryByText('Proteger un bloque')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Explorar estrategias' }));
+    await user.click(screen.getByRole('button', { name: 'Explorar ideas' }));
     expect(screen.getByText('Proteger un bloque')).toBeTruthy();
   });
 });

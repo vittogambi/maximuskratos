@@ -86,9 +86,6 @@ import { DiagnosticPlayer } from '@/components/diagnostico/DiagnosticPlayer';
 import { CalendarScreen } from '@/components/journey/CalendarScreen';
 import { WeekReviewScreen } from '@/components/journey/WeekReviewScreen';
 import { IkigaiCross } from '@/components/journey/IkigaiCross';
-import { PlansScreen } from '@/components/journey/PlansScreen';
-import { PurposeScreen } from '@/components/journey/PurposeScreen';
-import { ExcelProfile } from '@/components/profile/ExcelProfile';
 
 const NOTE = 'Nota interna del evaluador: no mostrar esta frase.';
 const SAVED_AT = '2026-10-13T02:30:00.000Z';
@@ -102,17 +99,6 @@ const savedAlignment: AlignmentReading = {
   coverage: { answered: 9, required: 9 },
   revision: 2,
   directionStatus: 'PROVISIONAL',
-};
-
-const partialAlignment: AlignmentReading = {
-  status: 'partial',
-  total: null,
-  pillars: { E: 100, M: null, C: null },
-  savedAt: SAVED_AT,
-  methodVersion: 'iad-mk-0.1-borrador',
-  coverage: { answered: 3, required: 9 },
-  revision: 1,
-  directionStatus: 'EXPLORANDO',
 };
 
 function session(question: QuestionDto, intro: boolean): DiagnosticState {
@@ -558,93 +544,6 @@ describe('cross, plan and review without a browser', () => {
     expect(saved.combinations[0]?.valuation).toBe('PARTIAL');
   });
 
-  it('sends the chosen link and value, and keeps the draft when the gate refuses', async () => {
-    const user = userEvent.setup();
-    synthesisMock.mockResolvedValue({
-      version: 'cruce-cualitativo@1',
-      activities: [],
-      links: [],
-      combinations: [],
-      purpose: { status: 'PROVISIONAL', parts: {}, generated: '', edited: 'Quiero probar escribir.', open: [] },
-      catalog: {},
-      values: ['Claridad mental'],
-      standards: [],
-      purposeRevisionId: 'rev-9',
-      revision: 2,
-    });
-    createPlanMock.mockRejectedValueOnce(new JourneyApiError(
-      'Falta cerrar el cuestionario.',
-      403,
-      'FORMULARIO_REQUIRED',
-      '/diagnostico',
-      ['Terminar el cuestionario'],
-    ));
-    render(<PlansScreen />);
-    await user.type(await screen.findByLabelText('Resultado buscado'), 'Un ensayo usable');
-    await user.type(screen.getByLabelText('Cómo sabrás que ocurrió'), 'Hay un párrafo leíble.');
-    await user.selectOptions(screen.getByLabelText('Vínculo con tu dirección'), 'DIRECT');
-    await user.selectOptions(screen.getByLabelText('Valor o estándar que orienta esta decisión'), 'Claridad mental');
-    await user.clear(screen.getByLabelText('Entregable delimitado'));
-    await user.type(screen.getByLabelText('Entregable delimitado'), 'Texto propio de ayuda');
-    await user.click(screen.getByRole('button', { name: 'Crear plan' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Terminar el cuestionario');
-    expect((screen.getByLabelText('Resultado buscado') as HTMLInputElement).value).toBe('Un ensayo usable');
-    expect((screen.getByLabelText('Entregable delimitado') as HTMLTextAreaElement).value).toBe('Texto propio de ayuda');
-    createPlanMock.mockResolvedValueOnce({ id: 'plan-1' });
-    await user.click(screen.getByRole('button', { name: 'Crear plan' }));
-    await waitFor(() => expect(createPlanMock).toHaveBeenCalledTimes(2));
-    expect(createPlanMock.mock.calls[1]).toEqual(['token-test', {
-      title: 'Un ensayo usable',
-      outcome: 'Hay un párrafo leíble.',
-      priorityNote: 'Texto propio de ayuda',
-      linkKind: 'DIRECT',
-      valueRef: 'Claridad mental',
-      purposeRevisionId: 'rev-9',
-    }]);
-  });
-
-  it('shows a restriction alternative and keeps the action draft', async () => {
-    const user = userEvent.setup();
-    plansMock.mockResolvedValue([{
-      id: 'plan-1',
-      title: 'Un ensayo',
-      outcome: 'Hay un párrafo.',
-      priorityNote: 'Texto propio de ayuda',
-      linkKind: 'DIRECT',
-      valueRef: 'Claridad mental',
-      purposeRevisionId: 'rev-9',
-      status: 'ACTIVE',
-      actions: [],
-    }]);
-    addActionMock.mockRejectedValueOnce(new JourneyApiError(
-      'Esta acción está restringida.',
-      403,
-      'RESTRICTED',
-      null,
-      ['Elige otra acción', 'Aclara el límite'],
-    ));
-    render(<PlansScreen />);
-    await user.type(await screen.findByLabelText('Acción'), 'Invertir el ahorro');
-    await user.type(screen.getByLabelText('Criterio'), 'Moví el dinero.');
-    await user.click(screen.getByRole('checkbox', { name: 'Inversión' }));
-    await user.click(screen.getByRole('button', { name: 'Agregar acción' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Elige otra acción');
-    expect(alert.textContent).toContain('Aclara el límite');
-    expect((screen.getByLabelText('Acción') as HTMLInputElement).value).toBe('Invertir el ahorro');
-  });
-
-  it('keeps the plan draft when the guide example still has gaps', async () => {
-    const user = userEvent.setup();
-    render(<PlansScreen />);
-    await user.type(await screen.findByLabelText('Resultado buscado'), 'Un ensayo usable');
-    await user.type(screen.getByLabelText('Cómo sabrás que ocurrió'), 'Hay un párrafo.');
-    await user.click(screen.getByRole('button', { name: 'Crear plan' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('huecos');
-    expect(createPlanMock).not.toHaveBeenCalled();
-    expect((screen.getByLabelText('Resultado buscado') as HTMLInputElement).value).toBe('Un ensayo usable');
-  });
-
   it('previews a frequency change, reports a conflict, and keeps the selection', async () => {
     const user = userEvent.setup();
     calendarMock.mockResolvedValue(openCalendar(true));
@@ -734,54 +633,10 @@ describe('cross, plan and review without a browser', () => {
 });
 
 describe('alignment card without a browser', () => {
-  it('shows the same revision, values, date and coverage on each consumer', async () => {
-    render(<ExcelProfile form={{}} alignment={savedAlignment} />);
-    expect(screen.getByText(/Revisión 2/)).toBeTruthy();
-    expect(screen.getByText(/12 oct 2026/)).toBeTruthy();
-    expect(screen.getByText('100')).toBeTruthy();
-    expect(screen.getAllByText('50').length).toBeGreaterThan(0);
-    expect(screen.getByText('0')).toBeTruthy();
-    cleanup();
-
-    render(<PurposeScreen />);
-    expect(await screen.findByText(/Medición guardada: 50/)).toBeTruthy();
-    expect(screen.getByText(/Progreso de exploración 9 de 9/)).toBeTruthy();
-    expect(screen.getByText(/12 oct 2026/)).toBeTruthy();
-    expect(screen.getByText(/Revisión 2/)).toBeTruthy();
-    cleanup();
-
+  it('does not paint the retired alignment card on the week calendar', async () => {
     render(<CalendarScreen />);
     expect(await screen.findByText(/Todavía no tienes bloques organizados para esta semana/)).toBeTruthy();
     expect(screen.queryByText(/Alineación declarada/)).toBeNull();
-  });
-
-  it('shows a partial card without a total, and an error apart from an empty card', async () => {
-    render(<ExcelProfile form={{}} alignment={partialAlignment} />);
-    expect(screen.getByText(/Progreso de exploración 3 de 9/)).toBeTruthy();
-    expect(screen.getByText(/Sin total/)).toBeTruthy();
-    expect(screen.queryByText(/^100\./)).toBeNull();
-    cleanup();
-
-    render(<ExcelProfile form={{}} alignment={null} />);
-    expect(screen.getByText('Pendiente')).toBeTruthy();
-    expect(screen.getByText('Pendiente')).toBeTruthy();
-    expect(screen.getByText(/Puedes continuar sin completarla/)).toBeTruthy();
-    expect(document.body.textContent).toContain('el plan no queda bloqueado');
-    cleanup();
-
-    render(<ExcelProfile form={{}} alignment={null} alignmentError />);
-    expect(screen.getByText('No se pudo leer la ficha.')).toBeTruthy();
-    expect(screen.queryByText(/Ficha pendiente/)).toBeNull();
-    cleanup();
-
-    journeyStateMock.mockRejectedValueOnce(new Error('down'));
-    render(<PurposeScreen />);
-    expect(await screen.findByText('No se pudo leer la ficha.')).toBeTruthy();
-    expect(screen.queryByText('Sin ficha guardada.')).toBeNull();
-    cleanup();
-
-    render(<CalendarScreen />);
-    expect(await screen.findByText(/Todavía no tienes bloques organizados para esta semana/)).toBeTruthy();
     expect(screen.queryByText('No se pudo leer la ficha.')).toBeNull();
     expect(screen.queryByText('Sin ficha guardada.')).toBeNull();
   });
