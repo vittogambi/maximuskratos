@@ -26,8 +26,11 @@ El detalle de rutas está en `docs/ROUTE_MAP.md`. La separación de módulos est
 - Fundación: la ruta en `apps/web/app/fundacion/` y las pantallas en `apps/web/features/foundation/`.
 - Semana, rutina y sesión: `apps/web/app/(member)/semana/` y `apps/web/features/week/`.
 - Planes y diseño: `apps/web/features/plans/` e `apps/api/src/journey/intervention/`.
-- Inicio: `apps/web/features/home/StartDashboard.tsx` y `apps/web/features/home/LifeHome.tsx`.
-- Perfil: `apps/web/features/profile/MasterProfileScreen.tsx`. Lee `GET /journey/intelligence`.
+- Inicio: `apps/web/features/home/`.
+- Perfil: `apps/web/features/profile/`. Lee `GET /journey/intelligence`.
+- Dirección: `apps/web/features/direction/`.
+- Diagnóstico: `apps/web/features/diagnostic/`. IKIGAI: `apps/web/features/ikigai/`.
+- Admin y Lab: `apps/web/features/admin/` y `apps/web/features/lab/`.
 - Formularios compartidos: `apps/web/components/ui/`. El horario de una actividad vive en `apps/web/components/time/`.
 - Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`.
 - Reglas de dominio que no se tocan desde una pantalla: `packages/matrix-engine` y `apps/api/src/journey/life/schedule.ts`.

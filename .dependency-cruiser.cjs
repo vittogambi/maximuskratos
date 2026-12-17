@@ -19,6 +19,20 @@ module.exports = {
       to: { path: '^apps/web/app/prototipos/' },
     },
     {
+      name: 'no-ui-to-features',
+      severity: 'error',
+      comment: 'Las primitivas, los iconos, los gráficos, el motion y la PWA no importan una funcionalidad ni una página.',
+      from: { path: '^apps/web/components/(ui|icons|charts|motion|pwa)/' },
+      to: { path: '^apps/web/(features|app)/' },
+    },
+    {
+      name: 'no-lib-to-screens',
+      severity: 'error',
+      comment: 'lib no importa pantallas ni funcionalidades. AppShell sí puede integrar sesión, notificaciones y gates.',
+      from: { path: '^apps/web/lib/' },
+      to: { path: '^apps/web/(features|app)/' },
+    },
+    {
       name: 'no-life-to-matrix',
       severity: 'error',
       comment: 'El ciclo de vida no depende del motor de la Matriz.',

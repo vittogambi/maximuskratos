@@ -100,16 +100,16 @@ Esto sigue en el código. No está resuelto.
 
 ## Dónde buscar
 
-La ruta de Next sigue en `app/`. La pantalla de una funcionalidad vive en `features/` cuando ya fue trasladada. Lo que todavía no se movió sigue en `components/` o junto a su ruta.
+La ruta de Next sigue en `app/`. La pantalla vive en `features/`. `components/` guarda primitivas, el cromo compartido y `journey/IkigaiCross`, que sigue siendo un editor distinto de `PurposeIkigaiCross`.
 
 - Fundación: `apps/web/app/fundacion/page.tsx`, `apps/web/features/foundation/` y `apps/api/src/journey/life/foundation.service.ts`.
 - Semana de vida, rutina y sesión: `apps/web/app/(member)/semana/`, `apps/web/features/week/`, `apps/api/src/journey/life/`.
-- Calendario de acciones y organización de `WeekPlan`: `apps/web/components/journey/`, `WeekPlanController`.
+- Calendario de acciones: `apps/web/features/week/action-calendar/`. La organización de `WeekPlan` está en `apps/web/features/week/week-plan/` y en `WeekPlanController`.
 - Planes de la persona y tablero: `JourneyController` y `JourneyService`.
 - Diseño por ámbito: `apps/web/features/plans/DesignStudio.tsx` e `InterventionController`.
 - Diagnóstico: `apps/web/app/diagnostico/`, `apps/web/features/diagnostic/`, `DiagnosticController`.
-- Perfil: `MasterProfileScreen` lee `GET /journey/intelligence`. La reevaluación está en `/perfil/reevaluar`.
-- Propósito: `DirectionScreen`, `PurposeSheet` y `JourneyController` en `/journey/direction`, `/journey/purpose` y `/journey/synthesis`.
+- Perfil: `apps/web/features/profile/MasterProfileScreen.tsx` lee `GET /journey/intelligence`. La reevaluación está en `/perfil/reevaluar`.
+- Propósito: `apps/web/features/direction/` y `JourneyController` en `/journey/direction`, `/journey/purpose` y `/journey/synthesis`.
 - IKIGAI: `apps/web/app/ikigai/`, `apps/web/features/ikigai/`, `@mk/ikigai-engine`.
 - Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`. El cliente solo proyecta títulos breves en `apps/web/lib/catalog-presentation.ts`.
 - Formularios y primitivas: `apps/web/components/ui/`. Las pantallas de miembros todavía no las adoptan.
