@@ -46,3 +46,5 @@ El detalle de rutas está en `docs/ROUTE_MAP.md`. La separación de módulos est
 `npm run dev` no define `MK_CLOCK_DAY`. La API no arranca si ese reloj, o `MK_WEEK_HOOK`, apunta a `mk_life_phase3` o a `maximuskratos`.
 
 `npm run dev:audit` y las suites con día fijo usan otro proceso y otra base. No son una segunda aplicación de trabajo.
+
+La persistencia de vida se prueba con `npm run test:life`. Usa la base local descartable `mk_life_test` y no escribe en `mk_life_phase3`.

@@ -30,7 +30,7 @@ const OTHER_SUITE_DATABASES = new Set(['mk_journey_it', 'mk_browser_audit', 'mk_
  * and those names are protected. A disposable life database needs an explicit
  * addition here and in the life gate before any suite may write.
  */
-export const AUTHORIZED_LIFE_SUITES = new Set<string>();
+export const AUTHORIZED_LIFE_SUITES = new Set<string>(['mk_life_test']);
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
@@ -115,7 +115,7 @@ export function refuseLifeMutationDatabase(
   }
   if (!AUTHORIZED_LIFE_SUITES.has(reported)) {
     throw new Error(
-      `Life mutation suite is blocked. ${reported} is not an authorized life suite database. The life gate only authorizes mk_life_phase1, mk_life_phase2c and mk_life_phase3, and those are protected from test writes. Ask before creating another database and before adding it to the gate.`,
+      `Life mutation suite is blocked. ${reported} is not mk_life_test. The life gate does not open any other database for these writes.`,
     );
   }
 }

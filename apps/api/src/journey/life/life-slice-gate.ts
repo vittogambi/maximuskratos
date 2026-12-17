@@ -12,6 +12,8 @@
  */
 const ALLOWED_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
 const AUTHORIZED_LOCAL_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c', 'mk_life_phase3']);
+/** Disposable persistence suite. Opens only when the test process sets MK_LIFE_SUITE=1. */
+export const LIFE_SUITE_DATABASE = 'mk_life_test';
 const ROLLBACK_DATABASES = new Set([
   'mk_life_phase1_rollback',
   'mk_life_phase2c_rollback',
@@ -101,7 +103,8 @@ export function evaluateLifeGate(
       return { enabled: false, labEnabled: false, profile, reason: 'ISOLATED_PROFILE_IN_RELEASE_ENV' };
     }
     const named = env.MK_LIFE_DATABASE?.trim();
-    if (!named || !AUTHORIZED_LOCAL_DATABASES.has(named)) {
+    const suiteAllowed = named === LIFE_SUITE_DATABASE && env.MK_LIFE_SUITE === '1';
+    if (!named || (!AUTHORIZED_LOCAL_DATABASES.has(named) && !suiteAllowed)) {
       return { enabled: false, labEnabled: false, profile, reason: 'UNAUTHORIZED_LOCAL_DB' };
     }
     if (!target.host || !ALLOWED_LOCAL_HOSTS.has(target.host)) {
@@ -178,7 +181,8 @@ export function assertAuthorizedLifeDatabase(url: string | undefined): { host: s
     ALLOWED_LOCAL_HOSTS.has(target.host) &&
     target.port === '5433' &&
     target.name &&
-    AUTHORIZED_LOCAL_DATABASES.has(target.name)
+    (AUTHORIZED_LOCAL_DATABASES.has(target.name) ||
+      (target.name === LIFE_SUITE_DATABASE && process.env.MK_LIFE_SUITE === '1'))
   ) {
     return { host: target.host, port: target.port, name: target.name };
   }

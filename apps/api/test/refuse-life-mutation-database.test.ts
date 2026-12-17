@@ -33,9 +33,10 @@ describe('life mutation database guard', () => {
     expect(() =>
       refuseLifeMutationDatabase(unseen, () => 'mk_life_phase3'),
     ).toThrow(/server reported mk_life_phase3/);
-    expect(() => refuseLifeMutationDatabase(unseen, () => 'mk_life_suite')).toThrow(
-      /not an authorized life suite database/,
-    );
+    expect(() => refuseLifeMutationDatabase(unseen, () => 'mk_life_suite')).toThrow(/not mk_life_test/);
+    expect(() =>
+      refuseLifeMutationDatabase('postgresql://mk:secret@127.0.0.1:5433/mk_life_test', () => 'mk_life_test'),
+    ).not.toThrow();
   });
 
   it('refuses a protected name passed to a general writer', () => {

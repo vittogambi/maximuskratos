@@ -414,6 +414,7 @@ describe('life figures', () => {
       totalMinutes: 99 * 60,
       unblockedMinutes: 71 * 60,
       remainderMinutes: 69 * 60,
+      unknownDurationCount: 0,
     });
   });
 
@@ -482,6 +483,21 @@ describe('life slice gate', () => {
         DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
       }),
     ).toBe(true);
+    expect(
+      lifeSliceEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_SUITE: '1',
+        MK_LIFE_DATABASE: 'mk_life_test',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_test',
+      }),
+    ).toBe(true);
+    expect(
+      lifeSliceEnabled({
+        MK_LIFE_SLICE: '1',
+        MK_LIFE_DATABASE: 'mk_life_test',
+        DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_test',
+      }),
+    ).toBe(false);
     expect(
       lifeLabEnabled({
         MK_LIFE_SLICE: '1',

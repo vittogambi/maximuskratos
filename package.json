@@ -28,6 +28,7 @@
     "check:build": "npm run build -w @mk/database && npm run build -w @mk/matrix-engine && npm run build -w @mk/experience-engine && npm run build -w @mk/ikigai-engine && npm run build -w @mk/api && npm run build -w @mk/web",
     "test": "npm run test -w @mk/matrix-engine && npm run test -w @mk/experience-engine && npm run test -w @mk/ikigai-engine && npm run test -w @mk/api && npm run test -w @mk/web",
     "test:acceptance": "sh scripts/test-acceptance.sh",
+    "test:life": "sh scripts/test-life-suite.sh",
     "check:deadcode": "knip --no-progress",
     "check:deadcode:production": "knip --no-progress --production",
     "check:deps": "depcruise apps packages --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json",

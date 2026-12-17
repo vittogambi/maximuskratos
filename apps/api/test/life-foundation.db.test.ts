@@ -15,6 +15,7 @@ import { refuseLifeMutationDatabase } from './refuse-life-mutation-database';
 refuseLifeMutationDatabase(process.env.MK_LIFE_SUITE_URL);
 process.env.DATABASE_URL = process.env.MK_LIFE_SUITE_URL;
 process.env.MK_LIFE_DATABASE = new URL(process.env.MK_LIFE_SUITE_URL ?? '').pathname.replace(/^\//, '');
+process.env.MK_LIFE_SUITE = '1';
 process.env.MK_LIFE_SLICE = '1';
 process.env.MK_CLOCK_DAY = '2026-12-07';
 
