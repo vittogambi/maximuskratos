@@ -1,4 +1,4 @@
-import { MembershipScreen } from '@/components/member/MembershipScreen';
+import { MembershipScreen } from '@/features/account/MembershipScreen';
 
 export const metadata = {
   title: 'Membresía | Maximus Kratos',

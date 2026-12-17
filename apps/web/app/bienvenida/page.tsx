@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { WelcomeExperience } from '@/components/welcome/WelcomeExperience';
+import { WelcomeExperience } from '@/features/onboarding/WelcomeExperience';
 import '@/styles/human-mastery.css';
 
 export const metadata: Metadata = {

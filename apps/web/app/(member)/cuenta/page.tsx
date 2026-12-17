@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CuentaContent } from '@/components/pages/CuentaContent';
+import { CuentaContent } from '@/features/account/CuentaContent';
 
 export const metadata: Metadata = {
   title: 'Cuenta',

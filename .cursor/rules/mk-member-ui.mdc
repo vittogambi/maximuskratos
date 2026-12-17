@@ -1,6 +1,6 @@
 ---
 description: App de miembros. Inicio es el cruce de cuatro ámbitos y tres fases, no la escena de estatua ni el cuestionario.
-globs: "apps/web/app/(member)/**/*.{tsx,css},apps/web/app/fundacion/**/*.{tsx,css},apps/web/components/member/**/*.{tsx,css},apps/web/components/life/**/*.{tsx,css},apps/web/components/app-shell/**/*.{tsx,css},apps/web/components/journey/**/*.{tsx,css},apps/web/components/pages/InicioDashboard.tsx,apps/web/components/pages/CuentaContent.tsx,apps/api/src/journey/**/*.ts"
+globs: "apps/web/app/(member)/**/*.{tsx,css},apps/web/app/fundacion/**/*.{tsx,css},apps/web/components/member/**/*.{tsx,css},apps/web/components/life/**/*.{tsx,css},apps/web/components/app-shell/**/*.{tsx,css},apps/web/components/journey/**/*.{tsx,css},apps/web/components/pages/InicioDashboard.tsx,apps/web/features/account/**/*.{tsx,css},apps/web/features/notifications/**/*.{tsx,css},apps/web/features/onboarding/**/*.{tsx,css},apps/api/src/journey/**/*.ts"
 alwaysApply: false
 ---
 

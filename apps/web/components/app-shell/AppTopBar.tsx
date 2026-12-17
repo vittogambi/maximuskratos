@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { Logo } from '@/components/logo';
-import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import styles from './AppTopBar.module.css';
 
 type BackAction = { href: string; label: string };

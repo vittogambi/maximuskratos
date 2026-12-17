@@ -10,8 +10,8 @@ import {
   simulateBillingSandbox,
   type MembershipView,
 } from '@/lib/billing-api';
-import { MemberPage } from './MemberPage';
-import { MemberError, MemberLoading } from './MemberState';
+import { MemberPage } from '@/components/member/MemberPage';
+import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button } from '@/components/ui/Button';
 import styles from './MembershipScreen.module.css';
 

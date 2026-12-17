@@ -1,4 +1,4 @@
-import { NotificationPreferencesScreen } from '@/components/notifications/NotificationPreferencesScreen';
+import { NotificationPreferencesScreen } from '@/features/notifications/NotificationPreferencesScreen';
 
 export const metadata = {
   title: 'Notificaciones | Maximus Kratos',
