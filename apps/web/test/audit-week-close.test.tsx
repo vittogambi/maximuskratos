@@ -87,9 +87,9 @@ describe('cierre conjunto frente a revisión de un plan', () => {
 
   it('la revisión monta el mismo panel de cierre y Diseña activa por el contrato de intervención', () => {
     const revision = readFileSync(resolve(__dirname, '../app/(member)/semana/revision/page.tsx'), 'utf8');
-    const calendar = readFileSync(resolve(__dirname, '../components/journey/CalendarScreen.tsx'), 'utf8');
-    const review = readFileSync(resolve(__dirname, '../components/journey/WeekReviewScreen.tsx'), 'utf8');
-    const studio = readFileSync(resolve(__dirname, '../components/member/design/StepReview.tsx'), 'utf8');
+    const calendar = readFileSync(resolve(__dirname, '../features/week/action-calendar/CalendarScreen.tsx'), 'utf8');
+    const review = readFileSync(resolve(__dirname, '../features/week/review/WeekReviewScreen.tsx'), 'utf8');
+    const studio = readFileSync(resolve(__dirname, '../features/plans/design/StepReview.tsx'), 'utf8');
     const logro = readFileSync(resolve(__dirname, '../app/(member)/planes/[planId]/logro/page.tsx'), 'utf8');
     expect(revision.includes('WeekReviewScreen')).toBe(true);
     expect(review.includes('InterventionWeekApplyPanel')).toBe(true);

@@ -25,7 +25,7 @@ describe('LAB-050 and LAB-053 copy bans', () => {
   });
 
   it('has no stepper symbols in Lab UI', () => {
-    const files = [...walk(join(root, 'components/admin')), ...walk(join(root, 'lib/lab-ui'))];
+    const files = [...walk(join(root, 'features/admin')), ...walk(join(root, 'features/lab')), ...walk(join(root, 'lib/lab-ui'))];
     const hits = files.flatMap((file) => {
       const text = readFileSync(file, 'utf8');
       return [...text.matchAll(/[✓●○🔒⚠]/g)].map((match) => `${file}:${match[0]}`);

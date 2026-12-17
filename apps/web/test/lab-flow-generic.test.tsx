@@ -220,7 +220,7 @@ describe('no fixture branches in Lab UI', () => {
   it('does not special-case R01-R15 IDs in production Lab code', () => {
     const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
     const files: string[] = [
-      join(repoRoot, 'apps/web/features/lab-session.tsx'),
+      join(repoRoot, 'apps/web/features/admin/lab-session.tsx'),
       join(repoRoot, 'apps/api/src/lab/lab-pair.ts'),
     ];
     function walk(dir: string) {
