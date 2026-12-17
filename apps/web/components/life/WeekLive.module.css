@@ -1291,7 +1291,9 @@
 
 @media (max-width: 767px) {
   .gridCard[data-cols='7'],
-  .gridCard[data-cols='3'] {
+  .gridCard[data-cols='3'],
+  .inlineNavGroup,
+  .panelToggleBtn {
     display: none;
   }
 
