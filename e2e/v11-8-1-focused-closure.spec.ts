@@ -263,7 +263,7 @@ test.describe('MK V11.8.1 — Focused Closure & Acceptance Gate', () => {
     await page.locator('textarea').first().fill('Organizar mi semana para dedicar tiempo a lo importante');
     await page.getByRole('button', { name: /^continuar$/i }).click();
 
-    await page.getByRole('radio', { name: /definir un resultado/i }).click();
+    await page.getByRole('radio', { name: /quiero lograr algo concreto|definir un resultado/i }).click();
     await page.locator('#design-sought').fill('Terminar la semana con mis bloques clave revisados');
     await page.locator('#design-criterion').fill('Tener el panorama claro al cerrar cada domingo');
     await page.getByRole('radio', { name: 'En 4 semanas' }).click();
@@ -271,7 +271,7 @@ test.describe('MK V11.8.1 — Focused Closure & Acceptance Gate', () => {
 
     const ownGroup = page.locator('[aria-labelledby="mk-dp-own-how"]');
     if (!(await ownGroup.isVisible().catch(() => false))) {
-      await page.getByRole('button', { name: /diseñar mi propia estrategia/i }).click();
+      await page.getByRole('button', { name: /diseñar mi propio enfoque|diseñar mi propia estrategia/i }).click();
     }
     await expect(ownGroup).toBeVisible({ timeout: 8_000 });
     await ownGroup.locator('[role="radio"]').first().click();
@@ -291,7 +291,7 @@ test.describe('MK V11.8.1 — Focused Closure & Acceptance Gate', () => {
     await page.getByLabel('La darás por hecha cuando').last().fill('Definí las tres prioridades de la semana');
 
     await page.getByRole('checkbox', { name: /puedo dedicar este tiempo/i }).click();
-    await page.getByRole('checkbox', { name: /no identifico aspectos con atención especial/i }).click();
+    await page.getByRole('checkbox', { name: /no identifico nada especial|no identifico aspectos con atención especial/i }).click();
     await page.getByRole('button', { name: 'Revisar el plan' }).click();
 
     // Paso 5: Wait for StepReview to mount, verify 80 min/week and NO duplicate "Repetir algo cada semana"

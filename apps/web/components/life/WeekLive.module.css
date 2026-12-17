@@ -1940,3 +1940,10 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+@media (max-width: 767px) {
+  .inlineNavGroup,
+  .panelToggleBtn {
+    display: none;
+  }
+}
