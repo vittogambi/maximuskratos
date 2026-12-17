@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { ClockField } from '@/components/life/ClockField';
+import { ClockField } from '@/components/time/ClockField';
 import { blocksOnDay, clockLabel, conflictRange } from '@/lib/life/blocks';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import { DAY_LABEL, type Activity, type Schedule } from '@/lib/life/model';
 import { moveClockOnDay } from '@/lib/life/schedule-edit';
-import { typeColor } from '@/components/life/TypeMark';
+import { typeColor } from '@/components/time/TypeMark';
 import { scheduleContribution, type ConflictPair } from '@/lib/life/time';
 
 export function ConflictSheet({

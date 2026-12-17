@@ -18,19 +18,19 @@ import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { GROUPS, INDICATORS, QUICK_PICKS, SUGGESTIONS, TYPE_LABEL, foldSearch, suggestionMatchesQuery, suggestionSearchNames } from '@/lib/life/catalog';
 import { sleepClockOverlap, sleepNightIssues, sleepRangeSummary } from '@/lib/life/agenda';
-import { ClockField, DayPicker, DayPresets, DurationParts } from '@/components/life/ClockField';
+import { ClockField, DayPicker, DayPresets, DurationParts } from '@/components/time/ClockField';
 import {
   activityLineSummary,
   chipStateLabel,
   looksLikeRestName,
   restDurationLabel,
 } from '@/lib/life/copy';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import type { Activity, ActivityType, ClockRange, Schedule } from '@/lib/life/model';
 import { inspectSchedule } from '@/lib/life/schedule-contract';
 import { spansNextDay } from '@/lib/life/schedule-edit';
 import { formatMinutes } from '@/lib/life/time';
-import { TypeMark } from '@/components/life/TypeMark';
+import { TypeMark } from '@/components/time/TypeMark';
 
 type Mode = Activity['incorporation'];
 type ChipState = 'off' | 'habitual' | 'wish';

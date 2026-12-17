@@ -45,7 +45,7 @@ import {
 } from '@/features/foundation/FoundationScenes';
 import { WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
-import styles from '@/components/life/FoundationTokens.module.css';
+import styles from '@/components/time/FoundationTokens.module.css';
 
 /* Aligned 1:1 with mobile 5-stage progress (1 de 5 .. 5 de 5) */
 const RAIL_STAGES = [

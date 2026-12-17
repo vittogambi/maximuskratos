@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { assignLanes } from '@/lib/life/lanes';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
-import { typeColor, TypeMark } from '@/components/life/TypeMark';
+import { typeColor, TypeMark } from '@/components/time/TypeMark';
 import { formatMinutes } from '@/lib/life/time';
 import type { TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
 import { habitualClockBlocks, lineHeadline, programmingKind } from '@/lib/life/present';

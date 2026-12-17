@@ -12,12 +12,12 @@ import {
   type TimeReport,
 } from '@/lib/life/time';
 import { TYPE_LABEL } from '@/lib/life/catalog';
-import { typeColor } from '@/components/life/TypeMark';
+import { typeColor } from '@/components/time/TypeMark';
 import { AnimatedMinutes } from '@/components/motion/MkMotion';
 import { SegmentedDonut, type DonutSegment } from '@/components/motion/SegmentedDonut';
 import { presentActivityName, restRangeTitle } from '@/lib/life/experience-model';
 import { compareReports, deltaCopy } from '@/lib/life/week-compare';
-import styles from '@/components/life/FoundationTokens.module.css';
+import styles from '@/components/time/FoundationTokens.module.css';
 
 export function WeeklyTimeBudget({
   before,

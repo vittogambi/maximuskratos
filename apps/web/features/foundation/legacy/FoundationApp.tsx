@@ -15,11 +15,11 @@ import {
 import { countRangeCopy } from '@/lib/life/schedule-contract';
 import { incorporatedSides, versionContrast } from '@/lib/life/draft-versions';
 import { ActivitySheet } from '@/features/foundation/legacy/ActivitySheet';
-import { ConflictSheet } from '@/components/life/ConflictSheet';
+import { ConflictSheet } from '@/features/week/editor/ConflictSheet';
 import { dockAction, progressIndex, progressLabel } from '@/lib/life/flow';
 import { clampStep, firstIncompleteStep, recoveryCopy, stepTone } from '@/lib/life/progression';
-import styles from '@/components/life/Fundacion.module.css';
-import { InsightScreen } from '@/components/life/InsightScreen';
+import styles from '@/components/time/Fundacion.module.css';
+import { InsightScreen } from '@/features/week/InsightScreen';
 import { InventoryScreen } from '@/features/foundation/legacy/InventoryScreen';
 import { emptyState, type PrototypeState, type WeekView } from '@/lib/life/model';
 import { prototypeReducer } from '@/lib/life/reducer';

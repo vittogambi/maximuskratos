@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { useSurfaceContainer } from '@/components/ui/surface';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 
 const STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 const HOUR_OPTIONS = Array.from({ length: 25 }, (_, index) => index);

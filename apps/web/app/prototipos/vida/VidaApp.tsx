@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getAccessToken, setAccessToken } from '@/lib/auth/auth-storage';
 import { suggestionByKey } from '@/lib/life/catalog';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import { InventoryScreen } from '@/features/foundation/legacy/InventoryScreen';
 import type { Incorporation } from '@/lib/life/model';
 import { FoundationApp } from '@/features/foundation/legacy/FoundationApp';
-import { HabitualWeek } from '@/components/life/HabitualWeek';
-import { LineSheet, type Draft } from '@/components/life/LineSheet';
+import { HabitualWeek } from '@/features/week/routine/HabitualWeek';
+import { LineSheet, type Draft } from '@/features/week/editor/LineSheet';
 import type { OccurrenceView, SnapshotResponse, TemplateResponse } from '@/lib/life/life-types';
 import { commandKey, defaultSchedule, toInventoryActivity } from '@/lib/life/present';
 import { RealWeek } from './RealWeek';

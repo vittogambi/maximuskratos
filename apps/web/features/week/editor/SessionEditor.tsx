@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Clock, Info } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { ClockField } from '@/components/life/ClockField';
+import { ClockField } from '@/components/time/ClockField';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS } from '@/lib/life/model';
 import { formatMinutes } from '@/lib/life/time';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
 import { CollapseMotion } from '@/components/motion/MkMotion';
-import styles from './WeekLive.module.css';
+import styles from '@/features/week/calendar/WeekLive.module.css';
 
 export type DayPreview = { clocked: number; open: number; undescribed: number };
 

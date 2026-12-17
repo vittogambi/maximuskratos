@@ -1,10 +1,10 @@
 'use client';
 
-import { CompactClock } from '@/components/life/TimeControls';
+import { CompactClock } from '@/components/time/TimeControls';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS } from '@/lib/life/model';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 
-export { DurationParts } from '@/components/life/DurationParts';
+export { DurationParts } from '@/components/time/DurationParts';
 
 /** Shared portal-anchored 24h clock control across Foundation, LineSheet, and SessionEditor. */
 export function ClockField({

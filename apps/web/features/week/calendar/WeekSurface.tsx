@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { WeekPlanPanel } from './WeekPlanPanel';
 import { WeekLivedView } from './WeekLivedView';
-import { LivingDateStrip } from '@/components/calendar/LivingDateStrip';
+import { LivingDateStrip } from '@/features/week/calendar/LivingDateStrip';
 import {
   fetchCalendarSummary,
   monthGridBoundsFor,
@@ -21,7 +21,7 @@ import { blocksOnDay } from '@/lib/life/blocks';
 import { TYPE_LABEL } from '@/lib/life/catalog';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from '@/lib/life/model';
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
 import styles from './WeekLive.module.css';
 

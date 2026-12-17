@@ -22,7 +22,7 @@ module.exports = {
       name: 'no-life-to-matrix',
       severity: 'error',
       comment: 'El ciclo de vida no depende del motor de la Matriz.',
-      from: { path: '^apps/(web/components/life|web/app/fundacion|web/features/foundation|api/src/journey/life)/' },
+      from: { path: '^apps/(web/components/time|web/features/week|web/app/fundacion|web/features/foundation|api/src/journey/life)/' },
       to: { path: 'matrix-engine' },
     },
   ],

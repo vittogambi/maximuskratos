@@ -4,12 +4,12 @@ import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { CheckboxField } from '@/components/ui/Checkbox';
 import { activityLineSummary, groupPendingCopy, isPendingConfig } from '@/lib/life/copy';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import type { Activity, ReviewGroup } from '@/lib/life/model';
 import { excessMinutes, formatMinutes, remainingMinutes, reservedMinutes, weekLoadMinutes, type TimeReport } from '@/lib/life/time';
 import type { Blocker, GroupStatus } from '@/lib/life/sufficiency';
 import { restHabitual, setupReady } from '@/lib/life/progression';
-import { TypeMark } from '@/components/life/TypeMark';
+import { TypeMark } from '@/components/time/TypeMark';
 
 export function ReviewScreen({
   activities,

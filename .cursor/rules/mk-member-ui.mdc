@@ -1,6 +1,6 @@
 ---
 description: App de miembros. Inicio es el cruce de cuatro ámbitos y tres fases, no la escena de estatua ni el cuestionario.
-globs: "apps/web/app/(member)/**/*.{tsx,css},apps/web/app/fundacion/**/*.{tsx,css},apps/web/features/foundation/**/*.{ts,tsx,css},apps/web/components/member/**/*.{tsx,css},apps/web/components/life/**/*.{tsx,css},apps/web/components/app-shell/**/*.{tsx,css},apps/web/components/journey/**/*.{tsx,css},apps/web/features/home/InicioDashboard.tsx,apps/web/features/account/**/*.{tsx,css},apps/web/features/notifications/**/*.{tsx,css},apps/web/features/onboarding/**/*.{tsx,css},apps/api/src/journey/**/*.ts"
+globs: "apps/web/app/(member)/**/*.{tsx,css},apps/web/app/fundacion/**/*.{tsx,css},apps/web/features/foundation/**/*.{ts,tsx,css},apps/web/components/member/**/*.{tsx,css},apps/web/features/week/**/*.{tsx,css},apps/web/components/time/**/*.{tsx,css},apps/web/components/app-shell/**/*.{tsx,css},apps/web/components/journey/**/*.{tsx,css},apps/web/features/home/InicioDashboard.tsx,apps/web/features/account/**/*.{tsx,css},apps/web/features/notifications/**/*.{tsx,css},apps/web/features/onboarding/**/*.{tsx,css},apps/api/src/journey/**/*.ts"
 alwaysApply: false
 ---
 
@@ -12,7 +12,7 @@ Escritorio: el lateral muestra Inicio, Semana, Planes, Mi vida, Mi dirección, M
 
 Inicio, para quien usa el producto, es la tarjeta de siguiente paso y después el cruce de cuatro ámbitos por Descubre, Diseña y Actúa. En móvil las tres fases están en un selector visible y cada una muestra las cuatro filas, con los mismos estados y destinos que el cruce. En escritorio se muestra completo cuando entra. No lo sustituyas por tarjetas sueltas ni por acordeones. El cumplimiento que ya muestra Actúa es ejecución de la semana, no otra fase ni un índice. No reintroduzcas estatua, geometría de pilares ni un índice de Mente, Espíritu y Cuerpo.
 
-En `apps/api/src/journey` manda el contrato funcional de esta regla: cuatro ámbitos, cobertura que no es un índice, estados de la semana y guardado de la revisión. El shell y la navegación son de la interfaz. La ruta de Fundación sigue en `apps/web/app/fundacion` y sus pantallas viven en `apps/web/features/foundation`. El calendario vigente sigue en `apps/web/components/life`.
+En `apps/api/src/journey` manda el contrato funcional de esta regla: cuatro ámbitos, cobertura que no es un índice, estados de la semana y guardado de la revisión. El shell y la navegación son de la interfaz. La ruta de Fundación sigue en `apps/web/app/fundacion` y sus pantallas viven en `apps/web/features/foundation`. Semana vive en `apps/web/features/week`. Los controles de hora compartidos viven en `apps/web/components/time`.
 
 Títulos según el rol editorial de `DESIGN.md`. Controles y lectura en `--font-body`. En Semana, siete días equivalentes: elegir cambia apariencia, no el tamaño. Conserva Pendiente, Hecho, Omitida y No aplica, las notas y el guardado de la revisión semanal. La composición sigue `DESIGN.md` y `AGENTS.md`: en captura móvil la acción principal, el estado y el dato tienen que distinguirse sin depender solo de tests.
 

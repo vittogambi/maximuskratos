@@ -10,7 +10,7 @@ import { briefActionTitle } from '@/lib/catalog-presentation';
 import { formatMinutes } from '@/lib/life/time';
 import { ButtonLink } from '@/components/ui/Button';
 import { CollapseMotion } from '@/components/motion/MkMotion';
-import { ActionRecordSheet, type RecordTargetAction } from './ActionRecordSheet';
+import { ActionRecordSheet, type RecordTargetAction } from '@/features/week/records/ActionRecordSheet';
 import styles from './WeekPlanPanel.module.css';
 
 export function WeekPlanPanel({

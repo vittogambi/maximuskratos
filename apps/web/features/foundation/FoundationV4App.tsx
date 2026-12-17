@@ -55,7 +55,7 @@ import {
   WelcomeScene,
 } from '@/features/foundation/FoundationScenes';
 import { WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
-import styles from '@/components/life/FoundationTokens.module.css';
+import styles from '@/components/time/FoundationTokens.module.css';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 
 const RAIL_STAGES = ['Descanso', 'Actividades', 'Tiempos', 'Mapa', 'Comprensión'] as const;

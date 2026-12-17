@@ -7,10 +7,10 @@ import { distributeFinding, projectAgenda } from '@/lib/life/agenda';
 import { TYPE_LABEL } from '@/lib/life/catalog';
 import { commitmentLabel, isPendingConfig } from '@/lib/life/copy';
 import { routineKind } from '@/lib/life/progression';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import type { Activity, ActivityType, CommitmentLevel } from '@/lib/life/model';
 import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
-import { TYPE_COLOR } from '@/components/life/TypeMark';
+import { TYPE_COLOR } from '@/components/time/TypeMark';
 import {
   WEEK_MINUTES,
   excessMinutes,

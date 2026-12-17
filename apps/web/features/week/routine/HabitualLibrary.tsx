@@ -5,10 +5,10 @@ import { Moon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { ScheduleLine, TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
 import { DAY_SHORT, type ActivityType } from '@/lib/life/model';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { formatMinutes, WEEK_MINUTES, type TimeReport } from '@/lib/life/time';
 import { lineHeadline } from '@/lib/life/present';
-import { HabitualWeek } from '@/components/life/HabitualWeek';
+import { HabitualWeek } from '@/features/week/routine/HabitualWeek';
 import styles from './HabitualLibrary.module.css';
 
 function compactDays(days: number[]): string {

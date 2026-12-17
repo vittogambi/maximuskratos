@@ -16,25 +16,25 @@ import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
 import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life-compatibility';
 import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
-import { ConflictSheet } from '@/components/life/ConflictSheet';
-import { InsightScreen } from '@/components/life/InsightScreen';
-import { HabitualLibrary } from '@/components/life/HabitualLibrary';
-import { AddActivitySheet } from '@/components/life/AddActivitySheet';
-import { PlanWeekStrip } from '@/components/life/PlanWeekStrip';
-import styles from '@/components/life/Fundacion.module.css';
-import weekLiveStyles from '@/components/life/WeekLive.module.css';
+import { ConflictSheet } from '@/features/week/editor/ConflictSheet';
+import { InsightScreen } from '@/features/week/InsightScreen';
+import { HabitualLibrary } from '@/features/week/routine/HabitualLibrary';
+import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
+import { PlanWeekStrip } from '@/features/week/PlanWeekStrip';
+import styles from '@/components/time/Fundacion.module.css';
+import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
 import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
 import { analyzeWeek, formatMinutes, type ConflictPair } from '@/lib/life/time';
-import { LineSheet, type Draft } from '@/components/life/LineSheet';
-import { SessionEditor } from '@/components/life/SessionEditor';
+import { LineSheet, type Draft } from '@/features/week/editor/LineSheet';
+import { SessionEditor } from '@/features/week/editor/SessionEditor';
 import {
   WeekSkeleton,
   WeekSurface,
   type DragMoveProposal,
   type Period,
   type Presentation,
-} from '@/components/life/WeekSurface';
+} from '@/features/week/calendar/WeekSurface';
 import type {
   DatedWeekResponse,
   OccurrenceView,

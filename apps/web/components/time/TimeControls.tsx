@@ -4,15 +4,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { DurationParts } from '@/components/life/DurationParts';
+import { DurationParts } from '@/components/time/DurationParts';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type ActivityType } from '@/lib/life/model';
 import { formatMinutes, parseClock } from '@/lib/life/time';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { AnimatedNumber, CollapseMotion } from '@/components/motion/MkMotion';
 import { MK_SPRING_CHIP, MK_SPRING_TACTILE } from '@/components/motion/tokens';
 import { useSurfaceContainer } from '@/components/ui/surface';
 import { spansNextDay } from '@/lib/life/experience-model';
-import styles from '@/components/life/FoundationTokens.module.css';
+import styles from '@/components/time/FoundationTokens.module.css';
 
 const HOURS_24 = Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0'));
 const MIN_STEPS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];

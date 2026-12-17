@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { isoFromWeekday, weekdayFromIso } from '@/lib/life-week';
-import { ClockField } from '@/components/life/ClockField';
-import styles from '@/components/life/Fundacion.module.css';
+import { ClockField } from '@/components/time/ClockField';
+import styles from '@/components/time/Fundacion.module.css';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type ActivityType, type WeekView } from '@/lib/life/model';
-import { typeColor, TypeMark } from '@/components/life/TypeMark';
+import { typeColor, TypeMark } from '@/components/time/TypeMark';
 import { formatMinutes } from '@/lib/life/time';
 import type { Figures, OccurrenceView, SnapshotActivity, SnapshotResponse, TemplateActivity } from '@/lib/life/life-types';
 

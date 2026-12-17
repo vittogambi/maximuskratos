@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
 import type { Activity } from '@/lib/life/model';
 import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { longCivilDay, shortWeekRange, weekdayFromIso } from '@/lib/life-week';
 import { presentNameByRaw } from '@/lib/life/experience-model';
 import styles from './HomeDashboard.module.css';

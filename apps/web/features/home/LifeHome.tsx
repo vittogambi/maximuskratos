@@ -25,7 +25,7 @@ import {
   weekBoundsFor,
   type DayActivitySummaryDto,
 } from '@/lib/calendar-summary-api';
-import { LivingDateStrip } from '@/components/calendar/LivingDateStrip';
+import { LivingDateStrip } from '@/features/week/calendar/LivingDateStrip';
 import {
   JourneyApiError,
   saveRecord,
@@ -46,7 +46,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
 import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';
 import { formatMinutes } from '@/lib/life/time';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import type { ActivityType } from '@/lib/life/model';
 import { longCivilDay, shortWeekRange } from '@/lib/life-week';
 import { CollapseMotion, MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
@@ -54,9 +54,9 @@ import {
   ActionRecordSheet,
   type ActionRecordStatus,
   type RecordTargetAction,
-} from '@/components/life/ActionRecordSheet';
-import { DailyReflectionSheet } from '@/components/life/DailyReflectionSheet';
-import { QuickCaptureSheet } from '@/components/life/QuickCaptureSheet';
+} from '@/features/week/records/ActionRecordSheet';
+import { DailyReflectionSheet } from '@/features/week/records/DailyReflectionSheet';
+import { QuickCaptureSheet } from '@/features/week/records/QuickCaptureSheet';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import styles from './LifeHomeV4.module.css';
 

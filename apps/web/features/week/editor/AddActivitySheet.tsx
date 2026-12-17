@@ -14,7 +14,7 @@ import {
   suggestionSearchNames,
 } from '@/lib/life/catalog';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import type { TemplateActivity } from '@/lib/life/life-types';
 
 const CUSTOM_TYPES: ActivityType[] = ['work', 'sport', 'learning', 'social', 'home', 'care', 'leisure', 'other'];

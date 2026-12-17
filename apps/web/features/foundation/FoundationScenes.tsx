@@ -30,7 +30,7 @@ import { explainConflicts } from '@/lib/life/conflict-copy';
 import { restRangeTitle } from '@/lib/life/experience-model';
 import { DAY_LABEL, DAY_SHORT, type Activity, type ActivityType, type ClockRange, type Schedule } from '@/lib/life/model';
 import { computeWorkPausePreview, detectWorkMealIntersection } from '@/lib/work-meal-schedule';
-import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import {
   analyzeWeek,
   formatMinutes,
@@ -61,10 +61,10 @@ import {
   type Ask,
   type Draft,
 } from '@/lib/life/experience-model';
-import { CompactClock, DaySelector, DurationPillsEditor, FrequencyCounter, NightIntervalBar } from '@/components/life/TimeControls';
+import { CompactClock, DaySelector, DurationPillsEditor, FrequencyCounter, NightIntervalBar } from '@/components/time/TimeControls';
 import { TimeDistributionChart, WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
 import { AnimatedMinutes, RevealBlock } from '@/components/motion/MkMotion';
-import styles from '@/components/life/FoundationTokens.module.css';
+import styles from '@/components/time/FoundationTokens.module.css';
 
 /* ─── Shared Foundation Header ─── */
 

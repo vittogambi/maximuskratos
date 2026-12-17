@@ -23,9 +23,9 @@ import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
 import { PlanOutcomeContractEditor } from './PlanOutcomeContractEditor';
 import { PlanLifeBridge } from './PlanLifeBridge';
-import { ActionRecordSheet, type RecordTargetAction } from '@/components/life/ActionRecordSheet';
-import { DailyReflectionSheet } from '@/components/life/DailyReflectionSheet';
-import { LivingDateStrip } from '@/components/calendar/LivingDateStrip';
+import { ActionRecordSheet, type RecordTargetAction } from '@/features/week/records/ActionRecordSheet';
+import { DailyReflectionSheet } from '@/features/week/records/DailyReflectionSheet';
+import { LivingDateStrip } from '@/features/week/calendar/LivingDateStrip';
 import {
   fetchCalendarSummary,
   monthGridBoundsFor,

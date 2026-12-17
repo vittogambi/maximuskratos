@@ -4,16 +4,16 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Button } from '@/components/ui/Button';
-import { ClockField, DayPicker, DayPresets, DurationParts } from '@/components/life/ClockField';
+import { ClockField, DayPicker, DayPresets, DurationParts } from '@/components/time/ClockField';
 import { openingShape } from '@/lib/life/agenda';
 import { activityLineSummary, catalogProposal, isPendingConfig, programmingKind } from '@/lib/life/copy';
-import styles from '@/components/life/Fundacion.module.css';
+import styles from '@/components/time/Fundacion.module.css';
 import type { Activity, Schedule } from '@/lib/life/model';
 import { activityFieldError, inspectCountTimes, inspectSchedule, parseHoursInput } from '@/lib/life/schedule-contract';
 import { spansNextDay } from '@/lib/life/schedule-edit';
 import { setupHint, setupReady } from '@/lib/life/progression';
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';
-import { TypeMark } from '@/components/life/TypeMark';
+import { TypeMark } from '@/components/time/TypeMark';
 
 export function SetupScreen({
   activities,
