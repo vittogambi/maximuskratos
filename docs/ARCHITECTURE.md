@@ -92,7 +92,9 @@ Esto sigue en el código. No está resuelto.
 
 - El producto ya no importa `apps/web/app/prototipos/`. Fundación vive en `apps/web/app/fundacion/`. El modelo y los horarios compartidos viven en `apps/web/lib/life/`. Los controles de semana que también usa Fundación viven en `apps/web/components/life/`. `/prototipos/vida` exige `MK_LIFE_LAB`. `/prototipos/experiencia` solo exige el slice de vida.
 - `DurationParts` está aparte de `ClockField` y de `TimeControls`. Ese ciclo ya no existe. `journey-api.ts` no forma un ciclo con `intervention-api.ts`: solo el segundo importa al primero.
-- `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` siguen concentrando demasiadas responsabilidades. No se parten en este cambio.
+- `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` siguen concentrando demasiadas responsabilidades. `memberDashboard`, `memberIntelligence`, `memory` y `territoryView` no escriben, pero el tablero llama a `memberDirection`, `weekStart` y `addDays` en el mismo servicio. Sacarlo crearía una dependencia circular. Se quedan donde están.
+- Los títulos breves del catálogo coinciden entre `presentation-copy.ts` y `apps/web/lib/catalog-presentation.ts`. La prueba es `presentation-brief-parity.test.ts`.
+- El contrato de `WeekPlan` sigue escrito en `apps/api/src/journey/week-plan/week-plan.ts`. El cliente lo repite en `apps/web/lib/week-plan-api.ts`. No hay un paquete compartido.
 - Siguen montados `?legacy=1`, `/semana/acciones` y el organizador de `WeekPlan`. No se retiran hasta demostrar que la pantalla vigente cubre el mismo caso.
 - `PlansScreen`, `PurposeScreen`, `ExcelProfile` y el formulario de plan que solo usaban los tests ya no están. El perfil vigente es `MasterProfileScreen`. La dirección vigente es `DirectionScreen`. El diseño de un plan es `DesignStudio`. `IkigaiCross` sigue porque el cruce vigente (`PurposeIkigaiCross`) no cubre el mismo editor.
 
