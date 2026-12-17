@@ -395,11 +395,28 @@ export function LifeHome({
     return rows.sort((a, b) => a.day.localeCompare(b.day) || a.occurrenceKey.localeCompare(b.occurrenceKey));
   }, [allRecords, leadMultiAction, weekStart, weekEnd]);
 
-  const leadMultiDoneCount = leadMultiWeekRecords.filter((r) => r.status === 'DONE').length;
-  const leadMultiPartialCount = leadMultiWeekRecords.filter((r) => r.status === 'PARTIAL').length;
-  const leadMultiSkippedCount = leadMultiWeekRecords.filter((r) => r.status === 'SKIPPED').length;
-
   const leadPlannedSessions = Math.max(1, Math.min(7, leadMultiAction?.occasionsPerWeek ?? 1));
+  const otherLeadActions = useMemo(
+    () => leadPlanActions.filter((a) => a.id !== leadMultiAction?.id),
+    [leadPlanActions, leadMultiAction],
+  );
+  const leadPlanTotalSessions = useMemo(
+    () => leadPlanActions.reduce((sum, a) => sum + Math.max(1, a.occasionsPerWeek ?? 1), 0),
+    [leadPlanActions],
+  );
+  const leadPlanRecordCounts = useMemo(() => {
+    const ids = new Set(leadPlanActions.map((a) => a.id));
+    let done = 0;
+    let partial = 0;
+    let skipped = 0;
+    for (const r of allRecords.values()) {
+      if (!ids.has(r.actionId) || r.status === 'PENDING' || r.day < weekStart || r.day > weekEnd) continue;
+      if (r.status === 'DONE') done += 1;
+      else if (r.status === 'PARTIAL') partial += 1;
+      else if (r.status === 'SKIPPED') skipped += 1;
+    }
+    return { done, partial, skipped };
+  }, [allRecords, leadPlanActions, weekStart, weekEnd]);
 
   // Linked maps: lifeActivityId -> PlanActionActivityLinkDto and planActionId -> PlanActionActivityLinkDto
   const linkByActivityId = useMemo(() => {
@@ -1036,7 +1053,7 @@ export function LifeHome({
                       )}
                     </span>
                   </div>
-                  {leadMultiAction && leadPlannedSessions === 1 ? (() => {
+                  {leadMultiAction && leadPlannedSessions === 1 && otherLeadActions.length === 0 ? (() => {
                     const rec = leadMultiWeekRecords[0];
                     const st = rec?.status;
                     const completed = st === 'DONE';
@@ -1086,7 +1103,13 @@ export function LifeHome({
                         const remaining = Math.max(0, leadPlannedSessions - visibleCount);
                         return (
                           <>
-                            <div className={styles.sessionChips} role="group" aria-label="Sesiones de la semana">
+                            {leadPlanActions.length > 1 ? (
+                              <p style={{ margin: '2px 0 6px', fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
+                                <strong style={{ color: '#f3f1ed', fontWeight: 600 }}>{leadMultiAction.title}</strong>
+                                {` · ${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'vez' : 'veces'} por semana`}
+                              </p>
+                            ) : null}
+                            <div className={styles.sessionChips} role="group" aria-label={`Sesiones de ${leadMultiAction.title}`}>
                               {Array.from({ length: visibleCount }, (_, idx) => {
                                 const rec = leadMultiWeekRecords[idx];
                                 const st = rec?.status;
@@ -1143,22 +1166,71 @@ export function LifeHome({
                                 {expandLeadSessions ? 'Ver menos sesiones' : `Ver ${remaining} sesiones más`}
                               </button>
                             ) : null}
+                            {otherLeadActions.length > 0 ? (
+                              <div style={{ display: 'grid', gap: 6, marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(244, 240, 232, 0.08)' }}>
+                                {otherLeadActions.map((act) => {
+                                  const actRecs = Array.from(allRecords.values()).filter(
+                                    (r) => r.actionId === act.id && r.status !== 'PENDING' && r.day >= weekStart && r.day <= weekEnd,
+                                  );
+                                  const firstRec = actRecs[0];
+                                  const actTimes = Math.max(1, act.occasionsPerWeek ?? 1);
+                                  const statusWord =
+                                    firstRec?.status === 'DONE'
+                                      ? 'Realizada'
+                                      : firstRec?.status === 'PARTIAL'
+                                        ? 'Parcial'
+                                        : firstRec?.status === 'SKIPPED'
+                                          ? 'No realizada'
+                                          : 'Sin registro';
+                                  return (
+                                    <button
+                                      key={act.id}
+                                      type="button"
+                                      onClick={() => openRecordSheetFor(act.id, firstRec?.occurrenceKey ?? 'default', firstRec?.day ?? today)}
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 10,
+                                        minHeight: 44,
+                                        padding: '8px 10px',
+                                        borderRadius: 10,
+                                        border: '1px solid rgba(244, 240, 232, 0.08)',
+                                        background: 'rgba(16, 18, 22, 0.72)',
+                                        color: '#f3f1ed',
+                                        font: 'inherit',
+                                        textAlign: 'left',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      <span style={{ display: 'grid', gap: 1, minWidth: 0 }}>
+                                        <strong style={{ fontSize: 13.5 }}>{act.title}</strong>
+                                        <small style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                                          {`${actTimes} ${actTimes === 1 ? 'vez' : 'veces'} por semana · ${statusWord}`}
+                                        </small>
+                                      </span>
+                                      <ChevronRight size={15} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--color-text-secondary)' }} />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
                           </>
                         );
                       })() : null}
                     </>
                   )}
                   <div className={styles.heroFoot}>
-                    <span className={styles.heroMeta}>
-                      {leadMultiDoneCount > 0 || leadMultiPartialCount > 0 || leadMultiSkippedCount > 0
+                    <span className={styles.heroMeta} data-testid="home-plan-week-summary">
+                      {leadPlanRecordCounts.done > 0 || leadPlanRecordCounts.partial > 0 || leadPlanRecordCounts.skipped > 0
                         ? [
-                            leadMultiDoneCount > 0 ? `${leadMultiDoneCount} ${leadMultiDoneCount === 1 ? 'realizada' : 'realizadas'}` : null,
-                            leadMultiPartialCount > 0 ? `${leadMultiPartialCount} ${leadMultiPartialCount === 1 ? 'parcial' : 'parciales'}` : null,
-                            leadMultiSkippedCount > 0 ? `${leadMultiSkippedCount} ${leadMultiSkippedCount === 1 ? 'no realizada' : 'no realizadas'}` : null,
+                            leadPlanRecordCounts.done > 0 ? `${leadPlanRecordCounts.done} ${leadPlanRecordCounts.done === 1 ? 'realizada' : 'realizadas'}` : null,
+                            leadPlanRecordCounts.partial > 0 ? `${leadPlanRecordCounts.partial} ${leadPlanRecordCounts.partial === 1 ? 'parcial' : 'parciales'}` : null,
+                            leadPlanRecordCounts.skipped > 0 ? `${leadPlanRecordCounts.skipped} ${leadPlanRecordCounts.skipped === 1 ? 'no realizada' : 'no realizadas'}` : null,
                           ]
                             .filter(Boolean)
                             .join(', ')
-                        : `${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana`}
+                        : `${leadPlanTotalSessions} ${leadPlanTotalSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana${leadPlanActions.length > 1 ? ` · ${leadPlanActions.length} acciones` : ''}`}
                     </span>
                     <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
                       Ver plan →

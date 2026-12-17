@@ -153,7 +153,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
             <Button variant="ghost" aria-label={"Editar la estrategia"} onClick={() => onGo(3)}>Editar</Button>
           </div>
           {strategy?.kind === 'OWN' && strategy.approach ? <p className="mk-plan-sheet__note">{strategy.approach}</p> : null}
-          {pattern ? <p className="mk-plan-sheet__note">{pattern.label}</p> : null}
+          {pattern && pattern.label !== strategyTitle ? <p className="mk-plan-sheet__note">{pattern.label}</p> : null}
           {template?.notes.map((note) => <p key={note} className="mk-ds-help">{note}</p>)}
           {design.actions.length ? (
             <>
