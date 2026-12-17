@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
-import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
+import { refuseProtectedDatabase } from '../../apps/api/test/refuse-life-mutation-database';
 
 const BASE = process.env.MK_BROWSER_WEB ?? 'http://127.0.0.1:3010';
 const API = process.env.MK_API ?? 'http://127.0.0.1:4010';

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { refuseLifeMutationDatabase } from '../apps/api/test/refuse-life-mutation-database';
+import { refuseLifeMutationDatabase } from '../../apps/api/test/refuse-life-mutation-database';
 import { join } from 'node:path';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {

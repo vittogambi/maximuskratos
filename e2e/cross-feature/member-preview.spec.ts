@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
-import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
+import { refuseProtectedDatabase } from '../../apps/api/test/refuse-life-mutation-database';
 import { mkdirSync } from 'node:fs';
 
 /**

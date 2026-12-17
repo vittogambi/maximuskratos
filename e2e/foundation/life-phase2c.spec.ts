@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { refuseLifeMutationDatabase } from '../apps/api/test/refuse-life-mutation-database';
+import { refuseLifeMutationDatabase } from '../../apps/api/test/refuse-life-mutation-database';
 import {
   chooseOrganizeMode,
   closeSheet,

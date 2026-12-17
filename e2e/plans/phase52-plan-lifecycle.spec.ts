@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
+import { refuseProtectedDatabase } from '../../apps/api/test/refuse-life-mutation-database';
 
 const AUDIT_DB = 'mk_browser_audit';
 refuseProtectedDatabase(`postgresql://127.0.0.1:5433/${AUDIT_DB}`);
