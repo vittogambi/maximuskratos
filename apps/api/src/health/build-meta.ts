@@ -1,7 +1,7 @@
 // Auto-generated at compile time by scripts/stamp-build-meta.mjs — no secrets.
 export const API_BUILD_META = {
-  commit: "8f9a973",
+  commit: "9ebe07b",
   branch: "life/foundation-progression",
   dirty: false,
-  builtAt: "2026-12-15T20:46:30.025Z",
+  builtAt: "2026-12-17T18:17:06.395Z",
 } as const;

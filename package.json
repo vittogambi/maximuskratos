@@ -15,7 +15,7 @@
     "setup:env": "sh scripts/setup-local-env.sh",
     "dev:all": "sh scripts/check-local-dev.sh && npm run dev:db && npm run dev:prepare && concurrently -k -n api,web -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
     "dev:db": "docker compose up -d --wait",
-    "dev:prepare": "npm run db:generate && npm run db:migrate:deploy && npm run db:seed",
+    "dev:prepare": "npm run db:generate && npm run db:migrate:deploy && sh scripts/seed-if-empty.sh",
     "db:seed": "npm run seed -w @mk/database",
     "db:seed:plans": "npm run seed:plans -w @mk/database",
     "dev:audit": "sh scripts/dev-audit.sh",

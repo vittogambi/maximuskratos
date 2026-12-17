@@ -36,6 +36,9 @@ Opens:
 
 - Web → http://localhost:3000  
 - API → http://localhost:4000  
+- Postgres → 127.0.0.1:5433, database `mk_life_phase3`
+
+`npm run dev` uses the real America/Santiago clock and does not reseed `mk_life_phase3` when it already has accounts. Deterministic tests keep their own process and database. If port 3000 or 4000 is taken, the command stops and names the process. It does not switch ports.
 
 **Run API and Web only** (if Postgres is already up):
 
@@ -49,7 +52,8 @@ npm run dev:web   # terminal 2
 | Symptom | Fix |
 |---------|-----|
 | `Cannot connect to the Docker daemon` | Open Docker Desktop, then `npm run dev` again |
-| `User was denied access` / migrate fails | `DATABASE_URL` must use port **5433** (Docker), not 5432. Run `npm run setup:env` |
+| `User was denied access` / migrate fails | `DATABASE_URL` must use port **5433** and database `mk_life_phase3`. Run `npm run setup:env` |
+| Port 3000 or 4000 is already in use | Stop the listed process. Do not point the app at another port |
 | Web cannot reach API | `apps/web/.env.local` must have `NEXT_PUBLIC_API_URL=http://localhost:4000` (no trailing slash) |
 | Login works in Swagger but not in browser | `CORS_ORIGINS=http://localhost:3000` in `apps/api/.env` |
 
@@ -73,7 +77,9 @@ npm run dev:web   # terminal 2
 
 | Variable | Description |
 |----------|-------------|
-| `DATABASE_URL` | Local Docker Postgres: `postgresql://mk:mk_local_dev@localhost:5433/maximuskratos` |
+| `DATABASE_URL` | Local Docker Postgres: `postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3` |
+| `MK_LIFE_SLICE` | `1` for the daily development database. The Life gate stays fail-closed for any other target |
+| `MK_LIFE_DATABASE` | `mk_life_phase3` |
 | `JWT_ACCESS_SECRET` | Access token signing secret (32+ chars) |
 | `JWT_REFRESH_SECRET` | Reserved for future use |
 | `CORS_ORIGINS` | Allowed web origins, comma-separated |
