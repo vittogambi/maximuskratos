@@ -164,6 +164,7 @@ export function SessionEditor({
                   {end ? <span>{end.end}</span> : null}
                 </div>
                 {end?.spansNextDay ? <p className={styles.sub}>Continúa al día siguiente.</p> : null}
+                <p className={styles.sub}>Este cambio es solo para esta fecha. La rutina habitual no se modifica.</p>
               </div>
               <span className={styles.durationBadge}>{formatMinutes(session.minutes)}</span>
             </div>

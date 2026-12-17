@@ -125,7 +125,10 @@ function rowText(row: AgendaRow): { start: string; end: string; title: string; d
     start: from ?? row.label,
     end: to ?? '',
     title,
-    detail: row.bucket === 'clock' ? 'Horario previsto' : row.detail,
+    detail:
+      row.detail && row.detail !== 'Horario previsto' && row.detail !== formatMinutes(row.minutes)
+        ? row.detail
+        : '',
     badge: formatMinutes(row.minutes),
   };
 }
@@ -685,18 +688,18 @@ export function WeekSurface({
           <div className={styles.previewBar}>
             <div>
               <p className={styles.previewBarTitle}>Vista previa de tu rutina</p>
-              <p>Prepara estas fechas para hacer cambios.</p>
+              <p>Todavía no está preparada. Aplicarla no cambia tu rutina habitual.</p>
             </div>
             {onPrepare ? (
               <Button
                 className={styles.previewAction}
                 variant="primary"
-                aria-label="Preparar estas fechas"
+                aria-label="Usar mi rutina esta semana"
                 loading={pendingControl === 'open'}
                 disabled={pendingControl !== null && pendingControl !== 'open'}
                 onClick={onPrepare}
               >
-                Preparar
+                Usar mi rutina
               </Button>
             ) : null}
           </div>
@@ -875,7 +878,7 @@ function DayList({
                       type="button"
                       className={`${styles.row} ${isInProgress ? styles.rowActiveNow : ''}`}
                       onClick={() => onRow(row)}
-                      aria-label={`${text.title}, ${text.start} a ${text.end}, ${text.badge}${isInProgress ? ', previsto para ahora' : ''}, ${isInProgress ? 'Previsto para ahora' : text.detail}`}
+                      aria-label={`${text.title}, ${text.start} a ${text.end}, ${text.badge}${text.detail ? `, ${text.detail}` : ''}`}
                     >
                       <i className={styles.rail} style={{ background: color }} />
                       <span
@@ -886,9 +889,7 @@ function DayList({
                       </span>
                       <span className={styles.rowCopy}>
                         <span className={styles.rowTitle}>{text.title}</span>
-                        <span className={styles.rowDetail}>
-                          {isInProgress ? 'Previsto para ahora' : text.detail}
-                        </span>
+                        {text.detail ? <span className={styles.rowDetail}>{text.detail}</span> : null}
                       </span>
                       <span className={styles.meta}>
                         {text.badge}
@@ -918,7 +919,7 @@ function DayList({
       {open.length > 0 ? (
         <div style={{ marginTop: '14px' }}>
           <div className={styles.sectionLabel}>
-            <h2>Sin hora fija del {DAY_LABEL[day].toLowerCase()}</h2>
+            <h2>Sin horario fijo</h2>
             <b>{formatMinutes(slice.openMinutes)}</b>
           </div>
           <ul className={styles.openList}>
@@ -932,7 +933,7 @@ function DayList({
                       <TypeMark type={owner?.type ?? 'other'} catalogKey={owner?.catalogKey} size={17} />
                     </span>
                     <span className={styles.name}>{labelOf(row.name)}</span>
-                    <span className={styles.meta}>{formatMinutes(row.minutes)}</span>
+                    <span className={styles.meta}>{row.minutes > 0 ? formatMinutes(row.minutes) : 'Sin duración definida'}</span>
                   </button>
                 </li>
               );
@@ -1042,6 +1043,8 @@ function TimeGrid({
     if (autoScrolledWeekRef.current === key) return;
     const scroller = scrollRef.current;
     if (!scroller) return;
+    const todayInView = days.some((day) => weekStart && isoFromWeekday(weekStart, day) === todayIso);
+    if (todayInView && now === null) return;
     autoScrolledWeekRef.current = key;
     let firstDaytimeMin = Infinity;
     for (const day of days) {
@@ -1052,14 +1055,16 @@ function TimeGrid({
       }
     }
     const anchorMin =
-      Number.isFinite(firstDaytimeMin)
-        ? Math.max(0, firstDaytimeMin - 60)
-        : now !== null
-          ? Math.max(0, now - 120)
-          : 450; // 07:30 default
+      days.length === 1 && now !== null
+        ? Math.max(0, now - 90)
+        : Number.isFinite(firstDaytimeMin)
+          ? Math.max(0, firstDaytimeMin - 60)
+          : now !== null
+            ? Math.max(0, now - 120)
+            : 450;
     const pxPerMin = 1152 / 1440;
     scroller.scrollTop = Math.max(0, Math.round(anchorMin * pxPerMin));
-  }, [weekStart, days, activities, now]);
+  }, [weekStart, days, activities, now, todayIso]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

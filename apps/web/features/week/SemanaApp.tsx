@@ -126,8 +126,8 @@ export function SemanaApp() {
     vista === 'habitual' ? 'habitual' : 'dated',
   );
   const [addSheetOpen, setAddSheetOpen] = useState<boolean>(searchParams.get('anadir') === '1');
-  const [period, setPeriod] = useState<Period>('day');
-  const [presentation, setPresentation] = useState<Presentation>('list');
+  const [period, setPeriod] = useState<Period>('week');
+  const [presentation, setPresentation] = useState<Presentation>('grid');
   const desktopInitRef = useRef(false);
 
   useEffect(() => {

@@ -270,7 +270,7 @@ test.describe('V6 From Purpose to Action — 3 Mandatory Real Postgres Vertical 
     // Open Semana + prepare concrete week if still in preview + open Gimnasio SessionEditor + test 24h scrubber!
     await page.goto(`${WEB}/semana?vista=reloj`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
-    const prepareWeekBtn = page.getByRole('button', { name: /Preparar estas fechas/i });
+    const prepareWeekBtn = page.getByRole('button', { name: /Usar mi rutina esta semana/i });
     if (await prepareWeekBtn.isVisible().catch(() => false)) {
       await prepareWeekBtn.click();
       await page.waitForTimeout(900);

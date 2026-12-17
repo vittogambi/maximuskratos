@@ -11,7 +11,7 @@
   max-width: 1180px;
   margin-inline: auto;
   color: var(--color-text, #f3f1ed);
-  padding-bottom: calc(var(--mk-tabbar-h, 72px) + 16px);
+  padding-bottom: calc(var(--mk-tabbar-h, 72px) + env(safe-area-inset-bottom, 0px) + 24px);
   min-width: 0;
 }
 
@@ -153,6 +153,26 @@
   cursor: pointer;
 }
 
+@media (max-width: 380px) {
+  .leftControls {
+    flex: 1 1 100%;
+  }
+
+  .viewMenuToggle {
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  .scope {
+    max-width: none;
+  }
+
+  .scope button {
+    font-size: 12.5px;
+    padding: 0 8px;
+  }
+}
+
 .scope button[aria-selected='true'] {
   background: var(--mk-gold-subtle, rgba(217, 184, 123, 0.16));
   color: var(--color-text, #f3f0ea);
@@ -172,7 +192,7 @@
 }
 
 .mobileViewBar button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 8px;
   border: 0;
   border-radius: 9px;
@@ -233,8 +253,10 @@
 .viewMenuToggle {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
+  min-width: 108px;
   padding: 0 12px;
   border-radius: 11px;
   border: 1px solid rgba(243, 240, 234, 0.12);
@@ -2050,5 +2072,19 @@
   .inlineNavGroup,
   .panelToggleBtn {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .controlsRow {
+    flex-wrap: wrap;
+  }
+
+  .leftControls {
+    flex: 1 1 100%;
+  }
+
+  .scope {
+    max-width: none;
   }
 }
