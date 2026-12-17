@@ -184,6 +184,11 @@ async function parseError(res: Response): Promise<IkigaiApiError> {
   return new IkigaiApiError(message || 'Error', res.status, { reason, step, current, draftVersion });
 }
 
+/**
+ * IKIGAI keeps its own fetch. Guest sessions send X-Ikigai-Token and may omit
+ * the member bearer. A 204 is an empty success. Errors carry step and draftVersion.
+ * fetchAuthed would retry a write after 401 and would not preserve that contract.
+ */
 export async function ikigaiRequest<T>(
   path: string,
   init: RequestInit & { token?: string | null; skipAuth?: boolean } = {},

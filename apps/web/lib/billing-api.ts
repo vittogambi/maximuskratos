@@ -1,3 +1,5 @@
+import { fetchAuthed } from './api';
+
 export type CommercialPlan = {
   id: string;
   code: string;
@@ -75,11 +77,10 @@ export type MembershipView = {
 };
 
 async function req<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetchAuthed(token, path, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
       ...(init?.headers ?? {}),
     },
   });
