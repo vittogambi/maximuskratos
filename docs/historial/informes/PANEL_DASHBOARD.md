@@ -1,6 +1,6 @@
 # Qué hace que `/panel` muestre el dashboard
 
-Documento de inventario del código de `/panel`, corregido el 4 nov 2026. El contrato de la matriz está en [DESIGN.md](DESIGN.md). El ciclo de producto está en [PRODUCTO_VIABLE.md](PRODUCTO_VIABLE.md).
+Documento de inventario del código de `/panel`, corregido el 4 nov 2026. El contrato de la matriz está en [DESIGN.md](../../../DESIGN.md). El ciclo de producto está en [PRODUCTO_VIABLE.md](../../../PRODUCTO_VIABLE.md).
 
 URL local: `http://localhost:3000/panel`.
 Datos: `GET http://localhost:4000/api/v1/journey/dashboard`, proxied por Next como `/api/v1/journey/dashboard`.

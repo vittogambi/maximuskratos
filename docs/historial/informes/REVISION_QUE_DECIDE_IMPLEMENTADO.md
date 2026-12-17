@@ -1,8 +1,8 @@
 # Revisión que decide (Mentalidad): referencia técnica del motor
 
-> **Histórico en parte, desde el 5 nov 2026.** Las menciones a `MentalidadStart`, `MentalidadPlanSteps`, `DesignChangeFirst`, a la activación de una sola acción de plantilla y a la decisión de revisión sobre la primera acción describen la etapa anterior. Diseñar vigente y la revisión acción por acción están en [DISENA_REDISENO.md](DISENA_REDISENO.md), secciones 6 y 11. El motor de propuestas (códigos, avance, ejecución) sigue vigente.
+> **Histórico en parte, desde el 5 nov 2026.** Las menciones a `MentalidadStart`, `MentalidadPlanSteps`, `DesignChangeFirst`, a la activación de una sola acción de plantilla y a la decisión de revisión sobre la primera acción describen la etapa anterior. Diseñar vigente y la revisión acción por acción están en [DISENA_REDISENO.md](../../../DISENA_REDISENO.md), secciones 6 y 11. El motor de propuestas (códigos, avance, ejecución) sigue vigente.
 
-**Estado de producto y recorrido MEN-A1:** usar [`ENTREGA_REVISION_MEN_A1.md`](ENTREGA_REVISION_MEN_A1.md) como única fuente vigente.  
+**Estado de producto y recorrido MEN-A1:** usar [`ENTREGA_REVISION_MEN_A1.md`](../../../ENTREGA_REVISION_MEN_A1.md) como única fuente vigente.  
 **Historial de entregas:** [`docs/historial/REVISION_MEN_A1_EVOLUCION.md`](docs/historial/REVISION_MEN_A1_EVOLUCION.md).
 
 Este archivo describe contratos de implementación (motor, endpoints, archivos). La Matriz v2 no se tocó. Finanzas, Relaciones y Salud física heredan el motor compartido.
@@ -169,7 +169,7 @@ Requiere `DATABASE_URL` apuntando a `mk_journey_it`.
 
 ## Aceptación automatizada
 
-Casos y resultados actuales: [`ENTREGA_REVISION_MEN_A1.md`](ENTREGA_REVISION_MEN_A1.md) (sección pruebas). No duplicar tablas aquí.
+Casos y resultados actuales: [`ENTREGA_REVISION_MEN_A1.md`](../../../ENTREGA_REVISION_MEN_A1.md) (sección pruebas). No duplicar tablas aquí.
 
 Endpoints de revisión conjunta:
 

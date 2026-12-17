@@ -66,7 +66,7 @@ isProject: false
 
 # Prompt de ejecución: Maximus Kratos desde formulario v1
 
-**Histórico. 7 oct 2026.** No es la instrucción vigente. Para trabajar ahora: [AGENTS.md](AGENTS.md) dice cómo ejecutar, [DESIGN.md](DESIGN.md) es el diseño y [PRODUCTO_VIABLE.md](PRODUCTO_VIABLE.md) es el ciclo viable. El texto que sigue se conserva como antecedente. No cambies permisos, metodología ni código para hacer coincidir la aplicación con este prompt.
+**Histórico. 7 oct 2026.** No es la instrucción vigente. Para trabajar ahora: [AGENTS.md](../../../AGENTS.md) dice cómo ejecutar, [DESIGN.md](../../../DESIGN.md) es el diseño y [PRODUCTO_VIABLE.md](../../../PRODUCTO_VIABLE.md) es el ciclo viable. El texto que sigue se conserva como antecedente. No cambies permisos, metodología ni código para hacer coincidir la aplicación con este prompt.
 
 En su fecha, este prompt se presentó como fuente única y dijo que ganaba al plan de revisión 3. Eso ya no ordena el trabajo. También pedía el formulario antes del primer plan, una navegación con Perfil, Ruta y Hoy, índices de alineación y permisos de administración distintos de los acuerdos posteriores. Esas declaraciones no son instrucciones actuales. El cuestionario no es obligatorio para tener un plan. El inicio es el cruce de cuatro ámbitos por tres fases.
 

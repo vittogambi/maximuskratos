@@ -852,7 +852,7 @@ No hay tabla de plantillas. Los packs están en TypeScript. Si se borra un id de
 7. Guardar: `POST /:territory/plans/:planId/review-decision` con `actions` y `additions` → `confirmActionReview` (`planActionReview` en `intervention/action-review.ts`). Queda en `payload.pendingReviews[semana]`.
 8. Aplicar: `POST /journey/intervention/week-review/apply` → `applyInterventionWeekReview` → `JourneyService.closeWeek` con las decisiones de todas las acciones y las altas. Cierra la semana y recalcula `capacityMinutes` con todas las acciones de la semana siguiente.
 
-> Histórico. La cadena anterior entraba por `MentalidadStart`, creaba el borrador con `POST /:territory/plans` al elegir una tarjeta, ajustaba con `PATCH /:territory/plans/:planId` y activaba con una sola acción de plantilla. Las rutas siguen para borradores y clientes anteriores. [REVISION_QUE_DECIDE_IMPLEMENTADO.md](REVISION_QUE_DECIDE_IMPLEMENTADO.md) y [ENTREGA_REVISION_MEN_A1.md](ENTREGA_REVISION_MEN_A1.md) describen esa etapa.
+> Histórico. La cadena anterior entraba por `MentalidadStart`, creaba el borrador con `POST /:territory/plans` al elegir una tarjeta, ajustaba con `PATCH /:territory/plans/:planId` y activaba con una sola acción de plantilla. Las rutas siguen para borradores y clientes anteriores. [REVISION_QUE_DECIDE_IMPLEMENTADO.md](docs/historial/informes/REVISION_QUE_DECIDE_IMPLEMENTADO.md) y [ENTREGA_REVISION_MEN_A1.md](ENTREGA_REVISION_MEN_A1.md) describen esa etapa.
 
 ## 21. Pruebas y semilla
 
