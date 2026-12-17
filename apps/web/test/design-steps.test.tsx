@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StepResult } from '@/components/member/design/StepResult';
-import { StepReview } from '@/components/member/design/StepReview';
-import { StepStrategy } from '@/components/member/design/StepStrategy';
+import { StepResult } from '@/features/plans/design/StepResult';
+import { StepReview } from '@/features/plans/design/StepReview';
+import { StepStrategy } from '@/features/plans/design/StepStrategy';
 import type { DesignContext, DesignView } from '@/lib/intervention-api';
 
 const patchDesignMock = vi.hoisted(() => vi.fn());

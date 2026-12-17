@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StepChange } from '@/components/member/design/StepChange';
+import { StepChange } from '@/features/plans/design/StepChange';
 import type { DesignContext, DesignView, Reading } from '@/lib/intervention-api';
 // DesignView is used in renderStep.
 import { writeDesignResume, readDesignResume, clearDesignResume, preparingPlanHref } from '@/lib/design-resume';

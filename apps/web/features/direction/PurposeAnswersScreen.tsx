@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchDirectionOverview, type DirectionOverview } from '@/lib/journey-api';
-import { MemberLoading, MemberNote } from './MemberState';
+import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { PurposeEvidence } from './PurposeEvidence';
 import { PurposeIkigaiCross } from './PurposeIkigaiCross';
 import styles from './Direction.module.css';

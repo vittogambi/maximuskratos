@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { DesignStudio } from '@/components/member/DesignStudio';
+import { DesignStudio } from '@/features/plans/DesignStudio';
 
 export const metadata: Metadata = { title: 'Diseñar', robots: { index: false, follow: false } };
 

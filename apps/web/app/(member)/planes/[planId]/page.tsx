@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { PlanDetailScreen } from '@/components/member/PlanDetailScreen';
+import { PlanDetailScreen } from '@/features/plans/PlanDetailScreen';
 import { useParams } from 'next/navigation';
 
 function PlanDetailContent() {

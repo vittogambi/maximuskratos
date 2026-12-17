@@ -1,4 +1,4 @@
-import { MasterProfileScreen } from '@/components/member/MasterProfileScreen';
+import { MasterProfileScreen } from '@/features/profile/MasterProfileScreen';
 
 export const metadata = {
   title: 'Perfil Maestro | Maximus Kratos',

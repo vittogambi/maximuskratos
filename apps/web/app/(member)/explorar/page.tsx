@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ExplorarClient } from './ExplorarClient';
+import { ExplorarClient } from '@/features/territories/ExplorarClient';
 
 export const metadata: Metadata = {
   title: 'Mi vida · Explorar ámbitos',

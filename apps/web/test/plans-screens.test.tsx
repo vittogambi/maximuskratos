@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlanDetailScreen } from '@/components/member/PlanDetailScreen';
-import { PlansIndex } from '@/components/member/PlansIndex';
+import { PlanDetailScreen } from '@/features/plans/PlanDetailScreen';
+import { PlansIndex } from '@/features/plans/PlansIndex';
 
 const replaceMock = vi.hoisted(() => vi.fn());
 const fetchSummaryMock = vi.hoisted(() => vi.fn());

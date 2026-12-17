@@ -12,7 +12,7 @@ import {
   saveTerritoryAnswer,
   type TerritoryReevaluationView,
 } from '@/lib/journey-api';
-import { MemberPage } from './MemberPage';
+import { MemberPage } from '@/components/member/MemberPage';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';

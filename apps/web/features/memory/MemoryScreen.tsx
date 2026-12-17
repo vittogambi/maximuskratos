@@ -42,7 +42,7 @@ import type { TemplateResponse } from '@/lib/life/life-types';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
-import { MemberPage } from './MemberPage';
+import { MemberPage } from '@/components/member/MemberPage';
 import styles from './MemoryScreen.module.css';
 
 const TERRITORY_NAME: Record<string, string> = {

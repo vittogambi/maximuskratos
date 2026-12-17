@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DirectionUnknownWelcome } from '@/components/member/DirectionUnknownWelcome';
+import { DirectionUnknownWelcome } from '@/features/direction/DirectionUnknownWelcome';
 
 describe('DirectionUnknownWelcome', () => {
   it('compact variant shows exploration copy and single CTA', () => {

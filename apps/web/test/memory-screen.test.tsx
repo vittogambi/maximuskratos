@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryScreen } from '@/components/member/MemoryScreen';
+import { MemoryScreen } from '@/features/memory/MemoryScreen';
 import type { MemoryView } from '@/lib/journey-api';
 
 const fetchMemoryMock = vi.hoisted(() => vi.fn());

@@ -106,7 +106,7 @@ La ruta de Next sigue en `app/`. La pantalla de una funcionalidad vive en `featu
 - Semana de vida, rutina y sesión: `apps/web/app/(member)/semana/`, `apps/web/features/week/`, `apps/api/src/journey/life/`.
 - Calendario de acciones y organización de `WeekPlan`: `apps/web/components/journey/`, `WeekPlanController`.
 - Planes de la persona y tablero: `JourneyController` y `JourneyService`.
-- Diseño por ámbito: `apps/web/components/member/DesignStudio.tsx` e `InterventionController`.
+- Diseño por ámbito: `apps/web/features/plans/DesignStudio.tsx` e `InterventionController`.
 - Diagnóstico: `apps/web/app/diagnostico/`, `apps/web/features/diagnostic/`, `DiagnosticController`.
 - Perfil: `MasterProfileScreen` lee `GET /journey/intelligence`. La reevaluación está en `/perfil/reevaluar`.
 - Propósito: `DirectionScreen`, `PurposeSheet` y `JourneyController` en `/journey/direction`, `/journey/purpose` y `/journey/synthesis`.

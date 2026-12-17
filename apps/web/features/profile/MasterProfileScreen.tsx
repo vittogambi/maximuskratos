@@ -8,16 +8,16 @@ import {
   recordReevaluationSnapshot,
   type MemberIntelligenceView,
 } from '@/lib/journey-api';
-import { MemberPage } from './MemberPage';
-import { MemberError, MemberLoading } from './MemberState';
+import { MemberPage } from '@/components/member/MemberPage';
+import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { composeMasterProfile, type ComposedAction } from '@/lib/master-profile-compose';
-import { ProfileHero } from './profile/ProfileHero';
-import { ExplorationWidget } from './profile/ExplorationWidget';
-import { HumanMasteryPortrait } from './profile/HumanMasteryPortrait';
-import { TerritoryOverview } from './profile/TerritoryOverview';
-import { PillarTerritoryMatrix } from './profile/PillarTerritoryMatrix';
-import { DirectionSummary } from './profile/DirectionSummary';
-import { ActiveChangesSummary } from './profile/ActiveChangesSummary';
+import { ProfileHero } from './ProfileHero';
+import { ExplorationWidget } from './ExplorationWidget';
+import { HumanMasteryPortrait } from './HumanMasteryPortrait';
+import { TerritoryOverview } from './TerritoryOverview';
+import { PillarTerritoryMatrix } from './PillarTerritoryMatrix';
+import { DirectionSummary } from './DirectionSummary';
+import { ActiveChangesSummary } from './ActiveChangesSummary';
 import Link from 'next/link';
 import { Calendar, Clock } from 'lucide-react';
 import { getLife } from '@/lib/life-client';
@@ -27,8 +27,8 @@ import { projectAgenda } from '@/lib/life/agenda';
 import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';
 import type { TemplateResponse } from '@/lib/life/life-types';
 import { RevealBlock } from '@/components/motion/MkMotion';
-import { ProfileEvolution } from './profile/ProfileEvolution';
-import { ProfileMethodology } from './profile/ProfileMethodology';
+import { ProfileEvolution } from './ProfileEvolution';
+import { ProfileMethodology } from './ProfileMethodology';
 import styles from './MasterProfileScreen.module.css';
 
 const TERRITORY_SHORT: Record<string, string> = {

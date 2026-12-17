@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { ConfirmedWeekAdjustScreen } from '@/components/journey/week-plan/ConfirmedWeekAdjustScreen';
+import { ConfirmedWeekAdjustScreen } from '@/features/week/week-plan/ConfirmedWeekAdjustScreen';
 
 export const metadata: Metadata = { title: 'Ajustar organización', robots: { index: false, follow: false } };
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TerritoryScreen } from '@/components/member/TerritoryScreen';
+import { TerritoryScreen } from '@/features/territories/TerritoryScreen';
 
 type Props = { params: Promise<{ territory: string }> };
 

@@ -4,9 +4,9 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LeaveGuardProvider } from '@/components/app-shell/LeaveGuard';
-import { DesignStudio, DesignTerritoryPicker } from '@/components/member/DesignStudio';
+import { DesignStudio, DesignTerritoryPicker } from '@/features/plans/DesignStudio';
 import { availableDesignTerritoryOptions } from '@/lib/design-flow';
-import { PlanDesignFlow } from '@/components/member/design/PlanDesignFlow';
+import { PlanDesignFlow } from '@/features/plans/design/PlanDesignFlow';
 import { JourneyApiError, type PlanRow, type PlanSummary } from '@/lib/journey-api';
 import type { DesignContext, DesignView } from '@/lib/intervention-api';
 

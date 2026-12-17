@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react';
 import { useParams } from 'next/navigation';
-import { DesignStudio } from '@/components/member/DesignStudio';
+import { DesignStudio } from '@/features/plans/DesignStudio';
 
 export default function DisenarPlanPage() {
   const params = useParams<{ planId: string }>();

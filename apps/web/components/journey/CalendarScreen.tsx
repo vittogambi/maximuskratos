@@ -28,10 +28,10 @@ import {
   type WeekPlanEntryView,
   type WeekPlanWeekView,
 } from '@/lib/week-plan-api';
-import { WeekOrganizedPanel } from '@/components/journey/week-plan/WeekOrganizedPanel';
-import type { GridLaidOutBlock } from '@/components/journey/week-plan/WeekTimeGrid';
-import { DayTimeline } from '@/components/journey/week-plan/DayTimeline';
-import { MobileWeekOverview } from '@/components/journey/week-plan/MobileWeekOverview';
+import { WeekOrganizedPanel } from '@/features/week/week-plan/WeekOrganizedPanel';
+import type { GridLaidOutBlock } from '@/features/week/week-plan/WeekTimeGrid';
+import { DayTimeline } from '@/features/week/week-plan/DayTimeline';
+import { MobileWeekOverview } from '@/features/week/week-plan/MobileWeekOverview';
 import { buildWeekAgenda } from '@/lib/week-agenda';
 import { useDayClock } from '@/lib/calendar-clock';
 import { buildDayTimeline, categoryForKind, type PlanActionContext, type TimelineBlock } from '@/lib/day-timeline';
@@ -43,15 +43,15 @@ import {
 } from '@/lib/mk-product-copy';
 
 const WeekTimeGrid = dynamic(
-  () => import('@/components/journey/week-plan/WeekTimeGrid').then((m) => m.WeekTimeGrid),
+  () => import('@/features/week/week-plan/WeekTimeGrid').then((m) => m.WeekTimeGrid),
   { ssr: false },
 );
 const BlockInspectorSheet = dynamic(
-  () => import('@/components/journey/week-plan/BlockInspectorSheet').then((m) => m.BlockInspectorSheet),
+  () => import('@/features/week/week-plan/BlockInspectorSheet').then((m) => m.BlockInspectorSheet),
   { ssr: false },
 );
 const QuickAddSheet = dynamic(
-  () => import('@/components/journey/week-plan/QuickAddSheet').then((m) => m.QuickAddSheet),
+  () => import('@/features/week/week-plan/QuickAddSheet').then((m) => m.QuickAddSheet),
   { ssr: false },
 );
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
@@ -425,8 +425,8 @@ export function CalendarScreen() {
     if (!data || idlePreloadedRef.current) return;
     idlePreloadedRef.current = true;
     const warm = () => {
-      void import('@/components/journey/week-plan/QuickAddSheet');
-      void import('@/components/journey/week-plan/BlockInspectorSheet');
+      void import('@/features/week/week-plan/QuickAddSheet');
+      void import('@/features/week/week-plan/BlockInspectorSheet');
     };
     const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
     if (typeof w.requestIdleCallback === 'function') {

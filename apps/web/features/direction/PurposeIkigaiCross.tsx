@@ -6,7 +6,7 @@ import { journeySynthesis, saveSynthesis, type SynthesisActivity, type Synthesis
 import { CROSS_VALUATION, crossValuationLabel } from '@/lib/direction-ui';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextAreaField } from '@/components/ui/Field';
-import { MemberLoading, MemberNote } from './MemberState';
+import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import styles from './Direction.module.css';
 
 type Valuation = SynthesisPayload['combinations'][number]['valuation'];

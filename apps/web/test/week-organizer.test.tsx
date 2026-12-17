@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WeekOrganizer } from '@/components/journey/week-plan/WeekOrganizer';
+import { WeekOrganizer } from '@/features/week/week-plan/WeekOrganizer';
 import { JourneyApiError, WeekPlanStaleError } from '@/lib/week-plan-api';
 
 const fetchMock = vi.fn();

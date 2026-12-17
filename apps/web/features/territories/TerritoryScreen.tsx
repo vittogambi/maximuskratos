@@ -26,7 +26,7 @@ import {
   TerritoryEmblem,
   type TerritoryCode,
 } from '@/components/member/visuals/MasteryArt';
-import { MemberPage } from './MemberPage';
+import { MemberPage } from '@/components/member/MemberPage';
 import styles from './TerritoryScreen.module.css';
 
 type Props = { territory: string };

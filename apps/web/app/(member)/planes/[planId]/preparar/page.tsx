@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { MenA1PrioritiesWorkspace } from '@/components/journey/MenA1PrioritiesWorkspace';
+import { MenA1PrioritiesWorkspace } from '@/features/plans/preparation/MenA1PrioritiesWorkspace';
 import { useParams, useSearchParams } from 'next/navigation';
 
 function PrepararContent() {
