@@ -13,7 +13,7 @@ import {
   sessionActions,
   v2Habitual,
   type SleepPattern,
-} from '@/lib/life/prototype-life';
+} from '@/lib/life/life-patterns';
 import { compareReports } from '@/lib/life/week-compare';
 import { mondayOf } from '@/lib/life/life-week';
 

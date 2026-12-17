@@ -26,7 +26,7 @@ import {
   type DailyReflectionDto,
   type LifeWeekReviewDto,
   type RoutineSnapshotDto,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import { ikigaiApi } from '@/lib/ikigai-api';
 import {
   buildMemoryTimeline,

@@ -41,7 +41,7 @@ import {
   type DailyReflectionDto,
   type LifeActivityLogDto,
   type PlanActionActivityLinkDto,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
 import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';

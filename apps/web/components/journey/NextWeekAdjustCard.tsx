@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, postLife } from '@/lib/life/life-client';
 import { addDays } from '@/lib/week-screen';
-import { saveLifeWeekReview } from '@/lib/life/life-v7-api';
+import { saveLifeWeekReview } from '@/lib/life/life-records-api';
 import { longCivilDay, shortWeekRange } from '@/lib/life/life-week';
 import { detectProspectiveOverlap, proposedEndInfo } from '@/lib/next-week-overlap';
 import { formatMinutes } from '@/lib/life/time';

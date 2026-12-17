@@ -36,7 +36,7 @@ import {
   fetchDailyReflections,
   type DailyReflectionDto,
   type PlanActionActivityLinkDto,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import styles from './PlanDetailScreen.module.css';
 
 const LINK_LABELS: Record<string, string> = Object.fromEntries(

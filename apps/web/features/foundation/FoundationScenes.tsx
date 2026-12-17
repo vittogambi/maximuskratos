@@ -39,7 +39,7 @@ import {
   WEEK_MINUTES,
   type TimeReport,
 } from '@/lib/life/time';
-import { patternsToSchedule, type SleepPattern } from '@/lib/life/prototype-life';
+import { patternsToSchedule, type SleepPattern } from '@/lib/life/life-patterns';
 import {
   FREQUENT,
   askTitle,

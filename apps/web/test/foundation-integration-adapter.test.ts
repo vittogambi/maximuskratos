@@ -6,7 +6,7 @@ import {
   prototypeStateToDraft,
 } from '@/features/foundation/foundation-adapter';
 import { freshDraft } from '@/lib/life/experience-model';
-import { v2Habitual } from '@/lib/life/prototype-life';
+import { v2Habitual } from '@/lib/life/life-patterns';
 
 describe('V3.2 Foundation integration adapter (decoupled from sessionStorage)', () => {
   it('roundtrips V3.2 Draft <-> PrototypeState <-> DraftPayload preserving wishes, metrics and skippedGroups', () => {

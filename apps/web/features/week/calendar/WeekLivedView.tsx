@@ -12,7 +12,7 @@ import {
   type DailyReflectionDto,
   type LifeActivityLogDto,
   type PlanActionActivityLinkDto,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import { isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
 
 type Props = {

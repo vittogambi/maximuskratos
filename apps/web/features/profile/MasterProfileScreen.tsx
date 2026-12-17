@@ -21,7 +21,7 @@ import { ActiveChangesSummary } from './ActiveChangesSummary';
 import Link from 'next/link';
 import { Calendar, Clock } from 'lucide-react';
 import { getLife } from '@/lib/life/life-client';
-import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-v7-api';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-records-api';
 import { toInventoryActivity } from '@/lib/life/present';
 import { projectAgenda } from '@/lib/life/agenda';
 import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';

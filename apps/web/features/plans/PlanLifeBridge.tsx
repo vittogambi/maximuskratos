@@ -10,7 +10,7 @@ import {
   linkPlanActionToActivity,
   unlinkPlanActionActivity,
   type PlanActionActivityLinkDto,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import { commandKey, toInventoryActivity } from '@/lib/life/present';
 import { projectAgenda } from '@/lib/life/agenda';
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';

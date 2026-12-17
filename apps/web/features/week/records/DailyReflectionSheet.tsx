@@ -11,7 +11,7 @@ import {
   type DailyReflectionDto,
   type DailyReflectionFeeling,
   type DailyReflectionFollowUp,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import styles from './DailyReflectionSheet.module.css';
 
 type LinkOption = { id: string; label: string };

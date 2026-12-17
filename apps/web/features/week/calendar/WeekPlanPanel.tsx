@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { BarChart3, Check, ChevronDown, ChevronRight, Link2, Target } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeyCalendar, type CalendarPayload } from '@/lib/journey-api';
-import { fetchActionLinks, type PlanActionActivityLinkDto } from '@/lib/life/life-v7-api';
+import { fetchActionLinks, type PlanActionActivityLinkDto } from '@/lib/life/life-records-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { formatMinutes } from '@/lib/life/time';
 import { ButtonLink } from '@/components/ui/Button';

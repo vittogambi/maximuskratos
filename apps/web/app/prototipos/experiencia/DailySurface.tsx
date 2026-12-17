@@ -20,7 +20,7 @@ import {
   sessionActions,
   type LifeRecord,
   type ProtoOccurrence,
-} from '@/lib/life/prototype-life';
+} from '@/lib/life/life-patterns';
 import { presentActivityName, presentNameByRaw, type Draft } from '@/lib/life/experience-model';
 import { HomeDashboard } from './components/HomeDashboard';
 import styles from './Experience.module.css';

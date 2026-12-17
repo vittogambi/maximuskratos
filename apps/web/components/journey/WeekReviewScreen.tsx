@@ -20,7 +20,7 @@ import {
   type LifeActivityLogDto,
   type LifeWeekReviewDecision,
   type LifeWeekReviewDto,
-} from '@/lib/life/life-v7-api';
+} from '@/lib/life/life-records-api';
 import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';

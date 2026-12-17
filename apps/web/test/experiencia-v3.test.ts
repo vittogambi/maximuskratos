@@ -35,7 +35,7 @@ import {
   sessionActions,
   v2Habitual,
   type SleepPattern,
-} from '@/lib/life/prototype-life';
+} from '@/lib/life/life-patterns';
 import { compareReports } from '@/lib/life/week-compare';
 
 function sleepPattern(id: string, days: number[], start: string, end: string): SleepPattern {

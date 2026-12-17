@@ -8,7 +8,7 @@ import { fetchTerritory } from '@/lib/journey-api';
 import { fetchDesignContext, type Reading } from '@/lib/intervention-api';
 import { apiDiagnosticDeclaredResponses, apiDiagnosticStartTerritory, type DeclaredResponseModule } from '@/lib/api';
 import { getLife } from '@/lib/life/life-client';
-import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-v7-api';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-records-api';
 import type { TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import { preparingPlanHref } from '@/lib/design-resume';

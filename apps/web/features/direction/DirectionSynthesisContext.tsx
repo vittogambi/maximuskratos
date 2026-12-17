@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchMemberIntelligence, type MemberIntelligenceView } from '@/lib/journey-api';
-import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-v7-api';
+import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-records-api';
 import { ikigaiApi } from '@/lib/ikigai-api';
 import { savedDateLabel } from '@/lib/direction-ui';
 import styles from './DirectionSynthesisContext.module.css';

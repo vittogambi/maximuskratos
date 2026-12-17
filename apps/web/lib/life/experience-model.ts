@@ -2,7 +2,7 @@ import { activityFromSuggestion, suggestionByKey, SUGGESTIONS } from '@/lib/life
 import type { Activity, ActivityType, ClockRange, Schedule } from '@/lib/life/model';
 import { DAY_SHORT } from '@/lib/life/model';
 import { clockLength, parseClock } from '@/lib/life/time';
-import type { WeekSlice } from '@/lib/life/prototype-life';
+import type { WeekSlice } from '@/lib/life/life-patterns';
 
 export const STORAGE_KEY = 'mk-experiencia-prototype';
 
