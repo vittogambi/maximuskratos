@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
+import { clearLifeFlights } from '@/lib/life-client';
 import { activityFromSuggestion, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -503,6 +504,7 @@ export function FoundationV4App({
       setSaveKind(msg.kind);
       return;
     }
+    clearLifeFlights();
     setDirection(1);
     setDraft((current) => ({ ...current, confirmed: true, scene: 'done' }));
   }

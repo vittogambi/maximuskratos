@@ -1594,7 +1594,7 @@ export function LifeHome({
               <RevealBlock delay={0.14} className={styles.card}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Lo que forma parte de tu vida</h3>
-                  <Link href="/semana?vista=rutina" className={styles.goldLink}>
+                  <Link href="/semana?vista=habitual" className={styles.goldLink}>
                     Mi rutina
                   </Link>
                 </div>

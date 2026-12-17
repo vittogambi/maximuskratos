@@ -15,7 +15,9 @@ export function FoundationMemberGate() {
     if (ALLOW.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return;
     const token = getAccessToken() ?? (typeof window !== 'undefined' ? sessionStorage.getItem('mk-life-slice-token') : null);
     if (!token) return;
+    let cancelled = false;
     void readFoundationAccess(token).then((access) => {
+      if (cancelled) return;
       if (access.status === 'off' || access.allowed) return;
       if (access.status === 'unauthenticated') {
         router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
@@ -29,6 +31,9 @@ export function FoundationMemberGate() {
         router.replace(foundationPath(`${pathname}${window.location.search}`));
       }
     });
+    return () => {
+      cancelled = true;
+    };
   }, [pathname, router]);
 
   return null;

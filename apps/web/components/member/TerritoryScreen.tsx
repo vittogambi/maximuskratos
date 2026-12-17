@@ -313,7 +313,7 @@ export function TerritoryScreen({ territory }: Props) {
                 <ul className={styles.planList}>
                   {linkedActivities.map((act) => (
                     <li key={act.id}>
-                      <Link href="/semana?vista=rutina" className={styles.planCard}>
+                      <Link href="/semana?vista=habitual" className={styles.planCard}>
                         <div>
                           <span className={styles.planTitle} style={{ display: 'block' }}>{act.policy?.title ?? 'Actividad habitual'}</span>
                           <span className={styles.planMeta}>Actividad habitual relacionada</span>

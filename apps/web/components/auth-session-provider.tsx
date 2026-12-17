@@ -19,6 +19,7 @@ import { clearDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { clearDesignResume } from '@/lib/design-resume';
 import { clearStoredSession } from '@/lib/ikigai-ui/storage';
 import { clearAllWelcomePasses } from '@/lib/welcome';
+import { clearLifeFlights, setLifeSessionScope } from '@/lib/life-client';
 
 const SESSION_ACCOUNT_KEY = 'mk-session-account';
 
@@ -61,6 +62,8 @@ function clearLocalSession(refreshIdRef: React.MutableRefObject<number>) {
   clearDesignResume();
   clearStoredSession();
   clearAllWelcomePasses();
+  setLifeSessionScope(null);
+  clearLifeFlights();
   window.sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
   try {
     for (let i = window.localStorage.length - 1; i >= 0; i--) {
@@ -108,7 +111,9 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         clearDirectionExploreHandoff();
         clearStoredSession();
         clearAllWelcomePasses();
+        invalidatePlansListCache();
       }
+      setLifeSessionScope(me.id);
       window.sessionStorage.setItem(SESSION_ACCOUNT_KEY, me.id);
       setUser(me);
       setStatus('authenticated');

@@ -7,9 +7,10 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
 import { MemberError } from '@/components/member/MemberState';
-import { foundationPath } from '@/lib/foundation-access';
+import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
+import { useAuthSession } from '@/components/auth-session-provider';
 import { getAccessToken } from '@/lib/auth-storage';
-import { getLife, getLifeShared, postLife } from '@/lib/life-client';
+import { getLife, getLifeSessionGeneration, getLifeShared, postLife, setLifeSessionScope } from '@/lib/life-client';
 import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
 import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life-week';
@@ -105,10 +106,16 @@ function virtualAsSnapshot(week: DatedWeekResponse, template: TemplateResponse):
 export function SemanaApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuthSession();
+  const accountId = user?.id ?? null;
   const [token, setToken] = useState<string | null>(null);
-  const vista = searchParams.get('vista');
-  const lifeWeek = searchParams.get('lifeWeek');
+  const vistaRaw = searchParams.get('vista');
+  const vista = vistaRaw === 'rutina' ? 'habitual' : vistaRaw;
+  const lifeWeek = searchParams.get('lifeWeek') ?? searchParams.get('semana');
   const requestedDiaParam = searchParams.get('dia');
+  const requestedLifeDiaParam = searchParams.get('lifeDia');
+  const requestedPlanId = searchParams.get('planId');
+  const requestGenRef = useRef(0);
   const [template, setTemplate] = useState<TemplateResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [dated, setDated] = useState<SnapshotResponse | null>(null);
@@ -175,9 +182,22 @@ export function SemanaApp() {
         : currentMonday;
 
   const refresh = useCallback(
-    async (access: string) => {
+    async (access: string, ownerScope?: string | null) => {
+      const reqId = ++requestGenRef.current;
+      const lifeGen = getLifeSessionGeneration();
+      const isCurrent = () => reqId === requestGenRef.current && lifeGen === getLifeSessionGeneration();
       try {
-        const habit = await api('/life/template', access, { method: 'GET' });
+        let habit = await api('/life/template', access, { method: 'GET' });
+        if (!isCurrent()) return;
+        if (habit.status === 403) {
+          // Guard against post-confirm timing race: re-verify foundation access once before redirecting.
+          const accessCheck = await readFoundationAccess(access);
+          if (!isCurrent()) return;
+          if (accessCheck.allowed) {
+            habit = await api('/life/template', access, { method: 'GET' });
+            if (!isCurrent()) return;
+          }
+        }
         if (habit.status === 401) {
           setGate('guest');
           return;
@@ -191,16 +211,17 @@ export function SemanaApp() {
           return;
         }
         if (habit.status >= 400 || habit.status === 0) {
-          setError(lifeErrorCopy(habit.body.code, habit.body.message ?? 'No se pudo leer la plantilla.'));
-          setGate(habit.status === 0 ? 'error' : 'error');
+          setError(lifeErrorCopy(habit.body.code, habit.body.message ?? 'No se pudo leer tu rutina.'));
+          setGate('error');
           return;
         }
         setTemplate(habit.body as TemplateResponse);
         setGate('ok');
-        const snap = await getLifeShared(access, '/life/snapshot');
+        const snap = await getLifeShared(access, '/life/snapshot', ownerScope ?? accountId);
+        if (!isCurrent() || snap.stale) return;
         if (snap.status >= 400 || snap.status === 0) {
           setSnapshot(null);
-          setWeekMissing('No pudimos leer esta semana. Tu rutina sigue disponible.');
+          setWeekMissing('No pudimos leer esta semana. Tu rutina habitual sigue disponible.');
           setGate('ok');
           return;
         }
@@ -209,15 +230,23 @@ export function SemanaApp() {
         setGate('ok');
         setError(null);
       } catch {
+        if (!isCurrent()) return;
         setError('No se pudo leer la semana. Comprueba la conexión e inténtalo de nuevo.');
         setGate('error');
       }
     },
-    [],
+    [accountId],
   );
 
   useEffect(() => {
     let cancelled = false;
+    setLifeSessionScope(accountId);
+    openedOnce.current = false;
+    setTemplate(null);
+    setSnapshot(null);
+    setDated(null);
+    setDatedMode(null);
+    setGate('loading');
     async function boot() {
       try {
         let access = getAccessToken();
@@ -228,7 +257,7 @@ export function SemanaApp() {
           return;
         }
         setToken(access);
-        await refresh(access);
+        await refresh(access, accountId);
       } catch {
         if (cancelled) return;
         setError('No se pudo abrir Semana.');
@@ -239,16 +268,20 @@ export function SemanaApp() {
     return () => {
       cancelled = true;
     };
-  }, [refresh]);
+  }, [refresh, accountId]);
 
   useEffect(() => {
-    if (lifeWeek || vista === 'reloj') setSurface('dated');
-    else if (vista === 'habitual') setSurface('habitual');
-  }, [lifeWeek, vista]);
+    if (lifeWeek || requestedDiaParam || requestedPlanId || vista === 'reloj' || vista === 'calendario' || vista === 'vivida') {
+      setSurface('dated');
+    } else if (vista === 'habitual') {
+      setSurface('habitual');
+    }
+  }, [lifeWeek, requestedDiaParam, requestedPlanId, vista]);
 
   useEffect(() => {
-    if (gate === 'blocked') router.replace(foundationPath('/semana'));
-    if (gate === 'guest') router.replace(`/login?next=${encodeURIComponent('/semana')}`);
+    const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/semana';
+    if (gate === 'blocked') router.replace(foundationPath(returnTo));
+    if (gate === 'guest') router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
   }, [gate, router]);
 
   useEffect(() => {
@@ -289,16 +322,21 @@ export function SemanaApp() {
   const openKey = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!template || openedOnce.current) return;
-    openedOnce.current = true;
-    const requestedDia = searchParams.get('dia');
-    if (requestedDia && /^\d{4}-\d{2}-\d{2}$/.test(requestedDia)) {
-      setFocusDay(weekdayFromIso(requestedDia));
+    if (!template) return;
+    if (requestedDiaParam && /^\d{4}-\d{2}-\d{2}$/.test(requestedDiaParam)) {
+      openedOnce.current = true;
+      setFocusDay(weekdayFromIso(requestedDiaParam));
       return;
     }
-    const requested = searchParams.get('lifeDia');
-    setFocusDay(requested && /^[1-7]$/.test(requested) ? Number(requested) : weekdayFromIso(template.today));
-  }, [template, searchParams]);
+    if (requestedLifeDiaParam && /^[1-7]$/.test(requestedLifeDiaParam)) {
+      openedOnce.current = true;
+      setFocusDay(Number(requestedLifeDiaParam));
+      return;
+    }
+    if (openedOnce.current) return;
+    openedOnce.current = true;
+    setFocusDay(weekdayFromIso(template.today));
+  }, [template, requestedDiaParam, requestedLifeDiaParam]);
 
   async function commit(control: string, path: string, body: Record<string, unknown>, opts?: { skipTemplate?: boolean }): Promise<CommitResult> {
     if (!token || flight.current) return { ok: false, status: 0, unknown: false, body: null };
@@ -581,10 +619,24 @@ export function SemanaApp() {
     setEditingId(row.activityId);
   }
 
-  if (gate === 'loading' || gate === 'blocked' || gate === 'guest') {
+  if (gate === 'loading') {
     return (
-      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate={gate}>
+      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate="loading" data-state="loading">
         <WeekSkeleton />
+      </div>
+    );
+  }
+
+  if (gate === 'blocked' || gate === 'guest') {
+    return (
+      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate={gate} data-state={gate}>
+        <main className={styles.main}>
+          <p className={styles.muted} role="status">
+            {gate === 'blocked'
+              ? 'Primero completa tu configuración inicial en Fundación. Redirigiendo…'
+              : 'Comprobando tu sesión…'}
+          </p>
+        </main>
       </div>
     );
   }
