@@ -8,6 +8,8 @@ import { getLife, postLife } from '@/lib/life-client';
 import { addDays } from '@/lib/week-screen';
 import { saveLifeWeekReview } from '@/lib/life-v7-api';
 import { longCivilDay, shortWeekRange } from '@/lib/life-week';
+import { detectProspectiveOverlap, proposedEndInfo } from '@/lib/next-week-overlap';
+import { formatMinutes } from '@/app/prototipos/vida/v4/time';
 import type { DatedWeekResponse, OccurrenceView, TemplateResponse, VirtualItem } from '@/app/prototipos/vida/life-types';
 
 type PreviewSession = {
@@ -15,12 +17,14 @@ type PreviewSession = {
   persistedId: string | null;
   activityId: string;
   activityTitle: string;
+  tramoLabel: string | null;
   typeKey: string;
   habitualKey: string;
   lineOrdinal: number;
   plannedDay: string | null;
   plannedStart: string | null;
   plannedEnd: string | null;
+  spansNextDay: boolean;
   nominalMinutes: number;
   revision: number;
 };
@@ -35,26 +39,22 @@ type Props = {
 const START_PRESETS = ['07:00', '09:00', '12:00', '18:00', '19:00', '20:00'];
 const DAY_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-function clockToMin(hhmm: string | null): number | null {
-  if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-}
-
-function minToClock(min: number): string {
-  const norm = ((min % 1440) + 1440) % 1440;
-  return `${String(Math.floor(norm / 60)).padStart(2, '0')}:${String(norm % 60).padStart(2, '0')}`;
-}
-
 function extractSessions(
   weekRes: DatedWeekResponse | null,
   tplRes: TemplateResponse | null,
 ): { mode: 'REALIZED' | 'PREVIEW'; sessions: PreviewSession[] } {
-  const metaById = new Map<string, { title: string; typeKey: string }>();
+  const metaById = new Map<string, { title: string; typeKey: string; labelsByKey: Map<string, string> }>();
   for (const act of tplRes?.activities ?? []) {
+    const labelsByKey = new Map<string, string>();
+    for (const line of act.policy?.schedule.lines ?? []) {
+      if (line.kind === 'CLOCK' && line.label?.trim()) {
+        labelsByKey.set(line.key, line.label.trim());
+      }
+    }
     metaById.set(act.id, {
       title: act.policy?.title ?? 'Actividad',
       typeKey: act.policy?.typeKey ?? 'other',
+      labelsByKey,
     });
   }
 
@@ -65,6 +65,7 @@ function extractSessions(
     const fallbackMeta = metaById.get(act.id) ?? {
       title: act.policy?.title ?? act.policies?.[act.policies.length - 1]?.title ?? 'Actividad',
       typeKey: act.policy?.typeKey ?? 'other',
+      labelsByKey: new Map<string, string>(),
     };
 
     if (mode === 'REALIZED') {
@@ -76,12 +77,14 @@ function extractSessions(
           persistedId: occ.id ?? null,
           activityId: act.id,
           activityTitle: fallbackMeta.title,
+          tramoLabel: fallbackMeta.labelsByKey.get(occ.habitualKey) ?? null,
           typeKey: fallbackMeta.typeKey,
           habitualKey: occ.habitualKey,
           lineOrdinal: occ.lineOrdinal,
           plannedDay: occ.plannedDay,
           plannedStart: occ.plannedStart,
           plannedEnd: occ.plannedEnd,
+          spansNextDay: Boolean(occ.spansNextDay),
           nominalMinutes: occ.nominalMinutes,
           revision: occ.revision,
         });
@@ -95,12 +98,14 @@ function extractSessions(
           persistedId: null,
           activityId: act.id,
           activityTitle: fallbackMeta.title,
+          tramoLabel: fallbackMeta.labelsByKey.get(item.habitualKey) ?? null,
           typeKey: fallbackMeta.typeKey,
           habitualKey: item.habitualKey,
           lineOrdinal: item.lineOrdinal,
           plannedDay: item.plannedDay,
           plannedStart: item.plannedStart,
           plannedEnd: item.plannedEnd,
+          spansNextDay: Boolean(item.spansNextDay),
           nominalMinutes: item.nominalMinutes,
           revision: 0,
         });
@@ -180,23 +185,7 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
 
   const overlapWarning = useMemo(() => {
     if (!selected) return null;
-    const startMin = clockToMin(targetStart);
-    if (startMin == null) return null;
-    const endMin = startMin + selected.nominalMinutes;
-    for (const other of sessions) {
-      if (other.key === selected.key) continue;
-      if (other.plannedDay !== targetDay) continue;
-      const oStart = clockToMin(other.plannedStart);
-      const oEnd = clockToMin(other.plannedEnd) ?? (oStart != null ? oStart + other.nominalMinutes : null);
-      if (oStart == null || oEnd == null) continue;
-      if (startMin < oEnd && endMin > oStart) {
-        return {
-          title: other.activityTitle,
-          range: `${other.plannedStart}–${other.plannedEnd ?? minToClock(oEnd)}`,
-        };
-      }
-    }
-    return null;
+    return detectProspectiveOverlap(selected, targetDay, targetStart, sessions);
   }, [selected, sessions, targetDay, targetStart]);
 
   async function handleConfirmAdjust() {
@@ -358,12 +347,19 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
     }
   }
 
-  const endPreview = useMemo(() => {
-    if (!selected) return '';
-    const startMin = clockToMin(targetStart);
-    if (startMin == null) return '';
-    return minToClock(startMin + selected.nominalMinutes);
-  }, [selected, targetStart]);
+  const endInfo = useMemo(() => {
+    if (!selected) return null;
+    return proposedEndInfo(targetDay, targetStart, selected.nominalMinutes);
+  }, [selected, targetDay, targetStart]);
+
+  const shortDay = (iso: string) => {
+    const found = nextWeekDays.find((d) => d.iso === iso);
+    if (found) return found.label;
+    const [y, m, d] = iso.split('-').map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const idx = dow === 0 ? 6 : dow - 1;
+    return `${DAY_SHORT[idx]} ${d}`;
+  };
 
   return (
     <div
@@ -423,10 +419,15 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
             >
               {sessions.slice(0, 14).map((s) => (
                 <option key={s.key} value={s.key}>
-                  {`${s.activityTitle} (${s.plannedDay ? longCivilDay(s.plannedDay) : 'Flexible'}${s.plannedStart ? `, ${s.plannedStart}` : ''})`}
+                  {`${s.tramoLabel || s.activityTitle} · ${s.plannedDay ? shortDay(s.plannedDay) : 'Flexible'}${s.plannedStart ? `, ${s.plannedStart}` : ''}`}
                 </option>
               ))}
             </select>
+            {selected ? (
+              <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                {`${selected.tramoLabel || selected.activityTitle} · ${selected.plannedDay ? longCivilDay(selected.plannedDay) : 'Sin día fijo'}${selected.plannedStart ? `, ${selected.plannedStart}–${selected.plannedEnd ?? ''}` : ''} (${formatMinutes(selected.nominalMinutes)})`}
+              </span>
+            ) : null}
           </label>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, minWidth: 0 }}>
@@ -494,25 +495,51 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
                   : 'Sin hora definida'}
               </span>
             </div>
-            <div style={{ padding: 11, borderRadius: 10, background: 'rgba(130, 199, 167, 0.1)', border: '1px solid rgba(130, 199, 167, 0.25)', display: 'grid', gap: 3 }}>
-              <span style={{ color: '#82c7a7', fontSize: 11 }}>Propuesta</span>
-              <strong style={{ color: '#f4f1ea', fontSize: 13.5 }}>{longCivilDay(targetDay)}</strong>
-              <span style={{ color: '#82c7a7', fontSize: 12 }}>
-                {endPreview ? `${targetStart}–${endPreview}` : targetStart}
+            <div style={{ padding: 11, borderRadius: 10, background: overlapWarning ? 'rgba(221, 184, 120, 0.1)' : 'rgba(130, 199, 167, 0.1)', border: overlapWarning ? '1px solid rgba(221, 184, 120, 0.35)' : '1px solid rgba(130, 199, 167, 0.25)', display: 'grid', gap: 3 }}>
+              <span style={{ color: overlapWarning ? '#ddb878' : '#82c7a7', fontSize: 11 }}>Propuesta</span>
+              <strong style={{ color: '#f4f1ea', fontSize: 13.5 }}>
+                {endInfo?.spansNextDay
+                  ? `${shortDay(targetDay)} → ${shortDay(endInfo.endIso)}`
+                  : longCivilDay(targetDay)}
+              </strong>
+              <span style={{ color: overlapWarning ? '#ddb878' : '#82c7a7', fontSize: 12 }}>
+                {endInfo
+                  ? endInfo.spansNextDay
+                    ? `${targetStart} → ${endInfo.endClock} del día siguiente (${formatMinutes(selected?.nominalMinutes ?? 0)})`
+                    : `${targetStart}–${endInfo.endClock} (${formatMinutes(selected?.nominalMinutes ?? 0)})`
+                  : targetStart}
               </span>
             </div>
           </div>
 
           {overlapWarning ? (
-            <p style={{ margin: 0, fontSize: 12.5, color: '#ddb878', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <AlertTriangle size={14} aria-hidden="true" />
+            <p
+              data-testid="next-week-overlap-warning"
+              role="status"
+              style={{
+                margin: 0,
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid rgba(221, 184, 120, 0.35)',
+                background: 'rgba(221, 184, 120, 0.1)',
+                fontSize: 12.5,
+                color: '#f3f1ed',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 8,
+                lineHeight: 1.4,
+              }}
+            >
+              <AlertTriangle size={15} color="#ddb878" aria-hidden="true" style={{ flex: '0 0 auto', marginTop: 2 }} />
               <span>
-                {`Coincide con ${overlapWarning.title} (${overlapWarning.range}). Esa actividad no se alterará.`}
+                {`Coincide con ${overlapWarning.title} · ${shortDay(overlapWarning.overlapStartIso)}, ${overlapWarning.overlapStartClock}–${overlapWarning.spansNextDay ? `${shortDay(overlapWarning.overlapEndIso)}, ` : ''}${overlapWarning.overlapEndClock} · ${formatMinutes(overlapWarning.overlapMinutes)} (${mode === 'REALIZED' ? 'en la semana preparada' : 'proyectado de tu rutina habitual'}). Esa actividad no se alterará.`}
               </span>
             </p>
           ) : (
-            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-              Sin coincidencias registradas en el horario elegido. No garantiza disponibilidad.
+            <p data-testid="next-week-no-overlap" style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
+              {mode === 'REALIZED'
+                ? 'Sin coincidencias en los bloques preparados para ese horario. No garantiza disponibilidad.'
+                : 'Sin coincidencias con tu rutina habitual proyectada para ese horario. La semana aún no está preparada.'}
             </p>
           )}
 
