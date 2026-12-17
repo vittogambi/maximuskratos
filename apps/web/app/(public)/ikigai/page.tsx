@@ -1,4 +1,4 @@
-import { IkigaiContent } from '@/components/pages/ikigai-content';
+import { IkigaiContent } from '@/features/marketing/pages/ikigai-content';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';

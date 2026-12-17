@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AppIcon } from '@/components/app-icon';
 import type { AppIconName } from '@/components/icons/registry';
 import { AuthCta } from '@/features/auth/auth-cta';
-import { ContactForm, type ContactReason } from '@/components/contact-form';
+import { ContactForm, type ContactReason } from '@/features/marketing/contact-form';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { LANDING_DIAGNOSTIC_CTA } from '@/lib/landing-copy';

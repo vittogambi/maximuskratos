@@ -16,9 +16,9 @@ import {
   interactionChevronTransition,
   interactionContentTransition,
 } from '@/components/motion/tokens';
-import { SectionIntro } from '@/components/pages/section-intro';
-import { SubpageCta } from '@/components/pages/subpage-cta';
-import { PublicFaqSection } from '@/components/pages/public-faq-section';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
+import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
+import { PublicFaqSection } from '@/features/marketing/pages/public-faq-section';
 import {
   ARCHETYPES,
   ARCHETYPE_SLUGS,
@@ -32,7 +32,7 @@ import {
   type MarcoCard,
 } from '@/lib/marco-central';
 import { MARCO_CENTRAL_FAQ_ITEMS } from '@/lib/marco-central-faq';
-import { MkPillarsDomainsMatrix } from '@/components/pages/mk-pillars-domains-matrix';
+import { MkPillarsDomainsMatrix } from '@/features/marketing/pages/mk-pillars-domains-matrix';
 import { MODEL_INTRO } from '@/lib/mk-system';
 
 function PillarCard({

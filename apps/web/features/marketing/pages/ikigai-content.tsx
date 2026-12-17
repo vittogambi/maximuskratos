@@ -7,8 +7,8 @@ import type { AppIconName } from '@/components/icons/registry';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { SectionIntro } from '@/components/pages/section-intro';
-import { SubpageCta } from '@/components/pages/subpage-cta';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
+import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
 import { LANDING_IMAGES } from '@/lib/assets';
 
 const WHY_POINTS = [

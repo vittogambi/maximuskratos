@@ -15,10 +15,10 @@ import {
   MOTION_STAGGER,
   MOTION_VIEWPORT,
 } from '@/components/motion/tokens';
-import { SectionIntro } from '@/components/pages/section-intro';
-import { SubpageCta } from '@/components/pages/subpage-cta';
-import { PublicFaqSection } from '@/components/pages/public-faq-section';
-import { MkCycleHub, MkCycleOrbit } from '@/components/pages/mk-cycle-hub';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
+import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
+import { PublicFaqSection } from '@/features/marketing/pages/public-faq-section';
+import { MkCycleHub, MkCycleOrbit } from '@/features/marketing/pages/mk-cycle-hub';
 import { ACTION_STEPS } from '@/lib/marco-central';
 import { SISTEMA_FAQ_ITEMS } from '@/lib/sistema-faq';
 

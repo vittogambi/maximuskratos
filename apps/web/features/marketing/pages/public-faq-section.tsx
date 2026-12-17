@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { FaqAccordionItem } from '@/components/pages/faq-accordion-item';
-import { SectionIntro } from '@/components/pages/section-intro';
+import { FaqAccordionItem } from '@/features/marketing/pages/faq-accordion-item';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import type { PublicFaqItem } from '@/lib/faq';
 
 type PublicFaqSectionProps = {

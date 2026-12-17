@@ -167,7 +167,7 @@ describe('public copy sources', () => {
       'features/ikigai/relate-step.tsx',
       'features/ikigai/field-step.tsx',
       'features/ikigai/result-view.tsx',
-      'components/pages/ikigai-content.tsx',
+      'features/marketing/pages/ikigai-content.tsx',
     ].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8'));
     for (const source of scanned) {
       expect(source).not.toMatch(/Mi propósito es/);
@@ -227,7 +227,7 @@ describe('public copy sources', () => {
   });
 
   it('does not promise Perfil Maestro or a depth index on the IKIGAI landing', () => {
-    const landing = readFileSync(resolve(process.cwd(), 'components/pages/ikigai-content.tsx'), 'utf8');
+    const landing = readFileSync(resolve(process.cwd(), 'features/marketing/pages/ikigai-content.tsx'), 'utf8');
     const seo = readFileSync(resolve(process.cwd(), 'app/(public)/ikigai/page.tsx'), 'utf8');
     expect(landing).not.toMatch(/Perfil Maestro/);
     expect(landing).not.toMatch(/[Íí]ndice de profundidad/);

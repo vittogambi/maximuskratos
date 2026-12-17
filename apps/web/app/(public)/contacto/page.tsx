@@ -1,4 +1,4 @@
-import { ContactoContent } from '@/components/pages/contacto-content';
+import { ContactoContent } from '@/features/marketing/pages/contacto-content';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';

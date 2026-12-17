@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { AppIcon } from '@/components/app-icon';
 import type { AppIconName } from '@/components/icons/registry';
-import { EarlyAccessForm } from '@/components/early-access-form';
+import { EarlyAccessForm } from '@/features/marketing/early-access-form';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { SectionIntro } from '@/components/pages/section-intro';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import { LANDING_IMAGES } from '@/lib/assets';
 
 const EVENT_FEATURES: ReadonlyArray<{

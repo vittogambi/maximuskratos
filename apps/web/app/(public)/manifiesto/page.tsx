@@ -1,4 +1,4 @@
-import { ManifiestoContent } from '@/components/pages/manifiesto-content';
+import { ManifiestoContent } from '@/features/marketing/pages/manifiesto-content';
 import { faqJsonLd } from '@/lib/faq';
 import { MANIFIESTO_FAQ_ITEMS } from '@/lib/manifiesto-faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';

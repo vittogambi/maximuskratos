@@ -1,4 +1,4 @@
-import { SistemaContent } from '@/components/pages/sistema-content';
+import { SistemaContent } from '@/features/marketing/pages/sistema-content';
 import { faqJsonLd } from '@/lib/faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';

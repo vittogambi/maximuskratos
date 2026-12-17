@@ -1,4 +1,4 @@
-import { PreciosContent } from '@/components/pages/precios-content';
+import { PreciosContent } from '@/features/marketing/pages/precios-content';
 import { faqJsonLd } from '@/lib/faq';
 import { getPreciosFaqItems } from '@/lib/precios-faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';

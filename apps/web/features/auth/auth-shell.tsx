@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
-import { PublicNav } from '@/components/public-nav';
+import { PublicNav } from '@/features/marketing/layout/public-nav';
 import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES, type AuthAtmosphereVariant } from '@/lib/assets';
 import { StillPicture } from '@/components/still-picture';
 import { cn } from '@/lib/cn';

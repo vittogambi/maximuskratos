@@ -1,5 +1,5 @@
-import { PreciosOffer } from '@/components/precios/precios-offer';
-import { SectionIntro } from '@/components/pages/section-intro';
+import { PreciosOffer } from '@/features/marketing/pricing/precios-offer';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import { LANDING_PRECIOS_INTRO } from '@/lib/landing-copy';
 
 /** Bloque home: planes de acceso anticipado (ancla #precios). */

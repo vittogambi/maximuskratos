@@ -1,4 +1,4 @@
-import { LegalDocumentContent } from '@/components/pages/legal-document-content';
+import { LegalDocumentContent } from '@/features/marketing/pages/legal-document-content';
 import { siteConfig } from '@/lib/design';
 import { termsOfService } from '@/lib/legal-content';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';

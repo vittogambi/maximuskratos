@@ -1,4 +1,4 @@
-import { EventosContent } from '@/components/pages/eventos-content';
+import { EventosContent } from '@/features/marketing/pages/eventos-content';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';

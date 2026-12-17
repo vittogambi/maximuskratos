@@ -3,7 +3,7 @@
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { StickyStatue } from '@/components/landing/sticky-statue';
+import { StickyStatue } from '@/features/marketing/landing/sticky-statue';
 import { LANDING_IMAGES } from '@/lib/assets';
 import {
   LANDING_GATEWAYS,

@@ -8,7 +8,7 @@ import {
   MOTION_DURATION,
   MOTION_EASE,
 } from '@/components/motion/tokens';
-import { peekPendingLandingHash } from '@/lib/landing-nav';
+import { peekPendingLandingHash } from '@/features/marketing/landing-nav';
 
 /**
  * Public route entrance: short fade + 8px rise.

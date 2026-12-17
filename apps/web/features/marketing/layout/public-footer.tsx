@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { AuthCta } from '@/features/auth/auth-cta';
-import { LandingHashLink } from '@/components/landing-hash-link';
+import { LandingHashLink } from '@/features/marketing/landing-hash-link';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { FooterSocialBar } from './footer-social-bar';
-import { Logo } from './logo';
+import { Logo } from '@/components/logo';
 import styles from './public-footer.module.css';
 import {
   footerLegalNav,

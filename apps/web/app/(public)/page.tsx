@@ -1,4 +1,4 @@
-import { AethelgardLanding } from '@/components/landing/aethelgard-landing';
+import { AethelgardLanding } from '@/features/marketing/landing/aethelgard-landing';
 import { LANDING_HOME_META_DESCRIPTION } from '@/lib/landing-copy';
 import { landingFaqJsonLd } from '@/lib/landing-faq';
 import { serializeJsonLd } from '@/lib/schema';

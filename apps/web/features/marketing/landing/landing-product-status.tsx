@@ -1,4 +1,4 @@
-import { SectionIntro } from '@/components/pages/section-intro';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import {
   LANDING_PRODUCT_STATUS_AVAILABLE,
   LANDING_PRODUCT_STATUS_INTRO,

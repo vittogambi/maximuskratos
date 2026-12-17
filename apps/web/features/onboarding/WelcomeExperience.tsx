@@ -7,7 +7,7 @@ import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
-import { MK_GEAR_PATH } from '@/components/pages/mk-cycle-hub';
+import { MK_GEAR_PATH } from '@/features/marketing/pages/mk-cycle-hub';
 import { ACTION_STEPS } from '@/lib/marco-central';
 import { DOMAINS, type DomainKey } from '@/lib/mk-system';
 import { apiUpdateWelcome } from '@/lib/api';

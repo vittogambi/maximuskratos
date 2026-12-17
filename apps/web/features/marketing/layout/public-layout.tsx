@@ -3,10 +3,10 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { PublicFooter } from '@/components/public-footer';
-import { PublicNav } from '@/components/public-nav';
-import { clearPendingLandingHash } from '@/lib/landing-nav';
-import touch from '@/components/public-touch.module.css';
+import { PublicFooter } from '@/features/marketing/layout/public-footer';
+import { PublicNav } from '@/features/marketing/layout/public-nav';
+import { clearPendingLandingHash } from '@/features/marketing/landing-nav';
+import touch from '@/features/marketing/layout/public-touch.module.css';
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();

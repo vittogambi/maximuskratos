@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { DeviceShowcase, type DeviceShowcaseFocus } from '@/components/device-showcase';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
-import { SectionIntro } from '@/components/pages/section-intro';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import { LANDING_INSIDE_MK_INTRO, LANDING_INSIDE_MK_STAGES } from '@/lib/landing-copy';
 
 /** Recorrido dentro de la plataforma: etapas + DeviceShowcase sincronizado. */

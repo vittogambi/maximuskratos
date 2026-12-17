@@ -6,8 +6,8 @@ import type { MouseEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePublicInstantScroll } from '@/components/use-public-instant-scroll';
 import { AppIcon } from '@/components/app-icon';
-import { handleLandingHashClick } from '@/components/landing-hash-link';
-import { Logo } from './logo';
+import { handleLandingHashClick } from '@/features/marketing/landing-hash-link';
+import { Logo } from '@/components/logo';
 import { PublicAuthActions } from '@/features/auth/public-auth-actions';
 import styles from './public-nav.module.css';
 import {
@@ -26,7 +26,7 @@ import {
   normalizeLandingHash,
   peekPendingLandingHash,
   writeLandingHash,
-} from '@/lib/landing-nav';
+} from '@/features/marketing/landing-nav';
 
 const LANDING_SECTION_IDS = landingSections.map((section) => section.id);
 

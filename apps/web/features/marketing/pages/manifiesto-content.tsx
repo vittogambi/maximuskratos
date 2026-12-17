@@ -8,10 +8,10 @@ import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger
 import { TextRevealLine } from '@/components/motion/text-reveal';
 import { AnimatedDivider } from '@/components/motion/animated-divider';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { MkCycleHub, MkCycleOrbit } from '@/components/pages/mk-cycle-hub';
-import { SectionIntro } from '@/components/pages/section-intro';
-import { SubpageCta } from '@/components/pages/subpage-cta';
-import { PublicFaqSection } from '@/components/pages/public-faq-section';
+import { MkCycleHub, MkCycleOrbit } from '@/features/marketing/pages/mk-cycle-hub';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
+import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
+import { PublicFaqSection } from '@/features/marketing/pages/public-faq-section';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { ACTION_STEPS } from '@/lib/marco-central';
 import { MANIFIESTO_FAQ_ITEMS } from '@/lib/manifiesto-faq';

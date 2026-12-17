@@ -9,7 +9,7 @@ import {
   navigateToLandingSection,
   normalizeLandingHash,
   writeLandingHash,
-} from '@/lib/landing-nav';
+} from '@/features/marketing/landing-nav';
 
 type LandingHashLinkProps = {
   href: string;

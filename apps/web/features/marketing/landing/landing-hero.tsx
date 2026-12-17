@@ -1,7 +1,7 @@
 import { AuthCta } from '@/features/auth/auth-cta';
 import { DeviceShowcase } from '@/components/device-showcase';
-import { LandingHashLink } from '@/components/landing-hash-link';
-import { HeroBeamMedia } from '@/components/landing/hero-beam-media';
+import { LandingHashLink } from '@/features/marketing/landing-hash-link';
+import { HeroBeamMedia } from '@/features/marketing/landing/hero-beam-media';
 import { AnimatedDivider } from '@/components/motion/animated-divider';
 import { HeroReveal, HeroRevealItem } from '@/components/motion/hero-reveal';
 import { HERO_GROUP_DELAY } from '@/components/motion/tokens';

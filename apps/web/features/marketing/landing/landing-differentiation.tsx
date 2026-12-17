@@ -1,5 +1,5 @@
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
-import { SectionIntro } from '@/components/pages/section-intro';
+import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import { LANDING_DIFFERENTIATION, LANDING_DIFFERENTIATION_TABLE } from '@/lib/landing-copy';
 
 /** Bloque 3: dónde encaja MK frente a un curso, una mentoría o un tracker de hábitos. */
