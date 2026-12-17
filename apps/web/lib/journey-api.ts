@@ -383,20 +383,6 @@ export const saveRecord = (
     { method: 'POST', body: JSON.stringify(body) },
   );
 
-/**
- * Legacy compatibility helper exclusively for unmounted `AmbitTasks`.
- * Do NOT import in mounted routes; if `AmbitTasks` is ever remounted, its GET view must expose `revision`
- * and switch to `saveRecord` with `expectedRevision`.
- */
-export const saveRecordLegacyWithoutRevision = (
-  token: string,
-  body: { actionId: string; day: string; status: string; note?: string; resultNote?: string },
-) =>
-  send<{ id: string; actionId: string; day: string; status: string; revision: number; note: string | null; resultNote?: string | null }>(
-    '/api/v1/journey/records',
-    token,
-    { method: 'POST', body: JSON.stringify(body) },
-  );
 export const previewWeek = (
   token: string,
   weekStart: string,

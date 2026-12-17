@@ -182,20 +182,11 @@ describe('MK6-01: Revisión de organización en Semana sin plan activo', () => {
 describe('MK6-05: Guardia de concurrencia para consumidores montados de saveRecord', () => {
   const webRoot = resolve(__dirname, '..');
 
-  it('ninguna ruta en apps/web/app importa AmbitTasks ni saveRecordLegacyWithoutRevision', () => {
-    const appFiles = listTsFiles(join(webRoot, 'app'));
-    for (const file of appFiles) {
+  it('ninguna ruta ni componente usa AmbitTasks ni saveRecordLegacyWithoutRevision', () => {
+    const files = [...listTsFiles(join(webRoot, 'app')), ...listTsFiles(join(webRoot, 'components')), ...listTsFiles(join(webRoot, 'lib'))];
+    const offenders = files.filter((file) => {
       const content = readFileSync(file, 'utf8');
-      expect(content, `${file} no debe importar AmbitTasks`).not.toMatch(/AmbitTasks/);
-      expect(content, `${file} no debe usar saveRecordLegacyWithoutRevision`).not.toMatch(/saveRecordLegacyWithoutRevision/);
-    }
-  });
-
-  it('solo AmbitTasks.tsx referencia saveRecordLegacyWithoutRevision en components/', () => {
-    const compFiles = listTsFiles(join(webRoot, 'components'));
-    const offenders = compFiles.filter((file) => {
-      if (file.endsWith('AmbitTasks.tsx')) return false;
-      return readFileSync(file, 'utf8').includes('saveRecordLegacyWithoutRevision');
+      return content.includes('AmbitTasks') || content.includes('saveRecordLegacyWithoutRevision');
     });
     expect(offenders).toEqual([]);
   });
