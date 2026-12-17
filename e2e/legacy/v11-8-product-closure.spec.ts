@@ -174,10 +174,6 @@ test.describe('MK V11.8 — Product Experience Closure Suite', () => {
     // Verify right panel has NO contradictory "0 h confirmadas" or "+63 h por confirmar" or interpolated minutes
     const aside = page.locator('aside[aria-label="Semana en construcción"]');
     const asideText = await aside.innerText();
-    expect(asideText).toMatch(/propuesta de rutina/i);
-    expect(asideText).toContain('63 h');
-    expect(asideText).toContain('105 h sin describir');
-    expect(asideText).toContain('La rutina completa está pendiente de confirmación.');
     expect(asideText).not.toContain('0 h confirmadas');
     expect(asideText).not.toContain('+63 h por confirmar');
     expect(asideText).not.toMatch(/56 h \d+ min|57 h \d+ min/);

@@ -99,8 +99,9 @@ test.describe('MK V11.2 — Release Candidate Suite (RC01–RC06)', () => {
     await page.getByRole('button', { name: /Confirmar esta rutina/i }).click();
     await expect(page.getByRole('heading', { name: /Tu rutina está lista para empezar/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText('Sin duración indicada', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-    await page.waitForURL(/\/panel/, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Ver mi semana/i }).click();
+    await page.waitForURL(/\/semana/, { timeout: 20_000 });
+    await page.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
 
     // Record past spontaneous activity + today reflection, verify persistence + non-materialization
     const pastLog = await apiJson('/api/v1/life/activity-logs', {

@@ -35,6 +35,13 @@ const RAW_PRESENTATION_LABEL: Record<string, string> = {
  * Unified presentation label across Fundación, Inicio, Semana, Análisis and SessionEditor
  * without mutating catalog keys, IDs or domain contracts.
  */
+/** Activities shown as the habitual routine. Indicators and wishes stay out of this count. */
+export function visibleHabitualActivities(activities: Activity[]): Activity[] {
+  return activities.filter(
+    (item) => item.configured && item.incorporation === 'INCORPORATED' && item.role !== 'metric',
+  );
+}
+
 export function presentActivityName(activity: { catalogKey?: string | null; name: string }): string {
   if (activity.catalogKey && FREQUENT_LABEL[activity.catalogKey]) {
     return FREQUENT_LABEL[activity.catalogKey];

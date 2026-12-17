@@ -133,8 +133,9 @@ test.describe('V5 Personal Mastery Experience — Real Postgres Full Vertical Wa
     await page.screenshot({ path: path.join(OUT_DIR, '03-fundacion-cierre-390.png') });
 
     // Enter real MK app (/panel)
-    await page.getByRole('button', { name: /Entrar a Maximus Kratos/ }).click();
-    await page.waitForURL(/\/panel/, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Ver mi semana/ }).click();
+    await page.waitForURL(/\/semana/, { timeout: 20_000 });
+    await page.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(800);
 
     // Prepare concrete week from Home

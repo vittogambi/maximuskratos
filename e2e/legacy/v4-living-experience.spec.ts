@@ -141,7 +141,7 @@ test('V4 Premium Living Experience: real /fundacion -> /panel -> /semana -> /exp
   await page.screenshot({ path: `${SHOTS}/06-fundacion-finalizacion-390.png`, fullPage: true });
 
   // 3. Enter Real /panel (V4 Premium Inicio!)
-  await page.getByRole('button', { name: /Entrar a Maximus Kratos/ }).click();
+  await page.getByRole('button', { name: /Ver mi semana/ }).click();
   await page.waitForURL(/\/(panel|semana)/, { timeout: 25_000 });
   if (!page.url().includes('/panel')) {
     await page.goto(`${WEB}/panel`, { waitUntil: 'load' });

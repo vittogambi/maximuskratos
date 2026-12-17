@@ -210,8 +210,9 @@ test.describe('MK V11.6 — Routine Semantics & Form Interaction Studio', () => 
     await page.getByRole('button', { name: /Ver mi tiempo en perspectiva/i }).click();
     await page.getByRole('button', { name: /Revisar mi rutina/i }).click();
     await page.getByRole('button', { name: /Confirmar esta rutina/i }).click();
-    await page.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-    await page.waitForURL(/\/panel/, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Ver mi semana/i }).click();
+    await page.waitForURL(/\/semana/, { timeout: 20_000 });
+    await page.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
 
     // FORM02: QuickCaptureSheet spontaneous activity on today
     await page.getByRole('button', { name: /Registrar algo/i }).click();

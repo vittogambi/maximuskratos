@@ -169,8 +169,9 @@ test.describe('MK V11.7 — Native Interaction & Product Clarity Verification', 
     await page.getByRole('button', { name: /Ver mi tiempo en perspectiva/i }).click();
     await page.getByRole('button', { name: /Revisar mi rutina/i }).click();
     await page.getByRole('button', { name: /Confirmar esta rutina/i }).click();
-    await page.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-    await page.waitForURL(/\/panel/, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Ver mi semana/i }).click();
+    await page.waitForURL(/\/semana/, { timeout: 20_000 });
+    await page.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
 
     // Seed a COUNT-mode sport activity ("Deporte") to verify F01 ("Cualquier día" inline + anchored DurationParts!)
     await apiJson('/api/v1/life/activities', {

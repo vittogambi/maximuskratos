@@ -45,7 +45,6 @@ import {
   FREQUENT,
   askTitle,
   buildTimeInsights,
-  categoryLabel,
   commuteEstimateMinutes,
   countLabels,
   countNoun,
@@ -54,6 +53,7 @@ import {
   lifeSuggestions,
   presentActivityName,
   presentNameByRaw,
+  visibleHabitualActivities,
   rangeMinutes,
   reviewActivitySummary,
   sleepBedtimeSentence,
@@ -64,7 +64,7 @@ import {
   type Draft,
 } from '@/lib/life/experience-model';
 import { CompactClock, DaySelector, DurationPillsEditor, FrequencyCounter, NightIntervalBar } from '@/components/time/TimeControls';
-import { TimeDistributionChart, WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
+import { TimeDistributionChart, WeeklyTimeline } from '@/features/foundation/Visualizations';
 import { AnimatedMinutes, RevealBlock } from '@/components/motion/MkMotion';
 import styles from '@/components/time/FoundationTokens.module.css';
 
@@ -147,25 +147,6 @@ function SelectionCard({
   );
 }
 
-function ActivityIdentity({ activity }: { activity: Activity }) {
-  const color = typeColor(activity.type);
-  const label = presentActivityName(activity);
-  return (
-    <div className={styles.activityHead}>
-      <span
-        className={styles.iconBadge}
-        style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
-      >
-        <TypeMark type={activity.type} catalogKey={activity.catalogKey} size={22} />
-      </span>
-      <div className={styles.activityMeta}>
-        <span className={styles.activityCategory}>{categoryLabel(activity.type)}</span>
-        <span className={styles.activityName}>{label}</span>
-      </div>
-    </div>
-  );
-}
-
 /* ─── 1. Welcome Scene (Specific Methodology Copy + Above-the-fold CTA + Balanced 2-col Desktop) ─── */
 
 const EXAMPLE_DAYS = [
@@ -223,7 +204,7 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
           <div className={styles.welcomeCard}>
             <div className={styles.welcomeCardTop}>
               <div>
-                <div className={styles.welcomeHours}>Ejemplo ilustrado. No son tus datos.</div>
+                <div className={styles.welcomeHours}>Así podría verse tu semana</div>
               </div>
               <Calendar size={19} className={styles.welcomeCalIcon} aria-hidden="true" />
             </div>
@@ -344,10 +325,6 @@ function initialSleepPatterns(draft: Draft): SleepPattern[] {
     }));
   }
   return [{ id: 'noche', days: [...draft.sleepDays], start: draft.sleepStart, end: draft.sleepEnd }];
-}
-
-function sleepShareText(_totalMinutes: number): string | null {
-  return null;
 }
 
 function sleepSpanLine(days: number[], start: string, end: string, overnight: boolean): string {
@@ -882,16 +859,6 @@ export function SleepClockScene({
         </p>
       ) : null}
 
-      <div className={styles.mobileOnlyBudget}>
-        <WeeklyTimeBudget
-          before={before}
-          after={after}
-          compact
-          activitySummary={totalWeeklySleep > 0 && valid ? `${formatMinutes(totalWeeklySleep)} de descanso semanal` : null}
-          activityDetail={totalWeeklySleep > 0 && valid ? sleepShareText(totalWeeklySleep) : null}
-        />
-      </div>
-
       <div className={styles.actionDock}>
         {!valid || !schedule ? (
           <p className={styles.note} id="foundation-sleep-missing" style={{ margin: 0 }}>
@@ -980,15 +947,7 @@ export function SleepFlexScene({
         onChange={onMinutes}
       />
 
-      <div className={styles.mobileOnlyBudget}>
-        <WeeklyTimeBudget
-          before={before}
-          after={after}
-          compact
-          activitySummary={`${formatMinutes(weekMinutes)} de descanso por semana`}
-          activityDetail={sleepShareText(weekMinutes)}
-        />
-      </div>
+      <p className={styles.compactSummary}>{formatMinutes(weekMinutes)} por semana · {formatMinutes(minutesPerDay)} al día</p>
 
       <button type="button" className={styles.altActionRow} onClick={onSwitchClock}>
         <span>Tengo un horario habitual</span>
@@ -1468,6 +1427,7 @@ export function ActivityConfigureScene(props: {
   onUnquantified?: () => void;
   onApplyWorkPause?: (workActivityId: string, splitRanges: ClockRange[]) => void;
   onAllowTogether?: (aId: string, bId: string) => void;
+  onCommitTogether?: (aId: string, bId: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -1551,8 +1511,6 @@ export function ActivityConfigureScene(props: {
           onClick: () => setIndexOpen(true),
         }}
       />
-
-      <ActivityIdentity activity={activity} />
 
       <div>
         <h1 className={styles.screenTitle}>{title}</h1>
@@ -1650,9 +1608,11 @@ export function ActivityConfigureScene(props: {
               onChange={(end) => props.onAsk({ ...ask, suggestion: false, end })}
             />
           </div>
-          {!activitySummary ? (
+          {activitySummary ? (
+            <p className={styles.compactSummary}>{activityDetail ? `${activitySummary} · ${activityDetail}` : activitySummary}</p>
+          ) : (
             <p className={styles.note}>Elige días y horas de inicio y fin en formato de 24 horas.</p>
-          ) : null}
+          )}
 
           {workMealMatch && !workMealAlreadyCompatible && (props.onApplyWorkPause || props.onAllowTogether) ? (
             <div
@@ -1669,7 +1629,7 @@ export function ActivityConfigureScene(props: {
             >
               <div>
                 <strong style={{ display: 'block', fontSize: 14.5, color: '#f3f1ed' }}>
-                  ¿Cómo encaja tu comida en el horario de trabajo?
+                  ¿Cómo encaja la comida en el trabajo?
                 </strong>
                 <span className={styles.note} style={{ display: 'block', marginTop: 2 }}>
                   {workMealMatch.intersection.overlapSummary}
@@ -1686,7 +1646,7 @@ export function ActivityConfigureScene(props: {
                   >
                     <strong>Hago una pausa para comer</strong>
                     <span style={{ fontSize: 12.5, opacity: 0.85 }}>
-                      La comida parte la jornada solo en los días en que coinciden.
+                      Ese tiempo no cuenta como trabajo.
                     </span>
                   </button>
                 ) : null}
@@ -1700,7 +1660,7 @@ export function ActivityConfigureScene(props: {
                   >
                     <strong>Como mientras trabajo</strong>
                     <span style={{ fontSize: 12.5, opacity: 0.85 }}>
-                      Autoriza la coincidencia entre Trabajo y Comidas sin contar dos veces esas horas.
+                      Las dos actividades ocurren al mismo tiempo.
                     </span>
                   </button>
                 ) : null}
@@ -1711,7 +1671,7 @@ export function ActivityConfigureScene(props: {
                   style={{ textAlign: 'left', padding: '10px 12px', display: 'grid', gap: 2 }}
                   onClick={() => setMealChoice('adjust')}
                 >
-                  <strong>Quiero modificar uno de los horarios</strong>
+                  <strong>Ajustar los horarios</strong>
                   <span style={{ fontSize: 12.5, opacity: 0.85 }}>
                     Ajusta las horas arriba o edita {activity.type === 'work' ? workMealMatch.intersection.mealName : workMealMatch.intersection.workName} sin mover nada automáticamente.
                   </span>
@@ -1738,33 +1698,6 @@ export function ActivityConfigureScene(props: {
                     </div>
                   ))}
                 </dl>
-              ) : null}
-              {mealChoice === 'pause' && pausePreview?.canSplit && props.onApplyWorkPause ? (
-                <Button
-                  variant="secondary"
-                  block
-                  onClick={() => {
-                    props.onApplyWorkPause?.(workMealMatch.intersection.workActivityId, pausePreview.splitRanges);
-                    setMealChoice('none');
-                  }}
-                >
-                  Aplicar pausa y guardar
-                </Button>
-              ) : null}
-              {mealChoice === 'coexist' && props.onAllowTogether ? (
-                <Button
-                  variant="secondary"
-                  block
-                  onClick={() => {
-                    props.onAllowTogether?.(
-                      workMealMatch.intersection.workActivityId,
-                      workMealMatch.intersection.mealActivityId,
-                    );
-                    setMealChoice('none');
-                  }}
-                >
-                  Autorizar coincidencia
-                </Button>
               ) : null}
             </div>
           ) : null}
@@ -1909,18 +1842,6 @@ export function ActivityConfigureScene(props: {
       ) : null}
 
       {!modeStep ? (
-        <div className={styles.mobileOnlyBudget}>
-          <WeeklyTimeBudget
-            before={props.before}
-            after={props.after}
-            compact
-            activitySummary={activitySummary}
-            activityDetail={activityDetail}
-          />
-        </div>
-      ) : null}
-
-      {!modeStep ? (
         <button type="button" className={styles.altActionRow} onClick={props.onChangeMode}>
           <span>
             {ask.kind === 'count' ? 'Definir horarios habituales' : 'Cambiar la forma de indicarlo'}
@@ -1947,11 +1868,23 @@ export function ActivityConfigureScene(props: {
             variant="primary"
             size="lg"
             block
-            disabled={!canSave}
+            disabled={!canSave || Boolean(workMealMatch && !workMealAlreadyCompatible && mealChoice === 'none')}
             aria-describedby={!canSave ? 'foundation-activity-missing' : undefined}
-            onClick={props.onNext}
+            onClick={() => {
+              if (workMealMatch && mealChoice === 'pause' && pausePreview?.canSplit && props.onApplyWorkPause) {
+                props.onApplyWorkPause(workMealMatch.intersection.workActivityId, pausePreview.splitRanges);
+                return;
+              }
+              if (workMealMatch && mealChoice === 'coexist' && props.onCommitTogether) {
+                props.onCommitTogether(workMealMatch.intersection.workActivityId, workMealMatch.intersection.mealActivityId);
+                return;
+              }
+              props.onNext();
+            }}
           >
-            Guardar y continuar
+            {workMealMatch && !workMealAlreadyCompatible && mealChoice === 'none'
+              ? 'Elige cómo encaja la comida'
+              : 'Guardar y continuar'}
           </Button>
         </div>
       ) : null}
@@ -2437,7 +2370,7 @@ export function InsightScene(props: {
           : undefined;
 
   const chartEyebrow =
-    tab === 'planning' ? 'Con horario' : tab === 'types' ? 'Por tipo' : tab === 'commitment' ? 'Compromiso' : 'Tiempo descrito';
+    tab === 'planning' ? 'Con horario' : tab === 'types' ? 'Por tipo' : tab === 'commitment' ? 'Compromiso' : 'Ocupado';
   const chartCenterMinutes = tab === 'planning' ? props.report.occupiedMinutes : props.load;
 
   return (
@@ -2523,12 +2456,11 @@ export function InsightScene(props: {
 
           {/* Relational Insight 2: Day-to-day clocked variance */}
           {insights.hasDayVariance ? (
-            <div className={styles.dayVarianceCard} aria-label="Tus días no son iguales">
+            <div className={styles.dayVarianceCard} aria-label="Horas con horario por día">
               <div className={styles.jointHead}>
                 <Calendar size={15} aria-hidden="true" />
-                <span>Tus días no son iguales</span>
+                <span>Horas con horario por día</span>
               </div>
-              <p className={styles.note}>Horas con horario habitual por día.</p>
               <div className={styles.dayVarianceGrid}>
                 {insights.dayClocked.map(({ day, minutes }) => {
                   const pct = Math.min(100, (minutes / 1440) * 100);
@@ -2639,8 +2571,8 @@ export function InsightScene(props: {
                   </div>
                   <p className={styles.note}>
                     {overlapGap > 0
-                      ? `Hay ${formatMinutes(overlapGap)} donde dos actividades coinciden. El reloj ocupado cuenta esos minutos una sola vez.`
-                      : 'Tus actividades con horario no se cruzan entre sí.'}
+                      ? `Hay ${formatMinutes(overlapGap)} donde dos actividades coinciden. Esos minutos cuentan una sola vez.`
+                      : null}
                   </p>
                 </li>
               </ul>
@@ -2759,9 +2691,10 @@ export function InsightScene(props: {
 
           {props.report.undurationIds.length > 0 ? (
             <p className={styles.note} style={{ margin: 0 }}>
-              {props.report.undurationIds.length === 1
-                ? 'Hay 1 actividad sin duración. No ocupa horas hasta que la definas.'
-                : `Hay ${props.report.undurationIds.length} actividades sin duración. No ocupan horas hasta que las definas.`}
+              {`${props.draft.activities
+                .filter((item) => props.report.undurationIds.includes(item.id))
+                .map((item) => presentActivityName(item))
+                .join(' y ')} sin duración definida. No cuentan como cero horas.`}
             </p>
           ) : null}
 
@@ -2862,9 +2795,7 @@ export function ReviewScene({
   const report = analyzeWeek(draft.activities);
   const conflicts = explainConflicts(draft.activities, report.conflicts);
   const blocked = (excess > 0 && !draft.overloadAccepted) || conflicts.length > 0;
-  const items = draft.activities.filter(
-    (item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED',
-  );
+  const items = visibleHabitualActivities(draft.activities);
 
   return (
     <section className={`${styles.scene} ${styles.sceneWide}`}>
@@ -3006,14 +2937,12 @@ export function DoneScene({
           Tu rutina está lista para empezar.
         </h1>
         <p className={styles.lead} style={{ marginTop: '8px' }}>
-          Reconociste actividades que forman parte de tu vida. Puedes ajustar horarios, añadir actividades o explorar cambios cuando quieras.
+          Tu rutina quedó guardada. Puedes ajustarla desde Semana.
         </p>
       </RevealBlock>
 
       {activities.length > 0 ? (() => {
-        const recognized = activities.filter(
-          (a) => a.configured && a.incorporation === 'INCORPORATED' && a.role !== 'metric',
-        );
+        const recognized = visibleHabitualActivities(activities);
         const hasQuantified = loadMinutes > 0;
         return (
           <RevealBlock delay={0.14} className={styles.weekPreviewCard}>
@@ -3161,7 +3090,7 @@ export function DoneScene({
 
       <RevealBlock delay={0.44} className={styles.actionDock}>
         <Button variant="primary" size="lg" block onClick={onNext}>
-          Entrar a Maximus Kratos
+          Ver mi semana
           <ArrowRight size={17} aria-hidden="true" />
         </Button>
       </RevealBlock>

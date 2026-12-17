@@ -221,8 +221,9 @@ test.describe('MK V11.5 — Human Acceptance Corrections (HDELTA01–HDELTA08)',
     await pageM.screenshot({ path: path.join(OUT, '07-fundacion-cierre-cuantificado-390.png') });
 
     // HDELTA07: Enter MK -> First-Run Inicio with dismissible 3-path orientation!
-    await pageM.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-    await pageM.waitForURL(/\/panel/, { timeout: 20_000 });
+    await pageM.getByRole('button', { name: /Ver mi semana/i }).click();
+    await pageM.waitForURL(/\/semana/, { timeout: 20_000 });
+    await pageM.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
     await expect(pageM.getByText(/Tu rutina ya está reconocida/i)).toBeVisible({ timeout: 15_000 });
     await expect(pageM.getByText('Organizar mi semana')).toBeVisible();
     await expect(pageM.getByText('Diseñar un cambio')).toBeVisible();

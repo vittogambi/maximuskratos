@@ -40,6 +40,7 @@ import {
   queueFromPicks,
   scheduleFromAsk,
   sleepActivity,
+  visibleHabitualActivities,
   type Draft,
   type Scene,
 } from '@/lib/life/experience-model';
@@ -55,7 +56,7 @@ import {
   SleepModeScene,
   WelcomeScene,
 } from '@/features/foundation/FoundationScenes';
-import { WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
+import { WeeklyTimeline } from '@/features/foundation/Visualizations';
 import styles from '@/components/time/FoundationTokens.module.css';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 
@@ -463,6 +464,37 @@ export function FoundationV4App({
     }));
   }
 
+  function commitTogether(a: string, b: string) {
+    setDirection(1);
+    setError(null);
+    setDraft((current) => {
+      const target = currentActivity(current);
+      if (!target || !current.ask) return current;
+      const schedule = scheduleFromAsk(current.ask);
+      if (!schedule) return current;
+      const activities = current.activities.map((item) => {
+        const base = item.id === target.id ? applySchedule(item, schedule) : item;
+        if (base.id !== a && base.id !== b) return base;
+        const other = base.id === a ? b : a;
+        if (base.compatibleWith.includes(other)) return base;
+        return { ...base, compatibleWith: [...base.compatibleWith, other] };
+      });
+      const rest = current.queue.slice(1);
+      if (current.resume) {
+        return { ...current, activities, queue: [], ask: null, modeStep: false, scene: current.resume, resume: null };
+      }
+      const next = activities.find((item) => item.id === rest[0]);
+      return {
+        ...current,
+        activities,
+        queue: rest,
+        scene: next ? 'activity' : 'map',
+        ask: next ? (askFromSaved(next) ?? initialAsk(next)) : null,
+        modeStep: Boolean(next && needsModeStep(next)),
+      };
+    });
+  }
+
   function applyWorkPause(workActivityId: string, splitRanges: import('@/lib/life/model').ClockRange[]) {
     setDirection(1);
     setDraft((current) => {
@@ -824,6 +856,7 @@ export function FoundationV4App({
                   onUnquantified={commitUnquantified}
                   onApplyWorkPause={applyWorkPause}
                   onAllowTogether={allowTogether}
+                  onCommitTogether={commitTogether}
                   onBack={() => {
                     if (!draft.modeStep && needsModeStep({ ...activity, configured: false })) {
                       patch({ modeStep: true });
@@ -891,11 +924,11 @@ export function FoundationV4App({
 
               {draft.scene === 'done' ? (
                 <DoneScene
-                  count={draft.activities.filter((item) => item.incorporation === 'INCORPORATED' && item.configured && item.role !== 'metric').length}
+                  count={visibleHabitualActivities(draft.activities).length}
                   loadMinutes={load}
                   flexibleMinutes={report.estimatedMinutes}
                   activities={draft.activities}
-                  onNext={() => (onContinue ? onContinue() : onConfirmed())}
+                  onNext={() => onConfirmed()}
                 />
               ) : null}
             </DirectionalStage>
@@ -903,7 +936,6 @@ export function FoundationV4App({
 
           {showContextPanel ? (
             <aside className={styles.context} aria-label="Semana en construcción">
-              <WeeklyTimeBudget before={report} after={previewReport} />
               <WeeklyTimeline activities={previewActivities} compact />
             </aside>
           ) : null}

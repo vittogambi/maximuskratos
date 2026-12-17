@@ -79,7 +79,7 @@ test.describe('MK V8 Signature Living — Focused A–D Verification (Real Postg
     await page1.screenshot({ path: path.join(OUT, '01b-fundacion-revision-390.png') });
     await confirmBtn.click();
     await expect(page1.getByRole('heading', { name: /Tu rutina está lista para empezar/ })).toBeVisible({ timeout: 20_000 });
-    await page1.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
+    await page1.getByRole('button', { name: /Ver mi semana/i }).click();
     await page1.waitForURL(/\/panel|\/semana/, { timeout: 20_000 });
 
     const tplAfter = await apiJson<{

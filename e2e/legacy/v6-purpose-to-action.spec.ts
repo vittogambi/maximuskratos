@@ -83,8 +83,9 @@ async function completeFoundationFast(page: Page) {
   await expect(page.getByRole('button', { name: /Confirmar esta rutina/ })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: /Confirmar esta rutina/ }).click();
   await expect(page.getByRole('heading', { name: /Tu semana es el comienzo/ })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: /Entrar a Maximus Kratos/ }).click();
-  await page.waitForURL(/\/panel/, { timeout: 20_000 });
+  await page.getByRole('button', { name: /Ver mi semana/ }).click();
+  await page.waitForURL(/\/semana/, { timeout: 20_000 });
+  await page.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
 }
 
 test.describe('V6 From Purpose to Action — 3 Mandatory Real Postgres Vertical Journeys', () => {

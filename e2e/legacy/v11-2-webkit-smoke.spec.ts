@@ -62,8 +62,9 @@ test.describe('MK V11.2 — RC07 WebKit & Accessibility Smoke', () => {
     await page.getByRole('button', { name: /Revisar mi rutina/i }).click();
     await page.getByRole('button', { name: /Confirmar esta rutina/i }).click();
     await expect(page.getByRole('heading', { name: /Tu rutina está lista para empezar/ })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-    await page.waitForURL(/\/panel/, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Ver mi semana/i }).click();
+    await page.waitForURL(/\/semana/, { timeout: 20_000 });
+    await page.goto(`${WEB}/panel`, { waitUntil: 'domcontentloaded' });
 
     // Seed habitual clocked activity & open week
     await apiJson('/api/v1/life/weeks/open', {

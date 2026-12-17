@@ -21,6 +21,7 @@ import {
   rangeMinutes,
   reviewActivitySummary,
   sleepBedtimeSentence,
+  visibleHabitualActivities,
   scheduleFromAsk,
 } from '@/lib/life/experience-model';
 import {
@@ -245,6 +246,21 @@ describe('V3 168-hour boundary cases and routine profiles', () => {
     expect(sleepBedtimeSentence([2], '01:00', '08:00')).toBe(
       'Te acuestas el martes a las 01:00 y te levantas el martes a las 08:00. Son 7 horas de descanso.',
     );
+  });
+
+  it('counts only configured habitual activities, not indicators or wishes', () => {
+    const sleep = activityFromSuggestion(suggestionByKey('sleep')!, 'sleep', 'INCORPORATED');
+    const work = activityFromSuggestion(suggestionByKey('work')!, 'work', 'INCORPORATED');
+    const water = activityFromSuggestion(suggestionByKey('water')!, 'water', 'INCORPORATED');
+    const wish = activityFromSuggestion(suggestionByKey('work')!, 'wish', 'ASPIRATIONAL');
+    const counted = visibleHabitualActivities([
+      { ...sleep, configured: true },
+      { ...work, configured: true },
+      { ...water, configured: true },
+      { ...wish, configured: true },
+      { ...work, id: 'draft', configured: false },
+    ]);
+    expect(counted.map((item) => item.id)).toEqual(['sleep', 'work']);
   });
 });
 

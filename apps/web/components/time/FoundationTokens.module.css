@@ -954,13 +954,14 @@
 .presetChip,
 .presetChipOn {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 999px;
   border: 1px solid var(--v3-border);
-  background: var(--v3-elevated);
+  background: transparent;
   color: var(--v3-ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 560;
   cursor: pointer;
 }
 
@@ -994,6 +995,20 @@
   border-color: transparent;
   background: var(--v3-gold);
   color: #14110c;
+}
+
+@media (max-width: 360px) {
+  .daysRow {
+    gap: 4px;
+  }
+}
+
+.compactSummary {
+  margin: 0;
+  color: var(--v3-ink);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .clockPairGrid {
@@ -2535,6 +2550,17 @@
 .page :is(button, a, input, select):focus-visible {
   outline: 2px solid var(--color-focus, #e8cc98);
   outline-offset: 2px;
+}
+
+.screenTitle:focus,
+.heroTitle:focus {
+  outline: none;
+}
+
+.screenTitle:focus-visible,
+.heroTitle:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 4px;
 }
 
 /* ─── Desktop Deliberate Composition (1024+) ─── */

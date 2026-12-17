@@ -50,7 +50,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
       await page.goto(`${WEB}/fundacion`, { waitUntil: 'networkidle' });
     }
     await expect(page.getByRole('heading', { name: /Gobierna tu vida/i })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('Ejemplo ilustrado. No son tus datos.')).toBeVisible();
+    await expect(page.getByText('Así podría verse tu semana')).toBeVisible();
     // 3 repetitive bullets removed
     await expect(page.getByText('Empieza por tu realidad')).toHaveCount(0);
     if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '01-welcome-390.png'), fullPage: true });
@@ -105,8 +105,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
 
     await expect(page.getByTestId('work-meal-panel')).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: /Como mientras trabajo/i }).click();
-    await page.getByRole('button', { name: 'Autorizar coincidencia' }).click();
-    await page.getByRole('button', { name: /Guardar y seguir|Guardar/i }).first().click();
+    await page.getByRole('button', { name: /Guardar y continuar/i }).click();
 
     // Step 3c: Hogar -> flexible without fixed hours
     const unqBtn = page.getByRole('button', { name: /Sin duración|No tengo un tiempo|Prefiero dejarlo/i }).first();
@@ -130,7 +129,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
     // Step 5: Review & Confirm Foundation
     await page.getByRole('button', { name: /Revisar mi rutina/i }).click();
     await page.getByRole('button', { name: /Confirmar esta rutina/i }).click();
-    await expect(page.getByRole('button', { name: /Entrar a Maximus Kratos/i })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: /Ver mi semana/i })).toBeVisible({ timeout: 20_000 });
 
     // Verify backend persisted bilateral compatibility & wish & indicator!
     const tplRes = await fetch(`${API}/api/v1/life/template`, {
@@ -149,11 +148,9 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
     expect(workRow?.policy?.schedule.compatibleActivityIds).toContain(mealRow?.id);
     expect(mealRow?.policy?.schedule.compatibleActivityIds).toContain(workRow?.id);
 
-    // F07 P0: Click "Entrar a Maximus Kratos" -> /panel -> click "Consultar semana" (/semana?vista=reloj&dia=...)
+    // F07 P0: Click "Ver mi semana" -> /panel -> click "Consultar semana" (/semana?vista=reloj&dia=...)
     // MUST load SemanaApp immediately on FIRST entry (NOT empty legacy CalendarScreen!)
-    await page.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-    await page.waitForURL(/\/panel/, { timeout: 20_000 });
-    await page.getByRole('link', { name: /Consultar semana|Ver agenda|Abrir semana/i }).first().click();
+    await page.getByRole('button', { name: /Ver mi semana/i }).click();
     await page.waitForURL(/\/semana/, { timeout: 20_000 });
     await expect(page.getByRole('tab', { name: 'Calendario' })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
     await expect(page.getByText('Trabajo').first()).toBeVisible({ timeout: 10_000 });

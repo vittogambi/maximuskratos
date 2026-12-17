@@ -184,7 +184,7 @@ export function TimeDistributionChart({
         size={220}
         strokeWidth={20}
         eyebrow={eyebrow}
-        subtitle={excess > 0 ? `Supera 168 h en ${formatMinutes(excess)}` : 'descritas'}
+        subtitle={excess > 0 ? `Supera 168 h en ${formatMinutes(excess)}` : ''}
       />
 
       <ul className={styles.budgetLegend}>

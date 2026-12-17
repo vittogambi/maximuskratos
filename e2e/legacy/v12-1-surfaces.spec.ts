@@ -55,7 +55,7 @@ test('V12.1 superficies de fundación y semana', async ({ page }) => {
   if (!page.url().includes('/fundacion')) await page.goto(`${WEB}/fundacion`, { waitUntil: 'networkidle' });
 
   await expect(page.getByRole('heading', { name: /Gobierna tu vida/i })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('Ejemplo ilustrado. No son tus datos.')).toBeVisible();
+  await expect(page.getByText('Así podría verse tu semana')).toBeVisible();
   await expect(page.getByText('Ejemplo de semana')).toHaveCount(0);
   await expect(page.getByText('Ejemplo ilustrativo de una semana habitual.')).toHaveCount(0);
   await page.screenshot({ path: path.join(SHOT_DIR, '01-bienvenida-390.png'), fullPage: true });
@@ -93,8 +93,7 @@ test('V12.1 superficies de fundación y semana', async ({ page }) => {
   await expect(page.getByText('Trabajo efectivo')).toBeVisible();
   await page.screenshot({ path: path.join(SHOT_DIR, '05-pausa-comida-390.png'), fullPage: true });
   await page.getByRole('button', { name: /Como mientras trabajo/i }).click();
-  await page.getByRole('button', { name: 'Autorizar coincidencia' }).click();
-  await page.getByRole('button', { name: /Guardar y seguir|Guardar/i }).first().click();
+  await page.getByRole('button', { name: /Guardar y continuar/i }).click();
 
   await expect(page.getByRole('button', { name: /Ver mi tiempo en perspectiva/i })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: /Ver mi tiempo en perspectiva/i }).click();
@@ -103,10 +102,8 @@ test('V12.1 superficies de fundación y semana', async ({ page }) => {
   await page.screenshot({ path: path.join(SHOT_DIR, '06-168h-390.png'), fullPage: true });
   await page.getByRole('button', { name: /Revisar mi rutina/i }).click();
   await page.getByRole('button', { name: /Confirmar esta rutina/i }).click();
-  await expect(page.getByRole('button', { name: /Entrar a Maximus Kratos/i })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: /Entrar a Maximus Kratos/i }).click();
-  await page.waitForURL(/\/panel/, { timeout: 20_000 });
-  await page.getByRole('link', { name: /Consultar semana|Ver agenda|Abrir semana/i }).first().click();
+  await expect(page.getByRole('button', { name: /Ver mi semana/i })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: /Ver mi semana/i }).click();
   await page.waitForURL(/\/semana/, { timeout: 20_000 });
   await page.getByRole('tab', { name: 'Día', exact: true }).click();
   await expect(page.getByText('Trabajo').first()).toBeVisible({ timeout: 15_000 });
