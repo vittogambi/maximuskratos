@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "test": "vitest run",
-    "test:components": "vitest run test/journey-surface.test.tsx test/journey-followup.test.tsx test/realistic-help.test.tsx test/accompaniment-flow.test.tsx test/home-reading.test.tsx test/scale-prompt.test.tsx test/player-rail.test.tsx test/shadow-reading.test.ts test/ocean-reading.test.ts test/activity-guide.test.ts test/activity-map.test.ts",
+    "test:components": "vitest run test/journey-surface.test.tsx test/journey-followup.test.tsx test/home-reading.test.tsx test/scale-prompt.test.tsx test/player-rail.test.tsx test/shadow-reading.test.ts test/ocean-reading.test.ts test/activity-guide.test.ts test/activity-map.test.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -16,7 +16,6 @@
     "@tailwindcss/postcss": "^4.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lenis": "^1.3.23",
     "lucide-react": "^1.17.0",
     "motion": "^12.40.0",
     "next": "^15.3.2",
