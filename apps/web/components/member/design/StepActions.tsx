@@ -464,7 +464,7 @@ export function StepActions({ design, onSaved }: Props) {
 
       {usesTemplateMinimum && design.context.modifiers.suggestMinimum ? <p className="mk-ds-need">{design.context.modifiers.suggestMinimum.because}</p> : null}
 
-      <div className={styles.actionsBar}>
+      <div id="mk-dp-actions-head" className={styles.actionsBar}>
         <h3 className={styles.sectionTitle}>Mis acciones</h3>
         <Button
           variant="ghost"
@@ -511,12 +511,24 @@ export function StepActions({ design, onSaved }: Props) {
         ) : null}
         {design.context.otherActiveMinutes > 0 ? <p className={styles.meta}>Total declarado entre tus planes: {combined} min por semana.</p> : null}
         {demanding ? <p className="mk-ds-need">Es exigente. Puedes empezar con menos.</p> : null}
-        <div className={styles.dedicationCheck}>
+        <div className={styles.dedicationCheck} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <CheckboxField
             checked={loadConfirmed}
             onCheckedChange={(checked) => { setLoadConfirmed(checked); setDirty(true); }}
-            label="Puedo dedicar este tiempo"
+            label="Sí, puedo dedicar este tiempo"
           />
+          {!loadConfirmed && actions.length > 0 ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const firstKey = actions[0]?.key;
+                if (firstKey) setOpenKeys((prev) => new Set(prev).add(firstKey));
+                document.getElementById('mk-dp-actions-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              Necesito ajustar las acciones
+            </Button>
+          ) : null}
         </div>
         {missing.filter((row) => row.code === 'LOAD').map((row) => (
           <p key={row.code} className={styles.error} role="alert">{row.message}</p>
@@ -528,10 +540,10 @@ export function StepActions({ design, onSaved }: Props) {
           <span className={styles.careIcon} aria-hidden="true">
             <MkIcon concept="tool.cuidado" size={18} />
           </span>
-          <h3 id="mk-dp-protect" className={styles.sectionTitle}>Lo que necesitas cuidar</h3>
+          <h3 id="mk-dp-protect" className={styles.sectionTitle}>¿Hay algo que necesites tener en cuenta?</h3>
         </div>
         <TextAreaField
-          label="Identifica si tu plan incluye decisiones o acciones que requieren especial atención."
+          label="Anota si este plan requiere algún cuidado especial (sueño, salud, familia o un límite personal)."
           rows={2}
           maxLength={500}
           value={isNothingToProtect(protect) ? '' : protect}
@@ -542,7 +554,7 @@ export function StepActions({ design, onSaved }: Props) {
         <CheckboxField
           checked={isNothingToProtect(protect)}
           onCheckedChange={(checked) => { setProtect(checked ? NOTHING_TO_PROTECT : ''); setDirty(true); }}
-          label="Marcar que no identifico aspectos con atención especial"
+          label="No identifico nada especial por ahora"
         />
         {missing.filter((row) => row.code === 'PROTECT' || row.code === 'MINIMUM_PROTECT_CONFIRM').map((row) => (
           <p key={row.code} className={styles.error} role="alert">{row.message}</p>
@@ -598,7 +610,13 @@ export function StepActions({ design, onSaved }: Props) {
       ) : null}
       {saveFailed && error ? <p id="design-save-error" className={styles.error} role="alert" tabIndex={-1}>{error}</p> : error ? <p className={styles.error} role="alert">{error}</p> : null}
       <div className="mk-ds-foot mk-ds-foot--after-content">
-        {!actions.length ? <p className="mk-ds-foot__hint">Agrega al menos una acción para revisar el plan.</p> : null}
+        {!actions.length ? (
+          <p className="mk-ds-foot__hint">Agrega al menos una acción para revisar el plan.</p>
+        ) : !loadConfirmed ? (
+          <p className="mk-ds-foot__hint">Confirma si puedes dedicar este tiempo antes de avanzar.</p>
+        ) : !protect.trim() ? (
+          <p className="mk-ds-foot__hint">Indica si hay algo que debas tener en cuenta antes de avanzar.</p>
+        ) : null}
         {dirty ? (
           <Button disabled={busy} onClick={() => void save(false)}>Guardar borrador</Button>
         ) : null}

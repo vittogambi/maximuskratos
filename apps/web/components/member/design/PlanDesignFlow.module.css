@@ -94,3 +94,47 @@
   align-items: center;
   color: var(--color-success, #62c48c);
 }
+
+/* Persistent sticky CTA footer across all 5 DesignStudio steps (overrides legacy static footer without touching globals.css) */
+.flowRoot :global(.mk-ds-foot--after-content) {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: 16px;
+  padding: 12px 0 max(14px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(
+    to top,
+    var(--mk-canvas, #0c0d10) 80%,
+    rgba(12, 13, 16, 0.94) 92%,
+    rgba(12, 13, 16, 0) 100%
+  );
+  border-top: 1px solid rgba(244, 240, 232, 0.08);
+}
+
+@media (max-width: 767px) {
+  .flowRoot :global(.mk-ds-proposal) {
+    padding-bottom: 12px;
+  }
+}
+
+/* Persistent sticky CTA footer across all 5 DesignStudio steps (overrides legacy static footer without touching globals.css) */
+.flowRoot :global(.mk-ds-foot--after-content) {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: 16px;
+  padding: 12px 0 max(14px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(
+    to top,
+    var(--mk-canvas, #0c0d10) 80%,
+    rgba(12, 13, 16, 0.94) 92%,
+    rgba(12, 13, 16, 0) 100%
+  );
+  border-top: 1px solid rgba(244, 240, 232, 0.08);
+}
+
+@media (max-width: 767px) {
+  .flowRoot :global(.mk-ds-proposal) {
+    padding-bottom: 12px;
+  }
+}

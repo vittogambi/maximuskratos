@@ -148,8 +148,8 @@ export function StepResult({ design, onSaved }: Props) {
       </div>
 
       <header className="mk-ds-step2__intro">
-        <h2 className="mk-ds-question">¿Qué quieres conseguir?</h2>
-        <p className="mk-ds-help">Define un resultado concreto que te permita reconocer tu avance, o prueba algo para aprender.</p>
+        <h2 className="mk-ds-question">¿Qué quieres que sea distinto?</h2>
+        <p className="mk-ds-help">Define un resultado concreto para reconocer tu avance, o prueba algo para aprender.</p>
       </header>
 
       <ChoiceGroup
@@ -161,14 +161,14 @@ export function StepResult({ design, onSaved }: Props) {
         <ChoiceOption
           value="RESULT"
           icon={<MkIcon concept="tool.resultado" size={18} />}
-          title="Definir un resultado"
-          description="Quiero conseguir un resultado concreto y saber cómo reconocerlo."
+          title="Quiero lograr algo concreto"
+          description="Define un resultado observable y cómo sabrás que ocurrió."
         />
         <ChoiceOption
           value="EXPLORATION"
           icon={<MkIcon concept="tool.aprendizaje" size={18} />}
-          title="Probar y aprender"
-          description="Quiero probar algo concreto y observar qué aprendo."
+          title="Quiero probar algo y aprender"
+          description="Define qué quieres probar y qué observarás."
         />
       </ChoiceGroup>
 

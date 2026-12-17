@@ -106,6 +106,7 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
   const { user } = useAuthSession();
   const [context, setContext] = useState<DesignContext | null>(null);
   const [design, setDesign] = useState<DesignView | null>(null);
+  const [returnToReview, setReturnToReview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const paso = Number(searchParams.get('paso') || 0);
@@ -158,14 +159,24 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
     router.replace(`/disenar/${target.planId}?paso=${next}&territorio=${target.territory}`, { scroll: false });
   }
 
-  function navigate(next: number) {
-    requestLeave(() => go(next));
+  function navigate(next: number, opts?: { fromReview?: boolean }) {
+    requestLeave(() => {
+      setReturnToReview(Boolean(opts?.fromReview));
+      go(next);
+    });
   }
 
   function saved(view: DesignView, next?: number) {
     setDesign(view);
     setContext(view.context);
-    if (next) go(next, view);
+    if (next) {
+      if (returnToReview && view.resumeStep >= 4) {
+        setReturnToReview(false);
+        go(5, view);
+      } else {
+        go(next, view);
+      }
+    }
   }
 
   if (notFound) {
@@ -201,11 +212,11 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
 
   return (
     <MkMotionProvider>
-      <div className="mk-ds-card mk-dp mk-dn-flow">
+      <div className={`mk-ds-card mk-dp mk-dn-flow ${styles.flowRoot}`}>
         <FlowBar
           step={step}
           territory={territory}
-          onGo={navigate}
+          onGo={(n) => navigate(n)}
           onClose={() => requestLeave(() => router.push('/planes'))}
           onBackToPicker={() => requestLeave(() => router.push('/disenar?elegir=1'))}
           plansLink={step !== 1 && Boolean(user)}
@@ -245,7 +256,13 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
             {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} /> : null}
             {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} /> : null}
             {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} /> : null}
-            {design && step === 5 ? <StepReview design={design} onGo={navigate} onReload={() => void load()} /> : null}
+            {design && step === 5 ? (
+              <StepReview
+                design={design}
+                onGo={(targetStep) => navigate(targetStep, { fromReview: true })}
+                onReload={() => void load()}
+              />
+            ) : null}
           </div>
         </DirectionalStage>
       </div>

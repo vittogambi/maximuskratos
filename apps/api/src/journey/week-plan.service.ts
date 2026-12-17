@@ -1190,4 +1190,220 @@ export class WeekPlanService {
 
     return this.weekView(userId, weekStart);
   }
+
+  /**
+   * V12 non-mutating read of active plan actions, their week-specific placements (keyed by canonical actionId),
+   * and execution records for a civil Monday week. Never creates a WeekPlan or materializes a Life week.
+   */
+  async readPlanPlacements(userId: string, weekStart: string, planId?: string | null) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+      throw new BadRequestException({ code: 'INVALID_WEEK', message: 'La fecha de semana no es válida.' });
+    }
+    const today = this.clock.today();
+    const weekEnd = weekEndSunday(weekStart);
+    const trimmedPlanId = planId?.trim() || null;
+
+    const allPlans = await this.memberPlans(userId);
+    const activePlans = allPlans.filter((p) => p.stage === 'ACTIVE' || p.stage === 'MAINTENANCE');
+    let scopedPlans = activePlans;
+    let planNotFound = false;
+    if (trimmedPlanId) {
+      const matched = allPlans.find((p) => p.id === trimmedPlanId);
+      if (!matched) {
+        planNotFound = true;
+        scopedPlans = [];
+      } else {
+        scopedPlans = [matched];
+      }
+    }
+
+    const schedules = await this.schedulesForPlans(scopedPlans);
+    const available = buildAvailableActions(scopedPlans, schedules, weekStart);
+    const availableByActionId = new Map(available.map((item) => [item.actionId, item]));
+
+    const weekRow = await this.prisma.weekPlan.findUnique({
+      where: { userId_weekStart: { userId, weekStart } },
+    });
+    const payload = weekRow ? readPayload(weekRow.payload, weekRow.version) : emptyPayload();
+
+    const placementsByActionId: Record<string, ActionReference['placements']> = {};
+    for (const ref of payload.references) {
+      if (availableByActionId.has(ref.actionId)) {
+        placementsByActionId[ref.actionId] = ref.placements;
+      }
+    }
+
+    const actionIds = available.map((a) => a.actionId);
+    const records = actionIds.length
+      ? await this.prisma.actionRecord.findMany({
+          where: {
+            actionId: { in: actionIds },
+            day: { gte: weekStart, lte: weekEnd },
+          },
+          orderBy: [{ day: 'asc' }, { updatedAt: 'asc' }],
+        })
+      : [];
+
+    return {
+      weekStart,
+      weekEnd,
+      today,
+      revision: weekRow?.revision ?? 0,
+      planNotFound,
+      plans: scopedPlans.map((p) => ({
+        id: p.id,
+        title: p.title,
+        stage: p.stage,
+        territory: null as string | null,
+      })),
+      actions: available.map((a) => {
+        const plan = scopedPlans.find((p) => p.id === a.planId);
+        const rawAction = plan?.actions.find((act) => act.id === a.actionId);
+        return {
+          actionId: a.actionId,
+          planId: a.planId,
+          planTitle: a.planTitle,
+          title: a.title,
+          doneWhen: a.doneWhen,
+          occasionsPerWeek: rawAction?.occasionsPerWeek ?? 1,
+          minutesPerOccasion: a.minutesPerOccasion ?? rawAction?.minutesPerOccasion ?? null,
+          cue: rawAction?.cue ?? null,
+          contractDigest: a.contractDigest,
+        };
+      }),
+      placementsByActionId,
+      records: records.map((r) => ({
+        id: r.id,
+        actionId: r.actionId,
+        day: r.day,
+        occasionKey: r.occurrenceKey,
+        status: r.status,
+        note: r.note,
+      })),
+    };
+  }
+
+  /**
+   * V12 atomic, idempotent placement of a single active PlanAction's sessions into a civil week's WeekPlan.
+   * Preserves habitual LifeActivity untouched, supports multiple sessions per day, flexible empty placements,
+   * optimistic CAS revision, and strict ownership verification.
+   */
+  async savePlanPlacements(
+    userId: string,
+    weekStart: string,
+    body: {
+      commandKey?: string;
+      actionId: string;
+      placements: unknown;
+      expectedRevision?: number;
+    },
+  ) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+      throw new BadRequestException({ code: 'INVALID_WEEK', message: 'La fecha de semana no es válida.' });
+    }
+    const actionId = body.actionId?.trim();
+    if (!actionId) {
+      throw new BadRequestException({ code: 'ACTION_REQUIRED', message: 'Indica qué acción quieres ubicar.' });
+    }
+
+    const plans = await this.memberPlans(userId);
+    const activePlans = plans.filter((p) => p.stage === 'ACTIVE' || p.stage === 'MAINTENANCE');
+    const schedules = await this.schedulesForPlans(activePlans);
+    const catalog = buildAvailableActions(activePlans, schedules, weekStart);
+    const available = catalog.find((item) => item.actionId === actionId);
+    if (!available) {
+      throw new NotFoundException({
+        code: 'ACTION_NOT_ACTIVE',
+        message: 'Esa acción no está activa para esta semana.',
+      });
+    }
+
+    let parsed: Omit<ActionReference, 'contractDigest'>[];
+    try {
+      parsed = parseReferencesShape([{ actionId, placements: body.placements ?? [] }]);
+    } catch (err) {
+      throw new BadRequestException({
+        code: 'INVALID_PLACEMENTS',
+        message: err instanceof Error ? err.message : 'Las ubicaciones indicadas no son válidas.',
+      });
+    }
+    const nextRef: ActionReference = {
+      actionId,
+      placements: parsed[0]?.placements ?? [],
+      contractDigest: available.contractDigest,
+    };
+
+    const existing = await this.prisma.weekPlan.findUnique({
+      where: { userId_weekStart: { userId, weekStart } },
+    });
+
+    if (
+      typeof body.expectedRevision === 'number' &&
+      (existing?.revision ?? 0) !== body.expectedRevision
+    ) {
+      throw new ConflictException({
+        code: 'CONFLICT_REVISION',
+        message: 'La semana cambió en otra pestaña. Vuelve a cargar antes de guardar.',
+      });
+    }
+
+    if (!existing) {
+      const payload: WeekPlanPayload = {
+        ...emptyPayload(),
+        references: nextRef.placements.length > 0 ? [nextRef] : [],
+      };
+      const created = await this.prisma.weekPlan.create({
+        data: {
+          userId,
+          weekStart,
+          status: WEEK_PLAN_STATUS_CONFIRMED,
+          version: WEEK_PLAN_VERSION,
+          revision: 1,
+          confirmedAt: journeyNow(this.clock),
+          confirmCommandKey: body.commandKey?.trim() || null,
+          payload: payload as Prisma.InputJsonValue,
+        },
+      });
+      return {
+        weekStart,
+        revision: created.revision,
+        actionId,
+        placements: nextRef.placements,
+      };
+    }
+
+    const currentPayload = readPayload(existing.payload, existing.version);
+    const otherRefs = currentPayload.references.filter((r) => r.actionId !== actionId);
+    const nextReferences = nextRef.placements.length > 0 ? [...otherRefs, nextRef] : otherRefs;
+    const prevRef = currentPayload.references.find((r) => r.actionId === actionId);
+    if (
+      prevRef &&
+      JSON.stringify(prevRef.placements) === JSON.stringify(nextRef.placements)
+    ) {
+      return {
+        weekStart,
+        revision: existing.revision,
+        actionId,
+        placements: nextRef.placements,
+      };
+    }
+
+    const nextPayload: WeekPlanPayload = {
+      ...currentPayload,
+      references: nextReferences,
+    };
+    const updated = await this.prisma.weekPlan.update({
+      where: { id: existing.id },
+      data: {
+        revision: existing.revision + 1,
+        payload: nextPayload as Prisma.InputJsonValue,
+      },
+    });
+    return {
+      weekStart,
+      revision: updated.revision,
+      actionId,
+      placements: nextRef.placements,
+    };
+  }
 }

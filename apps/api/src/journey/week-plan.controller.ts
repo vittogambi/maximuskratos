@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Request, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Request, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../admin/no-store.interceptor';
@@ -30,6 +30,31 @@ export class WeekPlanController {
   @Get('weeks/:weekStart')
   week(@Request() req: AuthenticatedRequest, @Param('weekStart') weekStart: string) {
     return this.weekPlans.weekView(req.user.sub, weekStart);
+  }
+
+  @Get('weeks/:weekStart/plan-placements')
+  planPlacements(
+    @Request() req: AuthenticatedRequest,
+    @Param('weekStart') weekStart: string,
+    @Query('planId') planId?: string,
+  ) {
+    return this.weekPlans.readPlanPlacements(req.user.sub, weekStart, planId);
+  }
+
+  @Post('weeks/:weekStart/plan-placements')
+  @HttpCode(200)
+  savePlanPlacements(
+    @Request() req: AuthenticatedRequest,
+    @Param('weekStart') weekStart: string,
+    @Body()
+    body: {
+      commandKey?: string;
+      actionId: string;
+      placements: unknown;
+      expectedRevision?: number;
+    },
+  ) {
+    return this.weekPlans.savePlanPlacements(req.user.sub, weekStart, body);
   }
 
   @Put('weeks/:weekStart/organization')

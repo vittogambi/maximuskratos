@@ -180,12 +180,43 @@ export function StepStrategy({ design, onSaved }: Props) {
     </>
   ) : null;
 
+  const recommendedTemplateIds = new Set(
+    recommendations.basis === 'PERSONAL'
+      ? recommendations.items
+          .filter((row): row is Extract<typeof row, { kind: 'CATALOG' }> => row.kind === 'CATALOG')
+          .map((row) => row.templateId)
+      : [],
+  );
+  const recommendedPatternIds = new Set(
+    recommendations.basis === 'PERSONAL'
+      ? recommendations.items
+          .filter((row): row is Extract<typeof row, { kind: 'OWN' }> => row.kind === 'OWN')
+          .map((row) => row.pattern)
+      : [],
+  );
+  const dedupedGroups = groups
+    .map(({ goal, templates }) => ({
+      goal,
+      templates: templates.filter((item) => !recommendedTemplateIds.has(item.id)),
+    }))
+    .filter((entry) => entry.templates.length > 0);
+  const dedupedPatterns = context.patterns.filter((p) => !recommendedPatternIds.has(p.id));
+  const needsConfigureStep = Boolean(
+    choice?.kind === 'OWN' || template?.focusPrompt || template?.stagePrompt,
+  );
+
   return (
     <div className="mk-ds-proposal">
       <div>
-        <h2 className="mk-ds-question">{phase === 'choose' ? '¿Cómo quieres conseguirlo?' : 'Ajusta esta estrategia'}</h2>
+        <h2 className="mk-ds-question">
+          {phase === 'choose'
+            ? 'Elige cómo empezar'
+            : template?.focusPrompt || template?.stagePrompt || 'Ajusta tu enfoque'}
+        </h2>
         <p className="mk-ds-help">
-          {phase === 'choose' ? 'Elige una forma de avanzar que tenga sentido para ti y sea compatible con tu realidad.' : 'Completa lo que esta estrategia pide antes de las acciones.'}
+          {phase === 'choose'
+            ? 'Escoge un enfoque práctico para trabajar este cambio según tu realidad.'
+            : 'Personaliza estos datos antes de definir tus acciones.'}
         </p>
       </div>
 
@@ -194,7 +225,8 @@ export function StepStrategy({ design, onSaved }: Props) {
       {phase === 'choose' ? (
         <>
           {recommendations.basis === 'PERSONAL' ? (
-            <section className="mk-dp-group" aria-label="Estrategias sugeridas">
+            <section className="mk-dp-group" aria-label="Una forma de empezar">
+              <p className="mk-dp-legend" style={{ margin: '0 0 4px' }}>Una forma de empezar</p>
               {recommendations.items.map((row) => {
                 if (row.kind === 'OWN') {
                   const pattern = context.patterns.find((item) => item.id === row.pattern)!;
@@ -229,25 +261,27 @@ export function StepStrategy({ design, onSaved }: Props) {
             </section>
           ) : (
             <p className="mk-ds-help">
-              Explora ideas que puedes adaptar a tu objetivo o diseña tu propia estrategia.
+              Explora ideas que puedes adaptar a tu objetivo o diseña tu propio enfoque.
             </p>
           )}
 
           <div className="mk-dp-strategy__more">
-            <Button aria-expanded={showCatalog} onClick={() => setShowCatalog((value) => !value)}>
-              {showCatalog
-                ? 'Ocultar estrategias'
-                : recommendations.items.length > 0
-                  ? 'Ver más estrategias'
-                  : 'Explorar estrategias'}
-            </Button>
+            {dedupedGroups.length > 0 ? (
+              <Button aria-expanded={showCatalog} onClick={() => setShowCatalog((value) => !value)}>
+                {showCatalog
+                  ? 'Ocultar otras ideas'
+                  : recommendations.items.length > 0
+                    ? 'Ver otras ideas'
+                    : 'Explorar ideas'}
+              </Button>
+            ) : null}
             <Button aria-expanded={showOwn} onClick={() => setShowOwn((value) => !value)}>
-              {showOwn ? 'Cerrar' : 'Diseñar mi propia estrategia'}
+              {showOwn ? 'Cerrar' : 'Diseñar mi propio enfoque'}
             </Button>
           </div>
 
           {showCatalog
-            ? groups.map(({ goal, templates }) => (
+            ? dedupedGroups.map(({ goal, templates }) => (
                 <details key={goal.id} className="mk-mx-disclosure" open>
                   <summary>
                     <span>{goal.label}</span>
@@ -271,10 +305,10 @@ export function StepStrategy({ design, onSaved }: Props) {
           {showOwn ? (
             <details className="mk-mx-disclosure" open>
               <summary>
-                <span>Tu propia estrategia</span>
+                <span>Tu propio enfoque</span>
               </summary>
               <section className="mk-dp-context" aria-labelledby="mk-dp-own">
-                <h3 id="mk-dp-own" className="mk-dp-context__title">Tu propia estrategia</h3>
+                <h3 id="mk-dp-own" className="mk-dp-context__title">Tu propio enfoque</h3>
                 <p id="mk-dp-own-how" className="mk-dp-legend">¿Cómo quieres trabajarlo?</p>
                 <ChoiceGroup
                   name="own-pattern"
@@ -282,7 +316,7 @@ export function StepStrategy({ design, onSaved }: Props) {
                   value={choice?.kind === 'OWN' ? choice.pattern : null}
                   onValueChange={(value) => choosePattern(value as WorkPattern)}
                 >
-                  {context.patterns.map((pattern) => (
+                  {(dedupedPatterns.length > 0 ? dedupedPatterns : context.patterns).map((pattern) => (
                     <ChoiceOption
                       key={pattern.id}
                       value={pattern.id}
@@ -306,7 +340,7 @@ export function StepStrategy({ design, onSaved }: Props) {
               description={selectedLine() || undefined}
             />
             <Button variant="ghost" onClick={openChoose}>
-              Cambiar estrategia
+              Cambiar enfoque
             </Button>
           </section>
           {configureFields}
@@ -329,14 +363,22 @@ export function StepStrategy({ design, onSaved }: Props) {
       {saveFailed && error ? <p id="design-save-error" className="mk-ds-error" role="alert" tabIndex={-1}>{error}</p> : error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
 
       <div className="mk-ds-foot mk-ds-foot--after-content">
-        {phase === 'choose' && !choice ? <p className="mk-ds-foot__hint">Elige una estrategia para continuar.</p> : null}
+        {phase === 'choose' && !choice ? <p className="mk-ds-foot__hint">Elige una forma de empezar para continuar.</p> : null}
         {phase === 'choose' ? (
           <Button
             variant="primary"
             size="lg"
             block
+            loading={busy}
+            loadingLabel="Guardando…"
             disabled={!choice || conflict != null}
-            onClick={() => setPhase('configure')}
+            onClick={() => {
+              if (needsConfigureStep) {
+                setPhase('configure');
+              } else {
+                void save();
+              }
+            }}
           >
             Continuar
           </Button>
