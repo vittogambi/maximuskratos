@@ -15,12 +15,12 @@ import {
   Target,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import type { Activity } from '@/app/prototipos/vida/v4/model';
-import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
-import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
+import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
+import type { Activity } from '@/lib/life/model';
+import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';
+import { TypeMark, typeColor } from '@/components/life/TypeMark';
 import { longCivilDay, shortWeekRange, weekdayFromIso } from '@/lib/life-week';
-import { presentNameByRaw } from '../experience-model';
+import { presentNameByRaw } from '@/lib/life/experience-model';
 import styles from './HomeDashboard.module.css';
 
 const EXTERNAL_NOTE = 'Sale del prototipo hacia la aplicación.';

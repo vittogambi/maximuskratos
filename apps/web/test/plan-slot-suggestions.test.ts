@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Activity } from '@/app/prototipos/vida/v4/model';
+import type { Activity } from '@/lib/life/model';
 import { suggestPlanSlots } from '@/lib/plan-slot-suggestions';
 
 function clockAct(id: string, name: string, type: Activity['type'], days: number[], start: string, end: string, spansNextDay = false): Activity {

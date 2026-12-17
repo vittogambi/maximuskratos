@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { incorporatedSides, versionContrast } from '../app/prototipos/vida/v4/draft-versions';
+import { incorporatedSides, versionContrast } from '@/lib/life/draft-versions';
 
 describe('draft version contrast', () => {
   it('names what each tab added without merging them', () => {

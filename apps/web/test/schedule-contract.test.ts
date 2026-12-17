@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { emptyState } from '../app/prototipos/vida/v4/model';
-import { inspectCountTimes, inspectSchedule, parseHoursInput, parseIntegerInput } from '../app/prototipos/vida/v4/schedule-contract';
-import { stateToPayload } from '../app/prototipos/vida/draft-map';
+import { emptyState } from '@/lib/life/model';
+import { inspectCountTimes, inspectSchedule, parseHoursInput, parseIntegerInput } from '@/lib/life/schedule-contract';
+import { stateToPayload } from '@/lib/life/draft-map';
 
 describe('schedule contract inputs', () => {
   it('keeps empty, 32 and 3.5 distinct instead of coercing them', () => {

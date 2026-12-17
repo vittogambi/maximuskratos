@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight, Check, Minus, Plus } from 'lucide-react';
 import type { RoutineSnapshotActivityEntry, RoutineSnapshotDto } from '@/lib/life-v7-api';
-import { formatMinutes } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes } from '@/lib/life/time';
 import styles from './RoutineEvolutionDiff.module.css';
 
 type DiffKind = 'ADDED' | 'REMOVED' | 'CHANGED' | 'KEPT';

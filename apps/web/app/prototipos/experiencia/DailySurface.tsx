@@ -6,9 +6,9 @@ import { BottomTabBar } from '@/components/app-shell/BottomTabBar';
 import { MemberSideNav } from '@/components/app-shell/MemberSideNav';
 import { WeekSurface, type Period, type Presentation } from '@/components/life/WeekSurface';
 import { SessionEditor, type DayPreview, type OverlapNotice } from '@/components/life/SessionEditor';
-import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import type { Activity } from '@/app/prototipos/vida/v4/model';
-import { parseClock, remainingMinutes, scheduleContribution } from '@/app/prototipos/vida/v4/time';
+import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
+import type { Activity } from '@/lib/life/model';
+import { parseClock, remainingMinutes, scheduleContribution } from '@/lib/life/time';
 import { clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { addIsoDays, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import {
@@ -20,8 +20,8 @@ import {
   sessionActions,
   type LifeRecord,
   type ProtoOccurrence,
-} from './prototype-life';
-import { presentActivityName, presentNameByRaw, type Draft } from './experience-model';
+} from '@/lib/life/prototype-life';
+import { presentActivityName, presentNameByRaw, type Draft } from '@/lib/life/experience-model';
 import { HomeDashboard } from './components/HomeDashboard';
 import styles from './Experience.module.css';
 

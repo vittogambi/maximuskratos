@@ -7,7 +7,7 @@ import { getAccessToken } from '@/lib/auth-storage';
 import { journeyCalendar, type CalendarPayload } from '@/lib/journey-api';
 import { fetchActionLinks, type PlanActionActivityLinkDto } from '@/lib/life-v7-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
-import { formatMinutes } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes } from '@/lib/life/time';
 import { ButtonLink } from '@/components/ui/Button';
 import { CollapseMotion } from '@/components/motion/MkMotion';
 import { ActionRecordSheet, type RecordTargetAction } from './ActionRecordSheet';

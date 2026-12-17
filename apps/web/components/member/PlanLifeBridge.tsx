@@ -11,10 +11,10 @@ import {
   unlinkPlanActionActivity,
   type PlanActionActivityLinkDto,
 } from '@/lib/life-v7-api';
-import { commandKey, toInventoryActivity } from '@/app/prototipos/vida/present';
-import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
-import { formatMinutes, scheduleContribution } from '@/app/prototipos/vida/v4/time';
-import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
+import { commandKey, toInventoryActivity } from '@/lib/life/present';
+import { projectAgenda } from '@/lib/life/agenda';
+import { formatMinutes, scheduleContribution } from '@/lib/life/time';
+import type { TemplateResponse } from '@/lib/life/life-types';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import styles from './PlanLifeBridge.module.css';

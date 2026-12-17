@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
-import { analyzeWeek, excessMinutes, remainingMinutes, weekLoadMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
-import { applySchedule, clockSchedule, rangeMinutes } from '@/app/prototipos/experiencia/experience-model';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import { analyzeWeek, excessMinutes, remainingMinutes, weekLoadMinutes, WEEK_MINUTES } from '@/lib/life/time';
+import { applySchedule, clockSchedule, rangeMinutes } from '@/lib/life/experience-model';
 
 describe('experience prototype math', () => {
   it('counts a 23:00 to 07:00 night as 8 hours, including the midnight crossing', () => {

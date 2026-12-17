@@ -1,5 +1,5 @@
-import type { Schedule } from '@/app/prototipos/vida/v4/model';
-import type { ScheduleDoc, ScheduleLine } from '@/app/prototipos/vida/life-types';
+import type { Schedule } from '@/lib/life/model';
+import type { ScheduleDoc, ScheduleLine } from '@/lib/life/life-types';
 
 function isTimed(start: string, end: string): boolean {
   return Boolean(start && end);

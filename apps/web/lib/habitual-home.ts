@@ -1,4 +1,4 @@
-import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
+import type { TemplateResponse } from '@/lib/life/life-types';
 
 export type PendingSession = {
   title: string;

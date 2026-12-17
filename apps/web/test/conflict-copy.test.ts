@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { explainConflicts } from '../app/prototipos/vida/v4/conflict-copy';
-import type { Activity } from '../app/prototipos/vida/v4/model';
-import { analyzeWeek } from '../app/prototipos/vida/v4/time';
+import { explainConflicts } from '@/lib/life/conflict-copy';
+import type { Activity } from '@/lib/life/model';
+import { analyzeWeek } from '@/lib/life/time';
 
 function clock(id: string, name: string, role: Activity['role'], days: number[], start: string, end: string): Activity {
   return {

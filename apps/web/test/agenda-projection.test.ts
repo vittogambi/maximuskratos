@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
-import type { Activity } from '../app/prototipos/vida/v4/model';
-import { distributeFinding, projectAgenda, sleepClockOverlap, sleepNightIssues, sleepRangeSummary } from '../app/prototipos/vida/v4/agenda';
-import { setSessionClock } from '../app/prototipos/vida/v4/schedule-edit';
-import { analyzeWeek } from '../app/prototipos/vida/v4/time';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import type { Activity } from '@/lib/life/model';
+import { distributeFinding, projectAgenda, sleepClockOverlap, sleepNightIssues, sleepRangeSummary } from '@/lib/life/agenda';
+import { setSessionClock } from '@/lib/life/schedule-edit';
+import { analyzeWeek } from '@/lib/life/time';
 
 function fromCatalog(key: string, patch: Partial<Activity> = {}): Activity {
   const suggestion = suggestionByKey(key);

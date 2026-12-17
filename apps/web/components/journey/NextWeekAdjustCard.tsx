@@ -9,8 +9,8 @@ import { addDays } from '@/lib/week-screen';
 import { saveLifeWeekReview } from '@/lib/life-v7-api';
 import { longCivilDay, shortWeekRange } from '@/lib/life-week';
 import { detectProspectiveOverlap, proposedEndInfo } from '@/lib/next-week-overlap';
-import { formatMinutes } from '@/app/prototipos/vida/v4/time';
-import type { DatedWeekResponse, OccurrenceView, TemplateResponse, VirtualItem } from '@/app/prototipos/vida/life-types';
+import { formatMinutes } from '@/lib/life/time';
+import type { DatedWeekResponse, OccurrenceView, TemplateResponse, VirtualItem } from '@/lib/life/life-types';
 
 type PreviewSession = {
   key: string;

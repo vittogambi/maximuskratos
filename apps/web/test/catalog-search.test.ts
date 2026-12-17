@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestionMatchesQuery } from '../app/prototipos/vida/v4/catalog';
+import { suggestionMatchesQuery } from '@/lib/life/catalog';
 
 describe('catalog search', () => {
   it('treats Trabajo and Trabajar as the same activity and keeps Entrenamiento apart from Gimnasio', () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
-import { formatMinutes } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes } from '@/lib/life/time';
 import { MK_DURATION, MK_EASE_OUT, MK_SPRING_TACTILE, MK_TRANSITION } from './tokens';
 
 export function MkMotionProvider({ children }: { children: ReactNode }) {

@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { isoFromWeekday, weekdayFromIso } from '@/lib/life-week';
-import { ClockField } from './v4/ClockField';
-import styles from './v4/Fundacion.module.css';
-import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type ActivityType, type WeekView } from './v4/model';
-import { typeColor, TypeMark } from './v4/TypeMark';
-import { formatMinutes } from './v4/time';
-import type { Figures, OccurrenceView, SnapshotActivity, SnapshotResponse, TemplateActivity } from './life-types';
+import { ClockField } from '@/components/life/ClockField';
+import styles from '@/components/life/Fundacion.module.css';
+import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type ActivityType, type WeekView } from '@/lib/life/model';
+import { typeColor, TypeMark } from '@/components/life/TypeMark';
+import { formatMinutes } from '@/lib/life/time';
+import type { Figures, OccurrenceView, SnapshotActivity, SnapshotResponse, TemplateActivity } from '@/lib/life/life-types';
 
 const WEEK_HOURS = [0, 6, 12, 18, 24];
 

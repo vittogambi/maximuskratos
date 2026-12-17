@@ -16,12 +16,12 @@ import {
   type DayActivitySummaryDto,
 } from '@/lib/calendar-summary-api';
 import { getAccessToken } from '@/lib/auth-storage';
-import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import { blocksOnDay } from '@/app/prototipos/vida/v4/blocks';
-import { TYPE_LABEL } from '@/app/prototipos/vida/v4/catalog';
-import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from '@/app/prototipos/vida/v4/model';
-import { formatMinutes, scheduleContribution } from '@/app/prototipos/vida/v4/time';
-import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
+import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';
+import { blocksOnDay } from '@/lib/life/blocks';
+import { TYPE_LABEL } from '@/lib/life/catalog';
+import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from '@/lib/life/model';
+import { formatMinutes, scheduleContribution } from '@/lib/life/time';
+import { TypeMark, typeColor } from '@/components/life/TypeMark';
 import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
 import styles from './WeekLive.module.css';
 

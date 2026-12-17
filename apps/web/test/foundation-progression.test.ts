@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
 import {
   clampStep,
   dockAction,
@@ -8,9 +8,9 @@ import {
   recoveryCopy,
   routineKind,
   setupReady,
-} from '../app/prototipos/vida/v4/progression';
-import type { Activity } from '../app/prototipos/vida/v4/model';
-import { analyzeWeek } from '../app/prototipos/vida/v4/time';
+} from '@/lib/life/progression';
+import type { Activity } from '@/lib/life/model';
+import { analyzeWeek } from '@/lib/life/time';
 
 function fromCatalog(key: string, patch: Partial<Activity> = {}): Activity {
   const suggestion = suggestionByKey(key);

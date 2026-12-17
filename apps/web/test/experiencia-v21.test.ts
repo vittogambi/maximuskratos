@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
-import { analyzeWeek, excessMinutes, remainingMinutes, weekLoadMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
+import { projectAgenda } from '@/lib/life/agenda';
+import { analyzeWeek, excessMinutes, remainingMinutes, weekLoadMinutes, WEEK_MINUTES } from '@/lib/life/time';
 import { weekdayFromIso } from '@/lib/life-week';
 import {
   applySessionOp,
@@ -13,8 +13,8 @@ import {
   sessionActions,
   v2Habitual,
   type SleepPattern,
-} from '@/app/prototipos/experiencia/prototype-life';
-import { compareReports } from '@/app/prototipos/experiencia/week-compare';
+} from '@/lib/life/prototype-life';
+import { compareReports } from '@/lib/life/week-compare';
 import { mondayOf } from '@/lib/life-week';
 
 const SUNDAY = '2026-12-13';

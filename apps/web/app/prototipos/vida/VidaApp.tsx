@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getAccessToken, setAccessToken } from '@/lib/auth-storage';
-import { suggestionByKey } from './v4/catalog';
-import styles from './v4/Fundacion.module.css';
-import { InventoryScreen } from './v4/InventoryScreen';
-import type { Incorporation } from './v4/model';
-import { FoundationApp } from './FoundationApp';
-import { HabitualWeek } from './HabitualWeek';
-import { LineSheet, type Draft } from './LineSheet';
-import type { OccurrenceView, SnapshotResponse, TemplateResponse } from './life-types';
-import { commandKey, defaultSchedule, toInventoryActivity } from './present';
+import { suggestionByKey } from '@/lib/life/catalog';
+import styles from '@/components/life/Fundacion.module.css';
+import { InventoryScreen } from '@/app/fundacion/InventoryScreen';
+import type { Incorporation } from '@/lib/life/model';
+import { FoundationApp } from '@/app/fundacion/FoundationApp';
+import { HabitualWeek } from '@/components/life/HabitualWeek';
+import { LineSheet, type Draft } from '@/components/life/LineSheet';
+import type { OccurrenceView, SnapshotResponse, TemplateResponse } from '@/lib/life/life-types';
+import { commandKey, defaultSchedule, toInventoryActivity } from '@/lib/life/present';
 import { RealWeek } from './RealWeek';
 
 const TOKEN_KEY = 'mk-life-slice-token';

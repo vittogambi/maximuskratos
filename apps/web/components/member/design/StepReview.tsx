@@ -12,11 +12,11 @@ import { getAccessToken } from '@/lib/auth-storage';
 import { JourneyApiError, fetchPlanSummary } from '@/lib/journey-api';
 import { activateInterventionPlan, newCommandKey, type DesignView } from '@/lib/intervention-api';
 import { getLife } from '@/lib/life-client';
-import { toInventoryActivity } from '@/app/prototipos/vida/present';
-import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
+import { toInventoryActivity } from '@/lib/life/present';
+import type { TemplateResponse } from '@/lib/life/life-types';
 import { suggestPlanSlots, type SuggestedSlot } from '@/lib/plan-slot-suggestions';
 import { savePlanPlacements, type PlanPlacement } from '@/lib/plan-placements-api';
-import { DAY_LABEL } from '@/app/prototipos/vida/v4/model';
+import { DAY_LABEL } from '@/lib/life/model';
 import { mondayOf } from '@/lib/life-week';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
 import {

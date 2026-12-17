@@ -1,5 +1,5 @@
-import type { Activity, ClockRange } from '@/app/prototipos/vida/v4/model';
-import { parseClock } from '@/app/prototipos/vida/v4/time';
+import type { Activity, ClockRange } from '@/lib/life/model';
+import { parseClock } from '@/lib/life/time';
 
 export type WorkMealIntersection = {
   mealActivityId: string;

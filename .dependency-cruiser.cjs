@@ -11,7 +11,7 @@ module.exports = {
     {
       name: 'no-prod-import-from-prototipos',
       severity: 'warn',
-      comment: 'Fundación y Semana todavía importan app/prototipos. No agregues otro import de producción hacia esa carpeta.',
+      comment: 'El producto no importa app/prototipos. Un import nuevo hacia esa carpeta es una violación.',
       from: {
         path: '^apps/web/',
         pathNot: '^apps/web/(app/prototipos/|test/)',

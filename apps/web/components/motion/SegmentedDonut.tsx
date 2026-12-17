@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useReducedMotion } from 'motion/react';
-import { formatMinutes, WEEK_MINUTES } from '@/app/prototipos/vida/v4/time';
+import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';
 import { AnimatedMinutes } from './MkMotion';
 import { MK_DURATION, MK_EASE_OUT } from './tokens';
 import styles from './SegmentedDonut.module.css';

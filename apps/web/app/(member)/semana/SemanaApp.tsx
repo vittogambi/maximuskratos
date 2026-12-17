@@ -16,17 +16,17 @@ import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
 import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life-compatibility';
 import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
-import { ConflictSheet } from '@/app/prototipos/vida/v4/ConflictSheet';
-import { InsightScreen } from '@/app/prototipos/vida/v4/InsightScreen';
+import { ConflictSheet } from '@/components/life/ConflictSheet';
+import { InsightScreen } from '@/components/life/InsightScreen';
 import { HabitualLibrary } from '@/components/life/HabitualLibrary';
 import { AddActivitySheet } from '@/components/life/AddActivitySheet';
 import { PlanWeekStrip } from '@/components/life/PlanWeekStrip';
-import styles from '@/app/prototipos/vida/v4/Fundacion.module.css';
+import styles from '@/components/life/Fundacion.module.css';
 import weekLiveStyles from '@/components/life/WeekLive.module.css';
-import type { ActivityType, Incorporation } from '@/app/prototipos/vida/v4/model';
-import { projectAgenda, type AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import { analyzeWeek, formatMinutes, type ConflictPair } from '@/app/prototipos/vida/v4/time';
-import { LineSheet, type Draft } from '@/app/prototipos/vida/LineSheet';
+import type { ActivityType, Incorporation } from '@/lib/life/model';
+import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
+import { analyzeWeek, formatMinutes, type ConflictPair } from '@/lib/life/time';
+import { LineSheet, type Draft } from '@/components/life/LineSheet';
 import { SessionEditor } from '@/components/life/SessionEditor';
 import {
   WeekSkeleton,
@@ -41,8 +41,8 @@ import type {
   SnapshotResponse,
   TemplateResponse,
   VirtualItem,
-} from '@/app/prototipos/vida/life-types';
-import { commandKey, defaultSchedule, toInventoryActivity } from '@/app/prototipos/vida/present';
+} from '@/lib/life/life-types';
+import { commandKey, defaultSchedule, toInventoryActivity } from '@/lib/life/present';
 
 type CommitResult = {
   ok: boolean;

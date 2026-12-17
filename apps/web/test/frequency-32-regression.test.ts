@@ -1,20 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
-import { isPendingConfig, scheduleIsComplete } from '../app/prototipos/vida/v4/copy';
-import { payloadToState, stateToPayload } from '../app/prototipos/vida/draft-map';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import { isPendingConfig, scheduleIsComplete } from '@/lib/life/copy';
+import { payloadToState, stateToPayload } from '@/lib/life/draft-map';
 import {
   clampStep,
   confirmReady,
   maxReachableStep,
   setupReady,
   stepTone,
-} from '../app/prototipos/vida/v4/progression';
-import { confirmationBlockers } from '../app/prototipos/vida/v4/sufficiency';
-import { firstBusyDay } from '../app/prototipos/vida/v4/blocks';
-import { assignSessionDay, removeClockDay } from '../app/prototipos/vida/v4/schedule-edit';
-import { analyzeWeek, formatMinutes } from '../app/prototipos/vida/v4/time';
-import { emptyState, type Activity } from '../app/prototipos/vida/v4/model';
+} from '@/lib/life/progression';
+import { confirmationBlockers } from '@/lib/life/sufficiency';
+import { firstBusyDay } from '@/lib/life/blocks';
+import { assignSessionDay, removeClockDay } from '@/lib/life/schedule-edit';
+import { analyzeWeek, formatMinutes } from '@/lib/life/time';
+import { emptyState, type Activity } from '@/lib/life/model';
 
 function fromCatalog(key: string, patch: Partial<Activity> = {}): Activity {
   const suggestion = suggestionByKey(key);
@@ -172,7 +172,7 @@ describe('frequency 32 regression', () => {
   });
 
   it('no longer fills 09:00-18:00 when choosing days and no longer coerces times with || 0', () => {
-    const sheet = readFileSync('app/prototipos/vida/v4/ActivitySheet.tsx', 'utf8');
+    const sheet = readFileSync('app/fundacion/ActivitySheet.tsx', 'utf8');
     expect(sheet).not.toContain("times: Number(event.target.value) || 0");
     expect(sheet).not.toContain("start: range.start || '09:00'");
     expect(sheet).not.toContain("setSessionClock(schedule, anchor.id, '18:00', '19:00')");

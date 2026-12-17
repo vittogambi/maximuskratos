@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { habitualHomeSummary, pendingSessionPhrase } from '../lib/habitual-home';
-import type { ScheduleLine, TemplateResponse } from '../app/prototipos/vida/life-types';
+import type { ScheduleLine, TemplateResponse } from '@/lib/life/life-types';
 
 function activity(title: string, scheduleLine: ScheduleLine): TemplateResponse['activities'][number] {
   return {

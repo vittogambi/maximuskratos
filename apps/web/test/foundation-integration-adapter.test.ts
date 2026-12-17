@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
 import {
   createFoundationIntegrationAdapter,
   draftToPrototypeState,
   prototypeStateToDraft,
-} from '../app/prototipos/experiencia/foundation-adapter';
-import { freshDraft } from '../app/prototipos/experiencia/experience-model';
-import { v2Habitual } from '../app/prototipos/experiencia/prototype-life';
+} from '@/lib/life/foundation-adapter';
+import { freshDraft } from '@/lib/life/experience-model';
+import { v2Habitual } from '@/lib/life/prototype-life';
 
 describe('V3.2 Foundation integration adapter (decoupled from sessionStorage)', () => {
   it('roundtrips V3.2 Draft <-> PrototypeState <-> DraftPayload preserving wishes, metrics and skippedGroups', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isCanonicalRest, toInventoryActivity } from '../app/prototipos/vida/present';
-import type { PolicyView, TemplateActivity } from '../app/prototipos/vida/life-types';
-import { restHabitual, routineKind } from '../app/prototipos/vida/v4/progression';
+import { isCanonicalRest, toInventoryActivity } from '@/lib/life/present';
+import type { PolicyView, TemplateActivity } from '@/lib/life/life-types';
+import { restHabitual, routineKind } from '@/lib/life/progression';
 
 function policy(partial: Partial<PolicyView> & Pick<PolicyView, 'title' | 'typeKey'>): PolicyView {
   return {

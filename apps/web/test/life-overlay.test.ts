@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
-import type { Activity } from '../app/prototipos/vida/v4/model';
-import { projectAgenda } from '../app/prototipos/vida/v4/agenda';
-import { analyzeWeek } from '../app/prototipos/vida/v4/time';
-import type { OccurrenceView, SnapshotResponse } from '../app/prototipos/vida/life-types';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import type { Activity } from '@/lib/life/model';
+import { projectAgenda } from '@/lib/life/agenda';
+import { analyzeWeek } from '@/lib/life/time';
+import type { OccurrenceView, SnapshotResponse } from '@/lib/life/life-types';
 import { draftSnapshot, occurrenceApplied, overlayWeek } from '../lib/life-overlay';
 import { isoFromWeekday, longCivilDay, shortWeekRange } from '../lib/life-week';
 import { commandKeyForAttempt, editorAfterAttempt } from '../lib/life-save';

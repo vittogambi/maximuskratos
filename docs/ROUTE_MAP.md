@@ -11,7 +11,7 @@ Flag de vida: `lifeSliceEnabled()` en el servidor. Con `MK_LIFE_SLICE=1`, `MK_LI
 | Superficie | URL | Entrada | Componente activo | Flag | Cliente | API | Persistencia | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bienvenida | `/bienvenida` | `apps/web/app/bienvenida/page.tsx` | `WelcomeExperience` | Si Fundación está pendiente, `AppShell` manda a `/fundacion` | `lib/api.ts` | `PATCH /auth/me/welcome` en `AuthController` | Preferencia en `User` | `welcome-home.test.ts`, `welcome-state.test.ts` |
-| Fundación | `/fundacion` | `apps/web/app/fundacion/page.tsx` | `FundacionEntry` monta `FoundationV4App` | `?legacy=1` monta `FoundationApp` | `life-foundation-client.ts`, `lib/foundation-access.ts` | `FoundationController`: `GET/PUT/POST /life/foundation` | `LifeFoundation`, `LifeFoundationDraft`, `LifeActivity`, `LifePolicyVersion` | `life-foundation.db.test.ts`, `foundation-draft-saver.test.ts`, `e2e/v12-product-closure.spec.ts` |
+| Fundación | `/fundacion` | `apps/web/app/fundacion/page.tsx` | `FundacionEntry` monta `FoundationV4App` | `?legacy=1` monta `FoundationApp`, en la misma carpeta | `lib/life/foundation-client.ts`, `lib/foundation-access.ts` | `FoundationController`: `GET/PUT/POST /life/foundation` | `LifeFoundation`, `LifeFoundationDraft`, `LifeActivity`, `LifePolicyVersion` | `life-foundation.db.test.ts`, `foundation-draft-saver.test.ts`, `e2e/v12-product-closure.spec.ts` |
 | Inicio | `/panel` | `apps/web/app/(member)/panel/page.tsx` | `InicioDashboard` y, con vida activa, `StartDashboard` más `LifeHome` | `lifeEnabled` desde el servidor | `lib/journey-api.ts`, `lib/life-client.ts` | `GET /journey/dashboard`, `GET /life/template`, `GET /life/snapshot` | `PersonalPlan`, `LifeActivity`, `LifeOccurrence`, `DailyReflection` | `start-dashboard.test.tsx`, `home-today.test.ts` |
 | Semana | `/semana` | `apps/web/app/(member)/semana/page.tsx` | Con el flag: `SemanaApp` y `WeekSurface`. Sin el flag: `CalendarScreen` | `lifeSliceEnabled()` | `lib/life-client.ts`, `lib/life-overlay.ts` | `LifeController`: `/life/template`, `/life/week`, `/life/occurrences/:id/*` | `LifeOccurrence`, `LifeWeekRealization`, `LifeCommand` | `life-persist.db.test.ts`, `life-overlay.test.ts`, `e2e/v12-1-surfaces.spec.ts` |
 | Sesión | Sheet dentro de `/semana` | `SemanaApp` | `SessionEditor` | Movimiento con revisión CAS | `lib/life-client.ts`, `lib/life-save.ts` | `POST /life/occurrences/:id/move` y `/place` | `LifeOccurrence.revision` | `life-persist.db.test.ts`, `e2e/life-foundation-35c6-concurrency.spec.ts` |
@@ -58,7 +58,7 @@ Definidos en `apps/web/next.config.ts` o en la propia página:
 
 No está muerto. Sigue en un recorrido real, aunque no sea el principal.
 
-- `FoundationApp` y las pantallas `v4/ActivitySheet`, `InventoryScreen`, `ReviewScreen`, `SetupScreen`, `WeekBoard`: solo con `/fundacion?legacy=1`.
+- `FoundationApp` y las pantallas `ActivitySheet`, `InventoryScreen`, `ReviewScreen`, `SetupScreen`, `WeekBoard`, todas en `apps/web/app/fundacion/`: solo con `/fundacion?legacy=1`.
 - `CalendarScreen`: calendario de `/semana` cuando el flag de vida está apagado, y pantalla de `/semana/acciones` aunque el flag esté encendido.
 - `WeekOrganizer` y las pantallas de `/semana/organizar`, `/semana/ajustar` y `/semana/organizacion`: edición de `WeekPlan`, distinta de `WeekSurface`.
 
@@ -67,4 +67,4 @@ No está muerto. Sigue en un recorrido real, aunque no sea el principal.
 No los trates como la pantalla vigente.
 
 - `PlansScreen`, `PurposeScreen` y `ExcelProfile` se retiraron. El recorrido usa `PlansIndex`, `DirectionScreen` y `MasterProfileScreen`.
-- `app/prototipos/vida` y `app/prototipos/experiencia`: las rutas `/prototipos/*` responden 404 si `MK_LIFE_LAB` no está autorizado. Varios módulos de esas carpetas sí los importa el producto. Están listados como deuda en `docs/ARCHITECTURE.md`.
+- `app/prototipos/vida` y `app/prototipos/experiencia`: las rutas `/prototipos/*` responden 404 si `MK_LIFE_LAB` no está autorizado. El producto no importa esos módulos. El laboratorio que queda ahí no es el recorrido.

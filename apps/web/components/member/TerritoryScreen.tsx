@@ -9,7 +9,7 @@ import { fetchDesignContext, type Reading } from '@/lib/intervention-api';
 import { apiDiagnosticDeclaredResponses, apiDiagnosticStartTerritory, type DeclaredResponseModule } from '@/lib/api';
 import { getLife } from '@/lib/life-client';
 import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life-v7-api';
-import type { TemplateActivity, TemplateResponse } from '@/app/prototipos/vida/life-types';
+import type { TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import { preparingPlanHref } from '@/lib/design-resume';
 import { ArrowRight, Brain, ChevronRight, HeartPulse, Target, Users, Wallet } from 'lucide-react';

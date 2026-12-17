@@ -35,10 +35,10 @@ import {
   type MemoryTimelineEvent,
 } from '@/lib/memory-events';
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
-import { toInventoryActivity } from '@/app/prototipos/vida/present';
-import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
-import { formatMinutes } from '@/app/prototipos/vida/v4/time';
-import type { TemplateResponse } from '@/app/prototipos/vida/life-types';
+import { toInventoryActivity } from '@/lib/life/present';
+import { projectAgenda } from '@/lib/life/agenda';
+import { formatMinutes } from '@/lib/life/time';
+import type { TemplateResponse } from '@/lib/life/life-types';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';

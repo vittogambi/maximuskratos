@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sleepClockOverlap, sleepNightIssues } from '../app/prototipos/vida/v4/agenda';
-import { explainConflicts } from '../app/prototipos/vida/v4/conflict-copy';
-import { analyzeWeek, WEEK_MINUTES } from '../app/prototipos/vida/v4/time';
-import { restRangeTitle } from '../app/prototipos/experiencia/experience-model';
-import type { Activity } from '../app/prototipos/vida/v4/model';
+import { sleepClockOverlap, sleepNightIssues } from '@/lib/life/agenda';
+import { explainConflicts } from '@/lib/life/conflict-copy';
+import { analyzeWeek, WEEK_MINUTES } from '@/lib/life/time';
+import { restRangeTitle } from '@/lib/life/experience-model';
+import type { Activity } from '@/lib/life/model';
 
 describe('Frontend Sleep & Routine Semantics (V11.6 ROUTINE01–ROUTINE06)', () => {
   it('ROUTINE01 & ROUTINE03 — sharing civil days without clock overlap is valid and preserves custom labels', () => {

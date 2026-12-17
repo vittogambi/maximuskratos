@@ -12,10 +12,10 @@ import {
   foldSearch,
   suggestionMatchesQuery,
   suggestionSearchNames,
-} from '@/app/prototipos/vida/v4/catalog';
-import type { ActivityType, Incorporation } from '@/app/prototipos/vida/v4/model';
-import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
-import type { TemplateActivity } from '@/app/prototipos/vida/life-types';
+} from '@/lib/life/catalog';
+import type { ActivityType, Incorporation } from '@/lib/life/model';
+import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import type { TemplateActivity } from '@/lib/life/life-types';
 
 const CUSTOM_TYPES: ActivityType[] = ['work', 'sport', 'learning', 'social', 'home', 'care', 'leisure', 'other'];
 

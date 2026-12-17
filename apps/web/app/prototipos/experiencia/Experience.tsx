@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
-import { activityFromSuggestion, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
-import type { Activity, Schedule } from '@/app/prototipos/vida/v4/model';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import type { Activity, Schedule } from '@/lib/life/model';
 import {
   analyzeWeek,
   excessMinutes,
@@ -11,11 +11,11 @@ import {
   remainingMinutes,
   scheduleContribution,
   weekLoadMinutes,
-} from '@/app/prototipos/vida/v4/time';
-import { inventoryReady } from '@/app/prototipos/vida/v4/progression';
+} from '@/lib/life/time';
+import { inventoryReady } from '@/lib/life/progression';
 import { santiagoToday, weekdayFromIso } from '@/lib/life-week';
 import { DailySurface } from './DailySurface';
-import { confirmLife, prepareWeek, applySessionOp, v2Habitual, clockRange, incorporated } from './prototype-life';
+import { confirmLife, prepareWeek, applySessionOp, v2Habitual, clockRange, incorporated } from '@/lib/life/prototype-life';
 import {
   STORAGE_KEY,
   applySchedule,
@@ -30,7 +30,7 @@ import {
   sleepActivity,
   type Draft,
   type Scene,
-} from './experience-model';
+} from '@/lib/life/experience-model';
 import {
   ActivityConfigureScene,
   ActivityPickScene,
@@ -42,10 +42,10 @@ import {
   SleepFlexScene,
   SleepModeScene,
   WelcomeScene,
-} from './components/FoundationScenes';
-import { WeeklyTimeBudget, WeeklyTimeline } from './components/Visualizations';
+} from '@/app/fundacion/FoundationScenes';
+import { WeeklyTimeBudget, WeeklyTimeline } from '@/app/fundacion/Visualizations';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
-import styles from './components/FoundationTokens.module.css';
+import styles from '@/components/life/FoundationTokens.module.css';
 
 /* Aligned 1:1 with mobile 5-stage progress (1 de 5 .. 5 de 5) */
 const RAIL_STAGES = [

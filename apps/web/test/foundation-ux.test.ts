@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '../app/prototipos/vida/v4/catalog';
-import { catalogProposal, isFlexibleKnown, isPendingConfig, organizeCopy, scheduleIsComplete } from '../app/prototipos/vida/v4/copy';
-import { dockAction, progressLabel } from '../app/prototipos/vida/v4/flow';
-import { emptyState, type Activity } from '../app/prototipos/vida/v4/model';
-import { confirmationBlockers, groupStatuses } from '../app/prototipos/vida/v4/sufficiency';
-import { analyzeWeek } from '../app/prototipos/vida/v4/time';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import { catalogProposal, isFlexibleKnown, isPendingConfig, organizeCopy, scheduleIsComplete } from '@/lib/life/copy';
+import { dockAction, progressLabel } from '@/lib/life/flow';
+import { emptyState, type Activity } from '@/lib/life/model';
+import { confirmationBlockers, groupStatuses } from '@/lib/life/sufficiency';
+import { analyzeWeek } from '@/lib/life/time';
 
 function fromCatalog(key: string, patch: Partial<Activity> = {}): Activity {
   const suggestion = suggestionByKey(key);

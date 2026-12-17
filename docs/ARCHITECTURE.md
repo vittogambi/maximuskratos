@@ -57,9 +57,7 @@ El resultado esperado está en el contrato del plan (`outcome contract`, criteri
 
 ## Contratos que comparten Fundación y Semana
 
-El horario, los días y la duración de una actividad se describen una vez y las dos pantallas los leen. En el cliente, el modelo compartido está hoy en `apps/web/app/prototipos/vida/v4/` (`model.ts`, `time.ts`, `schedule-contract.ts`) y lo importan `FoundationV4App` y `SemanaApp`. En la API, la autoridad de persistencia está en `life/schedule.ts`, `life/time.ts` y `life/v4-contract.ts`.
-
-Ese nombre `v4` y esa carpeta `prototipos` son deuda de lugar, no un segundo producto. El comportamiento que usan Fundación y Semana es el vigente.
+El horario, los días y la duración de una actividad se describen una vez y las dos pantallas los leen. En el cliente, el modelo compartido está en `apps/web/lib/life/` (`model.ts`, `time.ts`, `schedule-contract.ts`). Lo usan `FoundationV4App` y `SemanaApp`. En la API, la autoridad de persistencia sigue en `life/schedule.ts`, `life/time.ts` y `life/v4-contract.ts`.
 
 ## Diagnóstico, propósito e IKIGAI
 
@@ -92,12 +90,12 @@ La API resuelve la cuenta desde el access token. Un id de otra cuenta en el cuer
 
 Esto sigue en el código. No está resuelto.
 
-- Unos ochenta imports de producto apuntan a `apps/web/app/prototipos/`. Fundación y Semana dependen de archivos que viven junto a prototipos que la ruta `/prototipos` no muestra.
-- Hay dos ciclos: `lib/journey-api.ts` con `lib/intervention-api.ts`, y `ClockField.tsx` con `TimeControls.tsx`.
-- `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` concentran demasiadas responsabilidades.
+- El producto ya no importa `apps/web/app/prototipos/`. Fundación vive en `apps/web/app/fundacion/`. El modelo y los horarios compartidos viven en `apps/web/lib/life/`. Los controles de semana que también usa Fundación viven en `apps/web/components/life/`. `app/prototipos/` conserva el laboratorio que la ruta `/prototipos` no muestra sin `MK_LIFE_LAB`.
+- `DurationParts` está aparte de `ClockField` y de `TimeControls`. Ese ciclo ya no existe. `journey-api.ts` no forma un ciclo con `intervention-api.ts`: solo el segundo importa al primero.
+- `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` siguen concentrando demasiadas responsabilidades. No se parten en este cambio.
 - Siguen montados `?legacy=1`, `/semana/acciones` y el organizador de `WeekPlan`. No se retiran hasta demostrar que la pantalla vigente cubre el mismo caso.
 - `PlansScreen`, `PurposeScreen`, `ExcelProfile` y el formulario de plan que solo usaban los tests ya no están. El perfil vigente es `MasterProfileScreen`. La dirección vigente es `DirectionScreen`. El diseño de un plan es `DesignStudio`. `IkigaiCross` sigue porque el cruce vigente (`PurposeIkigaiCross`) no cubre el mismo editor.
 
-## Objetivo, todavía no implementado
+## Lo que este mapa no une
 
-La ruta de Next.js sigue siendo delgada. El código de Fundación y de Semana deja de vivir bajo `app/prototipos/`. Los prototipos que no usa el producto quedan aislados. Los cálculos de tiempo tienen una autoridad en la API y un reflejo pequeño en el cliente. No se fusionan la rutina con la ocurrencia, ni la acción del plan con la sesión, ni la proyección con el registro.
+La ruta de Next.js sigue siendo delgada. Los cálculos de tiempo tienen autoridad de persistencia en la API y un modelo de cliente en `lib/life`. No se fusionan la rutina con la ocurrencia, ni la acción del plan con la sesión, ni la proyección con el registro.

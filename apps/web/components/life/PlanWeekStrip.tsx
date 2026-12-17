@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Calendar, Check, Plus, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { DAY_LABEL, DAY_SHORT } from '@/app/prototipos/vida/v4/model';
+import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
 import { saveRecord } from '@/lib/journey-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { isoFromWeekday } from '@/lib/life-week';

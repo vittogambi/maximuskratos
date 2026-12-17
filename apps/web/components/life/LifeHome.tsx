@@ -44,10 +44,10 @@ import {
 } from '@/lib/life-v7-api';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
-import type { AgendaProjection, AgendaRow } from '@/app/prototipos/vida/v4/agenda';
-import { formatMinutes } from '@/app/prototipos/vida/v4/time';
-import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
-import type { ActivityType } from '@/app/prototipos/vida/v4/model';
+import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';
+import { formatMinutes } from '@/lib/life/time';
+import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import type { ActivityType } from '@/lib/life/model';
 import { longCivilDay, shortWeekRange } from '@/lib/life-week';
 import { CollapseMotion, MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
 import {

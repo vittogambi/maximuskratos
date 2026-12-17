@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { Moon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import type { ScheduleLine, TemplateActivity, TemplateResponse } from '@/app/prototipos/vida/life-types';
-import { DAY_SHORT, type ActivityType } from '@/app/prototipos/vida/v4/model';
-import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
-import { formatMinutes, WEEK_MINUTES, type TimeReport } from '@/app/prototipos/vida/v4/time';
-import { lineHeadline } from '@/app/prototipos/vida/present';
-import { HabitualWeek } from '@/app/prototipos/vida/HabitualWeek';
+import type { ScheduleLine, TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
+import { DAY_SHORT, type ActivityType } from '@/lib/life/model';
+import { TypeMark, typeColor } from '@/components/life/TypeMark';
+import { formatMinutes, WEEK_MINUTES, type TimeReport } from '@/lib/life/time';
+import { lineHeadline } from '@/lib/life/present';
+import { HabitualWeek } from '@/components/life/HabitualWeek';
 import styles from './HabitualLibrary.module.css';
 
 function compactDays(days: number[]): string {

@@ -1,5 +1,5 @@
-import { DAY_LABEL, type Activity } from '@/app/prototipos/vida/v4/model';
-import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
+import { DAY_LABEL, type Activity } from '@/lib/life/model';
+import { projectAgenda } from '@/lib/life/agenda';
 import { isoFromWeekday } from '@/lib/life-week';
 
 export type SuggestedSlot = {

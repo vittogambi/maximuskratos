@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scheduleDocToV4, v4ScheduleToDoc } from '../lib/life-schedule-map';
-import { gymCountSchedule, workSchedule } from '../app/prototipos/vida/present';
+import { gymCountSchedule, workSchedule } from '@/lib/life/present';
 
 describe('life schedule map', () => {
   it('roundtrips a clock line', () => {

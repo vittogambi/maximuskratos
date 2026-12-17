@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { stateToPayload } from '../app/prototipos/vida/draft-map';
-import { FoundationDraftSaver } from '../app/prototipos/vida/foundation-draft-saver';
-import { emptyState, type PrototypeState } from '../app/prototipos/vida/v4/model';
+import { stateToPayload } from '@/lib/life/draft-map';
+import { FoundationDraftSaver } from '@/lib/life/foundation-draft-saver';
+import { emptyState, type PrototypeState } from '@/lib/life/model';
 
 function sample(times: number): PrototypeState {
   const state = emptyState();

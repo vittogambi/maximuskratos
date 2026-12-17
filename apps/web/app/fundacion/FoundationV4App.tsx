@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { clearLifeFlights } from '@/lib/life-client';
-import { activityFromSuggestion, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import type { Activity, Schedule } from '@/app/prototipos/vida/v4/model';
+import type { Activity, Schedule } from '@/lib/life/model';
 import {
   analyzeWeek,
   excessMinutes,
@@ -14,20 +14,20 @@ import {
   remainingMinutes,
   scheduleContribution,
   weekLoadMinutes,
-} from '@/app/prototipos/vida/v4/time';
-import { inventoryReady } from '@/app/prototipos/vida/v4/progression';
-import { isDraftPayload, payloadToState } from '@/app/prototipos/vida/draft-map';
-import { type FlushResult } from '@/app/prototipos/vida/foundation-draft-saver';
+} from '@/lib/life/time';
+import { inventoryReady } from '@/lib/life/progression';
+import { isDraftPayload, payloadToState } from '@/lib/life/draft-map';
+import { type FlushResult } from '@/lib/life/foundation-draft-saver';
 import {
   foundationFetch,
   foundationUserMessage,
   saveStatusLabel,
   type FoundationSaveKind,
-} from '@/app/prototipos/vida/life-foundation-client';
+} from '@/lib/life/foundation-client';
 import {
   createFoundationIntegrationAdapter,
   prototypeStateToDraft,
-} from '@/app/prototipos/experiencia/foundation-adapter';
+} from '@/lib/life/foundation-adapter';
 import {
   applySchedule,
   askFromSaved,
@@ -41,7 +41,7 @@ import {
   sleepActivity,
   type Draft,
   type Scene,
-} from '@/app/prototipos/experiencia/experience-model';
+} from '@/lib/life/experience-model';
 import {
   ActivityConfigureScene,
   ActivityPickScene,
@@ -53,9 +53,9 @@ import {
   SleepFlexScene,
   SleepModeScene,
   WelcomeScene,
-} from '@/app/prototipos/experiencia/components/FoundationScenes';
-import { WeeklyTimeBudget, WeeklyTimeline } from '@/app/prototipos/experiencia/components/Visualizations';
-import styles from '@/app/prototipos/experiencia/components/FoundationTokens.module.css';
+} from '@/app/fundacion/FoundationScenes';
+import { WeeklyTimeBudget, WeeklyTimeline } from '@/app/fundacion/Visualizations';
+import styles from '@/components/life/FoundationTokens.module.css';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 
 const RAIL_STAGES = ['Descanso', 'Actividades', 'Tiempos', 'Mapa', 'Comprensión'] as const;
@@ -440,7 +440,7 @@ export function FoundationV4App({
     }));
   }
 
-  function applyWorkPause(workActivityId: string, splitRanges: import('@/app/prototipos/vida/v4/model').ClockRange[]) {
+  function applyWorkPause(workActivityId: string, splitRanges: import('@/lib/life/model').ClockRange[]) {
     setDirection(1);
     setDraft((current) => {
       const target = currentActivity(current);

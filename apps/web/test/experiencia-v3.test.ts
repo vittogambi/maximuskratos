@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { activityFromSuggestion, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
-import { projectAgenda } from '@/app/prototipos/vida/v4/agenda';
-import type { Activity } from '@/app/prototipos/vida/v4/model';
+import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
+import { projectAgenda } from '@/lib/life/agenda';
+import type { Activity } from '@/lib/life/model';
 import {
   analyzeWeek,
   excessMinutes,
@@ -9,7 +9,7 @@ import {
   remainingMinutes,
   weekLoadMinutes,
   WEEK_MINUTES,
-} from '@/app/prototipos/vida/v4/time';
+} from '@/lib/life/time';
 import { mondayOf, weekdayFromIso } from '@/lib/life-week';
 import {
   applySchedule,
@@ -21,7 +21,7 @@ import {
   rangeMinutes,
   reviewActivitySummary,
   scheduleFromAsk,
-} from '@/app/prototipos/experiencia/experience-model';
+} from '@/lib/life/experience-model';
 import {
   applySessionOp,
   assessSleep,
@@ -35,8 +35,8 @@ import {
   sessionActions,
   v2Habitual,
   type SleepPattern,
-} from '@/app/prototipos/experiencia/prototype-life';
-import { compareReports } from '@/app/prototipos/experiencia/week-compare';
+} from '@/lib/life/prototype-life';
+import { compareReports } from '@/lib/life/week-compare';
 
 function sleepPattern(id: string, days: number[], start: string, end: string): SleepPattern {
   return { id, days, start, end };
