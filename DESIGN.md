@@ -62,6 +62,27 @@ Los tokens productivos viven en `apps/web/styles/human-mastery.css` bajo el scop
 | Error semántico | `--color-error` | `#E87979` | Distinto del rojo de marca; siempre con texto reparable. |
 | Tinte editorial | `--mk-editorial-ink` | `#EFE7DA` | Citas propias, criterios escritos y síntesis en `Noto Serif`. |
 
+La tabla de arriba es la especificación escrita. La interfaz pinta hoy los valores de `apps/web/styles/human-mastery.css`. No se recolorea en este cierre. Las diferencias son:
+
+| Token | DESIGN.md | CSS que pinta |
+| --- | --- | --- |
+| `--mk-chrome` | `#090A0D` | `#0b0c0e` |
+| `--mk-canvas` | `#0C0D10` | `#101113` |
+| `--mk-surface` | `#14161A` | `#17191c` |
+| `--mk-elevated` | `#1C1F25` | `#1d2024` |
+| `--color-text` | `#F3F1ED` | `#f3f0ea` |
+| `--color-text-secondary` | `#A6A9B2` | `#b8bac0` |
+| `--color-text-muted` | `#8B909C` | `#92959d` |
+| `--mk-gold` | `#DDB878` | `#d9b87b` |
+| `--color-focus` | `#E8CC98` | `#e8cc98` |
+| `--color-action` | `#C4252E` | `#be202d` |
+| `--color-success` | `#62C48C` | `#80c5a5` |
+| `--color-warning` | `#D3A45E` | `#d9b87b` |
+| `--color-error` | `#E87979` | `#e87979` |
+| `--mk-editorial-ink` | `#EFE7DA` | `#f1eadf` |
+
+`--color-focus` y `--color-error` coinciden. El resto queda pendiente de una decisión de diseño. Hasta entonces manda el CSS montado.
+
 ### Tipografía por rol (3 familias, sin duplicidad sans-serif en miembros)
 
 | Rol | Token y familia | Uso |
