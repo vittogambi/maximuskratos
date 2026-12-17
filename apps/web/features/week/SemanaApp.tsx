@@ -12,7 +12,7 @@ import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, getLifeSessionGeneration, getLifeShared, postLife, setLifeSessionScope } from '@/lib/life-client';
 import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life-overlay';
-import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
+import { commandKeyForAttempt, editorAfterAttempt } from '@/features/week/life-save';
 import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life-compatibility';
 import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';

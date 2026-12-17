@@ -1,6 +1,6 @@
 import { PreciosContent } from '@/features/marketing/pages/precios-content';
 import { faqJsonLd } from '@/lib/faq';
-import { getPreciosFaqItems } from '@/lib/precios-faq';
+import { getPreciosFaqItems } from '@/features/marketing/copy/precios-faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';
 

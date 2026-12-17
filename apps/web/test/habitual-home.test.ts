@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitualHomeSummary, pendingSessionPhrase } from '../lib/habitual-home';
+import { habitualHomeSummary, pendingSessionPhrase } from '@/features/home/habitual-home';
 import type { ScheduleLine, TemplateResponse } from '@/lib/life/life-types';
 
 function activity(title: string, scheduleLine: ScheduleLine): TemplateResponse['activities'][number] {

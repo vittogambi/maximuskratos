@@ -14,7 +14,7 @@ import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
 import { PublicFaqSection } from '@/features/marketing/pages/public-faq-section';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { ACTION_STEPS } from '@/lib/marco-central';
-import { MANIFIESTO_FAQ_ITEMS } from '@/lib/manifiesto-faq';
+import { MANIFIESTO_FAQ_ITEMS } from '@/features/marketing/copy/manifiesto-faq';
 import { DOMAINS } from '@/lib/mk-system';
 
 const NAME_ETIMOLOGY = [

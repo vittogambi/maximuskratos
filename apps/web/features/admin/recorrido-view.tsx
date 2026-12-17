@@ -4,13 +4,13 @@ import { ContractSections, SHEET_ANCHORS } from '@/components/journey/ContractSe
 import sheetStyles from '@/components/journey/RoadmapContract.module.css';
 import type { AdminAlertPage, AdminJourney, AdminResponsePage } from '@/lib/api';
 import { formatAlignmentDate, formatAlignmentValue } from '@/lib/journey-api';
-import { formatMethodVersionLabel } from '@/lib/method-version-label';
+import { formatMethodVersionLabel } from '@/features/admin/method-version-label';
 import {
   SHADOW_BLOCK_COPY,
   difficultyLevel,
   shadowTotalsCopy,
   type DifficultyKind,
-} from '@/lib/difficulty-copy';
+} from '@/features/admin/difficulty-copy';
 import { PERSONALITY_FACTOR_ROWS, formatPersonalityAverage } from '@/lib/personality-copy';
 import { Button, ButtonLink, SelectField, TextField } from '@/components/ui';
 import styles from './recorrido.module.css';

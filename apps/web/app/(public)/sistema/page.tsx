@@ -2,7 +2,7 @@ import { SistemaContent } from '@/features/marketing/pages/sistema-content';
 import { faqJsonLd } from '@/lib/faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';
-import { SISTEMA_FAQ_ITEMS } from '@/lib/sistema-faq';
+import { SISTEMA_FAQ_ITEMS } from '@/features/marketing/copy/sistema-faq';
 
 export const metadata = buildPageMetadata({
   title: 'Producto',

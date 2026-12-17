@@ -1,6 +1,6 @@
 import { AethelgardLanding } from '@/features/marketing/landing/aethelgard-landing';
 import { LANDING_HOME_META_DESCRIPTION } from '@/lib/landing-copy';
-import { landingFaqJsonLd } from '@/lib/landing-faq';
+import { landingFaqJsonLd } from '@/features/marketing/copy/landing-faq';
 import { serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';
 

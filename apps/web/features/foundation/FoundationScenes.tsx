@@ -29,7 +29,7 @@ import { projectAgenda, sleepClockOverlap, sleepNightIssues } from '@/lib/life/a
 import { explainConflicts } from '@/lib/life/conflict-copy';
 import { restRangeTitle } from '@/lib/life/experience-model';
 import { DAY_LABEL, DAY_SHORT, type Activity, type ActivityType, type ClockRange, type Schedule } from '@/lib/life/model';
-import { computeWorkPausePreview, detectWorkMealIntersection } from '@/lib/work-meal-schedule';
+import { computeWorkPausePreview, detectWorkMealIntersection } from '@/features/foundation/work-meal-schedule';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import {
   analyzeWeek,

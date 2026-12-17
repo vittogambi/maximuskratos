@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity } from '@/lib/life/model';
-import { suggestPlanSlots } from '@/lib/plan-slot-suggestions';
+import { suggestPlanSlots } from '@/features/plans/plan-slot-suggestions';
 
 function clockAct(id: string, name: string, type: Activity['type'], days: number[], start: string, end: string, spansNextDay = false): Activity {
   return {

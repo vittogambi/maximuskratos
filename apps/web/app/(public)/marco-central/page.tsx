@@ -1,7 +1,7 @@
 import { MarcoCentralContent } from '@/features/marketing/pages/marco-central-content';
 import { LANDING_IMAGES } from '@/lib/assets';
 import { faqJsonLd } from '@/lib/faq';
-import { MARCO_CENTRAL_FAQ_ITEMS } from '@/lib/marco-central-faq';
+import { MARCO_CENTRAL_FAQ_ITEMS } from '@/features/marketing/copy/marco-central-faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';
 

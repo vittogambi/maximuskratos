@@ -33,9 +33,9 @@ import { PlayerStage } from './PlayerStage';
 import { AreaSectionsRail } from './AreaSectionsRail';
 import { consumePlayerNav, playerBackTarget, playerNavEpoch, rememberPlayerNav } from './player-back';
 import { moduleDisplayTitle, moduleSectionIntro } from './section-copy';
-import { activityAnswer, activityCounts, activityDraftReady, activityField, activityLens, isIkigaiClose, type ActivityFieldName } from '@/lib/activity-map';
+import { activityAnswer, activityCounts, activityDraftReady, activityField, activityLens, isIkigaiClose, type ActivityFieldName } from '@/features/diagnostic/activity-map';
 import { oceanClosedReading } from '@/lib/ocean-reading';
-import { shadowClosedReading, shadowPoints } from '@/lib/shadow-reading';
+import { shadowClosedReading, shadowPoints } from '@/features/diagnostic/shadow-reading';
 import {
   introIconItem,
   introStaggerContainer,

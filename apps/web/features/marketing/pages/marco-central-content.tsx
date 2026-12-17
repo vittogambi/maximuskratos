@@ -31,7 +31,7 @@ import {
   MARCO_STAGES,
   type MarcoCard,
 } from '@/lib/marco-central';
-import { MARCO_CENTRAL_FAQ_ITEMS } from '@/lib/marco-central-faq';
+import { MARCO_CENTRAL_FAQ_ITEMS } from '@/features/marketing/copy/marco-central-faq';
 import { MkPillarsDomainsMatrix } from '@/features/marketing/pages/mk-pillars-domains-matrix';
 import { MODEL_INTRO } from '@/lib/mk-system';
 

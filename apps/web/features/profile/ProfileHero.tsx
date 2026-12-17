@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, ButtonLink } from '@/components/ui/Button';
-import type { ComposedAction } from '@/lib/master-profile-compose';
+import type { ComposedAction } from '@/features/profile/master-profile-compose';
 import styles from './ProfileHero.module.css';
 
 export type ProfileHeroProps = {

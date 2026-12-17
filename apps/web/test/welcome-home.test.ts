@@ -9,7 +9,7 @@ import {
   homeToolAlternatives,
   lifeHomeWeekAction,
   matrixAddsContext,
-} from '@/lib/home-composition';
+} from '@/features/home/home-composition';
 import {
   clearAllWelcomePasses,
   needsIntroduction,

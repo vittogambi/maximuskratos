@@ -1,6 +1,6 @@
 import { ManifiestoContent } from '@/features/marketing/pages/manifiesto-content';
 import { faqJsonLd } from '@/lib/faq';
-import { MANIFIESTO_FAQ_ITEMS } from '@/lib/manifiesto-faq';
+import { MANIFIESTO_FAQ_ITEMS } from '@/features/marketing/copy/manifiesto-faq';
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/schema';
 import { buildPageMetadata } from '@/lib/seo';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MemberIntelligenceView } from '@/lib/journey-api';
-import { composeMasterProfile } from '@/lib/master-profile-compose';
+import { composeMasterProfile } from '@/features/profile/master-profile-compose';
 
 function view(partial: Partial<MemberIntelligenceView> = {}): MemberIntelligenceView {
   return {

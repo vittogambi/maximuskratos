@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMethodVersionLabel } from '@/lib/method-version-label';
+import { formatMethodVersionLabel } from '@/features/admin/method-version-label';
 
 describe('formatMethodVersionLabel', () => {
   it('maps known methods without internal ia ids', () => {

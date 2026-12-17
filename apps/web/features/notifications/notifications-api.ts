@@ -1,4 +1,4 @@
-import { fetchAuthed } from './api';
+import { fetchAuthed } from '@/lib/api';
 
 export type NotificationPreferenceView = {
   id: string;

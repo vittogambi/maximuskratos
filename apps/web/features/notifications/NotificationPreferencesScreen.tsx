@@ -7,7 +7,7 @@ import {
   fetchNotificationsInbox,
   updateNotificationPreferences,
   type NotificationPreferenceView,
-} from '@/lib/notifications-api';
+} from '@/features/notifications/notifications-api';
 import { MemberPage } from '@/components/member/MemberPage';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button } from '@/components/ui/Button';

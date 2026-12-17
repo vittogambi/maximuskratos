@@ -9,7 +9,7 @@ import { SectionIntro } from '@/features/marketing/pages/section-intro';
 import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
 import { PreciosOffer } from '@/features/marketing/pricing/precios-offer';
 import { apiBillingPlans } from '@/lib/api';
-import { getPreciosFaqItems } from '@/lib/precios-faq';
+import { getPreciosFaqItems } from '@/features/marketing/copy/precios-faq';
 import { DEFAULT_TRIAL_DAYS } from '@/lib/use-trial-days';
 
 const TRIAL_STEPS: ReadonlyArray<{ num: string; title: string; body: (days: number) => string }> = [

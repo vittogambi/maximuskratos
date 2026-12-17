@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import styles from './DiagnosticCross.module.css';
 import { ChoiceToggle } from '@/components/ui/ChoiceControl';
-import { activityRows, type ActivityFieldName } from '@/lib/activity-map';
+import { activityRows, type ActivityFieldName } from '@/features/diagnostic/activity-map';
 
 const ORDER: ActivityFieldName[] = ['pasion', 'vocacion', 'mision', 'profesion'];
 

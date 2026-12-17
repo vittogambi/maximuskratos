@@ -10,7 +10,7 @@ import {
 } from '@/lib/journey-api';
 import { MemberPage } from '@/components/member/MemberPage';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
-import { composeMasterProfile, type ComposedAction } from '@/lib/master-profile-compose';
+import { composeMasterProfile, type ComposedAction } from '@/features/profile/master-profile-compose';
 import { ProfileHero } from './ProfileHero';
 import { ExplorationWidget } from './ExplorationWidget';
 import { HumanMasteryPortrait } from './HumanMasteryPortrait';

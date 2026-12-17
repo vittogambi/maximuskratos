@@ -33,7 +33,7 @@ import {
   formatCivilDayShort,
   formatCivilMonthHeading,
   type MemoryTimelineEvent,
-} from '@/lib/memory-events';
+} from '@/features/memory/memory-events';
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
 import { toInventoryActivity } from '@/lib/life/present';
 import { projectAgenda } from '@/lib/life/agenda';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityAnswer, activityCounts, activityDraftReady, activityLens, activitySlot } from '@/lib/activity-map';
+import { activityAnswer, activityCounts, activityDraftReady, activityLens, activitySlot } from '@/features/diagnostic/activity-map';
 
 describe('mapa de ikigai en el diagnóstico', () => {
   it('ubica cada campo en su círculo', () => {

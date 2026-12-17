@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityGuide } from '@/lib/activity-guide';
+import { activityGuide } from '@/features/diagnostic/activity-guide';
 
 const passion = 'Frase guía  “¿Qué actividades te hacen sentir vivo, interesado o energizado, incluso cuando nadie te obliga a realizarlas?”  Ayudas para responder  Piensa en actividades que:  * Harías aunque no te pagaran. * Te hacen perder la noción del tiempo. * Te generan curiosidad constante. * Te hacen sentir orgulloso cuando mejoras.  Ejemplos  * Ayudar a otros a crecer. * Enseñar. * Entrenar físicamente. * Construir empresas. * Crear arte. * Investigar. * Resolver problemas complejos. * Diseñar. * Liderar equipos. * Aprender idiomas.*  Frase final  Mi pasión principal es:…';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHADOW_FAMILIES, shadowClosedReading, shadowOverall, shadowPoints, shadowSectionReading } from '@/lib/shadow-reading';
+import { SHADOW_FAMILIES, shadowClosedReading, shadowOverall, shadowPoints, shadowSectionReading } from '@/features/diagnostic/shadow-reading';
 
 const A1 = ['formulario-v1:E-PER-000!R94', 'formulario-v1:E-PER-000!R95', 'formulario-v1:E-PER-000!R96'];
 const A = [

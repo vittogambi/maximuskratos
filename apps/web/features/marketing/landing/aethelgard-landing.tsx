@@ -19,7 +19,7 @@ import { LandingGateways } from '@/features/marketing/landing/landing-gateways';
 import { LandingProductStatus } from '@/features/marketing/landing/landing-product-status';
 import { LandingPrecios } from '@/features/marketing/landing/landing-precios';
 import { applyLandingHashFromLocation } from '@/features/marketing/landing-nav';
-import { LANDING_FAQ_CLOSE, LANDING_FAQ_ITEMS } from '@/lib/landing-faq';
+import { LANDING_FAQ_CLOSE, LANDING_FAQ_ITEMS } from '@/features/marketing/copy/landing-faq';
 import { LANDING_PRIMARY_CTA } from '@/lib/landing-copy';
 import touch from '@/features/marketing/layout/public-touch.module.css';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, ClockRange } from '@/lib/life/model';
-import { computeWorkPausePreview, detectWorkMealIntersection } from '@/lib/work-meal-schedule';
+import { computeWorkPausePreview, detectWorkMealIntersection } from '@/features/foundation/work-meal-schedule';
 
 function makeAct(id: string, name: string, type: Activity['type'], ranges: ClockRange[]): Activity {
   return {

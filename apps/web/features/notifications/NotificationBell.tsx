@@ -11,7 +11,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   type NotificationItemView,
-} from '@/lib/notifications-api';
+} from '@/features/notifications/notifications-api';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import styles from './NotificationBell.module.css';

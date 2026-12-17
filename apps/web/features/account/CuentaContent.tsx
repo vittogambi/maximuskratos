@@ -9,7 +9,7 @@ import styles from './CuentaContent.module.css';
 import { AppReveal, useAppEntranceOnce } from '@/components/motion/app-reveal';
 import { MOTION_SESSION } from '@/components/motion/tokens';
 import { formatAdminDate } from '@/lib/admin-format';
-import { fetchMyMembership, type MembershipView } from '@/lib/billing-api';
+import { fetchMyMembership, type MembershipView } from '@/features/account/billing-api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';
 import { isEarlyAccessMode } from '@/lib/product-phase';

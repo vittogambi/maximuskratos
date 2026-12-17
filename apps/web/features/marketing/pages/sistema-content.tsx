@@ -20,7 +20,7 @@ import { SubpageCta } from '@/features/marketing/pages/subpage-cta';
 import { PublicFaqSection } from '@/features/marketing/pages/public-faq-section';
 import { MkCycleHub, MkCycleOrbit } from '@/features/marketing/pages/mk-cycle-hub';
 import { ACTION_STEPS } from '@/lib/marco-central';
-import { SISTEMA_FAQ_ITEMS } from '@/lib/sistema-faq';
+import { SISTEMA_FAQ_ITEMS } from '@/features/marketing/copy/sistema-faq';
 
 const EXPERIENCES: ReadonlyArray<{
   num: string;

@@ -32,10 +32,10 @@ import {
   homeToolAlternatives,
   lifeHomeWeekAction,
   matrixAddsContext,
-} from '@/lib/home-composition';
+} from '@/features/home/home-composition';
 import { readFoundationAccess } from '@/lib/foundation-access';
 import { fetchAuthed } from '@/lib/api';
-import { habitualHomeSummary, pendingSessionPhrase, type HabitualHomeSummary } from '@/lib/habitual-home';
+import { habitualHomeSummary, pendingSessionPhrase, type HabitualHomeSummary } from '@/features/home/habitual-home';
 import { getLife, postLife } from '@/lib/life-client';
 import { overlayWeek, weekSessions } from '@/lib/life-overlay';
 import { commandKey, toInventoryActivity } from '@/lib/life/present';
