@@ -23,6 +23,7 @@ import {
   TRACKINGS,
   TERRITORIES,
   TYPE_KEYS,
+  compatibilitiesEqual,
   parseSchedule,
   scheduleEqual,
   type ScheduleDoc,
@@ -509,7 +510,16 @@ export class LifeService {
       const start = policyStartsOn(today, hadExecutionToday(occs.map((row) => this.mapOcc(row)), today));
       const open = policies.find((policy) => policy.effectiveTo === null);
       if (!open) throw new LifeError('ARCHIVED', 'La actividad está archivada.');
-      const schedule = body.schedule !== undefined ? parseSchedule(body.schedule) : open.schedule;
+      let schedule = body.schedule !== undefined ? parseSchedule(body.schedule) : open.schedule;
+      // Preserve existing compatibilities when revising hours/title unless explicitly provided in schedule.
+      const rawHasCompat =
+        body.schedule !== undefined &&
+        typeof body.schedule === 'object' &&
+        body.schedule !== null &&
+        'compatibleActivityIds' in (body.schedule as Record<string, unknown>);
+      if (!rawHasCompat && open.schedule.compatibleActivityIds?.length) {
+        schedule = parseSchedule({ ...schedule, compatibleActivityIds: open.schedule.compatibleActivityIds });
+      }
       const next = {
         title: body.title?.trim() || open.title,
         commitment: body.commitment ?? open.commitment,
@@ -520,6 +530,7 @@ export class LifeService {
         schedule,
       };
       const programmingChanged = !scheduleEqual(open.schedule, schedule);
+      const compatChanged = !compatibilitiesEqual(open.schedule, schedule);
       const sameDay = open.effectiveFrom === start;
       const future = policies.find((policy) => policy.effectiveFrom === start && policy.id !== open.id);
       if (sameDay) {
@@ -571,6 +582,7 @@ export class LifeService {
       }
       const semanticChanged =
         programmingChanged ||
+        compatChanged ||
         next.title !== open.title ||
         next.commitment !== open.commitment ||
         next.tracking !== open.tracking ||
@@ -585,6 +597,105 @@ export class LifeService {
         programmingChanged || next.incorporation !== open.incorporation ? start : '9999-12-31',
       );
       if (semanticChanged) {
+        await captureRoutineSnapshot(tx, userId, 'TEMPLATE_CHANGED', body.commandKey);
+      }
+      return this.snapshot(tx, userId);
+    });
+  }
+
+  /**
+   * Atomically authorize or revoke bilateral habitual compatibility between two activities owned by the same member.
+   * Preserves historical policy versions (closes old effectiveFrom < start and creates new version from start).
+   */
+  setCompatibility(
+    userId: string,
+    body: {
+      commandKey: string;
+      activityAId: string;
+      activityBId: string;
+      allowed: boolean;
+      expectedRevisionA?: number;
+      expectedRevisionB?: number;
+    },
+  ) {
+    return this.run(userId, body.commandKey, { op: 'setCompatibility', ...body }, async (tx) => {
+      const idA = body.activityAId?.trim();
+      const idB = body.activityBId?.trim();
+      if (!idA || !idB || idA === idB) {
+        throw new LifeError('VALIDATION', 'Indica dos actividades distintas para actualizar su compatibilidad.');
+      }
+      const [actA, actB] = await Promise.all([
+        tx.lifeActivity.findFirst({ where: { id: idA, userId, archivedAt: null } }),
+        tx.lifeActivity.findFirst({ where: { id: idB, userId, archivedAt: null } }),
+      ]);
+      if (!actA || !actB) {
+        throw new LifeError('NOT_FOUND', 'No se encontraron ambas actividades activas.');
+      }
+      if (typeof body.expectedRevisionA === 'number' && actA.policyRevision !== body.expectedRevisionA) {
+        throw new LifeError('CONFLICT_REVISION', 'La primera actividad cambió. Vuelve a cargar.');
+      }
+      if (typeof body.expectedRevisionB === 'number' && actB.policyRevision !== body.expectedRevisionB) {
+        throw new LifeError('CONFLICT_REVISION', 'La segunda actividad cambió. Vuelve a cargar.');
+      }
+      const today = this.clock.today();
+      const applySide = async (act: typeof actA, otherId: string) => {
+        const policies = await this.loadPolicies(tx, act.id);
+        const open = policies.find((p) => p.effectiveTo === null);
+        if (!open) throw new LifeError('ARCHIVED', 'La actividad está archivada.');
+        const occs = await tx.lifeOccurrence.findMany({ where: { activityId: act.id } });
+        const start = policyStartsOn(today, hadExecutionToday(occs.map((row) => this.mapOcc(row)), today));
+        const currentIds = open.schedule.compatibleActivityIds ?? [];
+        const nextIds = body.allowed
+          ? [...new Set([...currentIds, otherId])].filter((id) => id !== act.id).sort()
+          : currentIds.filter((id) => id !== otherId);
+        const nextSchedule: ScheduleDoc = parseSchedule(
+          nextIds.length > 0
+            ? { version: 1, lines: open.schedule.lines, compatibleActivityIds: nextIds }
+            : { version: 1, lines: open.schedule.lines },
+        );
+        if (compatibilitiesEqual(open.schedule, nextSchedule)) return false;
+        const sameDay = open.effectiveFrom === start;
+        const future = policies.find((p) => p.effectiveFrom === start && p.id !== open.id);
+        if (sameDay) {
+          await tx.lifePolicyVersion.update({
+            where: { id: open.id },
+            data: { schedule: asJson(nextSchedule) },
+          });
+        } else if (future) {
+          await tx.lifePolicyVersion.update({
+            where: { id: future.id },
+            data: { schedule: asJson(nextSchedule) },
+          });
+        } else {
+          await tx.lifePolicyVersion.update({
+            where: { id: open.id },
+            data: { effectiveTo: dateIso(start) },
+          });
+          await tx.lifePolicyVersion.create({
+            data: {
+              activityId: act.id,
+              revision: open.revision + 1,
+              effectiveFrom: dateIso(start),
+              title: open.title,
+              typeKey: open.typeKey,
+              territory: open.territory,
+              commitment: open.commitment,
+              tracking: open.tracking,
+              incorporation: open.incorporation,
+              exclusive: open.exclusive,
+              schedule: asJson(nextSchedule),
+            },
+          });
+        }
+        await tx.lifeActivity.update({
+          where: { id: act.id },
+          data: { policyRevision: act.policyRevision + 1 },
+        });
+        return true;
+      };
+      const changedA = await applySide(actA, actB.id);
+      const changedB = await applySide(actB, actA.id);
+      if (changedA || changedB) {
         await captureRoutineSnapshot(tx, userId, 'TEMPLATE_CHANGED', body.commandKey);
       }
       return this.snapshot(tx, userId);

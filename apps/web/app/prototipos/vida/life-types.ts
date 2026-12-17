@@ -51,6 +51,7 @@ export type ScheduleLine = ClockLine | DayLine | CountLine | HoursLine | WindowL
 export type ScheduleDoc = {
   version: 1;
   lines: ScheduleLine[];
+  compatibleActivityIds?: string[];
 };
 
 export type PolicyView = {

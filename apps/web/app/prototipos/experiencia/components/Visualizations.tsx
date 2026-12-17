@@ -50,14 +50,14 @@ export function WeeklyTimeBudget({
     excess > 0
       ? `Sobrecarga: +${formatMinutes(excess)}`
       : confirmedLoad === 0 && afterLoad > 0
-        ? 'Propuesta inicial'
+        ? ''
         : delta.described > 0
-          ? `+${formatMinutes(delta.described)} en propuesta`
+          ? `+${formatMinutes(delta.described)} en borrador`
           : delta.described < 0
-            ? `−${formatMinutes(Math.abs(delta.described))} en propuesta`
+            ? `−${formatMinutes(Math.abs(delta.described))} en borrador`
             : delta.clocked !== 0 || delta.flexible !== 0
               ? 'Cambia el reparto'
-              : 'Sin cambios pendientes';
+              : '';
 
   const deltaClass =
     excess > 0

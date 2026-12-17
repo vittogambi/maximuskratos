@@ -113,7 +113,7 @@ export function toInventoryActivity(row: TemplateActivity): Activity {
     incorporation: policy?.incorporation ?? 'INCORPORATED',
     schedule: scheduleDocToV4(policy?.schedule),
     exclusive: policy?.exclusive ?? true,
-    compatibleWith: [],
+    compatibleWith: [...(policy?.schedule?.compatibleActivityIds ?? [])],
     territory: (policy?.territory as Activity['territory']) ?? null,
     configured: true,
   };

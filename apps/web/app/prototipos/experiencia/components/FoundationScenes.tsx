@@ -27,7 +27,8 @@ import { activityLineSummary } from '@/app/prototipos/vida/v4/copy';
 import { projectAgenda, sleepClockOverlap, sleepNightIssues } from '@/app/prototipos/vida/v4/agenda';
 import { explainConflicts } from '@/app/prototipos/vida/v4/conflict-copy';
 import { restRangeTitle } from '../experience-model';
-import { DAY_LABEL, DAY_SHORT, type Activity, type ActivityType, type Schedule } from '@/app/prototipos/vida/v4/model';
+import { DAY_LABEL, DAY_SHORT, type Activity, type ActivityType, type ClockRange, type Schedule } from '@/app/prototipos/vida/v4/model';
+import { computeWorkPausePreview, detectWorkMealIntersection } from '@/lib/work-meal-schedule';
 import { TypeMark, typeColor } from '@/app/prototipos/vida/v4/TypeMark';
 import {
   analyzeWeek,
@@ -179,66 +180,48 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
     <section className={`${styles.scene} ${styles.sceneWelcome}`}>
       <div className={styles.welcomeLayout}>
         <div className={styles.welcomeCopyCol}>
-          <div className={styles.brandHeader}>
-            <div className={styles.brandLockup}>
-              <img src="/brand/mk-shield.png" alt="" width={24} height={26} />
-              <span className={styles.brandWordmark}>Maximus Kratos</span>
+          <RevealBlock delay={0}>
+            <div className={styles.brandHeader}>
+              <div className={styles.brandLockup}>
+                <img src="/brand/mk-shield.png" alt="" width={24} height={26} />
+                <span className={styles.brandWordmark}>Maximus Kratos</span>
+              </div>
             </div>
-          </div>
+          </RevealBlock>
 
-          <div className={styles.welcomeHero}>
-            <p className={styles.kicker}>Tu punto de partida</p>
-            <h1 className={styles.heroTitle}>
-              Gobierna tu vida.
-              <br />
-              Construye con propósito.
-            </h1>
-            <p className={styles.lead}>
-              Antes de decidir qué quieres transformar, vamos a comprender cómo utilizas tu tiempo y qué forma parte de tu vida hoy.
-            </p>
-          </div>
+          <RevealBlock delay={0.05}>
+            <div className={styles.welcomeHero}>
+              <p className={styles.kicker}>Tu punto de partida</p>
+              <h1 className={styles.heroTitle}>
+                Gobierna tu vida.
+                <br />
+                Construye con propósito.
+              </h1>
+              <p className={styles.lead}>
+                Empecemos por tu semana: lo que ya haces y el tiempo que quieres organizar.
+              </p>
+            </div>
+          </RevealBlock>
 
-          <ul className={styles.welcomePoints}>
-            <li>
-              <Eye size={17} aria-hidden="true" />
-              <div>
-                <strong>Empieza por tu realidad</strong>
-                <span>Cuenta lo que ya forma parte de tu semana. Puedes ajustar el resto después.</span>
-              </div>
-            </li>
-            <li>
-              <Calendar size={17} aria-hidden="true" />
-              <div>
-                <strong>Organiza tu semana</strong>
-                <span>Representa tus actividades habituales y flexibles.</span>
-              </div>
-            </li>
-            <li>
-              <Compass size={17} aria-hidden="true" />
-              <div>
-                <strong>Construye cambios</strong>
-                <span>Avanza hacia aquello que realmente importa.</span>
-              </div>
-            </li>
-          </ul>
-
-          <div className={styles.welcomeActions}>
-            <Button variant="primary" size="lg" block onClick={onStart}>
-              <span>Construir mi semana</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </Button>
-            <p className={`${styles.note} ${styles.noteCenter}`}>
-              No necesitas tener todos tus horarios definidos.
-            </p>
-          </div>
+          <RevealBlock delay={0.1}>
+            <div className={styles.welcomeActions}>
+              <Button variant="primary" size="lg" block onClick={onStart}>
+                <span>Construir mi semana</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Button>
+              <p className={`${styles.note} ${styles.noteCenter}`}>
+                Puedes completar lo que falta más adelante.
+              </p>
+            </div>
+          </RevealBlock>
         </div>
 
-        <div className={styles.welcomeVisualCol}>
+        <RevealBlock delay={0.14} className={styles.welcomeVisualCol}>
           <div className={styles.welcomeCard}>
             <div className={styles.welcomeCardTop}>
               <div>
-                <div className={styles.welcomeHours}>Tu semana</div>
-                <p className={styles.welcomeSub}>Empieza por lo que ya haces.</p>
+                <div className={styles.welcomeHours}>Ejemplo de semana</div>
+                <p className={styles.welcomeSub}>Ilustrativo. Construirás la tuya paso a paso.</p>
               </div>
               <Calendar size={19} className={styles.welcomeCalIcon} aria-hidden="true" />
             </div>
@@ -270,9 +253,9 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
               <li><i className={styles.dot} style={{ background: '#65b887', marginRight: 0 }} />Actividad física</li>
               <li><i className={styles.dot} style={{ background: '#cfa663', marginRight: 0 }} />Personal</li>
             </ul>
-            <p className={styles.welcomeExampleNote}>Ejemplo de una semana habitual.</p>
+            <p className={styles.welcomeExampleNote}>Ejemplo ilustrativo de una semana habitual.</p>
           </div>
-        </div>
+        </RevealBlock>
       </div>
     </section>
   );
@@ -585,7 +568,7 @@ export function SleepClockScene({
       <div>
         <h1 className={styles.screenTitle}>Tus horarios habituales</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
-          Cada día corresponde a la fecha civil en que te acuestas. Si te acuestas después de medianoche (por ejemplo 00:30), corresponde a esa madrugada.
+          Ajusta el horario de tu descanso habitual. Puedes añadir más de un tramo si lo necesitas.
         </p>
       </div>
 
@@ -671,11 +654,6 @@ export function SleepClockScene({
               <div className={styles.rowHead}>
                 <h2 className={styles.sectionTitle}>{titleLabel}</h2>
                 <div className={styles.patternSummaryActions}>
-                  {!editing.isNew && !touched && patterns.length === 1 ? (
-                    <span className={styles.note} style={{ color: 'var(--v3-gold)', fontSize: '12px' }}>
-                      Propuesta inicial
-                    </span>
-                  ) : null}
                   {editing.isNew || patterns.length > 1 ? (
                     <button
                       type="button"
@@ -771,6 +749,27 @@ export function SleepClockScene({
                     setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, end } } : null));
                   }}
                 />
+              </div>
+
+              <div style={{ display: 'grid', gap: 6 }}>
+                <p className={styles.note} style={{ margin: 0 }}>
+                  Selecciona los días en que empieza este horario.
+                </p>
+                {configured && d.days.length > 0 ? (() => {
+                  const firstDay = d.days[0];
+                  const nextDay = firstDay === 7 ? 1 : firstDay + 1;
+                  const startMins = parseClock(d.start) ?? 0;
+                  const isEarlyMorning = !overnight && startMins < 300;
+                  return (
+                    <p className={styles.note} style={{ margin: 0, color: 'var(--v3-gold)' }}>
+                      {overnight
+                        ? `${DAY_LABEL[firstDay]} ${d.start} a ${DAY_LABEL[nextDay].toLowerCase()} ${d.end} (${formatMinutes(mins)}).`
+                        : isEarlyMorning
+                          ? `${DAY_LABEL[firstDay]} ${d.start} corresponde a la madrugada del ${DAY_LABEL[firstDay].toLowerCase()}.`
+                          : `${DAY_LABEL[firstDay]} ${d.start} a ${d.end} (${formatMinutes(mins)}).`}
+                    </p>
+                  );
+                })() : null}
               </div>
 
               <DaySelector
@@ -1028,17 +1027,47 @@ export function ActivityPickScene(props: {
   canContinue: boolean;
   restHours: string;
   chosen: Activity[];
+  wishes?: Activity[];
+  metrics?: Activity[];
   onQuery: (value: string) => void;
   onToggle: (key: string) => void;
   onRemoveById: (id: string) => void;
   onCustom: () => void;
   onRename: (id: string, name: string) => void;
+  onAddWish?: (name: string, catalogKey?: string | null) => void;
+  onRemoveWish?: (id: string) => void;
+  onToggleMetric?: (key: string) => void;
   onExtras: (value: 'off' | 'wish' | 'metric') => void;
   onBack: () => void;
   onNext: () => void;
 }) {
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [showChosenSheet, setShowChosenSheet] = useState(false);
+  const [wishInput, setWishInput] = useState('');
+  const [wishNotice, setWishNotice] = useState<string | null>(null);
+  const wishes = props.wishes ?? [];
+  const metrics = props.metrics ?? [];
+  const activeMetricKeys = new Set(metrics.map((m) => m.catalogKey).filter((k): k is string => Boolean(k)));
+
+  function submitWish() {
+    const trimmed = wishInput.trim();
+    if (trimmed.length < 2 || !props.onAddWish) return;
+    const alreadyHabitual = props.chosen.some(
+      (item) => presentActivityName(item).toLowerCase() === trimmed.toLowerCase() || item.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (alreadyHabitual) {
+      setWishNotice(`«${trimmed}» ya forma parte de tus actividades habituales.`);
+      return;
+    }
+    const alreadyWish = wishes.some((item) => item.name.toLowerCase() === trimmed.toLowerCase());
+    if (alreadyWish) {
+      setWishNotice(`«${trimmed}» ya está en tus deseos.`);
+      return;
+    }
+    props.onAddWish(trimmed, null);
+    setWishInput('');
+    setWishNotice(null);
+  }
 
   const q = props.query.trim().toLowerCase();
   const filtered = lifeSuggestions().filter((item) => {
@@ -1238,7 +1267,7 @@ export function ActivityPickScene(props: {
           onClick={() => props.onExtras(props.extras === 'wish' ? 'off' : 'wish')}
         >
           <Sparkles size={15} aria-hidden="true" />
-          Deseos (opcional)
+          {wishes.length > 0 ? `Me gustaría incorporar (${wishes.length})` : 'Me gustaría incorporar algo (opcional)'}
         </button>
         <button
           type="button"
@@ -1247,23 +1276,126 @@ export function ActivityPickScene(props: {
           onClick={() => props.onExtras(props.extras === 'metric' ? 'off' : 'metric')}
         >
           <Info size={15} aria-hidden="true" />
-          Indicadores (opcional)
+          {metrics.length > 0 ? `Indicadores (${metrics.length})` : 'Indicadores personales (opcional)'}
         </button>
       </div>
 
       {props.extras === 'wish' ? (
-        <div className={styles.infoCallout}>
-          <p>
-            Lo que te gustaría incorporar más adelante es un deseo, no una actividad actual. No consume horas en tu semana habitual.
+        <div className={styles.infoCallout} data-testid="wishes-panel" style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0 }}>
+            Un deseo es algo que te gustaría sumar más adelante. No consume horas de tu rutina habitual ni crea un plan automáticamente.
           </p>
+          {props.onAddWish ? (
+            <>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={wishInput}
+                  maxLength={60}
+                  aria-label="Nombre del deseo"
+                  placeholder="Ej. Leer antes de dormir, Aprender guitarra"
+                  onChange={(e) => {
+                    setWishInput(e.target.value);
+                    if (wishNotice) setWishNotice(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      submitWish();
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    minHeight: 44,
+                    padding: '8px 12px',
+                    borderRadius: 10,
+                    border: '1px solid rgba(255,255,255,0.14)',
+                    background: '#101216',
+                    color: '#f3f1ed',
+                    fontSize: 16,
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  disabled={wishInput.trim().length < 2}
+                  onClick={submitWish}
+                >
+                  Añadir deseo
+                </Button>
+              </div>
+              {wishNotice ? (
+                <p className={styles.note} role="status" style={{ margin: 0, color: 'var(--v3-gold)' }}>
+                  {wishNotice}
+                </p>
+              ) : null}
+              {wishes.length > 0 ? (
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
+                  {wishes.map((w) => (
+                    <li
+                      key={w.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: '#101216',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <span style={{ fontSize: 14, color: '#f3f1ed' }}>{w.name}</span>
+                      {props.onRemoveWish ? (
+                        <button
+                          type="button"
+                          className={styles.inlineToggleBtn}
+                          aria-label={`Quitar deseo ${w.name}`}
+                          onClick={() => props.onRemoveWish?.(w.id)}
+                        >
+                          Quitar
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : null}
         </div>
       ) : null}
 
       {props.extras === 'metric' ? (
-        <div className={styles.infoCallout}>
-          <p>
-            Indicadores como {INDICATORS.map((item) => item.name.toLowerCase()).join(', ')} se siguen aparte y no reservan horas.
+        <div className={styles.infoCallout} data-testid="metrics-panel" style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0 }}>
+            Seguimiento diario personal sin reservar horas en tu calendario. Elige los que quieras conservar en tu rutina.
           </p>
+          {props.onToggleMetric ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {INDICATORS.map((item) => {
+                const on = activeMetricKeys.has(item.key);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={on}
+                    className={on ? styles.presetChipOn : styles.presetChip}
+                    onClick={() => props.onToggleMetric?.(item.key)}
+                  >
+                    {on ? <Check size={14} aria-hidden="true" style={{ marginRight: 4 }} /> : <Plus size={14} aria-hidden="true" style={{ marginRight: 4 }} />}
+                    {item.name}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          {metrics.length > 0 ? (
+            <p className={styles.note} style={{ margin: 0 }}>
+              {metrics.length === 1
+                ? '1 indicador seleccionado. Se guardará al confirmar tu rutina.'
+                : `${metrics.length} indicadores seleccionados. Se guardarán al confirmar tu rutina.`}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -1327,12 +1459,15 @@ export function ActivityConfigureScene(props: {
   onMode: (ask: Ask) => void;
   onChangeMode: () => void;
   onUnquantified?: () => void;
+  onApplyWorkPause?: (workActivityId: string, splitRanges: ClockRange[]) => void;
+  onAllowTogether?: (aId: string, bId: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
   const { activity, ask, modeStep } = props;
   const title = askTitle(activity, ask, modeStep);
   const isProposal = ask.kind !== 'clock' && ask.suggestion;
+  const isClockSuggestion = ask.kind === 'clock' && Boolean(ask.suggestion);
   const canSave = modeStep || Boolean(scheduleFromAsk(ask));
   const counts = countLabels(activity);
 
@@ -1341,7 +1476,35 @@ export function ActivityConfigureScene(props: {
   const [tripMin, setTripMin] = useState('30');
   const [tripsDay, setTripsDay] = useState('2');
   const [tripDays, setTripDays] = useState('5');
+  const [mealChoice, setMealChoice] = useState<'none' | 'pause' | 'coexist' | 'adjust'>('none');
   const estimatedCommute = commuteEstimateMinutes(Number(tripMin) || 0, Number(tripsDay) || 0, Number(tripDays) || 0);
+
+  const draftClockRanges: ClockRange[] =
+    !modeStep && ask.kind === 'clock' && ask.days.length > 0 && ask.start && ask.end && rangeMinutes(ask.start, ask.end) > 0
+      ? [
+          {
+            id: 'draft-1',
+            days: ask.days,
+            start: ask.start,
+            end: ask.end,
+            spansNextDay: spansNextDay(ask.start, ask.end),
+          },
+        ]
+      : [];
+  const workMealMatch =
+    draftClockRanges.length > 0 ? detectWorkMealIntersection(activity, draftClockRanges, props.allLife) : null;
+  const pausePreview = workMealMatch
+    ? computeWorkPausePreview(workMealMatch.workRanges, workMealMatch.mealRanges)
+    : null;
+  const workMealAlreadyCompatible = Boolean(
+    workMealMatch &&
+      props.allLife
+        .find((a) => a.id === workMealMatch.intersection.workActivityId)
+        ?.compatibleWith.includes(workMealMatch.intersection.mealActivityId) &&
+      props.allLife
+        .find((a) => a.id === workMealMatch.intersection.mealActivityId)
+        ?.compatibleWith.includes(workMealMatch.intersection.workActivityId),
+  );
 
   let activitySummary: string | null = null;
   let activityDetail: string | null = null;
@@ -1416,7 +1579,13 @@ export function ActivityConfigureScene(props: {
             showArrow
             title="Tengo un horario habitual"
             text="Eliges qué días y a qué hora empiezas y terminas."
-            onClick={() => props.onMode({ kind: 'clock', days: [], start: '', end: '' })}
+            onClick={() =>
+              props.onMode(
+                activity.type === 'work'
+                  ? { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', suggestion: true }
+                  : { kind: 'clock', days: [], start: '', end: '' },
+              )
+            }
           />
           <SelectionCard
             on={false}
@@ -1446,18 +1615,124 @@ export function ActivityConfigureScene(props: {
 
       {!modeStep && ask.kind === 'clock' ? (
         <div className={styles.panel}>
+          {isClockSuggestion ? (
+            <p className={styles.note} style={{ margin: '0 0 8px', color: 'var(--v3-gold)', fontSize: 12.5 }}>
+              Horario sugerido, editable. Ajusta los días y las horas a tu realidad.
+            </p>
+          ) : null}
           <DaySelector
             days={ask.days}
             presets={WEEKDAY_PRESETS}
-            onPreset={(days) => props.onAsk({ ...ask, days })}
-            onToggle={(day) => props.onAsk({ ...ask, days: toggleDay(ask.days, day) })}
+            onPreset={(days) => props.onAsk({ ...ask, suggestion: false, days })}
+            onToggle={(day) => props.onAsk({ ...ask, suggestion: false, days: toggleDay(ask.days, day) })}
           />
           <div className={styles.clockPairGrid}>
-            <CompactClock label="Empiezo" value={ask.start} onChange={(start) => props.onAsk({ ...ask, start })} />
-            <CompactClock label="Termino" value={ask.end} onChange={(end) => props.onAsk({ ...ask, end })} />
+            <CompactClock
+              label="Empiezo"
+              value={ask.start}
+              onChange={(start) => props.onAsk({ ...ask, suggestion: false, start })}
+            />
+            <CompactClock
+              label="Termino"
+              value={ask.end}
+              onChange={(end) => props.onAsk({ ...ask, suggestion: false, end })}
+            />
           </div>
           {!activitySummary ? (
             <p className={styles.note}>Elige días y horas de inicio y fin en formato de 24 horas.</p>
+          ) : null}
+
+          {workMealMatch && !workMealAlreadyCompatible && (props.onApplyWorkPause || props.onAllowTogether) ? (
+            <div
+              data-testid="work-meal-panel"
+              style={{
+                marginTop: 12,
+                padding: 14,
+                borderRadius: 14,
+                background: '#101216',
+                border: '1px solid rgba(221, 184, 120, 0.28)',
+                display: 'grid',
+                gap: 10,
+              }}
+            >
+              <div>
+                <strong style={{ display: 'block', fontSize: 14.5, color: '#f3f1ed' }}>
+                  ¿Cómo encaja tu comida en el horario de trabajo?
+                </strong>
+                <span className={styles.note} style={{ display: 'block', marginTop: 2 }}>
+                  {workMealMatch.intersection.overlapSummary}
+                </span>
+              </div>
+              <div style={{ display: 'grid', gap: 8 }}>
+                {pausePreview?.canSplit && props.onApplyWorkPause ? (
+                  <button
+                    type="button"
+                    aria-pressed={mealChoice === 'pause'}
+                    className={mealChoice === 'pause' ? styles.presetChipOn : styles.presetChip}
+                    style={{ textAlign: 'left', padding: '10px 12px', display: 'grid', gap: 2 }}
+                    onClick={() => setMealChoice('pause')}
+                  >
+                    <strong>Hago una pausa para comer</strong>
+                    <span style={{ fontSize: 12.5, opacity: 0.85 }}>
+                      Divide Trabajo en los días que coincide: {formatMinutes(pausePreview.effectiveWorkMinutesWeekly)} efectivos de trabajo y {formatMinutes(pausePreview.mealMinutesOnAffectedDaysWeekly)} de comida ({formatMinutes(pausePreview.jointClockMinutesWeekly)} de ocupación conjunta).
+                    </span>
+                  </button>
+                ) : null}
+                {props.onAllowTogether ? (
+                  <button
+                    type="button"
+                    aria-pressed={mealChoice === 'coexist'}
+                    className={mealChoice === 'coexist' ? styles.presetChipOn : styles.presetChip}
+                    style={{ textAlign: 'left', padding: '10px 12px', display: 'grid', gap: 2 }}
+                    onClick={() => setMealChoice('coexist')}
+                  >
+                    <strong>Como mientras trabajo</strong>
+                    <span style={{ fontSize: 12.5, opacity: 0.85 }}>
+                      Autoriza la coincidencia entre Trabajo y Comidas sin contar dos veces esas horas.
+                    </span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-pressed={mealChoice === 'adjust'}
+                  className={mealChoice === 'adjust' ? styles.presetChipOn : styles.presetChip}
+                  style={{ textAlign: 'left', padding: '10px 12px', display: 'grid', gap: 2 }}
+                  onClick={() => setMealChoice('adjust')}
+                >
+                  <strong>Quiero modificar uno de los horarios</strong>
+                  <span style={{ fontSize: 12.5, opacity: 0.85 }}>
+                    Ajusta las horas arriba o edita {activity.type === 'work' ? workMealMatch.intersection.mealName : workMealMatch.intersection.workName} sin mover nada automáticamente.
+                  </span>
+                </button>
+              </div>
+              {mealChoice === 'pause' && pausePreview?.canSplit && props.onApplyWorkPause ? (
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={() => {
+                    props.onApplyWorkPause?.(workMealMatch.intersection.workActivityId, pausePreview.splitRanges);
+                    setMealChoice('none');
+                  }}
+                >
+                  Aplicar pausa y guardar
+                </Button>
+              ) : null}
+              {mealChoice === 'coexist' && props.onAllowTogether ? (
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={() => {
+                    props.onAllowTogether?.(
+                      workMealMatch.intersection.workActivityId,
+                      workMealMatch.intersection.mealActivityId,
+                    );
+                    setMealChoice('none');
+                  }}
+                >
+                  Autorizar coincidencia
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -2019,12 +2294,15 @@ export function InsightScene(props: {
   excess: number;
   onAccept: (value: boolean) => void;
   onEdit: (id: string) => void;
+  onAllowTogether?: (a: string, b: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
   const [tab, setTab] = useState<BreakdownTab>('activities');
+  const [showDetails, setShowDetails] = useState(false);
   const [focusSeg, setFocusSeg] = useState<string | null>(null);
   const blocked = props.excess > 0 && !props.draft.overloadAccepted;
+  const pendingConflicts = props.report.conflicts;
   const configured = props.draft.activities
     .filter((item) => item.configured && item.role !== 'metric' && item.incorporation === 'INCORPORATED')
     .map((item) => {
@@ -2091,36 +2369,38 @@ export function InsightScene(props: {
       <FoundationTop back={props.onBack} step="5 de 5 · Comprensión" stage={5} />
 
       <div>
-        <h1 className={styles.screenTitle}>Una mirada a tus 168 horas.</h1>
+        <h1 className={styles.screenTitle}>Así se distribuye tu semana</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
-          Marco descriptivo de tu realidad actual. No es una calificación ni una meta de completitud.
+          Según las actividades que has incluido.
         </p>
       </div>
 
-      <div className={styles.tabStrip} role="tablist" aria-label="Perspectivas de distribución">
-        {(
-          [
-            ['activities', 'Actividades'],
-            ['planning', 'Planificación'],
-            ['types', 'Tipos'],
-            ['commitment', 'Compromiso'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? styles.tabPillOn : styles.tabPill}
-            onClick={() => {
-              setTab(id);
-              setFocusSeg(null);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {showDetails ? (
+        <div className={styles.tabStrip} role="tablist" aria-label="Perspectivas de distribución">
+          {(
+            [
+              ['activities', 'Actividades'],
+              ['planning', 'Planificación'],
+              ['types', 'Tipos'],
+              ['commitment', 'Compromiso'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              className={tab === id ? styles.tabPillOn : styles.tabPill}
+              onClick={() => {
+                setTab(id);
+                setFocusSeg(null);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className={styles.insightGrid}>
         <div className={styles.insightCol}>
@@ -2336,30 +2616,67 @@ export function InsightScene(props: {
             </ul>
           ) : null}
 
-          {overlapGap > 0 ? (
-            <div className={styles.infoCallout}>
+          {pendingConflicts.length > 0 ? (
+            <div className={styles.infoCallout} style={{ display: 'grid', gap: 8, borderColor: 'rgba(211, 164, 94, 0.35)' }}>
               <div className={styles.infoCalloutHead}>
-                <Info size={16} aria-hidden="true" />
-                <span>Coincidencia de horarios ({formatMinutes(overlapGap)})</span>
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>
+                  {pendingConflicts.length === 1
+                    ? 'Hay 1 coincidencia por revisar'
+                    : `Hay ${pendingConflicts.length} coincidencias por revisar`}
+                </span>
               </div>
-              <p>
-                Las barras reflejan duración declarada. El reloj ocupado cuenta una sola vez los minutos superpuestos.
-                {props.report.conflictMinutes > 0
-                  ? ` Incluye ${formatMinutes(props.report.conflictMinutes)} de conflicto exclusivo.`
-                  : ''}
-              </p>
+              {pendingConflicts.map((pair) => {
+                const a = props.draft.activities.find((row) => row.id === pair.a);
+                const b = props.draft.activities.find((row) => row.id === pair.b);
+                if (!a || !b) return null;
+                return (
+                  <div key={`${pair.a}-${pair.b}`} style={{ display: 'grid', gap: 6 }}>
+                    <p style={{ margin: 0 }}>
+                      {presentActivityName(a)} y {presentActivityName(b)} coinciden {formatMinutes(pair.minutes)} a la semana.
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      <button type="button" className={styles.inlineToggleBtn} onClick={() => props.onEdit(a.id)}>
+                        Editar {presentActivityName(a)}
+                      </button>
+                      <button type="button" className={styles.inlineToggleBtn} onClick={() => props.onEdit(b.id)}>
+                        Editar {presentActivityName(b)}
+                      </button>
+                      {props.onAllowTogether ? (
+                        <button
+                          type="button"
+                          className={styles.inlineToggleBtn}
+                          onClick={() => props.onAllowTogether?.(a.id, b.id)}
+                        >
+                          Pueden coincidir
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+          ) : overlapGap > 0 ? (
+            <p className={styles.note} style={{ margin: 0 }}>
+              Los horarios que coinciden ({formatMinutes(overlapGap)}) cuentan una sola vez en el total.
+            </p>
           ) : null}
 
           {props.undescribed > 0 ? (
-            <div className={styles.infoCallout}>
-              <div className={styles.infoCalloutHead}>
-                <Info size={16} aria-hidden="true" />
-                <span>{formatMinutes(props.undescribed)} sin describir</span>
-              </div>
-              <p>No representan necesariamente tiempo disponible. Tu rutina puede evolucionar cuando lo necesites.</p>
-            </div>
+            <p className={styles.note} style={{ margin: 0 }}>
+              {formatMinutes(props.undescribed)} sin describir. No hace falta completar todas las horas.
+            </p>
           ) : null}
+
+          <button
+            type="button"
+            className={styles.inlineToggleBtn}
+            aria-expanded={showDetails}
+            onClick={() => setShowDetails((prev) => !prev)}
+            style={{ justifySelf: 'start' }}
+          >
+            {showDetails ? 'Ocultar distribución detallada' : 'Ver distribución detallada'}
+          </button>
 
           {props.excess > 0 ? (
             <label className={styles.checkRow}>

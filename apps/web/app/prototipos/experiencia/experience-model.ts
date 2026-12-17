@@ -64,7 +64,7 @@ export type Scene =
   | 'agenda';
 
 export type Ask =
-  | { kind: 'clock'; days: number[]; start: string; end: string }
+  | { kind: 'clock'; days: number[]; start: string; end: string; suggestion?: boolean }
   | { kind: 'count'; times: number; minutesEach: number; suggestion: boolean }
   | { kind: 'weekly'; minutes: number; suggestion: boolean }
   | { kind: 'daily'; days: number[]; minutes: number; suggestion: boolean };
@@ -197,7 +197,10 @@ export function initialAsk(activity: Activity): Ask {
   if (schedule.kind === 'duration') {
     return { kind: 'daily', days: [], minutes: 0, suggestion: true };
   }
-  if (activity.type === 'work' || activity.type === 'learning') {
+  if (activity.type === 'work') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', suggestion: true };
+  }
+  if (activity.type === 'learning') {
     return { kind: 'clock', days: [], start: '', end: '' };
   }
   if (activity.type === 'transit') return { kind: 'weekly', minutes: 0, suggestion: false };
@@ -530,13 +533,6 @@ export function buildTimeObservations(
     const joint = restMins + workMins;
     const share = ((joint / (7 * 24 * 60)) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 });
     obs.push(`Descanso y trabajo concentran juntos ${fmt(joint)}, el ${share}% de tu semana.`);
-  } else if (restMins > 0) {
-    const pct = Math.round((restMins / (7 * 24 * 60)) * 100);
-    obs.push(
-      pct >= 31 && pct <= 35
-        ? `El descanso representa ${fmt(restMins)}, aproximadamente un tercio de tu semana.`
-        : `El descanso ocupa ${fmt(restMins)}, el ${pct}% de las 168 horas.`,
-    );
   }
 
   // 2. Day-to-day clocked variance
@@ -548,7 +544,7 @@ export function buildTimeObservations(
 
   // 3. Flexible share / overlap note
   if (overlapGap > 0) {
-    obs.push(`Hay ${fmt(overlapGap)} con horarios superpuestos: el reloj ocupado cuenta cada minuto una sola vez.`);
+    obs.push(`Los horarios que coinciden (${fmt(overlapGap)}) cuentan una sola vez en el total.`);
   } else if (report.estimatedMinutes > 0) {
     const flexCount = included.filter((item) => (report.byActivity[item.id]?.estimated ?? 0) > 0).length;
     obs.push(

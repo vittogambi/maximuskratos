@@ -194,6 +194,37 @@ export class FoundationService {
         });
         mapping[activity.id] = { type: 'activity', id: created.id };
       }
+      // Translate bilateral draft compatibleWith pairs to final LifeActivity IDs inside the same transaction.
+      const compatByActivityId = new Map<string, Set<string>>();
+      for (const a of evaluated.payload.activities) {
+        const mappedA = mapping[a.id]?.type === 'activity' ? mapping[a.id].id : null;
+        if (!mappedA) continue;
+        for (const otherDraftId of a.compatibleWith) {
+          const b = evaluated.payload.activities.find((row) => row.id === otherDraftId);
+          if (!b || !b.compatibleWith.includes(a.id)) continue;
+          const mappedB = mapping[b.id]?.type === 'activity' ? mapping[b.id].id : null;
+          if (!mappedB || mappedB === mappedA) continue;
+          if (!compatByActivityId.has(mappedA)) compatByActivityId.set(mappedA, new Set());
+          if (!compatByActivityId.has(mappedB)) compatByActivityId.set(mappedB, new Set());
+          compatByActivityId.get(mappedA)!.add(mappedB);
+          compatByActivityId.get(mappedB)!.add(mappedA);
+        }
+      }
+      for (const [lifeActivityId, ids] of compatByActivityId.entries()) {
+        if (ids.size === 0) continue;
+        const openPolicy = await tx.lifePolicyVersion.findFirst({
+          where: { activityId: lifeActivityId, effectiveTo: null },
+          orderBy: { effectiveFrom: 'desc' },
+        });
+        if (!openPolicy) continue;
+        const parsed = parseSchedule(openPolicy.schedule);
+        const merged = [...new Set([...(parsed.compatibleActivityIds ?? []), ...ids])].filter((id) => id !== lifeActivityId).sort();
+        const nextDoc = parseSchedule({ ...parsed, compatibleActivityIds: merged });
+        await tx.lifePolicyVersion.update({
+          where: { id: openPolicy.id },
+          data: { schedule: asJson(nextDoc) },
+        });
+      }
       if (this.failConfirmAfter === 'activities') {
         throw new LifeError('VALIDATION', 'Fallo forzado después de las actividades.');
       }
@@ -298,13 +329,25 @@ export class FoundationService {
       include: { policies: true },
     });
     if (rows.length === 0) return emptyPayload();
+    const draftIdByLifeId = new Map<string, string>();
+    const openByLifeId = new Map<string, ReturnType<typeof parseSchedule>>();
+    for (const row of rows) {
+      const open = row.policies.find((policy) => policy.effectiveTo === null);
+      if (!open) continue;
+      draftIdByLifeId.set(row.id, randomUUID());
+      openByLifeId.set(row.id, parseSchedule(open.schedule));
+    }
     const activities = rows.flatMap((row) => {
       const open = row.policies.find((policy) => policy.effectiveTo === null);
-      if (!open) return [];
-      const schedule = parseSchedule(open.schedule);
+      const draftId = draftIdByLifeId.get(row.id);
+      const schedule = openByLifeId.get(row.id);
+      if (!open || !draftId || !schedule) return [];
+      const compatibleWith = (schedule.compatibleActivityIds ?? [])
+        .map((otherLifeId) => draftIdByLifeId.get(otherLifeId))
+        .filter((id): id is string => Boolean(id && id !== draftId));
       return [
         {
-          id: randomUUID(),
+          id: draftId,
           catalogKey: row.catalogKey,
           name: open.title,
           typeKey: open.typeKey,
@@ -315,7 +358,7 @@ export class FoundationService {
           tracking: open.tracking,
           incorporation: open.incorporation,
           exclusive: open.exclusive,
-          compatibleWith: [],
+          compatibleWith,
           territory: open.territory,
           configured: true,
           existingActivityId: row.id,

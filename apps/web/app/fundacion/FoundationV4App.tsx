@@ -374,6 +374,102 @@ export function FoundationV4App({
     setQuery('');
   }
 
+  function addWish(name: string, catalogKey: string | null = null) {
+    const trimmed = name.trim();
+    if (trimmed.length < 2) return;
+    setDraft((current) => {
+      const exists = current.activities.some(
+        (item) => item.incorporation === 'ASPIRATIONAL' && item.name.toLowerCase() === trimmed.toLowerCase(),
+      );
+      if (exists) return current;
+      const suggestion = catalogKey ? suggestionByKey(catalogKey) : null;
+      const created: Activity = suggestion
+        ? activityFromSuggestion(suggestion, `wish-${current.nextId}`, 'ASPIRATIONAL')
+        : {
+            id: `wish-${current.nextId}`,
+            catalogKey: null,
+            name: trimmed,
+            type: 'other',
+            reviewGroup: 'transit_other',
+            placement: 'flex',
+            role: 'life',
+            commitment: 'DESIRED',
+            tracking: 'NONE',
+            incorporation: 'ASPIRATIONAL',
+            schedule: { kind: 'unset' },
+            exclusive: false,
+            compatibleWith: [],
+            territory: null,
+            configured: true,
+            existingActivityId: null,
+          };
+      return { ...current, activities: [...current.activities, created], nextId: current.nextId + 1 };
+    });
+  }
+
+  function removeWish(id: string) {
+    setDraft((current) => ({
+      ...current,
+      activities: current.activities.filter((item) => item.id !== id),
+    }));
+  }
+
+  function toggleMetric(key: string) {
+    setDraft((current) => {
+      const existing = current.activities.find((item) => item.role === 'metric' && item.catalogKey === key);
+      if (existing) {
+        return { ...current, activities: current.activities.filter((item) => item.id !== existing.id) };
+      }
+      const suggestion = suggestionByKey(key);
+      if (!suggestion) return current;
+      const created = activityFromSuggestion(suggestion, `metric-${current.nextId}`, 'INCORPORATED');
+      return { ...current, activities: [...current.activities, created], nextId: current.nextId + 1 };
+    });
+  }
+
+  function allowTogether(a: string, b: string) {
+    setError(null);
+    setDraft((current) => ({
+      ...current,
+      activities: current.activities.map((item) => {
+        if (item.id !== a && item.id !== b) return item;
+        const other = item.id === a ? b : a;
+        if (item.compatibleWith.includes(other)) return item;
+        return { ...item, compatibleWith: [...item.compatibleWith, other] };
+      }),
+    }));
+  }
+
+  function applyWorkPause(workActivityId: string, splitRanges: import('@/app/prototipos/vida/v4/model').ClockRange[]) {
+    setDirection(1);
+    setDraft((current) => {
+      const target = currentActivity(current);
+      const currentSched = current.ask ? scheduleFromAsk(current.ask) : null;
+      const activities = current.activities.map((item) => {
+        if (item.id === workActivityId) {
+          return applySchedule(item, { kind: 'clock', ranges: splitRanges });
+        }
+        if (target && item.id === target.id && currentSched && target.id !== workActivityId) {
+          return applySchedule(item, currentSched);
+        }
+        return item;
+      });
+      const rest = current.queue.slice(1);
+      if (current.resume) {
+        return { ...current, activities, queue: [], ask: null, modeStep: false, scene: current.resume, resume: null };
+      }
+      const next = activities.find((item) => item.id === rest[0]);
+      return {
+        ...current,
+        activities,
+        queue: rest,
+        scene: next ? 'activity' : 'map',
+        ask: next ? (askFromSaved(next) ?? initialAsk(next)) : null,
+        modeStep: Boolean(next && needsModeStep(next)),
+      };
+    });
+  }
+
   function startTimes() {
     setDirection(1);
     setDraft((current) => {
@@ -513,6 +609,8 @@ export function FoundationV4App({
   const restPart = rest ? scheduleContribution(rest) : { reserved: 0, estimated: 0 };
   const restHoursText = restPart.reserved + restPart.estimated > 0 ? formatMinutes(restPart.reserved + restPart.estimated) : null;
   const others = draft.activities.filter((item) => item.role === 'life' && item.incorporation === 'INCORPORATED');
+  const wishes = draft.activities.filter((item) => item.role === 'life' && item.incorporation === 'ASPIRATIONAL');
+  const metrics = draft.activities.filter((item) => item.role === 'metric');
   const selected = new Set(others.map((item) => item.catalogKey).filter((item): item is string => Boolean(item)));
   const canPick = inventoryReady(draft.activities);
 
@@ -665,6 +763,8 @@ export function FoundationV4App({
                   canContinue={canPick && Boolean(rest)}
                   restHours={restHoursText ?? ''}
                   chosen={others}
+                  wishes={wishes}
+                  metrics={metrics}
                   onQuery={setQuery}
                   onToggle={toggleFrequent}
                   onRemoveById={removeActivityById}
@@ -675,6 +775,9 @@ export function FoundationV4App({
                       activities: current.activities.map((item) => (item.id === id ? { ...item, name } : item)),
                     }))
                   }
+                  onAddWish={addWish}
+                  onRemoveWish={removeWish}
+                  onToggleMetric={toggleMetric}
                   onExtras={setExtras}
                   onBack={() => go(draft.sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex')}
                   onNext={startTimes}
@@ -696,6 +799,8 @@ export function FoundationV4App({
                   onMode={(ask) => patch({ ask, modeStep: false })}
                   onChangeMode={() => patch({ modeStep: true })}
                   onUnquantified={commitUnquantified}
+                  onApplyWorkPause={applyWorkPause}
+                  onAllowTogether={allowTogether}
                   onBack={() => {
                     if (!draft.modeStep && needsModeStep({ ...activity, configured: false })) {
                       patch({ modeStep: true });
@@ -729,6 +834,7 @@ export function FoundationV4App({
                   excess={excess}
                   onAccept={(overloadAccepted) => patch({ overloadAccepted })}
                   onEdit={(id) => editActivity(id, 'insight')}
+                  onAllowTogether={allowTogether}
                   onBack={() => go('map')}
                   onNext={() => go('review')}
                 />

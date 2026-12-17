@@ -87,6 +87,7 @@ export type ScheduleLine = ClockLine | DayLine | CountLine | HoursLine | WindowL
 export type ScheduleDoc = {
   version: 1;
   lines: ScheduleLine[];
+  compatibleActivityIds?: string[];
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -277,7 +278,7 @@ export function parseSchedule(raw: unknown): ScheduleDoc {
   if (raw.kind === 'metric' || raw.kind === 'METRIC') {
     throw new LifeError('METRIC_NOT_IN_PHASE', 'Los indicadores cuantitativos no entran en esta fase.');
   }
-  extraKeys(raw, ['version', 'lines']);
+  extraKeys(raw, ['version', 'lines', 'compatibleActivityIds']);
   if (raw.version !== 1) throw new LifeError('SCHEDULE_SHAPE', 'La versión de programación es 1.');
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
     throw new LifeError('SCHEDULE_SHAPE', 'Hace falta al menos una línea.');
@@ -297,7 +298,24 @@ export function parseSchedule(raw: unknown): ScheduleDoc {
       }
     }
   }
-  return { version: 1, lines };
+  let compatibleActivityIds: string[] | undefined;
+  if (raw.compatibleActivityIds !== undefined) {
+    if (!Array.isArray(raw.compatibleActivityIds)) {
+      throw new LifeError('SCHEDULE_SHAPE', 'Las compatibilidades deben ser una lista.');
+    }
+    const clean = [
+      ...new Set(
+        raw.compatibleActivityIds
+          .filter((item): item is string => typeof item === 'string' && item.trim().length > 0 && item.trim().length <= 120)
+          .map((item) => item.trim()),
+      ),
+    ].sort();
+    if (clean.length > 64) {
+      throw new LifeError('SCHEDULE_SHAPE', 'Demasiadas compatibilidades declaradas.');
+    }
+    if (clean.length > 0) compatibleActivityIds = clean;
+  }
+  return compatibleActivityIds ? { version: 1, lines, compatibleActivityIds } : { version: 1, lines };
 }
 
 export function sleepSchedule(): ScheduleDoc {
@@ -358,7 +376,13 @@ export function mixedHabitualSchedule(): ScheduleDoc {
 }
 
 export function scheduleEqual(a: ScheduleDoc, b: ScheduleDoc): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return JSON.stringify(a.lines) === JSON.stringify(b.lines);
+}
+
+export function compatibilitiesEqual(a: ScheduleDoc, b: ScheduleDoc): boolean {
+  const left = [...(a.compatibleActivityIds ?? [])].sort();
+  const right = [...(b.compatibleActivityIds ?? [])].sort();
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 export function countAllowedDays(line: CountLine): number[] {

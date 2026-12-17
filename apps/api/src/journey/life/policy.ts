@@ -42,5 +42,5 @@ export function hadExecutionToday(
 
 export function programmingUnchanged(previous: PolicyRow | null, next: Pick<PolicyRow, 'schedule'>): boolean {
   if (!previous) return false;
-  return JSON.stringify(previous.schedule) === JSON.stringify(next.schedule);
+  return JSON.stringify(previous.schedule.lines) === JSON.stringify(next.schedule.lines);
 }

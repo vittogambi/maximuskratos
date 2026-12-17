@@ -216,5 +216,9 @@ export function v4ScheduleToDoc(schedule: Schedule): ScheduleDoc {
 
 export function mergeV4IntoDoc(current: ScheduleDoc, next: Schedule): ScheduleDoc {
   if (next.kind === 'weekly_count') return current;
-  return v4ScheduleToDoc(next);
+  const converted = v4ScheduleToDoc(next);
+  if (current.compatibleActivityIds?.length) {
+    return { ...converted, compatibleActivityIds: [...current.compatibleActivityIds] };
+  }
+  return converted;
 }

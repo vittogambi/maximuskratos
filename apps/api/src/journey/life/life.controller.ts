@@ -132,6 +132,26 @@ export class LifeController {
     );
   }
 
+  @Post('compatibilities')
+  setCompatibility(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return wrap(() =>
+      this.life.setCompatibility(req.user.sub, {
+        commandKey: String(body.commandKey ?? ''),
+        activityAId: String(body.activityAId ?? ''),
+        activityBId: String(body.activityBId ?? ''),
+        allowed: Boolean(body.allowed),
+        expectedRevisionA:
+          body.expectedRevisionA !== undefined && body.expectedRevisionA !== null
+            ? Number(body.expectedRevisionA)
+            : undefined,
+        expectedRevisionB:
+          body.expectedRevisionB !== undefined && body.expectedRevisionB !== null
+            ? Number(body.expectedRevisionB)
+            : undefined,
+      }),
+    );
+  }
+
   @Post('weeks/open')
   open(@Request() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
     return wrap(() =>
