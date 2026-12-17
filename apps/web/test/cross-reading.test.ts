@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { presentCrossReading } from '@/components/admin/recorrido-reading';
+import { presentCrossReading } from '@/features/admin/recorrido-reading';
 
 describe('presentCrossReading', () => {
   it('shows the linked activities, not only empty combination fields', () => {

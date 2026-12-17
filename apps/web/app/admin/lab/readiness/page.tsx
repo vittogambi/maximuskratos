@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard, RadioCards, Skeleton } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard, RadioCards, Skeleton } from '@/features/lab/primitives';
 import {
   labApi,
   type LabChangeSetRow,

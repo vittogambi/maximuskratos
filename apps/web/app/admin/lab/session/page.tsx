@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard } from '@/features/lab/primitives';
 import { labApi, type LabCaseRow, type LabWorkSession } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { Button, ButtonLink, CheckboxField } from '@/components/ui';
-import lab from '@/components/admin/lab/lab.module.css';
+import lab from '@/features/lab/lab.module.css';
 
 export default function LabSessionPage() {
   const [cases, setCases] = useState<LabCaseRow[]>([]);

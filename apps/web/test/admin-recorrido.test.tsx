@@ -14,9 +14,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token' }));
 
-import { RecorridoScreen } from '@/components/admin/recorrido-screen';
-import { RecorridoView } from '@/components/admin/recorrido-view';
-import { patchRecorridoQuery, presentActivity, presentReading, presentSheetItem } from '@/components/admin/recorrido-reading';
+import { RecorridoScreen } from '@/features/admin/recorrido-screen';
+import { RecorridoView } from '@/features/admin/recorrido-view';
+import { patchRecorridoQuery, presentActivity, presentReading, presentSheetItem } from '@/features/admin/recorrido-reading';
 import type { AdminJourney } from '@/lib/api';
 
 afterEach(() => cleanup());

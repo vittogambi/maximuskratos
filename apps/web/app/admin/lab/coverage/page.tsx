@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard, Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabRuleCoverage } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { ButtonLink } from '@/components/ui';

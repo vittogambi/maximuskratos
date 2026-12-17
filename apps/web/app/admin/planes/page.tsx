@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { AdminPageHeader } from '@/features/admin/admin-page-header';
 import { Badge, Button, CheckboxField, TextAreaField, TextField } from '@/components/ui';
-import styles from '@/components/admin/admin.module.css';
+import styles from '@/features/admin/admin.module.css';
 import {
   apiAdminPlans,
   apiAdminUpdateBillingSettings,

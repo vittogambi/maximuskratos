@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertRuleConditionLabel } from '@/components/admin/recorrido-reading';
+import { alertRuleConditionLabel } from '@/features/admin/recorrido-reading';
 
 describe('alertRuleConditionLabel', () => {
   it('rewrites legacy Dispara copy to gatilla', () => {

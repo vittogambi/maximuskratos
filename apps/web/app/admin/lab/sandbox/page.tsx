@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { Skeleton } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabCaseRow } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { matrixTrackLabel } from '@/lib/lab-ui/status';

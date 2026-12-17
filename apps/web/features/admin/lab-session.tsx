@@ -8,12 +8,12 @@ import {
   Modal,
   Skeleton,
   Stepper,
-} from './lab/primitives';
-import { DualStatus, LabNav } from './lab/lab-nav';
-import { StepCase } from './lab/step-case';
+} from '@/features/lab/primitives';
+import { DualStatus, LabNav } from '@/features/lab/lab-nav';
+import { StepCase } from '@/features/lab/step-case';
 import {
   StepChange,
-} from './lab/step-change';
+} from '@/features/lab/step-change';
 import {
   StepExperience,
   emptyExperienceDraft,
@@ -21,16 +21,16 @@ import {
   projectionPayload,
   type ExperienceDraft,
   type ProductReviewDraft,
-} from './lab/step-experience';
-import { StepPrediction, emptyExpectationDraft, type ExpectationDraft } from './lab/step-prediction';
-import { StepPurpose, emptyPurposeDraft, type PurposeDraft } from './lab/step-purpose';
-import { StepResponses } from './lab/step-responses';
+} from '@/features/lab/step-experience';
+import { StepPrediction, emptyExpectationDraft, type ExpectationDraft } from '@/features/lab/step-prediction';
+import { StepPurpose, emptyPurposeDraft, type PurposeDraft } from '@/features/lab/step-purpose';
+import { StepResponses } from '@/features/lab/step-responses';
 import { isDirectionCompareFamily } from '@/lib/lab-ui/direction-compare';
-import { PairCompare } from './lab/pair-compare';
-import { StepResult } from './lab/step-result';
-import { StepClose, ReviewSaved } from './lab/step-close';
-import { StepReview, draftFromReview, emptyReviewDraft, reviewPayload, type ReviewDraft } from './lab/step-review';
-import { StepVerdict } from './lab/step-verdict';
+import { PairCompare } from '@/features/lab/pair-compare';
+import { StepResult } from '@/features/lab/step-result';
+import { StepClose, ReviewSaved } from '@/features/lab/step-close';
+import { StepReview, draftFromReview, emptyReviewDraft, reviewPayload, type ReviewDraft } from '@/features/lab/step-review';
+import { StepVerdict } from '@/features/lab/step-verdict';
 import {
   LabApiError,
   labApi,
@@ -49,7 +49,7 @@ import {
   type LabRunSummary,
   type LabWorkSession,
 } from '@/lib/lab-api';
-import { useUnsavedChanges } from '@/components/admin/unsaved-changes';
+import { useUnsavedChanges } from '@/features/admin/unsaved-changes';
 import { formDiffKeys, snapshotForm } from '@/lib/lab-ui/dirty-form';
 import {
   definitionChangeFromCause,

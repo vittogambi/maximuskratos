@@ -1,15 +1,15 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import { KeepCandidateButton } from '@/components/admin/lab/keep-candidate';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { ReplayImpactBoard } from '@/components/admin/lab/replay-impact-board';
-import { ErrorNote, LabCard, RadioCards, Skeleton, Tech } from '@/components/admin/lab/primitives';
+import { KeepCandidateButton } from '@/features/lab/keep-candidate';
+import { LabNav } from '@/features/lab/lab-nav';
+import { ReplayImpactBoard } from '@/features/lab/replay-impact-board';
+import { ErrorNote, LabCard, RadioCards, Skeleton, Tech } from '@/features/lab/primitives';
 import { labApi, type LabReplayComparison } from '@/lib/lab-api';
 import { formatState, humanError } from '@/lib/lab-ui/format';
 import { REPLAY_VERDICT_OPTIONS, labUiLabels } from '@/lib/lab-ui/labels';
 import { Button, ButtonLink } from '@/components/ui';
-import lab from '@/components/admin/lab/lab.module.css';
+import lab from '@/features/lab/lab.module.css';
 
 export default function LabReplayPage({ params }: { params: Promise<{ replayId: string }> }) {
   const { replayId } = use(params);

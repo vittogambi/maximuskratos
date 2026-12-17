@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { OriginChip } from '@/components/admin/lab/origin-chip';
-import { ExcelDecisionList, FidelityStep, excelRecapPhrase } from '@/components/admin/lab/fidelity-step';
-import { ProvenanceCard } from '@/components/admin/lab/provenance-card';
+import { OriginChip } from '@/features/lab/origin-chip';
+import { ExcelDecisionList, FidelityStep, excelRecapPhrase } from '@/features/lab/fidelity-step';
+import { ProvenanceCard } from '@/features/lab/provenance-card';
 import type { LabProvenanceItem } from '@/lib/lab-api';
 
 function text(node: Parameters<typeof renderToStaticMarkup>[0]) {

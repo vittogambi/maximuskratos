@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { RecorridoView } from '@/components/admin/recorrido-view';
-import { apartadoFrom, patchRecorridoQuery, vistaFrom, type Apartado, type Vista } from '@/components/admin/recorrido-reading';
+import { RecorridoView } from '@/features/admin/recorrido-view';
+import { apartadoFrom, patchRecorridoQuery, vistaFrom, type Apartado, type Vista } from '@/features/admin/recorrido-reading';
 import { apiAdminJourney, apiAdminResponses, type AdminJourney, type AdminResponsePage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 

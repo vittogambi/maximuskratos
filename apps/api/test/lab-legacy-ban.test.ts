@@ -18,7 +18,7 @@ describe('LAB-067 legacy form logic stays out of the Lab', () => {
   it('does not copy forbidden diagnosis strings into product code', () => {
     expect(
       rg('NIVEL REESTRUCTURACIÓN|NIVEL CALIBRACIÓN|Desalineación Total|Mentalidad exploradora e ideal', [
-        'apps/web/components/admin/lab',
+        'apps/web/features/lab',
         'apps/api/src/lab',
         'packages/matrix-engine/src',
       ]),

@@ -2,14 +2,14 @@
 
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FacilitatorBrief } from '@/components/admin/lab/step-case';
-import { ErrorNote, LabCard, Skeleton } from '@/components/admin/lab/primitives';
+import { FacilitatorBrief } from '@/features/lab/step-case';
+import { ErrorNote, LabCard, Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabCaseDetail } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';
 import { getLabRunHumanStatus } from '@/lib/lab-ui/status';
 import { Button, ButtonLink } from '@/components/ui';
-import lab from '@/components/admin/lab/lab.module.css';
+import lab from '@/features/lab/lab.module.css';
 
 export default function LabCasePage({ params }: { params: Promise<{ caseId: string }> }) {
   const { caseId } = use(params);

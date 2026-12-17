@@ -2,9 +2,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ObserveButton } from '@/components/admin/lab/question-observe';
-import { StepPurpose } from '@/components/admin/lab/step-purpose';
-import { StepReview, emptyReviewDraft } from '@/components/admin/lab/step-review';
+import { ObserveButton } from '@/features/lab/question-observe';
+import { StepPurpose } from '@/features/lab/step-purpose';
+import { StepReview, emptyReviewDraft } from '@/features/lab/step-review';
 import { expectationFixture, questionsFixture, resultFixture } from './fixtures';
 
 function text(markup: string): string {

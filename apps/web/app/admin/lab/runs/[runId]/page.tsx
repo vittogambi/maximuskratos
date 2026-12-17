@@ -1,7 +1,7 @@
 'use client';
 
 import { use } from 'react';
-import { LabSession } from '@/components/admin/lab-session';
+import { LabSession } from '@/features/admin/lab-session';
 
 export default function LabRunPage({
   params,

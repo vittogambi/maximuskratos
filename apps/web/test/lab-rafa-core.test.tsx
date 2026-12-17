@@ -6,19 +6,19 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined }),
 }));
 
-vi.mock('@/components/admin/unsaved-changes', () => ({
+vi.mock('@/features/admin/unsaved-changes', () => ({
   useUnsavedChanges: () => ({ tryNavigate: () => true, register: () => undefined }),
 }));
 
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabQuestionCard } from '@/components/admin/lab/question-card';
-import { StepCase } from '@/components/admin/lab/step-case';
-import { StepPrediction, emptyExpectationDraft } from '@/components/admin/lab/step-prediction';
-import { StepPurpose } from '@/components/admin/lab/step-purpose';
-import { StepResponses } from '@/components/admin/lab/step-responses';
-import { StepResult } from '@/components/admin/lab/step-result';
-import { StepReview, emptyReviewDraft } from '@/components/admin/lab/step-review';
-import { WhyTree } from '@/components/admin/lab/why-tree';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabQuestionCard } from '@/features/lab/question-card';
+import { StepCase } from '@/features/lab/step-case';
+import { StepPrediction, emptyExpectationDraft } from '@/features/lab/step-prediction';
+import { StepPurpose } from '@/features/lab/step-purpose';
+import { StepResponses } from '@/features/lab/step-responses';
+import { StepResult } from '@/features/lab/step-result';
+import { StepReview, emptyReviewDraft } from '@/features/lab/step-review';
+import { WhyTree } from '@/features/lab/why-tree';
 import { presetFromFirstProblem, tryChangeLabel } from '@/lib/lab-ui/change-preset';
 import { LAB_PRIMARY_BANNED } from '@/lib/lab-ui/primary-ban';
 import { PRIMARY_STEPS, STEP_LABELS } from '@/lib/lab-ui/status';

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { ExcelDecisionList, FidelityStep, excelRecapPhrase } from '@/components/admin/lab/fidelity-step';
-import { LabCard, RadioCards, Skeleton } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { ExcelDecisionList, FidelityStep, excelRecapPhrase } from '@/features/lab/fidelity-step';
+import { LabCard, RadioCards, Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabProvenanceItem, type LabReviewAgenda } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { REFINEMENT_VERDICT_OPTIONS } from '@/lib/lab-ui/labels';

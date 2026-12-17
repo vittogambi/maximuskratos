@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard, RadioCards, Skeleton } from '@/components/admin/lab/primitives';
-import { StepChange } from '@/components/admin/lab/step-change';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard, RadioCards, Skeleton } from '@/features/lab/primitives';
+import { StepChange } from '@/features/lab/step-change';
 import {
   labApi,
   type LabCaseRow,
@@ -20,7 +20,7 @@ import {
   labUiLabels,
 } from '@/lib/lab-ui/labels';
 import { Button, ButtonLink, SelectField, TextAreaField, TextField, fieldControlClassName } from '@/components/ui';
-import lab from '@/components/admin/lab/lab.module.css';
+import lab from '@/features/lab/lab.module.css';
 
 export default function LabFindingDetailPage() {
   const params = useParams<{ findingId: string }>();

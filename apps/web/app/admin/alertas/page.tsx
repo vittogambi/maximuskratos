@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { AdminPageHeader } from '@/features/admin/admin-page-header';
 import { Button, TextField } from '@/components/ui';
-import styles from '@/components/admin/recorrido.module.css';
+import styles from '@/features/admin/recorrido.module.css';
 import { apiAdminAlerts, type AdminAlertPage } from '@/lib/api';
 import { formatAlignmentDate } from '@/lib/journey-api';
 import { getAccessToken } from '@/lib/auth/auth-storage';

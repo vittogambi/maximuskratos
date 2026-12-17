@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { AdminToolbar } from '@/components/admin/admin-toolbar';
+import { AdminPageHeader } from '@/features/admin/admin-page-header';
+import { AdminToolbar } from '@/features/admin/admin-toolbar';
 import { AppIcon } from '@/components/app-icon';
 import { Badge, Button } from '@/components/ui';
-import styles from '@/components/admin/admin.module.css';
+import styles from '@/features/admin/admin.module.css';
 import { apiAdminLeads, downloadAdminLeadsCsv, type Lead } from '@/lib/api';
 import { formatAdminDateTime } from '@/lib/admin-format';
 import { getAccessToken } from '@/lib/auth/auth-storage';

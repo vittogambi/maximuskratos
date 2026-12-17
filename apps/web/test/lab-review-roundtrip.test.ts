@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftFromReview, draftWithFirstProblem, emptyReviewDraft, reviewPayload } from '@/components/admin/lab/step-review';
+import { draftFromReview, draftWithFirstProblem, emptyReviewDraft, reviewPayload } from '@/features/lab/step-review';
 import { FIRST_DIVERGENCE_OPTIONS } from '@/lib/lab-ui/labels';
 import { isDirtyAgainst, snapshotForm } from '@/lib/lab-ui/dirty-form';
 

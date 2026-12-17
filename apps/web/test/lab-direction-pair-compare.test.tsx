@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DirectionPairCompare } from '@/components/admin/lab/direction-pair-compare';
+import { DirectionPairCompare } from '@/features/lab/direction-pair-compare';
 import type { LabPairCompare } from '@/lib/lab-api';
 import { bothFamilyCasesReviewed, directionPairVisible, isDirectionCompareFamily } from '@/lib/lab-ui/direction-compare';
 

@@ -1,15 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { StepCase } from '@/components/admin/lab/step-case';
-import { StepChange } from '@/components/admin/lab/step-change';
-import { StepExperience } from '@/components/admin/lab/step-experience';
-import { StepPrediction } from '@/components/admin/lab/step-prediction';
-import { StepPurpose } from '@/components/admin/lab/step-purpose';
-import { LabQuestionCard } from '@/components/admin/lab/question-card';
-import { StepResponses } from '@/components/admin/lab/step-responses';
-import { StepResult, buildHumanWhy, tieBreakDecided } from '@/components/admin/lab/step-result';
-import { StepReview } from '@/components/admin/lab/step-review';
-import { Stepper } from '@/components/admin/lab/primitives';
+import { StepCase } from '@/features/lab/step-case';
+import { StepChange } from '@/features/lab/step-change';
+import { StepExperience } from '@/features/lab/step-experience';
+import { StepPrediction } from '@/features/lab/step-prediction';
+import { StepPurpose } from '@/features/lab/step-purpose';
+import { LabQuestionCard } from '@/features/lab/question-card';
+import { StepResponses } from '@/features/lab/step-responses';
+import { StepResult, buildHumanWhy, tieBreakDecided } from '@/features/lab/step-result';
+import { StepReview } from '@/features/lab/step-review';
+import { Stepper } from '@/features/lab/primitives';
 import { buildLabSteps } from '@/lib/lab-ui/status';
 import {
   blockedResultFixture,

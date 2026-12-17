@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useUnsavedChanges } from '@/components/admin/unsaved-changes';
+import { useUnsavedChanges } from '@/features/admin/unsaved-changes';
 import lab from './lab.module.css';
 
 type NavItem = {

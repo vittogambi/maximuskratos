@@ -2,8 +2,8 @@
 
 import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard } from '@/features/lab/primitives';
 import { labApi, type LabObservationList } from '@/lib/lab-api';
 import { humanError, labRunReturnPath } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';

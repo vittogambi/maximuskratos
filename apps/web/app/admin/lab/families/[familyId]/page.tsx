@@ -2,12 +2,12 @@
 
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CaseCard } from '@/components/admin/lab/case-card';
-import { DirectionPairCompare } from '@/components/admin/lab/direction-pair-compare';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { PairCompare } from '@/components/admin/lab/pair-compare';
-import { ReviewSaved } from '@/components/admin/lab/step-close';
-import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
+import { CaseCard } from '@/features/lab/case-card';
+import { DirectionPairCompare } from '@/features/lab/direction-pair-compare';
+import { LabNav } from '@/features/lab/lab-nav';
+import { PairCompare } from '@/features/lab/pair-compare';
+import { ReviewSaved } from '@/features/lab/step-close';
+import { LabCard, Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabCaseRow, type LabFamilyRow, type LabPairCompare, type LabReviewAgenda } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { FAMILY_VERDICT_OPTIONS } from '@/lib/lab-ui/labels';

@@ -41,7 +41,7 @@ Layout de miembros: `apps/web/app/(member)/layout.tsx` monta `AppShell` y `Found
 | Acceso | `/login`, `/register`, `/forgot-password`, `/reset-password` | `apps/web/app/login` y hermanos | Formularios con `AuthShell` | `POST /auth/login`, `/auth/register`, `/auth/refresh` | `User`, `RefreshToken` |
 | Marketing | `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos` | `apps/web/app/(public)/` | Contenido en `components/pages` | `POST /leads` en contacto | `Lead` |
 | Admin | `/admin`, `/admin/users`, `/admin/users/[userId]/recorrido`, `/admin/leads`, `/admin/planes`, `/admin/alertas` | `apps/web/app/admin/` | Páginas de `admin` y `components/admin` | `AdminController`, `MemberJourneyController`, `AdminBillingController` | `User`, `Lead`, `Plan`, `QuestionnaireAlert` |
-| Lab | `/admin/lab/**` | `apps/web/app/admin/lab/layout.tsx` redirige a `/admin` | Las páginas y `components/admin/lab` siguen en disco y no se pintan | `LabController` `/admin/lab/*` sigue en la API | Modelos `Lab*` |
+| Lab | `/admin/lab/**` | `apps/web/app/admin/lab/layout.tsx` redirige a `/admin` | Las páginas y `features/lab` siguen en disco y no se pintan | `LabController` `/admin/lab/*` sigue en la API | Modelos `Lab*` |
 
 ## Redirects que siguen activos
 

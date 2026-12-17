@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { LAB_PRIMARY_BANNED } from '@/lib/lab-ui/primary-ban';
 
 const PRIMARY_FILES = [
-  'apps/web/components/admin/lab/lab-nav.tsx',
-  'apps/web/components/admin/lab/step-case.tsx',
-  'apps/web/components/admin/lab/step-prediction.tsx',
-  'apps/web/components/admin/lab/step-result.tsx',
-  'apps/web/components/admin/lab/step-review.tsx',
-  'apps/web/components/admin/lab/step-verdict.tsx',
-  'apps/web/components/admin/lab/step-purpose.tsx',
-  'apps/web/components/admin/lab/why-tree.tsx',
-  'apps/web/components/admin/lab/step-experience.tsx',
+  'apps/web/features/lab/lab-nav.tsx',
+  'apps/web/features/lab/step-case.tsx',
+  'apps/web/features/lab/step-prediction.tsx',
+  'apps/web/features/lab/step-result.tsx',
+  'apps/web/features/lab/step-review.tsx',
+  'apps/web/features/lab/step-verdict.tsx',
+  'apps/web/features/lab/step-purpose.tsx',
+  'apps/web/features/lab/why-tree.tsx',
+  'apps/web/features/lab/step-experience.tsx',
   'apps/web/app/admin/lab/readiness/page.tsx',
 ];
 

@@ -33,7 +33,7 @@ El ciclo de miembros no importa `@mk/matrix-engine`. El diagnóstico sí. Esa fr
 
 **IKIGAI.** Sesión propia, shell propio, motor `@mk/ikigai-engine`. No usa el shell del cuestionario ni el de miembros.
 
-**Admin y Lab.** Lectura operativa en `AdminShell`. El layout de `/admin/lab` redirige a `/admin`. El código de `components/admin/lab` y `LabController` siguen. No es una pantalla de miembros.
+**Admin y Lab.** Lectura operativa en `AdminShell`. El layout de `/admin/lab` redirige a `/admin`. El código de `apps/web/features/lab` y `LabController` siguen. No es una pantalla de miembros.
 
 ## Rutina habitual y calendario concreto
 

@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { AdminFilterChip, AdminToolbar } from '@/components/admin/admin-toolbar';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import styles from '@/components/admin/admin.module.css';
+import { AdminFilterChip, AdminToolbar } from '@/features/admin/admin-toolbar';
+import { AdminPageHeader } from '@/features/admin/admin-page-header';
+import styles from '@/features/admin/admin.module.css';
 import { Badge } from '@/components/ui/badge';
 import { apiAdminUsers, type AdminUser } from '@/lib/api';
 import { formatAdminDate, formatOnboarding } from '@/lib/admin-format';

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { WhyTree } from '@/components/admin/lab/why-tree';
+import { WhyTree } from '@/features/lab/why-tree';
 import { r04WhyResultFixture, r11WhyResultFixture, insufficientResultFixture } from './fixtures';
 
 function text(markup: string) {

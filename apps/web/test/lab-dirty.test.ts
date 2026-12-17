@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDirtyAgainst, snapshotForm } from '@/lib/lab-ui/dirty-form';
 import { applyQuestionAnswer, answersSnapshot, changedResponses } from '@/lib/lab-ui/response-draft';
-import { emptyExpectationDraft } from '@/components/admin/lab/step-prediction';
+import { emptyExpectationDraft } from '@/features/lab/step-prediction';
 import { questionsFixture } from './fixtures';
 
 function warnOnNavigate(dirty: boolean) {

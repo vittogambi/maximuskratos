@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DomainChip, SafetyChip } from '@/components/admin/lab/domain-chip';
+import { DomainChip, SafetyChip } from '@/features/lab/domain-chip';
 import { LAB_DOMAIN_TOKENS, domainToken } from '@/lib/lab-ui/domain';
 import {
   CASE_VERDICT_OPTIONS,

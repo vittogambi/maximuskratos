@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PairCompare } from '@/components/admin/lab/pair-compare';
+import { PairCompare } from '@/features/lab/pair-compare';
 import type { LabPairCompare } from '@/lib/lab-api';
 
 function text(markup: string): string {

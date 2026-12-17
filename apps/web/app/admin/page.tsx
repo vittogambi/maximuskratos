@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AdminKpiCard } from '@/components/admin/admin-kpi-card';
-import { AdminPageHeader, AdminStatusBadge } from '@/components/admin/admin-page-header';
+import { AdminKpiCard } from '@/features/admin/admin-kpi-card';
+import { AdminPageHeader, AdminStatusBadge } from '@/features/admin/admin-page-header';
 import { AppIcon } from '@/components/app-icon';
 import { Badge, ButtonLink } from '@/components/ui';
-import styles from '@/components/admin/admin.module.css';
+import styles from '@/features/admin/admin.module.css';
 import {
   apiAdminLeads,
   apiAdminStats,

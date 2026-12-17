@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ComposeAcceptedChanges } from '@/components/admin/lab/compose-accepted';
-import { KeepCandidateButton } from '@/components/admin/lab/keep-candidate';
+import { ComposeAcceptedChanges } from '@/features/lab/compose-accepted';
+import { KeepCandidateButton } from '@/features/lab/keep-candidate';
 
 describe('LAB-040 keep button', () => {
   it('disables keep while worsens have no verdict', () => {

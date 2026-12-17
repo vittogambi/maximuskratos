@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { ProvenanceCard } from '@/components/admin/lab/provenance-card';
-import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { ProvenanceCard } from '@/features/lab/provenance-card';
+import { LabCard, Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabReviewAgenda } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
-import lab from '@/components/admin/lab/lab.module.css';
+import lab from '@/features/lab/lab.module.css';
 
 export default function LabProvenancePage() {
   const [agenda, setAgenda] = useState<LabReviewAgenda | null>(null);

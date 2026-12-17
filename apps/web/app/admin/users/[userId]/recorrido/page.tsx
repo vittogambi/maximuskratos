@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { RecorridoScreen } from '@/components/admin/recorrido-screen';
+import { RecorridoScreen } from '@/features/admin/recorrido-screen';
 
 export const dynamic = 'force-dynamic';
 

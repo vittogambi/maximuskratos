@@ -16,7 +16,7 @@ function walk(dir: string, files: string[] = []): string[] {
 
 describe('LAB-050 and LAB-053 copy bans', () => {
   it('has no juicio in Lab UI copy', () => {
-    const files = walk(join(root, 'components/admin/lab'));
+    const files = walk(join(root, 'features/lab'));
     const hits = files.flatMap((file) => {
       const text = readFileSync(file, 'utf8');
       return [...text.matchAll(/juicio/gi)].map(() => file);

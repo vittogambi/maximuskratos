@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { StepReview, emptyReviewDraft, reviewPayload } from '@/components/admin/lab/step-review';
-import { StepVerdict } from '@/components/admin/lab/step-verdict';
-import { StepChange } from '@/components/admin/lab/step-change';
-import { PairCompare } from '@/components/admin/lab/pair-compare';
+import { StepReview, emptyReviewDraft, reviewPayload } from '@/features/lab/step-review';
+import { StepVerdict } from '@/features/lab/step-verdict';
+import { StepChange } from '@/features/lab/step-change';
+import { PairCompare } from '@/features/lab/pair-compare';
 import { canCloseWithoutFinding, followupCauseLabel, needsFirstProblem, shouldRegisterFinding, showsWeightFollowup } from '@/lib/lab-ui/review-followup';
 import { PRIMARY_STEPS } from '@/lib/lab-ui/status';
 import { expectationFixture, questionsFixture, resultFixture, runFixture } from './fixtures';
@@ -220,7 +220,7 @@ describe('no fixture branches in Lab UI', () => {
   it('does not special-case R01-R15 IDs in production Lab code', () => {
     const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
     const files: string[] = [
-      join(repoRoot, 'apps/web/components/admin/lab-session.tsx'),
+      join(repoRoot, 'apps/web/features/lab-session.tsx'),
       join(repoRoot, 'apps/api/src/lab/lab-pair.ts'),
     ];
     function walk(dir: string) {
@@ -230,7 +230,7 @@ describe('no fixture branches in Lab UI', () => {
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full);
       }
     }
-    walk(join(repoRoot, 'apps/web/components/admin/lab'));
+    walk(join(repoRoot, 'apps/web/features/lab'));
     walk(join(repoRoot, 'apps/web/lib/lab-ui'));
     walk(join(repoRoot, 'apps/web/app/admin/lab'));
     for (const file of files) {

@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard } from '@/components/admin/lab/primitives';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard } from '@/features/lab/primitives';
 import { labApi } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { POLICY } from '@/lib/lab-ui/labels';

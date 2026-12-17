@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { DomainChip } from '@/components/admin/lab/domain-chip';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { Skeleton } from '@/components/admin/lab/primitives';
+import { DomainChip } from '@/features/lab/domain-chip';
+import { LabNav } from '@/features/lab/lab-nav';
+import { Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabObservationList } from '@/lib/lab-api';
 import { humanDimensionLabel } from '@/lib/lab-ui/domain';
 import { humanError } from '@/lib/lab-ui/format';
 import { ASPECT_FILTER_LABEL, labUiLabels } from '@/lib/lab-ui/labels';
 import { Button, ButtonLink, SelectField } from '@/components/ui';
-import lab from '@/components/admin/lab/lab.module.css';
+import lab from '@/features/lab/lab.module.css';
 
 const ASPECT_KEYS = ['wording', 'scale', 'score', 'domain', 'dimension', 'weight', 'safety'] as const;
 

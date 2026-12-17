@@ -7,7 +7,7 @@ describe('LAB-069 no Hoja de Ruta in the Lab editor', () => {
     try {
       const found = execFileSync(
         'rg',
-        ['-n', 'Hoja de Ruta|E-PER-HdRP|Contrato de compromiso soberano', 'apps/web/components/admin/lab'],
+        ['-n', 'Hoja de Ruta|E-PER-HdRP|Contrato de compromiso soberano', 'apps/web/features/lab'],
         { cwd: resolve(__dirname, '../../..'), encoding: 'utf8' },
       );
       expect(found).toBe('');

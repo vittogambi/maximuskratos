@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { LabNav } from '@/components/admin/lab/lab-nav';
+import { LabNav } from '@/features/lab/lab-nav';
 import { labApi, type LabWorkspace } from '@/lib/lab-api';
 
 export default function LabWorkspacesPage() {

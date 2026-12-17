@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { StepCase } from '@/components/admin/lab/step-case';
-import { StepPrediction } from '@/components/admin/lab/step-prediction';
-import { StepResult } from '@/components/admin/lab/step-result';
-import { StepReview, reviewPayload } from '@/components/admin/lab/step-review';
-import { StepVerdict } from '@/components/admin/lab/step-verdict';
+import { StepCase } from '@/features/lab/step-case';
+import { StepPrediction } from '@/features/lab/step-prediction';
+import { StepResult } from '@/features/lab/step-result';
+import { StepReview, reviewPayload } from '@/features/lab/step-review';
+import { StepVerdict } from '@/features/lab/step-verdict';
 import {
   catalogFixture,
   comparisonFixture,

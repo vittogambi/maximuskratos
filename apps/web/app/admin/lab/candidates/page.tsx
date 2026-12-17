@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ComposeAcceptedChanges } from '@/components/admin/lab/compose-accepted';
-import { LabNav } from '@/components/admin/lab/lab-nav';
-import { LabCard, Skeleton } from '@/components/admin/lab/primitives';
+import { ComposeAcceptedChanges } from '@/features/lab/compose-accepted';
+import { LabNav } from '@/features/lab/lab-nav';
+import { LabCard, Skeleton } from '@/features/lab/primitives';
 import { labApi, type LabCandidateList, type LabChangeSetRow, type LabContracts, type LabReplay } from '@/lib/lab-api';
 import { humanError } from '@/lib/lab-ui/format';
 import { labUiLabels } from '@/lib/lab-ui/labels';

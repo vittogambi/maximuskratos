@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Questionnaire } from '@/components/admin/lab/questionnaire';
-import { StepPurpose } from '@/components/admin/lab/step-purpose';
+import { Questionnaire } from '@/features/lab/questionnaire';
+import { StepPurpose } from '@/features/lab/step-purpose';
 import { questionsFixture, resultFixture, runFixture } from './fixtures';
 
 function text(node: Parameters<typeof renderToStaticMarkup>[0]) {

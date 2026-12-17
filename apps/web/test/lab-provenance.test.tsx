@@ -2,8 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LabProvenance, LabQuestionCard } from '@/components/admin/lab/question-card';
-import { ObserveButton } from '@/components/admin/lab/question-observe';
+import { LabProvenance, LabQuestionCard } from '@/features/lab/question-card';
+import { ObserveButton } from '@/features/lab/question-observe';
 import { questionsFixture } from './fixtures';
 import type { LabSourceMapping } from '@/lib/lab-api';
 

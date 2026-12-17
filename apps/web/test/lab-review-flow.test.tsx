@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { StepReview, emptyReviewDraft } from '@/components/admin/lab/step-review';
-import { StepVerdict } from '@/components/admin/lab/step-verdict';
-import { StepChange } from '@/components/admin/lab/step-change';
-import { ReplayImpactBoard } from '@/components/admin/lab/replay-impact-board';
+import { StepReview, emptyReviewDraft } from '@/features/lab/step-review';
+import { StepVerdict } from '@/features/lab/step-verdict';
+import { StepChange } from '@/features/lab/step-change';
+import { ReplayImpactBoard } from '@/features/lab/replay-impact-board';
 import { canCloseWithoutFinding, definitionChangeFromCause, needsFirstProblem } from '@/lib/lab-ui/review-followup';
 import { groupReplayRows } from '@/lib/lab-ui/replay-groups';
 import { matrixTrackLabel } from '@/lib/lab-ui/status';

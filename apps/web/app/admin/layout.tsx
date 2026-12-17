@@ -1,4 +1,4 @@
-import { AdminShell } from '@/components/admin-shell';
+import { AdminShell } from '@/features/admin/admin-shell';
 
 export const metadata = {
   title: 'Administración',

@@ -2,7 +2,7 @@
 
 import { ButtonLink } from '@/components/ui';
 import { use, useEffect, useState } from 'react';
-import { LabCard, Tech } from '@/components/admin/lab/primitives';
+import { LabCard, Tech } from '@/features/lab/primitives';
 import { labApi, type LabWorkspace } from '@/lib/lab-api';
 import { labUiLabels } from '@/lib/lab-ui/labels';
 
