@@ -8,7 +8,7 @@ alwaysApply: false
 
 Lee `DESIGN.md`. El shell es `AppShell` (`.mk-app-shell`). No montes `PublicNav`, `PublicFooter` ni `IkigaiShell`.
 
-Escritorio: Inicio, Semana, Diseñar, Planes, Propósito, Memoria y Cuenta. Móvil: barra inferior con Inicio, Semana y Planes, y Más para el resto, con safe area. Ninguna de esas rutas desaparece en móvil.
+Escritorio: el lateral muestra Inicio, Semana, Planes, Mi vida, Mi dirección, Mi recorrido, Perfil Maestro y Cuenta. Diseñar no está en ese lateral. Móvil: Inicio, Semana, Planes y Más. Más incluye Mi vida, Perfil Maestro, Mi dirección, Mi recorrido, Diseñar y Cuenta. Ninguna de esas rutas desaparece en móvil. Poner Diseñar en el lateral sería un cambio de producto, no una corrección de esta regla.
 
 Inicio, para quien usa el producto, es la tarjeta de siguiente paso y después el cruce de cuatro ámbitos por Descubre, Diseña y Actúa. En móvil las tres fases están en un selector visible y cada una muestra las cuatro filas, con los mismos estados y destinos que el cruce. En escritorio se muestra completo cuando entra. No lo sustituyas por tarjetas sueltas ni por acordeones. El cumplimiento que ya muestra Actúa es ejecución de la semana, no otra fase ni un índice. No reintroduzcas estatua, geometría de pilares ni un índice de Mente, Espíritu y Cuerpo.
 

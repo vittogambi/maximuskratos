@@ -510,10 +510,10 @@ Dos entornos locales pueden correr a la vez sin pisarse:
 
 | Comando | Web | API | Base | Carpetas de compilación |
 |---|---|---|---|---|
-| `npm run dev` | 3000 | 4000 | `maximuskratos` | `apps/web/.next`, `apps/api/dist` |
+| `npm run dev` | 3000 | 4000 | `mk_life_phase3` | `apps/web/.next`, `apps/api/dist` |
 | `npm run dev:audit` | 3010 | 4010 | `mk_browser_audit` | `apps/web/.next-audit`, `apps/api/dist-audit` |
 
-`npm run dev:audit` crea la base si falta, aplica las migraciones y libera sus propios puertos si quedó un proceso de una vez anterior. Para simular otra semana: `MK_CLOCK_DAY=2026-11-10 npm run dev:audit`. Playwright usa ese entorno con `MK_BROWSER_WEB=http://127.0.0.1:3010 npx playwright test` y lo arranca si no está corriendo. Las pruebas HTTP compilan en `apps/api/dist-test` con `npm run build:test -w @mk/api`.
+`npm run dev:audit` crea la base `mk_browser_audit` si falta, aplica las migraciones y libera sus propios puertos si quedó un proceso de una vez anterior. Para simular otra semana en esa base de auditoría: `MK_CLOCK_DAY=2026-11-10 npm run dev:audit`. Ese reloj no va en `npm run dev`. Playwright usa ese entorno con `MK_BROWSER_WEB=http://127.0.0.1:3010 npx playwright test` y lo arranca si no está corriendo. Las pruebas HTTP compilan en `apps/api/dist-test` con `npm run build:test -w @mk/api`.
 
 ## 14. Qué queda fuera de este ciclo
 
@@ -865,7 +865,7 @@ No hay tabla de plantillas. Los packs están en TypeScript. Si se borra un id de
 
 Dominio, sin base: `cd apps/api && npx vitest run test/intervention-mentalidad.test.ts test/intervention-territories.test.ts`.
 
-HTTP: hace falta `DATABASE_URL` apuntando a `mk_journey_it`, el cliente generado y `npm run build:test -w @mk/api`, que compila en `apps/api/dist-test` sin borrar el `dist` de un `nest --watch` en marcha. `bootApi` usa `dist-test` si existe y si no `dist`. `scripts/test-acceptance.sh` crea esa base, migra, compila y corre `test:http`. No toca la base de desarrollo `maximuskratos`.
+HTTP: hace falta `DATABASE_URL` apuntando a `mk_journey_it`, el cliente generado y `npm run build:test -w @mk/api`, que compila en `apps/api/dist-test` sin borrar el `dist` de un `nest --watch` en marcha. `bootApi` usa `dist-test` si existe y si no `dist`. `scripts/test-acceptance.sh` crea esa base, migra, compila y corre `test:http`. No toca la base diaria `mk_life_phase3` ni `maximuskratos`.
 
 Diseñar y revisar: `apps/api/test/plan-design.test.ts`, `apps/api/test/action-review.test.ts` (dominio), `apps/api/test/plan-design.http.test.ts`, `apps/api/test/action-review.http.test.ts` (HTTP). Navegador: [DISENA_REDISENO.md](DISENA_REDISENO.md), sección 13.
 

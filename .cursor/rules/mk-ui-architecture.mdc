@@ -10,7 +10,7 @@ alwaysApply: true
 
 - No agregues clases ni reglas nuevas a `apps/web/app/globals.css`. Ese archivo guarda los tokens y el CSS heredado. Solo se permite borrar reglas cuyos consumidores ya no existen (búsqueda en `apps/web`) o cambiar un valor por su token.
 - El estilo nuevo va en un CSS Module junto a su componente (`Componente.module.css`). No compongas controles con utilidades de Tailwind: el CSS global no está en capas y les gana.
-- Usa tokens, no hex: `--mk-canvas` (#181715), `--mk-surface`, `--mk-elevated`, `--color-text` (#F4F0E8), `--color-text-secondary`, `--color-action` (acción principal), `--mk-gold` (selección y progreso), `--color-focus` (#E4CA95, foco), `--color-error`, `--radius-control`, `--radius-panel`, `--radius-sheet`. Bordes de superficie: 1 px de `--color-text` al 8 %.
+- Usa los tokens de `apps/web/styles/human-mastery.css`: `--mk-canvas`, `--mk-surface`, `--mk-elevated`, `--color-text`, `--color-text-secondary`, `--color-action`, `--mk-gold`, `--color-focus`, `--color-error`, `--radius-control`, `--radius-panel`, `--radius-sheet`. No uses los hex `#181715`, `#F4F0E8` ni `#E4CA95`. `DESIGN.md` todavía imprime otros valores (`#0C0D10`, `#F3F1ED`, `#E8CC98`). Esa diferencia queda pendiente: no cambies el CSS para igualar la tabla ni la tabla para igualar el CSS. Bordes de superficie: 1 px de `--color-text` al 8 %.
 
 ## Primitivas
 

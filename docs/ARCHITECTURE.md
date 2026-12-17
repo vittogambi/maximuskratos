@@ -33,7 +33,7 @@ El ciclo de miembros no importa `@mk/matrix-engine`. El diagnóstico sí. Esa fr
 
 **IKIGAI.** Sesión propia, shell propio, motor `@mk/ikigai-engine`. No usa el shell del cuestionario ni el de miembros.
 
-**Admin y Lab.** Lectura operativa y laboratorio metodológico. El Lab no es una pantalla de miembros.
+**Admin y Lab.** Lectura operativa en `AdminShell`. El layout de `/admin/lab` redirige a `/admin`. El código de `components/admin/lab` y `LabController` siguen. No es una pantalla de miembros.
 
 ## Rutina habitual y calendario concreto
 
@@ -90,11 +90,30 @@ La API resuelve la cuenta desde el access token. Un id de otra cuenta en el cuer
 
 Esto sigue en el código. No está resuelto.
 
-- El producto ya no importa `apps/web/app/prototipos/`. Fundación vive en `apps/web/app/fundacion/`. El modelo y los horarios compartidos viven en `apps/web/lib/life/`. Los controles de semana que también usa Fundación viven en `apps/web/components/life/`. `app/prototipos/` conserva el laboratorio que la ruta `/prototipos` no muestra sin `MK_LIFE_LAB`.
+- El producto ya no importa `apps/web/app/prototipos/`. Fundación vive en `apps/web/app/fundacion/`. El modelo y los horarios compartidos viven en `apps/web/lib/life/`. Los controles de semana que también usa Fundación viven en `apps/web/components/life/`. `/prototipos/vida` exige `MK_LIFE_LAB`. `/prototipos/experiencia` solo exige el slice de vida.
 - `DurationParts` está aparte de `ClockField` y de `TimeControls`. Ese ciclo ya no existe. `journey-api.ts` no forma un ciclo con `intervention-api.ts`: solo el segundo importa al primero.
 - `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` siguen concentrando demasiadas responsabilidades. No se parten en este cambio.
 - Siguen montados `?legacy=1`, `/semana/acciones` y el organizador de `WeekPlan`. No se retiran hasta demostrar que la pantalla vigente cubre el mismo caso.
 - `PlansScreen`, `PurposeScreen`, `ExcelProfile` y el formulario de plan que solo usaban los tests ya no están. El perfil vigente es `MasterProfileScreen`. La dirección vigente es `DirectionScreen`. El diseño de un plan es `DesignStudio`. `IkigaiCross` sigue porque el cruce vigente (`PurposeIkigaiCross`) no cubre el mismo editor.
+
+## Dónde buscar
+
+No hay una carpeta `features/`. La ruta de Next sigue en `app/`. La pantalla vive en la carpeta de su superficie.
+
+- Fundación: `apps/web/app/fundacion/` y `apps/api/src/journey/life/foundation.service.ts`.
+- Semana de vida, rutina y sesión: `apps/web/app/(member)/semana/SemanaApp.tsx`, `apps/web/components/life/`, `apps/api/src/journey/life/`.
+- Calendario de acciones y organización de `WeekPlan`: `apps/web/components/journey/`, `WeekPlanController`.
+- Planes de la persona y tablero: `JourneyController` y `JourneyService`.
+- Diseño por ámbito: `apps/web/components/member/DesignStudio.tsx` e `InterventionController`.
+- Diagnóstico: `apps/web/app/diagnostico/`, `apps/web/components/diagnostico/`, `DiagnosticController`.
+- Perfil: `MasterProfileScreen` lee `GET /journey/intelligence`. La reevaluación está en `/perfil/reevaluar`.
+- Propósito: `DirectionScreen`, `PurposeSheet` y `JourneyController` en `/journey/direction`, `/journey/purpose` y `/journey/synthesis`.
+- IKIGAI: `apps/web/app/ikigai/`, `apps/web/components/ikigai/`, `@mk/ikigai-engine`.
+- Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`. El cliente solo proyecta títulos breves en `apps/web/lib/catalog-presentation.ts`.
+- Formularios y primitivas: `apps/web/components/ui/`. Las pantallas de miembros todavía no las adoptan.
+- Reglas de dominio que no se reescriben desde una pantalla: Matriz v2 en `packages/matrix-engine`, horario persistido en `apps/api/src/journey/life/schedule.ts`.
+
+`DESIGN.md` imprime unos hex y `apps/web/styles/human-mastery.css` pinta otros. Esa diferencia queda pendiente. No se igualan en una limpieza de documentación.
 
 ## Lo que este mapa no une
 

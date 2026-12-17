@@ -1,6 +1,6 @@
 # Cómo trabajar en Maximus Kratos
 
-El workspace de desarrollo es `/Users/vittoriogambi/maximuskratos`, rama `life/foundation-progression`. El servidor diario es `npm run dev`: web http://localhost:3000, API http://localhost:4000, base `mk_life_phase3`, reloj real de America/Santiago.
+El workspace de desarrollo es `/Users/vittoriogambi/maximuskratos`, rama `life/foundation-progression`. El servidor diario es `npm run dev` con Node 22: web http://localhost:3000, API http://localhost:4000, base `mk_life_phase3`, reloj real de America/Santiago.
 
 ## Reglas
 
@@ -18,6 +18,21 @@ El workspace de desarrollo es `/Users/vittoriogambi/maximuskratos`, rama `life/f
 12. Si cambia la implementación activa de una ruta, actualiza `docs/ROUTE_MAP.md` en el mismo cambio.
 13. No agregues un informe nuevo en la raíz por cada tarea. El historial de fases no se amplía ahí.
 14. Resuelve solo las decisiones técnicas reversibles. Pregunta si el cambio altera el significado del producto, borra datos o sale del entorno local.
+
+## Dónde está cada cosa
+
+El detalle de rutas está en `docs/ROUTE_MAP.md`. La separación de módulos está en `docs/ARCHITECTURE.md`. Esto solo dice dónde entrar:
+
+- Fundación: `apps/web/app/fundacion/`.
+- Semana, rutina y sesión: `apps/web/app/(member)/semana/SemanaApp.tsx` y `apps/web/components/life/`.
+- Planes y diseño: `apps/web/components/member/` e `apps/api/src/journey/intervention/`.
+- Inicio: `apps/web/components/member/StartDashboard.tsx` y `apps/web/components/life/LifeHome.tsx`.
+- Perfil: `apps/web/components/member/MasterProfileScreen.tsx`. Lee `GET /journey/intelligence`.
+- Formularios compartidos: `apps/web/components/ui/`. El horario de una actividad vive en `apps/web/components/life/`.
+- Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`.
+- Reglas de dominio que no se tocan desde una pantalla: `packages/matrix-engine` y `apps/api/src/journey/life/schedule.ts`.
+
+`docs/phase-1/`, `docs/phase-2/`, los markdown `MK_*` de la raíz y los worktrees `maximuskratos-life-*` no son instrucciones activas. `docs/design/MOTION.md` y `docs/design/WIDGETS.md` acompañan a `DESIGN.md`. `ICONOGRAPHY.md`, `UX-WRITING.md` y `VOICE-AND-COPY.md` no mandan el léxico del ciclo de miembros.
 
 ## Qué no contradice esto
 
