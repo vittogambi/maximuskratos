@@ -1,4 +1,5 @@
 import { briefActionTitle } from '@/lib/catalog-presentation';
+import { mondayOf } from '@/lib/life-week';
 import type { CalendarPayload } from '@/lib/journey-api';
 
 export type HomeOccasion = {
@@ -28,10 +29,6 @@ function addDays(iso: string, days: number): string {
 function isoWeekday(iso: string): number {
   const weekday = civil(iso).getUTCDay();
   return weekday === 0 ? 7 : weekday;
-}
-
-function mondayOf(iso: string): string {
-  return addDays(iso, -((civil(iso).getUTCDay() + 6) % 7));
 }
 
 function statusOn(records: CalendarPayload['records'], actionId: string, day: string): string | null {

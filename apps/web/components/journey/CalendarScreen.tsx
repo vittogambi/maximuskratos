@@ -16,6 +16,7 @@ import {
 } from '@/lib/journey-api';
 import { getAccessToken } from '@/lib/auth-storage';
 import { civilDayLabel } from '@/lib/dashboard-next';
+import { mondayOf } from '@/lib/life-week';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
 import {
   WeekPlanStaleError,
@@ -200,12 +201,6 @@ function belongsOnDay(
   const closed = inWeek.filter((row) => row.status === 'DONE' || row.status === 'SKIPPED' || row.status === 'NOT_APPLICABLE').length;
   if (closed >= cap) return false;
   return Boolean(today) && date === today;
-}
-
-function mondayOf(iso: string): string {
-  const weekday = civil(iso).getUTCDay();
-  const lead = (weekday + 6) % 7;
-  return addDays(iso, -lead);
 }
 
 function monthCells(anchor: string): { date: string; inMonth: boolean }[] {

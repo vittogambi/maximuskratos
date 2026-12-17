@@ -1,12 +1,5 @@
 import { getLife } from './life-client';
-import { addIsoDays } from './life-week';
-
-function mondayOfWeek(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const delta = dow === 0 ? -6 : 1 - dow;
-  return addIsoDays(iso, delta);
-}
+import { addIsoDays, mondayOf } from './life-week';
 
 export type DayActivitySummaryDto = {
   date: string;
@@ -47,7 +40,7 @@ export async function fetchCalendarSummary(
 
 /** Returns Monday..Sunday inclusive bounds for the civil week containing `iso`. */
 export function weekBoundsFor(iso: string): { from: string; to: string; weekStart: string } {
-  const ws = mondayOfWeek(iso);
+  const ws = mondayOf(iso);
   return { weekStart: ws, from: ws, to: addIsoDays(ws, 6) };
 }
 
@@ -67,8 +60,8 @@ export function monthGridBoundsFor(iso: string): {
   const firstOfMonth = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-01`;
   const lastDayOfMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const lastOfMonth = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(lastDayOfMonth).padStart(2, '0')}`;
-  const gridStart = mondayOfWeek(firstOfMonth);
-  const lastWeekStart = mondayOfWeek(lastOfMonth);
+  const gridStart = mondayOf(firstOfMonth);
+  const lastWeekStart = mondayOf(lastOfMonth);
   const gridEnd = addIsoDays(lastWeekStart, 6);
 
   const days: Array<{ iso: string; inMonth: boolean; dayNum: number }> = [];
