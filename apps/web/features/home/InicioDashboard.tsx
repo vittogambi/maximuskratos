@@ -8,7 +8,7 @@ import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { AppReveal, useAppEntranceOnce } from '@/components/motion/app-reveal';
 import { APP_MOTION } from '@/components/motion/tokens';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
-import { StartDashboard } from '@/components/member/StartDashboard';
+import { StartDashboard } from '@/features/home/StartDashboard';
 import { apiDiagnosticProfile, type DiagnosticProgressDto, type MasterProfileDto } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { canUseMemberProduct } from '@/lib/member-access';

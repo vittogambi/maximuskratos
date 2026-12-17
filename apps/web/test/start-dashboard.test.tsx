@@ -50,7 +50,7 @@ vi.mock('@/lib/week-plan-api', () => ({
   fetchWeekPlanEntry: fetchWeekEntryMock,
 }));
 
-import { StartDashboard } from '@/components/member/StartDashboard';
+import { StartDashboard } from '@/features/home/StartDashboard';
 
 function matrixRow(partial: Partial<MatrixRow> & Pick<MatrixRow, 'territory' | 'label'>): MatrixRow {
   return {

@@ -54,9 +54,9 @@ import {
   ActionRecordSheet,
   type ActionRecordStatus,
   type RecordTargetAction,
-} from './ActionRecordSheet';
-import { DailyReflectionSheet } from './DailyReflectionSheet';
-import { QuickCaptureSheet } from './QuickCaptureSheet';
+} from '@/components/life/ActionRecordSheet';
+import { DailyReflectionSheet } from '@/components/life/DailyReflectionSheet';
+import { QuickCaptureSheet } from '@/components/life/QuickCaptureSheet';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import styles from './LifeHomeV4.module.css';
 

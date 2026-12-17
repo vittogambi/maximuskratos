@@ -570,7 +570,7 @@ Redirecciones viejas, en `next.config.ts`: `/mente`, `/cuerpo`, `/espiritu`, `/a
 
 | Archivo | Función |
 |---|---|
-| `apps/web/components/member/StartDashboard.tsx` | Pide el tablero y la lectura de retorno. Pinta la tarjeta y la matriz. |
+| `apps/web/features/home/StartDashboard.tsx` | Pide el tablero y la lectura de retorno. Pinta la tarjeta y la matriz. |
 | `apps/web/lib/dashboard-next.ts` | `dashboardNextStep`. Una sola tarjeta, en el orden de la sección 3. |
 | `apps/web/components/member/JourneyMatrix.tsx` | Tabla con desplazamiento horizontal. Enlaces de Descubre, Diseña y Actúa. Los nombres quedan fijos. |
 | `apps/web/lib/territory-ui-copy.ts` | Etiquetas: Sin empezar, En curso, Explorado, etapas del plan, textos de cumplimiento. |

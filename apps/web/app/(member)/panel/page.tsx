@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { InicioDashboard } from '@/components/pages/InicioDashboard';
+import { InicioDashboard } from '@/features/home/InicioDashboard';
 import { lifeSliceEnabled } from '@/lib/life-slice-gate';
 
 export const dynamic = 'force-dynamic';
