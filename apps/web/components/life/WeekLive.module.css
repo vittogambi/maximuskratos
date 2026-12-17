@@ -126,25 +126,30 @@
 }
 
 .scope {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   border-radius: 12px;
   background: var(--mk-surface, #14161a);
   box-shadow: var(--mk-elev-1);
-  max-width: 100%;
+  width: 100%;
+  max-width: 280px;
 }
 
 .scope button {
-  min-height: 36px;
-  padding: 0 11px;
+  min-height: 40px;
+  padding: 0 10px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--color-text-secondary, #a6a9b2);
   font: inherit;
   font-size: 13px;
-  font-weight: 560;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -152,6 +157,38 @@
   background: var(--mk-gold-subtle, rgba(217, 184, 123, 0.16));
   color: var(--color-text, #f3f0ea);
   box-shadow: inset 0 0 0 1px rgba(217, 184, 123, 0.56);
+}
+
+.mobileViewBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--mk-surface, #14161a);
+  border: 1px solid rgba(243, 240, 234, 0.085);
+  width: 100%;
+  max-width: 420px;
+}
+
+.mobileViewBar button {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-secondary, #a6a9b2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mobileViewBar button[aria-selected='true'] {
+  background: var(--mk-gold-subtle, rgba(217, 184, 123, 0.16));
+  color: var(--mk-gold, #ddb878);
+  box-shadow: inset 0 0 0 1px rgba(217, 184, 123, 0.52);
 }
 
 .switchers {
@@ -1253,7 +1290,8 @@
 }
 
 @media (max-width: 767px) {
-  .gridCard {
+  .gridCard[data-cols='7'],
+  .gridCard[data-cols='3'] {
     display: none;
   }
 
@@ -1729,4 +1767,174 @@
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--color-text-secondary, #b8bac0);
+}
+
+/* ─── V12 Mobile Studio: En curso, Now pill, 7-day compact map ─── */
+.rowActiveNow {
+  border-color: rgba(221, 184, 120, 0.42);
+  background: color-mix(in srgb, var(--mk-surface, #14161a) 88%, #ddb878 12%);
+}
+
+.inProgressBadge {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(98, 196, 140, 0.16);
+  color: var(--color-success, #62c48c);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nowPill24 {
+  position: absolute;
+  right: 4px;
+  top: -11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-action, #c4252e);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.mobileWeekMap {
+  display: grid;
+  gap: 12px;
+}
+
+.mobileMapCard {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--mk-surface, #14161a);
+  border: 1px solid rgba(244, 240, 232, 0.08);
+}
+
+.mobileMapHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-text, #f3f1ed);
+}
+
+.mobileMapHead span {
+  font-size: 12px;
+  color: var(--color-text-muted, #8b909c);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileMapCols {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mobileMapColBtn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 240, 232, 0.08);
+  background: var(--mk-canvas, #0c0d10);
+  color: var(--color-text, #f3f1ed);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mobileMapColSelected {
+  border-color: rgba(221, 184, 120, 0.6);
+  background: rgba(221, 184, 120, 0.1);
+}
+
+.mobileMapDow {
+  font-size: 10.5px;
+  color: var(--color-text-muted, #8b909c);
+  font-weight: 600;
+}
+
+.mobileMapNum {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileMapTrack {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  border-radius: 6px;
+  background: rgba(244, 240, 232, 0.04);
+  overflow: hidden;
+}
+
+.mobileMapTrack i {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 3px;
+  opacity: 0.92;
+}
+
+.mobileMapHint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+.mobileMapAction {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(221, 184, 120, 0.35);
+  background: rgba(221, 184, 120, 0.1);
+  color: var(--mk-gold, #ddb878);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobileMapFreeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.mobileMapFreeList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--color-text, #f3f1ed);
+}
+
+.mobileMapFreeList small {
+  color: var(--color-text-secondary, #a6a9b2);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileReviewLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--mk-surface, #14161a);
+  border: 1px solid rgba(244, 240, 232, 0.08);
+  color: var(--color-text, #f3f1ed);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
 }

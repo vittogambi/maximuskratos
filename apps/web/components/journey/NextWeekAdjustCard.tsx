@@ -16,6 +16,8 @@ type PreviewSession = {
   key: string;
   persistedId: string | null;
   activityId: string;
+  exclusive: boolean;
+  compatibleWith: string[];
   activityTitle: string;
   tramoLabel: string | null;
   typeKey: string;
@@ -43,7 +45,10 @@ function extractSessions(
   weekRes: DatedWeekResponse | null,
   tplRes: TemplateResponse | null,
 ): { mode: 'REALIZED' | 'PREVIEW'; sessions: PreviewSession[] } {
-  const metaById = new Map<string, { title: string; typeKey: string; labelsByKey: Map<string, string> }>();
+  const metaById = new Map<
+    string,
+    { title: string; typeKey: string; exclusive: boolean; compatibleWith: string[]; labelsByKey: Map<string, string> }
+  >();
   for (const act of tplRes?.activities ?? []) {
     const labelsByKey = new Map<string, string>();
     for (const line of act.policy?.schedule.lines ?? []) {
@@ -54,6 +59,8 @@ function extractSessions(
     metaById.set(act.id, {
       title: act.policy?.title ?? 'Actividad',
       typeKey: act.policy?.typeKey ?? 'other',
+      exclusive: act.policy?.exclusive ?? true,
+      compatibleWith: [...(act.policy?.schedule.compatibleActivityIds ?? [])],
       labelsByKey,
     });
   }
@@ -62,9 +69,12 @@ function extractSessions(
   const sessions: PreviewSession[] = [];
 
   for (const act of weekRes?.activities ?? []) {
+    const fallbackPolicy = act.policy ?? act.policies?.[act.policies.length - 1];
     const fallbackMeta = metaById.get(act.id) ?? {
-      title: act.policy?.title ?? act.policies?.[act.policies.length - 1]?.title ?? 'Actividad',
-      typeKey: act.policy?.typeKey ?? 'other',
+      title: fallbackPolicy?.title ?? 'Actividad',
+      typeKey: fallbackPolicy?.typeKey ?? 'other',
+      exclusive: fallbackPolicy?.exclusive ?? true,
+      compatibleWith: [...(fallbackPolicy?.schedule.compatibleActivityIds ?? [])],
       labelsByKey: new Map<string, string>(),
     };
 
@@ -76,6 +86,8 @@ function extractSessions(
           key: occ.id ?? `${act.id}:${occ.habitualKey}:${occ.slot}`,
           persistedId: occ.id ?? null,
           activityId: act.id,
+          exclusive: fallbackMeta.exclusive,
+          compatibleWith: fallbackMeta.compatibleWith,
           activityTitle: fallbackMeta.title,
           tramoLabel: fallbackMeta.labelsByKey.get(occ.habitualKey) ?? null,
           typeKey: fallbackMeta.typeKey,
@@ -97,6 +109,8 @@ function extractSessions(
           key: item.ref || `${act.id}:${item.habitualKey}:${idx}`,
           persistedId: null,
           activityId: act.id,
+          exclusive: fallbackMeta.exclusive,
+          compatibleWith: fallbackMeta.compatibleWith,
           activityTitle: fallbackMeta.title,
           tramoLabel: fallbackMeta.labelsByKey.get(item.habitualKey) ?? null,
           typeKey: fallbackMeta.typeKey,

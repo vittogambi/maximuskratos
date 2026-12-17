@@ -86,4 +86,30 @@ describe('next-week-overlap (V11.8.1 Priority A)', () => {
     const ov = detectProspectiveOverlap(baseSessions[0]!, '2026-12-14', '10:00', baseSessions);
     expect(ov).toBeNull();
   });
+
+  it('skips mutually compatible activities (F11: authorized Work + Meals)', () => {
+    const work: OverlapCandidate = {
+      key: 'work-tue',
+      activityId: 'act-work',
+      exclusive: true,
+      compatibleWith: ['act-meal'],
+      activityTitle: 'Trabajo',
+      plannedDay: '2026-12-15',
+      plannedStart: '10:00',
+      plannedEnd: '18:00',
+      nominalMinutes: 480,
+    };
+    const meal: OverlapCandidate = {
+      key: 'meal-tue',
+      activityId: 'act-meal',
+      exclusive: true,
+      compatibleWith: ['act-work'],
+      activityTitle: 'Comidas',
+      plannedDay: '2026-12-15',
+      plannedStart: '14:00',
+      plannedEnd: '15:00',
+      nominalMinutes: 60,
+    };
+    expect(detectProspectiveOverlap(work, '2026-12-15', '10:00', [work, meal])).toBeNull();
+  });
 });

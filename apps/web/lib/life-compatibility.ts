@@ -11,14 +11,23 @@ export type CompatibilitySubject = {
   id: string;
   exclusive?: boolean;
   compatibleWith?: readonly string[] | null;
-  schedule?: { compatibleActivityIds?: readonly string[] | null } | null;
+  schedule?: unknown;
 };
 
 /** Extract the normalized list of compatible peer IDs from either a V4 Activity or API Policy/ScheduleDoc. */
 export function compatibleActivityIdsOf(subject: CompatibilitySubject | null | undefined): string[] {
   if (!subject) return [];
   const direct = subject.compatibleWith ?? [];
-  const fromSchedule = subject.schedule?.compatibleActivityIds ?? [];
+  const rawSched = subject.schedule;
+  const fromSchedule =
+    rawSched &&
+    typeof rawSched === 'object' &&
+    'compatibleActivityIds' in rawSched &&
+    Array.isArray((rawSched as { compatibleActivityIds?: unknown }).compatibleActivityIds)
+      ? ((rawSched as { compatibleActivityIds: unknown[] }).compatibleActivityIds.filter(
+          (id): id is string => typeof id === 'string',
+        ))
+      : [];
   if (direct.length === 0 && fromSchedule.length === 0) return [];
   return [...new Set([...direct, ...fromSchedule])].filter((id) => Boolean(id) && id !== subject.id);
 }

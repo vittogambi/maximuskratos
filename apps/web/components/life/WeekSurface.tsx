@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, PanelRight, Plus, SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/Button';
@@ -410,7 +411,7 @@ export function WeekSurface({
           <div className={styles.leftControls}>
             <div className={styles.scope} role="tablist" aria-label="Alcance">
               <button type="button" role="tab" aria-selected={scope === 'dated'} onClick={() => onScope('dated')}>
-                {viewingCurrent ? 'Esta semana' : 'Semana concreta'}
+                Calendario
               </button>
               <button type="button" role="tab" aria-selected={scope === 'habitual'} onClick={() => onScope('habitual')}>
                 Rutina habitual
@@ -419,26 +420,6 @@ export function WeekSurface({
           </div>
 
           <div className={styles.switchers}>
-            {scope === 'dated' ? (
-              <div className={styles.scope} role="tablist" aria-label="Perspectiva de la semana">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={weekMode === 'organized'}
-                  onClick={() => setWeekMode('organized')}
-                >
-                  Organizada
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={weekMode === 'lived'}
-                  onClick={() => setWeekMode('lived')}
-                >
-                  Vivida
-                </button>
-              </div>
-            ) : null}
             {unifiedGridMode ? (
               <div className={styles.inlineNavGroup} aria-label="Navegación de semana">
                 {onShiftWeek ? (
@@ -481,22 +462,19 @@ export function WeekSurface({
               </div>
             ) : null}
 
-            {!(scope === 'dated' && weekMode === 'lived') ? (
-              <div className={styles.viewMenuWrap}>
-                <button
-                  type="button"
-                  className={`${styles.viewMenuToggle} ${viewMenuOpen ? styles.viewMenuToggleOpen : ''}`}
-                  aria-expanded={viewMenuOpen}
-                  aria-haspopup="true"
-                  aria-label={`Vista: ${period === 'day' ? 'Día' : period === 'span' ? '3 días' : 'Semana'}, ${presentLabel}`}
-                  onClick={() => setViewMenuOpen((v) => !v)}
-                >
-                  <SlidersHorizontal size={13} aria-hidden="true" />
-                  <span>{`${period === 'day' ? 'Día' : period === 'span' ? '3 días' : 'Semana'} · ${presentLabel}`}</span>
-                  <ChevronDown size={13} aria-hidden="true" />
-                </button>
-              </div>
-            ) : null}
+            <div className={styles.viewMenuWrap}>
+              <button
+                type="button"
+                className={`${styles.viewMenuToggle} ${viewMenuOpen || weekMode === 'lived' ? styles.viewMenuToggleOpen : ''}`}
+                aria-expanded={viewMenuOpen}
+                aria-haspopup="dialog"
+                aria-label="Filtrar y opciones de vista"
+                onClick={() => setViewMenuOpen(true)}
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>{weekMode === 'lived' ? 'Registros' : 'Filtrar'}</span>
+              </button>
+            </div>
 
             {unifiedGridMode ? (
               <>
@@ -523,6 +501,45 @@ export function WeekSurface({
             ) : null}
           </div>
         </div>
+
+        {/* Stable 3-column primary view bar: Día (24h timeline) | Agenda (list) | Semana (7-day map / desktop grid) */}
+        {!(scope === 'dated' && weekMode === 'lived') ? (
+          <div className={styles.mobileViewBar} role="tablist" aria-label="Vista del calendario">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={period === 'day' && presentation === 'grid'}
+              onClick={() => {
+                onPeriod('day');
+                onPresentation('grid');
+              }}
+            >
+              Día
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={period === 'day' && presentation === 'list'}
+              onClick={() => {
+                onPeriod('day');
+                onPresentation('list');
+              }}
+            >
+              Agenda
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={period === 'week'}
+              onClick={() => {
+                onPeriod('week');
+                onPresentation('grid');
+              }}
+            >
+              Semana
+            </button>
+          </div>
+        ) : null}
 
         {unifiedGridMode && legendOpen ? (
           <div
@@ -552,58 +569,81 @@ export function WeekSurface({
           </div>
         ) : null}
 
-        {viewMenuOpen && !(scope === 'dated' && weekMode === 'lived') ? (
-          <div className={styles.viewPopover} role="region" aria-label="Opciones de vista">
-            <div className={styles.viewPopoverGroup}>
-              <span className={styles.viewPopoverLabel}>Periodo</span>
-              <div className={styles.segGroup} role="group" aria-label="Periodo">
-                {(
-                  [
-                    ['day', 'Día'],
-                    ['span', '3 días'],
-                    ['week', 'Semana'],
-                  ] as const
-                ).map(([id, label]) => (
+        <BottomSheet
+          open={viewMenuOpen}
+          onOpenChange={setViewMenuOpen}
+          title="Filtrar y opciones de vista"
+          description="Elige cómo consultar esta semana sin cambiar tu rutina."
+        >
+          <div style={{ display: 'grid', gap: 16 }}>
+            {scope === 'dated' ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                <span className={styles.viewPopoverLabel}>Contenido</span>
+                <div className={styles.segGroup} role="group" aria-label="Contenido de la semana" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
                   <button
-                    key={id}
                     type="button"
-                    aria-pressed={period === id}
+                    aria-pressed={weekMode === 'organized'}
                     onClick={() => {
-                      onPeriod(id);
+                      setWeekMode('organized');
                       setViewMenuOpen(false);
                     }}
                   >
-                    {label}
+                    Calendario y estados
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    aria-pressed={weekMode === 'lived'}
+                    onClick={() => {
+                      setWeekMode('lived');
+                      setViewMenuOpen(false);
+                    }}
+                  >
+                    Registros y reflexiones
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className={styles.viewPopoverGroup}>
-              <span className={styles.viewPopoverLabel}>Presentación</span>
-              <div className={styles.segGroup} role="group" aria-label="Presentación">
-                {(
-                  [
-                    ['list', 'Lista'],
-                    ['grid', 'Cuadrícula'],
-                    ['summary', 'Resumen'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={presentation === id}
-                    onClick={() => {
-                      onPresentation(id);
-                      setViewMenuOpen(false);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
+            ) : null}
+            <div style={{ display: 'grid', gap: 8 }}>
+              <span className={styles.viewPopoverLabel}>Presentación avanzada</span>
+              <div className={styles.segGroup} role="group" aria-label="Presentación avanzada" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                <button
+                  type="button"
+                  aria-pressed={period === 'span'}
+                  onClick={() => {
+                    setWeekMode('organized');
+                    onPeriod('span');
+                    onPresentation('list');
+                    setViewMenuOpen(false);
+                  }}
+                >
+                  3 días
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={presentation === 'summary'}
+                  onClick={() => {
+                    setWeekMode('organized');
+                    onPeriod('week');
+                    onPresentation('summary');
+                    setViewMenuOpen(false);
+                  }}
+                >
+                  Resumen 168 h
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={calView === 'month'}
+                  onClick={() => {
+                    setCalView((v) => (v === 'month' ? 'week' : 'month'));
+                    setViewMenuOpen(false);
+                  }}
+                >
+                  {calView === 'month' ? 'Ocultar mes' : 'Ver mes'}
+                </button>
               </div>
             </div>
           </div>
-        ) : null}
+        </BottomSheet>
 
         {/* Single date header: in desktop Week+Grid mode, TimeGrid renders the unified marker header; show LivingDateStrip only when Month is toggled or in list/day/lived views */}
         {scope === 'dated' && (!unifiedGridMode || calView === 'month') ? (
@@ -692,16 +732,23 @@ export function WeekSurface({
                 onRow={onRow}
                 onProposeMove={onProposeMove}
               />
-              <div className={styles.gridFallback}>
-                <DayList
-                  day={focusDay}
-                  weekStart={weekStart}
-                  projection={projection}
-                  activities={activities}
-                  now={showNow ? now : null}
-                  onRow={onRow}
-                />
-              </div>
+              {days.length > 1 ? (
+                <div className={styles.gridFallback}>
+                  <MobileWeekMap
+                    weekStart={weekStart}
+                    todayIso={today}
+                    focusDay={focusDay}
+                    activities={activities}
+                    freeSessions={freeSessions}
+                    onPickDay={(day) => {
+                      onFocusDay(day);
+                      onPeriod('day');
+                      onPresentation('grid');
+                    }}
+                    onOpenFree={() => onGap?.(focusDay, 9 * 60)}
+                  />
+                </div>
+              ) : null}
             </>
           ) : (
             <div className={period === 'span' ? styles.columns : undefined} data-count={days.length}>
@@ -801,60 +848,73 @@ function DayList({
         </h3>
       ) : null}
 
-      {clock.length > 0 ? (
-        <ul className={styles.list}>
-          {clock.map((row, index) => {
-            const text = rowText(row);
-            const owner = activityOwner(activities, row.activityId);
-            const type = owner?.type ?? 'other';
-            const color = typeColor(type);
-            const next = clock[index + 1];
-            const gap = next && row.piece === 'whole' && next.piece === 'whole' ? next.order - (row.order + row.minutes) : 0;
-            const showNowLine = now !== null && !marked && now < row.order && row.order > 0;
-            if (showNowLine) marked = true;
+      {clock.length > 0 ? (() => {
+        const activeKeys = new Set(
+          now !== null
+            ? clock.filter((r) => now >= r.order && now < r.order + r.minutes).map((r) => r.key)
+            : [],
+        );
+        const hasActiveNow = activeKeys.size > 0;
+        return (
+          <ul className={styles.list}>
+            {clock.map((row, index) => {
+              const text = rowText(row);
+              const owner = activityOwner(activities, row.activityId);
+              const type = owner?.type ?? 'other';
+              const color = typeColor(type);
+              const next = clock[index + 1];
+              const gap = next && row.piece === 'whole' && next.piece === 'whole' ? next.order - (row.order + row.minutes) : 0;
+              const isInProgress = activeKeys.has(row.key);
+              const showNowLine = !hasActiveNow && now !== null && !marked && now < row.order && row.order > 0;
+              if (showNowLine) marked = true;
 
-            return (
-              <li key={row.key} style={{ display: 'grid', gap: '8px' }}>
-                {showNowLine ? <Now /> : null}
-                <div className={styles.rowWrap}>
-                  <div className={styles.whenCol} aria-hidden="true">
-                    <span className={styles.whenStart}>{text.start}</span>
-                    <span>{text.end}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.row}
-                    onClick={() => onRow(row)}
-                    aria-label={`${text.title}, ${text.start} a ${text.end}, ${text.detail}`}
-                  >
-                    <i className={styles.rail} style={{ background: color }} />
-                    <span
-                      className={styles.iconBadge}
-                      style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+              return (
+                <li key={row.key} style={{ display: 'grid', gap: '8px' }}>
+                  {showNowLine ? <Now /> : null}
+                  <div className={styles.rowWrap}>
+                    <div className={styles.whenCol} aria-hidden="true">
+                      <span className={styles.whenStart}>{text.start}</span>
+                      <span>{text.end}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`${styles.row} ${isInProgress ? styles.rowActiveNow : ''}`}
+                      onClick={() => onRow(row)}
+                      aria-label={`${text.title}, ${text.start} a ${text.end}${isInProgress && now !== null ? `, en curso a las ${clockText(now)}` : ''}, ${text.detail}`}
                     >
-                      <TypeMark type={type} catalogKey={owner?.catalogKey} size={16} />
-                    </span>
-                    <span className={styles.rowCopy}>
-                      <span className={styles.rowTitle}>{text.title}</span>
-                      <span className={styles.rowDetail}>{text.detail}</span>
-                    </span>
-                    <span className={styles.meta}>{text.badge}</span>
-                  </button>
-                </div>
-                {onGap && gap >= 60 ? (
-                  <div className={styles.gap}>
-                    <button type="button" onClick={() => onGap(day, row.order + row.minutes)}>
-                      <span>{clockText(row.order + row.minutes)}</span>
-                      <span>Ubicar sesión en esta franja</span>
+                      <i className={styles.rail} style={{ background: color }} />
+                      <span
+                        className={styles.iconBadge}
+                        style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+                      >
+                        <TypeMark type={type} catalogKey={owner?.catalogKey} size={16} />
+                      </span>
+                      <span className={styles.rowCopy}>
+                        <span className={styles.rowTitle}>{text.title}</span>
+                        <span className={styles.rowDetail}>
+                          {isInProgress && now !== null ? `En curso, ${clockText(now)}` : text.detail}
+                        </span>
+                      </span>
+                      <span className={isInProgress ? styles.inProgressBadge : styles.meta}>
+                        {isInProgress ? 'En curso' : text.badge}
+                      </span>
                     </button>
                   </div>
-                ) : null}
-              </li>
-            );
-          })}
-          {now !== null && !marked ? <li><Now /></li> : null}
-        </ul>
-      ) : (
+                  {onGap && gap >= 60 ? (
+                    <div className={styles.gap}>
+                      <button type="button" onClick={() => onGap(day, row.order + row.minutes)}>
+                        <span>{clockText(row.order + row.minutes)}</span>
+                        <span>Ubicar sesión en esta franja</span>
+                      </button>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+            {!hasActiveNow && now !== null && !marked ? <li><Now /></li> : null}
+          </ul>
+        );
+      })() : (
         <div className={styles.banner}>
           <p>{emptyDayNote}</p>
         </div>
@@ -1104,9 +1164,10 @@ function TimeGrid({
   const hours24 = Array.from({ length: 24 }, (_, h) => h);
 
   return (
-    <div className={styles.gridCard}>
-      {/* Unified Sticky Calendar Header Row (replaces duplicate date strip on desktop week grid) */}
-      <div className={styles.gridHeaderRow} style={{ ['--days' as string]: String(days.length) }}>
+    <div className={styles.gridCard} data-cols={days.length}>
+      {/* Unified Sticky Calendar Header Row (only in multi-day grid; 1-day view uses LivingDateStrip above) */}
+      {days.length > 1 ? (
+        <div className={styles.gridHeaderRow} style={{ ['--days' as string]: String(days.length) }}>
         <div className={styles.gridHeaderCorner} aria-hidden="true" />
         {days.map((day) => {
           const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
@@ -1153,7 +1214,8 @@ function TimeGrid({
             </button>
           );
         })}
-      </div>
+        </div>
+      ) : null}
 
       {/* Scrollable 24-hour proportional canvas */}
       <div className={styles.gridScroll} ref={scrollRef}>
@@ -1198,11 +1260,13 @@ function TimeGrid({
                 }}
               >
                 {now !== null && iso === todayIso ? (
-                  <i
+                  <div
                     className={styles.nowBar24}
                     style={{ top: `${(now / 1440) * 100}%` }}
                     aria-hidden="true"
-                  />
+                  >
+                    {days.length === 1 ? <span className={styles.nowPill24}>{clockText(now)}</span> : null}
+                  </div>
                 ) : null}
 
                 {dragState && dragState.toDay === day ? (
@@ -1717,6 +1781,93 @@ function PendingList({
       <Button variant="secondary" block onClick={onAdd}>
         Añadir actividad
       </Button>
+    </section>
+  );
+}
+
+function MobileWeekMap({
+  weekStart,
+  todayIso,
+  focusDay,
+  activities,
+  freeSessions,
+  onPickDay,
+  onOpenFree,
+}: {
+  weekStart: string;
+  todayIso: string;
+  focusDay: number;
+  activities: Activity[];
+  freeSessions: { id: string; name: string; minutes: number; type: ActivityType }[];
+  onPickDay: (day: number) => void;
+  onOpenFree: () => void;
+}) {
+  return (
+    <section className={styles.mobileWeekMap} aria-label="Mapa compacto de la semana" data-testid="mobile-week-map">
+      <div className={styles.mobileMapCard}>
+        <div className={styles.mobileMapHead}>
+          <strong>Mapa de horarios</strong>
+          <span>00 a 24 h</span>
+        </div>
+        <div className={styles.mobileMapCols}>
+          {WEEKDAYS.map((day) => {
+            const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
+            const dayBlocks = blocksOnDay(activities, day);
+            const isSelected = day === focusDay;
+            const isToday = Boolean(iso && iso === todayIso);
+            return (
+              <button
+                key={day}
+                type="button"
+                className={`${styles.mobileMapColBtn} ${isSelected ? styles.mobileMapColSelected : ''}`}
+                aria-label={`${DAY_LABEL[day]} ${iso ? Number(iso.slice(8)) : ''}, abrir vista de día`}
+                aria-current={isToday ? 'date' : undefined}
+                onClick={() => onPickDay(day)}
+              >
+                <span className={styles.mobileMapDow}>{DAY_SHORT[day]}</span>
+                <strong className={styles.mobileMapNum}>{iso ? Number(iso.slice(8)) : day}</strong>
+                <span className={styles.mobileMapTrack} aria-hidden="true">
+                  {dayBlocks.map((block, idx) => (
+                    <i
+                      key={`${block.activity.id}-${idx}`}
+                      style={{
+                        top: `${block.top}%`,
+                        height: `${Math.max(2.2, block.height)}%`,
+                        background: typeColor(block.activity.type),
+                      }}
+                    />
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className={styles.mobileMapHint}>Pulsa cualquier día para ver y organizar sus horarios.</p>
+      </div>
+
+      {freeSessions.length > 0 ? (
+        <div className={styles.mobileMapCard}>
+          <div className={styles.mobileMapHead}>
+            <strong>Por organizar ({freeSessions.length})</strong>
+            <button type="button" className={styles.mobileMapAction} onClick={onOpenFree}>
+              Elegir día y hora
+            </button>
+          </div>
+          <ul className={styles.mobileMapFreeList}>
+            {freeSessions.slice(0, 6).map((item) => (
+              <li key={item.id}>
+                <span>{labelOf(item.name)}</span>
+                <small>{formatMinutes(item.minutes)}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <Link href="/semana/revision" className={styles.mobileReviewLink}>
+        <span>Revisar esta semana</span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
     </section>
   );
 }

@@ -13,6 +13,7 @@ import { getAccessToken } from '@/lib/auth-storage';
 import { getLife, getLifeSessionGeneration, getLifeShared, postLife, setLifeSessionScope } from '@/lib/life-client';
 import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life-overlay';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/lib/life-save';
+import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life-compatibility';
 import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life-week';
 import { mergeV4IntoDoc } from '@/lib/life-schedule-map';
 import { ConflictSheet } from '@/app/prototipos/vida/v4/ConflictSheet';
@@ -370,7 +371,8 @@ export function SemanaApp() {
 
   const activities = (template?.activities ?? []).filter((row) => !row.archivedAt);
   const editing = activities.find((row) => row.id === editingId) ?? null;
-  const inventory = activities.map(toInventoryActivity);
+  const inventory = useMemo(() => activities.map(toInventoryActivity), [activities]);
+  const compatMap = useMemo(() => buildCompatibilityMap(inventory), [inventory]);
   const report = useMemo(() => analyzeWeek(inventory), [inventory]);
   const metrics = template?.metrics ?? [];
   const liveSnapshot = dated ?? snapshot;
@@ -384,6 +386,22 @@ export function SemanaApp() {
         : datedMode === 'REALIZED' && !viewingCurrent
           ? 'Semana persistida'
           : 'Semana actual';
+
+  async function authorizeHabitualCompatibility(activityAId: string, activityBId: string) {
+    const actA = activities.find((a) => a.id === activityAId);
+    const actB = activities.find((a) => a.id === activityBId);
+    const res = await commit('compat', '/life/compatibilities', {
+      commandKey: commandKey('compat'),
+      activityAId,
+      activityBId,
+      allowed: true,
+      expectedRevisionA: actA?.policyRevision,
+      expectedRevisionB: actB?.policyRevision,
+    });
+    if (res.ok) {
+      setSummaryBump((b) => b + 1);
+    }
+  }
 
   async function createActivity(title: string, typeKey: string, incorporation: Incorporation, catalogKey: string | null) {
     if (typeKey === 'sleep' || catalogKey === 'sleep') {
@@ -677,7 +695,7 @@ export function SemanaApp() {
           <HabitualLibrary
             template={template}
             report={report}
-            datedTabLabel={viewingCurrent ? 'Esta semana' : 'Semana concreta'}
+            datedTabLabel="Calendario"
             onSelectDated={() => goWeek(currentMonday, 'dated')}
             onEdit={(id) => {
               setError(null);
@@ -845,9 +863,20 @@ export function SemanaApp() {
               Ocio: 'Tiempo personal',
             };
             const names = Array.from(new Set(hits.map((h) => cleanMap[h.name] ?? h.name)));
+            const conflictHits = hits.filter(
+              (h) => resolveOverlapKind(openSession.activityId, h.activityId, compatMap) === 'conflict',
+            );
+            if (conflictHits.length === 0) {
+              return {
+                kind: 'allowed' as const,
+                names,
+                rangeLabel: `${start} a ${endClock?.end ?? start}`,
+              };
+            }
+            const conflictNames = Array.from(new Set(conflictHits.map((h) => cleanMap[h.name] ?? h.name)));
             return {
               kind: 'conflict' as const,
-              names,
+              names: conflictNames,
               rangeLabel: `${start} a ${endClock?.end ?? start}`,
             };
           }}
@@ -981,6 +1010,13 @@ export function SemanaApp() {
         const overlapHits = (targetDayRow?.clock ?? []).filter(
           (r) => r.sourceId !== session.id && r.order < targetEndMin && r.order + r.minutes > targetStartMin,
         );
+        const conflictHits = overlapHits.filter(
+          (h) => resolveOverlapKind(session.activityId, h.activityId, compatMap) === 'conflict',
+        );
+        const allowedHits = overlapHits.filter(
+          (h) => resolveOverlapKind(session.activityId, h.activityId, compatMap) === 'allowed',
+        );
+        const firstConflictPeerId = conflictHits[0]?.activityId ?? null;
         return (
           <BottomSheet
             open
@@ -1003,6 +1039,17 @@ export function SemanaApp() {
                 >
                   Confirmar movimiento
                 </Button>
+                {firstConflictPeerId ? (
+                  <Button
+                    variant="secondary"
+                    block
+                    loading={pendingControl === 'compat'}
+                    disabled={pendingControl !== null && pendingControl !== 'compat'}
+                    onClick={() => void authorizeHabitualCompatibility(session.activityId, firstConflictPeerId)}
+                  >
+                    Pueden coincidir habitualmente
+                  </Button>
+                ) : null}
                 <Button
                   variant="secondary"
                   block
@@ -1043,15 +1090,19 @@ export function SemanaApp() {
                   <span className={weekLiveStyles.moveBoxTime}>{`${toStart}–${toEnd}`}</span>
                 </div>
               </div>
-              {overlapHits.length > 0 ? (
+              {conflictHits.length > 0 ? (
                 <div className={weekLiveStyles.overlapCard} role="alert">
                   <p className={weekLiveStyles.moveScopeNote} style={{ color: '#f3f0ea' }}>
-                    {`Coincide con ${overlapHits.map((h) => h.name).join(', ')} en esta franja.`}
+                    {`Coincide con ${Array.from(new Set(conflictHits.map((h) => h.name))).join(', ')} en esta franja. Puedes mover esta sesión igual o autorizar que coincidan habitualmente.`}
                   </p>
                 </div>
+              ) : allowedHits.length > 0 ? (
+                <p className={weekLiveStyles.moveScopeNote}>
+                  {`Coincidencia autorizada con ${Array.from(new Set(allowedHits.map((h) => h.name))).join(', ')}.`}
+                </p>
               ) : (
                 <p className={weekLiveStyles.moveScopeNote}>
-                  Sin coincidencias registradas en esta franja.
+                  Sin coincidencias en esta franja.
                 </p>
               )}
               <p className={weekLiveStyles.moveScopeNote}>

@@ -5,8 +5,13 @@
  * and previous-day overnight tails are detected accurately without false positives on contiguous ranges.
  */
 
+import { areActivitiesCompatible } from '@/lib/life-compatibility';
+
 export type OverlapCandidate = {
   key: string;
+  activityId?: string;
+  exclusive?: boolean;
+  compatibleWith?: readonly string[];
   activityTitle: string;
   tramoLabel?: string | null;
   plannedDay: string | null;
@@ -85,6 +90,16 @@ export function detectProspectiveOverlap(
   for (const other of sessions) {
     if (other.key === selected.key) continue;
     if (!other.plannedDay || !other.plannedStart) continue;
+    if (
+      selected.activityId &&
+      other.activityId &&
+      areActivitiesCompatible(
+        { id: selected.activityId, exclusive: selected.exclusive, compatibleWith: selected.compatibleWith },
+        { id: other.activityId, exclusive: other.exclusive, compatibleWith: other.compatibleWith },
+      )
+    ) {
+      continue;
+    }
     // Only consider sessions within ±1 civil day of targetDay (covers prev-day overnight tails and next-day mornings)
     const dayDiff = isoDayDiff(targetDay, other.plannedDay);
     if (Math.abs(dayDiff) > 1) continue;
