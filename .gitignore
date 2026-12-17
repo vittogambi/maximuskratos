@@ -21,9 +21,14 @@ apps/api/dist
 apps/api/dist-*/
 apps/web/.next
 apps/web/.next-*/
-docs/*
-!docs/ARCHITECTURE.md
-!docs/ROUTE_MAP.md
+# Informes generados y capturas dentro de docs. La arquitectura y el producto sí se versionan.
+docs/ui/evidence/
+docs/ui/explorations/
+docs/work/
+docs/**/*.png
+docs/**/*.webm
+docs/**/*.zip
+docs/**/*.pdf
 _archive/
 presentation/
 
