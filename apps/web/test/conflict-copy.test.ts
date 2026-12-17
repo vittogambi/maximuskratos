@@ -31,7 +31,7 @@ describe('explainConflicts', () => {
     ];
     const report = analyzeWeek(activities);
     expect(explainConflicts(activities, report.conflicts)[0]?.sentence).toBe(
-      'De lunes a viernes, Descanso y Trabajo coinciden de 17:00 a 18:00.',
+      'De lunes a viernes, Descanso y Trabajo coinciden de 17:00 a 18:00 (5 coincidencias de 1 h).',
     );
   });
 });

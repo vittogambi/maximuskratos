@@ -30,7 +30,7 @@ describe('sleep nights and civil bedtime', () => {
       pattern('week', [7, 1, 2, 3, 4], '23:00', '07:00'),
       pattern('weekend', [5, 6], '01:00', '09:00'),
     ]);
-    expect(assessed.issues.overlap).toEqual([]);
+    expect(assessed.issues.overlap).toEqual([5]);
     expect(assessed.overlap).toMatch(/viernes/i);
     expect(assessed.distinct).toBe(false);
     expect(assessed.report.occupiedMinutes).toBeLessThan(assessed.declaredMinutes);

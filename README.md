@@ -12,7 +12,7 @@ Aplicación web para que una persona registre su rutina, diseñe cambios y los s
 
 ## Requisitos locales
 
-- Node 22.
+- Node 22. El archivo `.nvmrc` fija esa versión. En una terminal nueva, desde la raíz del repositorio, `nvm use` la selecciona. Si aún no está instalada, `nvm install` la descarga. No hace falta cambiar el Node global de la máquina.
 - Docker Desktop, para el Postgres del `docker-compose.yml`.
 - El contenedor publica PostgreSQL en `127.0.0.1:5433`.
 
@@ -79,3 +79,5 @@ No hay un comando único de lint. `npm run build` cubre la compilación de paque
 - Reglas para quien modifica el código: `AGENTS.md`.
 - Diseño de interfaz: `DESIGN.md`.
 - Pendientes de producto V12.1: `DELTA_V12_1.md` y `GUIA_ACEPTACION_HUMANA_V12_1.md`.
+
+`docs/ARCHITECTURE.md` y `docs/ROUTE_MAP.md` son la documentación vigente del código que corre. El resto de `docs/` (fases, producto antiguo, diseño, historial, filosofía, auditorías de copy y capturas) queda en el disco como material local. No entra en este repositorio ni sustituye al mapa de rutas.

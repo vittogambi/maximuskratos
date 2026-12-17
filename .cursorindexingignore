@@ -15,6 +15,19 @@ phase-*/
 apps/web/app/prototipos/**/phase-*-evidence/
 apps/web/app/prototipos/**/phase-3.5*/
 
+# Documentación local que no es el mapa vigente. Sigue en el disco.
+docs/phase-1/
+docs/phase-2/
+docs/historial/
+docs/design-history/
+docs/philosophy/
+docs/copy-audit-player/
+docs/product/
+docs/design/
+docs/ui/
+docs/work/
+docs/README.md
+
 # Informes históricos de la raíz. Siguen versionados.
 # Visibles a propósito: README.md, AGENTS.md, DESIGN.md, PRODUCTO_VIABLE.md,
 # DELTA_V12_1.md, GUIA_ACEPTACION_HUMANA_V12_1.md, docs/ARCHITECTURE.md, docs/ROUTE_MAP.md.

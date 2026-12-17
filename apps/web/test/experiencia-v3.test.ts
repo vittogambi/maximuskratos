@@ -119,10 +119,20 @@ describe('V3 smart activity configuration and UX writing invariants', () => {
     expect(commuteEstimateMinutes(30, 2, 5)).toBe(300);
   });
 
-  it('starts work clock mode empty when choosing schedule mode', () => {
+  it('starts work as an editable weekday suggestion the person can confirm', () => {
     const work = activityFromSuggestion(suggestionByKey('work')!, 'work', 'INCORPORATED');
     const ask = initialAsk(work);
-    expect(scheduleFromAsk(ask)).toBeNull();
+    expect(ask).toEqual({
+      kind: 'clock',
+      days: [1, 2, 3, 4, 5],
+      start: '09:00',
+      end: '17:00',
+      suggestion: true,
+    });
+    expect(scheduleFromAsk(ask)).toEqual({
+      kind: 'clock',
+      ranges: [{ id: 'range', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', spansNextDay: false }],
+    });
   });
 });
 
@@ -251,7 +261,7 @@ describe('V3.1 non-repetitive review summaries and factual observations', () => 
     const report = analyzeWeek(routine);
     const obs = buildTimeObservations(routine, report);
     expect(obs.length).toBe(3);
-    expect(obs[0]).toMatch(/101 h.*60,1%/i);
+    expect(obs[0]).toBe('Descanso y trabajo concentran juntos 101 h.');
     expect(obs[1]).toMatch(/8 h.*17 h/i);
     expect(obs[2]).toMatch(/14 h.*flexibl/i);
     for (const line of obs) {

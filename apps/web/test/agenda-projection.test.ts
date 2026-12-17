@@ -144,7 +144,7 @@ describe('sleep nights', () => {
     expect(sleepNightIssues([
       { id: 'd', days: [1], start: '23:00', end: '07:00', spansNextDay: true },
       { id: 'e', days: [1], start: '22:00', end: '06:00', spansNextDay: true },
-    ]).overlap).toEqual([1]);
+    ]).overlap).toEqual([1, 2]);
     expect(sleepClockOverlap([
       { id: 'thu', days: [4], start: '23:00', end: '07:00', spansNextDay: true },
       { id: 'fri', days: [5], start: '01:00', end: '09:00', spansNextDay: false },
