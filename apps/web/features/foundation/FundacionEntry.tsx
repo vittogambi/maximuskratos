@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { FoundationApp } from '@/app/fundacion/FoundationApp';
+import { FoundationApp } from '@/features/foundation/legacy/FoundationApp';
 import { FoundationV4App } from './FoundationV4App';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { safeNextPath } from '@/lib/auth/auth-redirect';

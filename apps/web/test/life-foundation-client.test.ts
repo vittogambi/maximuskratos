@@ -3,7 +3,7 @@ import {
   foundationUserMessage,
   looksTechnical,
   saveStatusLabel,
-} from '@/lib/life/foundation-client';
+} from '@/features/foundation/foundation-client';
 
 describe('foundation save messages', () => {
   it('never surfaces Invalid access token in the agenda', () => {

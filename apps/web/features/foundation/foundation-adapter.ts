@@ -10,7 +10,7 @@ import {
   FoundationDraftSaver,
   type FlushResult,
   type PersistTransport,
-} from '@/lib/life/foundation-draft-saver';
+} from '@/features/foundation/foundation-draft-saver';
 import { emptyState, type PrototypeState, type ReviewGroup } from '@/lib/life/model';
 import {
   askFromSaved,

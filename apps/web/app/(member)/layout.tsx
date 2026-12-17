@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/AppShell';
-import { FoundationMemberGate } from '@/components/life/FoundationMemberGate';
+import { FoundationMemberGate } from '@/features/foundation/FoundationMemberGate';
 
 export default function MemberLayout({ children }: { children: ReactNode }) {
   return (

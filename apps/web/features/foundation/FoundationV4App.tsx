@@ -17,17 +17,17 @@ import {
 } from '@/lib/life/time';
 import { inventoryReady } from '@/lib/life/progression';
 import { isDraftPayload, payloadToState } from '@/lib/life/draft-map';
-import { type FlushResult } from '@/lib/life/foundation-draft-saver';
+import { type FlushResult } from '@/features/foundation/foundation-draft-saver';
 import {
   foundationFetch,
   foundationUserMessage,
   saveStatusLabel,
   type FoundationSaveKind,
-} from '@/lib/life/foundation-client';
+} from '@/features/foundation/foundation-client';
 import {
   createFoundationIntegrationAdapter,
   prototypeStateToDraft,
-} from '@/lib/life/foundation-adapter';
+} from '@/features/foundation/foundation-adapter';
 import {
   applySchedule,
   askFromSaved,
@@ -53,8 +53,8 @@ import {
   SleepFlexScene,
   SleepModeScene,
   WelcomeScene,
-} from '@/app/fundacion/FoundationScenes';
-import { WeeklyTimeBudget, WeeklyTimeline } from '@/app/fundacion/Visualizations';
+} from '@/features/foundation/FoundationScenes';
+import { WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
 import styles from '@/components/life/FoundationTokens.module.css';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 

@@ -4,7 +4,7 @@ import {
   createFoundationIntegrationAdapter,
   draftToPrototypeState,
   prototypeStateToDraft,
-} from '@/lib/life/foundation-adapter';
+} from '@/features/foundation/foundation-adapter';
 import { freshDraft } from '@/lib/life/experience-model';
 import { v2Habitual } from '@/lib/life/prototype-life';
 

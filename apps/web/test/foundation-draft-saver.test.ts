@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stateToPayload } from '@/lib/life/draft-map';
-import { FoundationDraftSaver } from '@/lib/life/foundation-draft-saver';
+import { FoundationDraftSaver } from '@/features/foundation/foundation-draft-saver';
 import { emptyState, type PrototypeState } from '@/lib/life/model';
 
 function sample(times: number): PrototypeState {

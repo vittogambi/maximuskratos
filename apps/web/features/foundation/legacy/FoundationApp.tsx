@@ -5,31 +5,31 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Logo } from '@/components/logo';
 import { isDraftPayload, payloadToState, stateToPayload } from '@/lib/life/draft-map';
-import { FoundationDraftSaver, type FlushResult } from '@/lib/life/foundation-draft-saver';
+import { FoundationDraftSaver, type FlushResult } from '@/features/foundation/foundation-draft-saver';
 import {
   foundationFetch,
   foundationUserMessage,
   saveStatusLabel,
   type FoundationSaveKind,
-} from '@/lib/life/foundation-client';
+} from '@/features/foundation/foundation-client';
 import { countRangeCopy } from '@/lib/life/schedule-contract';
 import { incorporatedSides, versionContrast } from '@/lib/life/draft-versions';
-import { ActivitySheet } from '@/app/fundacion/ActivitySheet';
+import { ActivitySheet } from '@/features/foundation/legacy/ActivitySheet';
 import { ConflictSheet } from '@/components/life/ConflictSheet';
 import { dockAction, progressIndex, progressLabel } from '@/lib/life/flow';
 import { clampStep, firstIncompleteStep, recoveryCopy, stepTone } from '@/lib/life/progression';
 import styles from '@/components/life/Fundacion.module.css';
 import { InsightScreen } from '@/components/life/InsightScreen';
-import { InventoryScreen } from '@/app/fundacion/InventoryScreen';
+import { InventoryScreen } from '@/features/foundation/legacy/InventoryScreen';
 import { emptyState, type PrototypeState, type WeekView } from '@/lib/life/model';
 import { prototypeReducer } from '@/lib/life/reducer';
-import { DoneScreen, ReviewScreen } from '@/app/fundacion/ReviewScreen';
-import { SetupScreen } from '@/app/fundacion/SetupScreen';
+import { DoneScreen, ReviewScreen } from '@/features/foundation/legacy/ReviewScreen';
+import { SetupScreen } from '@/features/foundation/legacy/SetupScreen';
 import { confirmationBlockers, groupStatuses } from '@/lib/life/sufficiency';
 import { nextPendingActivity } from '@/lib/life/copy';
 import { analyzeWeek, overloadWarning, type ConflictPair } from '@/lib/life/time';
 import { firstBusyDay } from '@/lib/life/blocks';
-import { WeekBoard } from '@/app/fundacion/WeekBoard';
+import { WeekBoard } from '@/features/foundation/legacy/WeekBoard';
 
 export function FoundationApp({
   token: _token,

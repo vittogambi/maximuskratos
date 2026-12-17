@@ -62,7 +62,7 @@ import {
   type Draft,
 } from '@/lib/life/experience-model';
 import { CompactClock, DaySelector, DurationPillsEditor, FrequencyCounter, NightIntervalBar } from '@/components/life/TimeControls';
-import { TimeDistributionChart, WeeklyTimeBudget, WeeklyTimeline } from '@/app/fundacion/Visualizations';
+import { TimeDistributionChart, WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
 import { AnimatedMinutes, RevealBlock } from '@/components/motion/MkMotion';
 import styles from '@/components/life/FoundationTokens.module.css';
 

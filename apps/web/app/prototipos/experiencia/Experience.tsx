@@ -42,8 +42,8 @@ import {
   SleepFlexScene,
   SleepModeScene,
   WelcomeScene,
-} from '@/app/fundacion/FoundationScenes';
-import { WeeklyTimeBudget, WeeklyTimeline } from '@/app/fundacion/Visualizations';
+} from '@/features/foundation/FoundationScenes';
+import { WeeklyTimeBudget, WeeklyTimeline } from '@/features/foundation/Visualizations';
 import { DirectionalStage, MkMotionProvider } from '@/components/motion/MkMotion';
 import styles from '@/components/life/FoundationTokens.module.css';
 

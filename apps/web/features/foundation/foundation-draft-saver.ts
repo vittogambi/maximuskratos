@@ -3,7 +3,7 @@ import { fingerprintActivities } from '@/lib/life/schedule-contract';
 import {
   foundationUserMessage,
   type FoundationSaveKind,
-} from '@/lib/life/foundation-client';
+} from '@/features/foundation/foundation-client';
 import type { DraftPayload } from '@/lib/life/draft-map';
 
 export type PersistDetails = {

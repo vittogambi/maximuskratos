@@ -172,7 +172,7 @@ describe('frequency 32 regression', () => {
   });
 
   it('no longer fills 09:00-18:00 when choosing days and no longer coerces times with || 0', () => {
-    const sheet = readFileSync('app/fundacion/ActivitySheet.tsx', 'utf8');
+    const sheet = readFileSync('features/foundation/legacy/ActivitySheet.tsx', 'utf8');
     expect(sheet).not.toContain("times: Number(event.target.value) || 0");
     expect(sheet).not.toContain("start: range.start || '09:00'");
     expect(sheet).not.toContain("setSessionClock(schedule, anchor.id, '18:00', '19:00')");

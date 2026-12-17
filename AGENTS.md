@@ -23,7 +23,7 @@ El workspace de desarrollo es `/Users/vittoriogambi/maximuskratos`, rama `life/f
 
 El detalle de rutas está en `docs/ROUTE_MAP.md`. La separación de módulos está en `docs/ARCHITECTURE.md`. Esto solo dice dónde entrar:
 
-- Fundación: `apps/web/app/fundacion/`.
+- Fundación: la ruta en `apps/web/app/fundacion/` y las pantallas en `apps/web/features/foundation/`.
 - Semana, rutina y sesión: `apps/web/app/(member)/semana/SemanaApp.tsx` y `apps/web/components/life/`.
 - Planes y diseño: `apps/web/components/member/` e `apps/api/src/journey/intervention/`.
 - Inicio: `apps/web/components/member/StartDashboard.tsx` y `apps/web/components/life/LifeHome.tsx`.

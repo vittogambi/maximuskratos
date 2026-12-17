@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { FundacionEntry } from './FundacionEntry';
+import { FundacionEntry } from '@/features/foundation/FundacionEntry';
 
 function FoundationPending() {
   return (
