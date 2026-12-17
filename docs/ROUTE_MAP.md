@@ -68,5 +68,5 @@ No los trates como la pantalla vigente.
 
 - `PlansScreen`, `PurposeScreen` y `ExcelProfile` se retiraron. El recorrido usa `PlansIndex`, `DirectionScreen` y `MasterProfileScreen`.
 - `app/prototipos/vida`: `/prototipos/vida` responde 404 si falta el slice o `MK_LIFE_LAB`.
-- `app/prototipos/experiencia`: `/prototipos/experiencia` responde 404 solo si falta el slice. No exige `MK_LIFE_LAB`. Con el desarrollo diario encendido, esa ruta sigue disponible. Cambiar esa compuerta es una decisión de producto.
+- `app/prototipos/experiencia`: `/prototipos/experiencia` responde 404 si falta el slice o `MK_LIFE_LAB`, igual que `/prototipos/vida`. Los componentes siguen en disco.
 - El producto no importa esos módulos. No son el recorrido.

@@ -90,7 +90,7 @@ La API resuelve la cuenta desde el access token. Un id de otra cuenta en el cuer
 
 Esto sigue en el código. No está resuelto.
 
-- El producto ya no importa `apps/web/app/prototipos/`. Fundación vive en `apps/web/app/fundacion/`. El modelo y los horarios compartidos viven en `apps/web/lib/life/`. Los controles de semana que también usa Fundación viven en `apps/web/components/life/`. `/prototipos/vida` exige `MK_LIFE_LAB`. `/prototipos/experiencia` solo exige el slice de vida.
+- El producto ya no importa `apps/web/app/prototipos/`. Fundación vive en `apps/web/app/fundacion/`. El modelo y los horarios compartidos viven en `apps/web/lib/life/`. Los controles de semana que también usa Fundación viven en `apps/web/components/life/`. `/prototipos/vida` y `/prototipos/experiencia` exigen `MK_LIFE_LAB` además del slice.
 - `DurationParts` está aparte de `ClockField` y de `TimeControls`. Ese ciclo ya no existe. `journey-api.ts` no forma un ciclo con `intervention-api.ts`: solo el segundo importa al primero.
 - `FoundationScenes.tsx`, `WeekSurface.tsx` y `journey.service.ts` siguen concentrando demasiadas responsabilidades. `memberDashboard`, `memberIntelligence`, `memory` y `territoryView` no escriben, pero el tablero llama a `memberDirection`, `weekStart` y `addDays` en el mismo servicio. Sacarlo crearía una dependencia circular. Se quedan donde están.
 - Los títulos breves del catálogo coinciden entre `presentation-copy.ts` y `apps/web/lib/catalog-presentation.ts`. La prueba es `presentation-brief-parity.test.ts`.
