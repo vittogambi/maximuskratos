@@ -30,7 +30,7 @@ import {
   type TimelineBlock,
   type TimelineCategory,
 } from '@/lib/dates/day-timeline';
-import { statusLabel } from '@/components/journey/TaskRow';
+import { statusLabel } from '@/features/week/action-calendar/TaskRow';
 import type { AgendaDay } from '@/lib/life/week-agenda';
 import type { OccasionSummaryPayload } from '@/lib/journey-api';
 import { formatFocusArea, type WeekPlanWeekView } from '@/lib/week-plan-api';

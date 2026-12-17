@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { executionSummary, IndicatorCheckin } from '@/components/journey/IndicatorCheckin';
-import { InterventionWeekApplyPanel } from '@/components/journey/InterventionWeekApplyPanel';
-import { LegacyCalendarWeekReview } from '@/components/journey/LegacyCalendarWeekReview';
-import { WeekReviewScreen } from '@/components/journey/WeekReviewScreen';
+import { executionSummary, IndicatorCheckin } from '@/features/week/review/IndicatorCheckin';
+import { InterventionWeekApplyPanel } from '@/features/week/review/InterventionWeekApplyPanel';
+import { LegacyCalendarWeekReview } from '@/features/week/review/LegacyCalendarWeekReview';
+import { WeekReviewScreen } from '@/features/week/review/WeekReviewScreen';
 import { JourneyApiError } from '@/lib/journey-api';
 import type { InterventionPlanView } from '@/lib/intervention-api';
 

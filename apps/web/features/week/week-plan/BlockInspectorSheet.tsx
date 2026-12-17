@@ -8,7 +8,7 @@ import { formatSpan, resolveClockRange } from '@/lib/dates/temporal-range';
 import { civilDayLabel } from '@/lib/dashboard-next';
 import { formatDurationLabel } from '@/lib/dates/calendar-clock';
 import { categoryLabel, type TimelineBlock } from '@/lib/dates/day-timeline';
-import { statusLabel } from '@/components/journey/TaskRow';
+import { statusLabel } from '@/features/week/action-calendar/TaskRow';
 import { friendlyNetworkError } from '@/lib/utils/network-error';
 import { daysSummary } from '@/lib/life/week-agenda';
 import {

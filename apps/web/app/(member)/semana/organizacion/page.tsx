@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { OrganizationReviewScreen } from '@/components/journey/OrganizationReviewScreen';
+import { OrganizationReviewScreen } from '@/features/week/review/OrganizationReviewScreen';
 
 export const metadata: Metadata = { title: 'Revisar organización', robots: { index: false, follow: false } };
 

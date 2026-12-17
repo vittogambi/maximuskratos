@@ -25,8 +25,8 @@ import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';
 import { NextWeekAdjustCard } from './NextWeekAdjustCard';
-import { WeekScreenShell } from './WeekScreenShell';
-import shellStyles from './WeekScreenShell.module.css';
+import { WeekScreenShell } from '@/features/week/chrome/WeekScreenShell';
+import shellStyles from '@/features/week/chrome/WeekScreenShell.module.css';
 import styles from './WeekReview.module.css';
 
 const INTERVENTION_TERRITORIES = new Set(['MENTALIDAD', 'FINANZAS', 'RELACIONES', 'SALUD_FISICA']);

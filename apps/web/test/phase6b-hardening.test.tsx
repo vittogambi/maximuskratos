@@ -48,7 +48,7 @@ vi.mock('@/lib/journey-api', async () => {
   };
 });
 
-import { CalendarScreen } from '@/components/journey/CalendarScreen';
+import { CalendarScreen } from '@/features/week/action-calendar/CalendarScreen';
 import { ContinuityCard } from '@/components/widgets/ContinuityCard';
 import { WeeklyHistoryWidget, summarizeClosedWeeks } from '@/components/widgets/WeeklyHistoryWidget';
 

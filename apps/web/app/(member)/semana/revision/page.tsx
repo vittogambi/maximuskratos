@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { WeekReviewScreen } from '@/components/journey/WeekReviewScreen';
+import { WeekReviewScreen } from '@/features/week/review/WeekReviewScreen';
 
 export const metadata: Metadata = { title: 'Tu semana', robots: { index: false, follow: false } };
 

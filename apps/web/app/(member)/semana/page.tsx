@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { CalendarScreen } from '@/components/journey/CalendarScreen';
+import { CalendarScreen } from '@/features/week/action-calendar/CalendarScreen';
 import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 import { SemanaApp } from '@/features/week/SemanaApp';
 

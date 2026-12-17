@@ -83,8 +83,8 @@ vi.mock('@/lib/journey-api', async () => {
 });
 
 import { DiagnosticPlayer } from '@/features/diagnostic/DiagnosticPlayer';
-import { CalendarScreen } from '@/components/journey/CalendarScreen';
-import { WeekReviewScreen } from '@/components/journey/WeekReviewScreen';
+import { CalendarScreen } from '@/features/week/action-calendar/CalendarScreen';
+import { WeekReviewScreen } from '@/features/week/review/WeekReviewScreen';
 import { IkigaiCross } from '@/components/journey/IkigaiCross';
 
 const NOTE = 'Nota interna del evaluador: no mostrar esta frase.';

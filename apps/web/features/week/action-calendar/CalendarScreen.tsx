@@ -59,7 +59,7 @@ import { MenA1PrepBar } from './MenA1PrepBar';
 import { TaskRow } from './TaskRow';
 import { WeekExecutionSummary } from './WeekExecutionSummary';
 import { WeekReviewAccess } from './WeekReviewAccess';
-import { WeekScreenShell } from './WeekScreenShell';
+import { WeekScreenShell } from '@/features/week/chrome/WeekScreenShell';
 import { AppIcon } from '@/components/app-icon';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';

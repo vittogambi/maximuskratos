@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { AppIcon } from '@/components/app-icon';
-import { ContractSections, SHEET_ANCHORS } from '@/components/journey/ContractSections';
-import sheetStyles from '@/components/journey/RoadmapContract.module.css';
+import { ContractSections, SHEET_ANCHORS } from '@/features/admin/ContractSections';
+import sheetStyles from '@/features/admin/RoadmapContract.module.css';
 import type { AdminAlertPage, AdminJourney, AdminResponsePage } from '@/lib/api';
 import { formatAlignmentDate, formatAlignmentValue } from '@/lib/journey-api';
 import { formatMethodVersionLabel } from '@/features/admin/method-version-label';

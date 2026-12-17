@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { moduleIntroIcon } from '@/features/diagnostic/module-intro-icon';
-import { SHEET_ANCHORS } from '@/components/journey/ContractSections';
+import { SHEET_ANCHORS } from '@/features/admin/ContractSections';
 import { DOMAINS } from '@/lib/mk-system';
 import { HDRP_BLOCKS, MARCO_CARDS } from '@/lib/marco-central';
 

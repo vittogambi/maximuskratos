@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WeekScreenShell } from '@/components/journey/WeekScreenShell';
+import { WeekScreenShell } from '@/features/week/chrome/WeekScreenShell';
 
 vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,

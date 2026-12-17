@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { InterventionReviewDecision } from '@/components/journey/InterventionReviewDecision';
-import { InterventionWeekApplyPanel } from '@/components/journey/InterventionWeekApplyPanel';
+import { InterventionReviewDecision } from '@/features/week/review/InterventionReviewDecision';
+import { InterventionWeekApplyPanel } from '@/features/week/review/InterventionWeekApplyPanel';
 import type { InterventionPlanView } from '@/lib/intervention-api';
 
 vi.mock('next/link', () => ({

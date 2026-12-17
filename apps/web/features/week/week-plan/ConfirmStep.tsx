@@ -14,7 +14,7 @@ import {
   type WeekPlanDraftView,
   type WeekPlanPayload,
 } from '@/lib/week-plan-api';
-import { ContentClarification } from '@/components/journey/ContentClarification';
+import { ContentClarification } from '@/features/week/review/ContentClarification';
 import { JourneyApiError } from '@/lib/journey-api';
 import { ButtonLink } from '@/components/ui/Button';
 import { CheckboxField } from '@/components/ui/Checkbox';
