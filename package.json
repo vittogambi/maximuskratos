@@ -28,6 +28,10 @@
     "check:build": "npm run build -w @mk/database && npm run build -w @mk/matrix-engine && npm run build -w @mk/experience-engine && npm run build -w @mk/ikigai-engine && npm run build -w @mk/api && npm run build -w @mk/web",
     "test": "npm run test -w @mk/matrix-engine && npm run test -w @mk/experience-engine && npm run test -w @mk/ikigai-engine && npm run test -w @mk/api && npm run test -w @mk/web",
     "test:acceptance": "sh scripts/test-acceptance.sh",
+    "check:deadcode": "knip --no-progress",
+    "check:deadcode:production": "knip --no-progress --production",
+    "check:deps": "depcruise apps packages --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json",
+    "check:deps:baseline": "depcruise apps packages --config .dependency-cruiser.cjs --baseline .dependency-cruiser-known-violations.json",
     "matrix:import": "npm run matrix:import -w @mk/matrix-engine --",
     "matrix:case": "npm run matrix:case -w @mk/matrix-engine --",
     "prepare": "husky",
@@ -39,7 +43,9 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "concurrently": "^9.1.2",
+    "dependency-cruiser": "^18.9.1",
     "husky": "^9.1.7",
+    "knip": "^6.56.2",
     "playwright": "1.61.1"
   }
 }

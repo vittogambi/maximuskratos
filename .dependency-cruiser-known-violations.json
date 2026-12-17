@@ -1,0 +1,1078 @@
+[
+  {
+    "type": "cycle",
+    "from": "apps/web/app/prototipos/experiencia/components/TimeControls.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/ClockField.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/ClockField",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/app/prototipos/vida/v4/ClockField.tsx",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/app/prototipos/experiencia/components/TimeControls.tsx",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/layout.tsx",
+    "to": "apps/web/app/prototipos/vida/FoundationMemberGate.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/FoundationMemberGate",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/LineSheet.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/LineSheet",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/agenda.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/agenda",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/ConflictSheet.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/ConflictSheet",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/Fundacion.module.css",
+    "unresolvedTo": "@/app/prototipos/vida/v4/Fundacion.module.css",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/InsightScreen.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/InsightScreen",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/(member)/semana/SemanaApp.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/experiencia/components/FoundationScenes.tsx",
+    "unresolvedTo": "@/app/prototipos/experiencia/components/FoundationScenes",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/experiencia/components/FoundationTokens.module.css",
+    "unresolvedTo": "@/app/prototipos/experiencia/components/FoundationTokens.module.css",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/experiencia/components/Visualizations.tsx",
+    "unresolvedTo": "@/app/prototipos/experiencia/components/Visualizations",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/experiencia/experience-model.ts",
+    "unresolvedTo": "@/app/prototipos/experiencia/experience-model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/experiencia/foundation-adapter.ts",
+    "unresolvedTo": "@/app/prototipos/experiencia/foundation-adapter",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/vida/draft-map.ts",
+    "unresolvedTo": "@/app/prototipos/vida/draft-map",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/vida/life-foundation-client.ts",
+    "unresolvedTo": "@/app/prototipos/vida/life-foundation-client",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/catalog.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/catalog",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/progression.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/progression",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FoundationV4App.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/app/fundacion/FundacionEntry.tsx",
+    "to": "apps/web/app/prototipos/vida/FoundationApp.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/FoundationApp",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/journey/NextWeekAdjustCard.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/AddActivitySheet.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/catalog.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/catalog",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/AddActivitySheet.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/TypeMark.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/TypeMark",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/HabitualLibrary.tsx",
+    "to": "apps/web/app/prototipos/vida/HabitualWeek.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/HabitualWeek",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/HabitualLibrary.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/HabitualLibrary.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/model.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/HabitualLibrary.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/HabitualLibrary.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/TypeMark.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/TypeMark",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/LifeHome.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/LifeHome.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/TypeMark.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/TypeMark",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/PlanWeekStrip.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/model.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/SessionEditor.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/ClockField.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/ClockField",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/SessionEditor.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/model.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/SessionEditor.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/SessionEditor.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/TypeMark.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/TypeMark",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/WeekPlanPanel.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/WeekSurface.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/blocks.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/blocks",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/WeekSurface.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/catalog.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/catalog",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/WeekSurface.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/model.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/WeekSurface.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/life/WeekSurface.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/TypeMark.tsx",
+    "unresolvedTo": "@/app/prototipos/vida/v4/TypeMark",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/design/StepReview.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/design/StepReview.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/model.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/MasterProfileScreen.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/MasterProfileScreen.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/agenda.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/agenda",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/MasterProfileScreen.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/MemoryScreen.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/MemoryScreen.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/agenda.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/agenda",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/PlanLifeBridge.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/PlanLifeBridge.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/agenda.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/agenda",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/PlanLifeBridge.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/RoutineEvolutionDiff.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/StartDashboard.tsx",
+    "to": "apps/web/app/prototipos/vida/present.ts",
+    "unresolvedTo": "@/app/prototipos/vida/present",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/StartDashboard.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/agenda.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/agenda",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/member/StartDashboard.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/motion/MkMotion.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/components/motion/SegmentedDonut.tsx",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/lib/life-overlay.ts",
+    "to": "apps/web/app/prototipos/vida/v4/schedule-contract.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/schedule-contract",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/lib/life-overlay.ts",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/lib/plan-slot-suggestions.ts",
+    "to": "apps/web/app/prototipos/vida/v4/agenda.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/agenda",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/lib/plan-slot-suggestions.ts",
+    "to": "apps/web/app/prototipos/vida/v4/model.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/model",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/lib/work-meal-schedule.ts",
+    "to": "apps/web/app/prototipos/vida/v4/time.ts",
+    "unresolvedTo": "@/app/prototipos/vida/v4/time",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "no-prod-import-from-prototipos"
+    }
+  }
+]
