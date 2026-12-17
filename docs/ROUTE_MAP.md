@@ -1,0 +1,71 @@
+# Mapa de rutas
+
+Fuente vigente para saber qué está montado. Una ruta de Next.js manda sobre un componente que solo aparece en un import o en un test.
+
+El prefijo HTTP de la API es `/api/v1`. En local, el navegador llama a `/api/v1/*` y Next lo reescribe hacia `http://localhost:4000`.
+
+Flag de vida: `lifeSliceEnabled()` en el servidor. Con `MK_LIFE_SLICE=1`, `MK_LIFE_DATABASE=mk_life_phase3` y `DATABASE_URL` local en el puerto 5433, el ciclo de Fundación y Semana está activo. En el cliente, sin variables `NEXT_PUBLIC_`, esa función no se enciende sola: las páginas de servidor pasan el resultado.
+
+## Recorrido de miembros
+
+| Superficie | URL | Entrada | Componente activo | Flag | Cliente | API | Persistencia | Tests |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bienvenida | `/bienvenida` | `apps/web/app/bienvenida/page.tsx` | `WelcomeExperience` | Si Fundación está pendiente, `AppShell` manda a `/fundacion` | `lib/api.ts` | `PATCH /auth/me/welcome` en `AuthController` | Preferencia en `User` | `welcome-home.test.ts`, `welcome-state.test.ts` |
+| Fundación | `/fundacion` | `apps/web/app/fundacion/page.tsx` | `FundacionEntry` monta `FoundationV4App` | `?legacy=1` monta `FoundationApp` | `life-foundation-client.ts`, `lib/foundation-access.ts` | `FoundationController`: `GET/PUT/POST /life/foundation` | `LifeFoundation`, `LifeFoundationDraft`, `LifeActivity`, `LifePolicyVersion` | `life-foundation.db.test.ts`, `foundation-draft-saver.test.ts`, `e2e/v12-product-closure.spec.ts` |
+| Inicio | `/panel` | `apps/web/app/(member)/panel/page.tsx` | `InicioDashboard` y, con vida activa, `StartDashboard` más `LifeHome` | `lifeEnabled` desde el servidor | `lib/journey-api.ts`, `lib/life-client.ts` | `GET /journey/dashboard`, `GET /life/template`, `GET /life/snapshot` | `PersonalPlan`, `LifeActivity`, `LifeOccurrence`, `DailyReflection` | `start-dashboard.test.tsx`, `home-today.test.ts` |
+| Semana | `/semana` | `apps/web/app/(member)/semana/page.tsx` | Con el flag: `SemanaApp` y `WeekSurface`. Sin el flag: `CalendarScreen` | `lifeSliceEnabled()` | `lib/life-client.ts`, `lib/life-overlay.ts` | `LifeController`: `/life/template`, `/life/week`, `/life/occurrences/:id/*` | `LifeOccurrence`, `LifeWeekRealization`, `LifeCommand` | `life-persist.db.test.ts`, `life-overlay.test.ts`, `e2e/v12-1-surfaces.spec.ts` |
+| Sesión | Sheet dentro de `/semana` | `SemanaApp` | `SessionEditor` | Movimiento con revisión CAS | `lib/life-client.ts`, `lib/life-save.ts` | `POST /life/occurrences/:id/move` y `/place` | `LifeOccurrence.revision` | `life-persist.db.test.ts`, `e2e/life-foundation-35c6-concurrency.spec.ts` |
+| Acciones de plan en el calendario | `/semana/acciones` | `apps/web/app/(member)/semana/acciones/page.tsx` | `CalendarScreen` | Sigue montado con el flag de vida. No es el calendario de Semana. | `lib/journey-api.ts` | `GET /journey/calendar`, `POST /journey/records` | `ActionRecord`, `PlanAction` | `m8-calendar-experience.test.ts` |
+| Organizar, ajustar, revisar organización | `/semana/organizar`, `/semana/ajustar`, `/semana/organizacion` | páginas en `app/(member)/semana/` | `WeekOrganizer`, `ConfirmedWeekAdjustScreen`, `OrganizationReviewScreen` | Heredadas y alcanzables | `lib/week-plan-api.ts` | `WeekPlanController` `/journey/week-plans` | `WeekPlan`, `WeekPlanSnapshot` | `week-organizer.test.tsx`, `week-plan.http.test.ts` |
+| Revisión | `/semana/revision` | `apps/web/app/(member)/semana/revision/page.tsx` | `WeekReviewScreen` | Lee vida y planes | `lib/journey-api.ts`, `lib/intervention-api.ts`, `lib/life-v7-api.ts` | `/journey/weeks`, `/journey/intervention/.../week-review`, `/life/week-reviews` | `WeekReview`, `LifeWeekReview`, `ActionRecord` | `week-review-screen.test.tsx`, `e2e/week-review-apply.spec.ts` |
+| Planes | `/planes`, `/planes/[planId]` | `planes/page.tsx`, `planes/[planId]/page.tsx` | `PlansIndex`, `PlanDetailScreen` | Banco en `PlanLibrarySection` | `lib/plans-cache.ts`, `lib/journey-api.ts` | `GET /journey/plans`, `GET /journey/templates` | `PersonalPlan`, `PlanAction` | `plans-screens.test.tsx`, `plans-cache-isolation.test.ts` |
+| Logro y mantenimiento | `/planes/[planId]/logro`, `/planes/[planId]/mantener` | páginas del segmento | Formularios de la propia página | Etapa del plan | `lib/journey-api.ts` | `POST /journey/plans/:id/evidence`, `/achievement`, `/transition` | `PlanEvidence`, `PlanTransition` | `plan-achievement.http.test.ts` |
+| Preparar prioridades | `/planes/[planId]/preparar` | `planes/[planId]/preparar/page.tsx` | `MenA1PrioritiesWorkspace` | Query `territorio`, `weekStart` | `lib/intervention-api.ts` | `InterventionController` week-prep | `PlanWeekPreparation` | `men-a1-prep.test.ts` |
+| DesignStudio | `/disenar`, `/disenar/[planId]` | `disenar/page.tsx`, `disenar/[planId]/page.tsx` | `DesignStudio` y `PlanDesignFlow` (`StepChange`, `StepResult`, `StepStrategy`, `StepActions`, `StepReview`) | Query `territorio` | `lib/intervention-api.ts` | `POST /journey/intervention/:territory/designs`, `POST .../activate` | `PersonalPlan`, `PlanAction`, `ActionSchedule` | `design-steps.test.tsx`, `plan-design.http.test.ts`, `e2e/design-intervention-activation.spec.ts` |
+| Seguimiento | Sheets en Inicio y Semana | `LifeHome`, `SemanaApp`, `PlanDetailScreen` | `ActionRecordSheet`, `QuickCaptureSheet`, `WeekLivedView`, `ActionReviewPanel` | Registro explícito | `lib/life-client.ts`, `lib/life-v7-api.ts`, `lib/journey-api.ts` | `POST /journey/records`, `POST /life/activity-logs`, `POST /life/reflections` | `ActionRecord`, `LifeActivityLog`, `DailyReflection` | `action-record-concurrency.http.test.ts` |
+| Ámbitos | `/explorar`, `/ambito/[territory]` | `explorar/page.tsx`, `ambito/[territory]/page.tsx` | `ExplorarClient`, `TerritoryScreen` | Ninguno de vida | `lib/journey-api.ts` | `GET /journey/intelligence`, `GET /journey/territories/:territory` | `Response`, `PersonalPlan`, `CoreReading` | `e2e/dashboard-ambitos.spec.ts` |
+| Perfil Maestro | `/perfil`, `/perfil/reevaluar` | `perfil/page.tsx`, `perfil/reevaluar/page.tsx` | `MasterProfileScreen`, `TerritoryReevaluation` | Ninguno | `lib/api.ts`, `lib/journey-api.ts` | `GET /diagnostic/profile`, `GET /journey/reevaluation/:territory` | `MasterProfile`, `ScoreSnapshot` | `master-profile-compose.test.ts`, `profile-reliability.http.test.ts` |
+| Mi recorrido | `/memoria` | `memoria/page.tsx` | `MemoryScreen` | Ninguno | `lib/journey-api.ts`, `lib/life-client.ts` | `GET /journey/memory`, `GET /life/routine-snapshots` | `LifeRoutineSnapshot`, `WeekReview`, `PlanEvidence` | `memory-screen.test.tsx` |
+| Propósito | `/proposito`, `/proposito/hoja`, `/proposito/respuestas` | páginas en `proposito/` | `DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen` | Ninguno | `lib/journey-api.ts` | `JourneyController` `/journey/direction`, `/journey/purpose`, `/journey/synthesis` | `DirectionVersion`, `PurposeRevision` | `direction-cycle.http.test.ts`, `purpose-synthesis.test.ts` |
+| Cuenta | `/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones` | páginas en `cuenta/` | `CuentaContent`, `MembershipScreen`, `NotificationPreferencesScreen` | Ninguno | `lib/api.ts`, `lib/billing-api.ts`, `lib/notifications-api.ts` | `AuthController`, `BillingController`, `NotificationsController` | `User`, `Subscription`, `NotificationPreference` | `auth-session-contract.test.ts`, `notifications.test.ts` |
+
+Layout de miembros: `apps/web/app/(member)/layout.tsx` monta `AppShell` y `FoundationMemberGate`. Si la Fundación no está confirmada, las rutas de miembros vuelven a `/fundacion`.
+
+## Diagnóstico, IKIGAI, acceso, marketing y admin
+
+| Superficie | URL | Entrada | Componente activo | API | Persistencia |
+| --- | --- | --- | --- | --- | --- |
+| Diagnóstico | `/diagnostico`, `/diagnostico/bienvenida`, `/diagnostico/modulo/[moduleSlug]/pregunta`, `/diagnostico/outro/[moduleSlug]`, `/diagnostico/resultado` | `apps/web/app/diagnostico/` | `DiagnosticEntry`, `DiagnosticWelcome`, `DiagnosticPlayer`, `QuestionCard`, `DiagnosticStoredScreen` | `DiagnosticController` `/diagnostic/*` | `DiagnosticSession`, `Response`, `ScoreSnapshot`, `MasterProfile` |
+| IKIGAI público | `/ikigai` | `apps/web/app/(public)/ikigai/page.tsx` | Contenido de marketing | Ninguno de sesión | Ninguno |
+| IKIGAI sesión | `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/ikigai/s/[sessionId]/resultado` | `apps/web/app/ikigai/` | `StartView`, `IkigaiPlayer`, `ResultPage` | `IkigaiController` `/ikigai/*` | `IkigaiSession`, `IkigaiResultSnapshot`, `IkigaiExperiment` |
+| Acceso | `/login`, `/register`, `/forgot-password`, `/reset-password` | `apps/web/app/login` y hermanos | Formularios con `AuthShell` | `POST /auth/login`, `/auth/register`, `/auth/refresh` | `User`, `RefreshToken` |
+| Marketing | `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos` | `apps/web/app/(public)/` | Contenido en `components/pages` | `POST /leads` en contacto | `Lead` |
+| Admin | `/admin`, `/admin/users`, `/admin/users/[userId]/recorrido`, `/admin/leads`, `/admin/planes`, `/admin/alertas` | `apps/web/app/admin/` | Páginas de `admin` y `components/admin` | `AdminController`, `MemberJourneyController`, `AdminBillingController` | `User`, `Lead`, `Plan`, `QuestionnaireAlert` |
+| Lab | `/admin/lab/**` | `apps/web/app/admin/lab/` | `components/admin/lab` | `LabController` `/admin/lab/*` | Modelos `Lab*` |
+
+## Redirects que siguen activos
+
+Definidos en `apps/web/next.config.ts` o en la propia página:
+
+- `/calendario` hacia `/semana`.
+- `/vida` hacia `/semana`.
+- `/mente`, `/cuerpo`, `/espiritu`, `/asesores` y `/ruta` hacia `/panel`.
+- `/bienvenido` hacia `/panel`.
+- `/app` resuelve la sesión y entra al producto o a `/login`.
+- `/prestaciones` hacia `/sistema`. `/quienes-somos` y `/porque-mk` hacia `/manifiesto`. `/base-conceptual` hacia `/marco-central`.
+
+## Legacy que todavía se monta
+
+No está muerto. Sigue en un recorrido real, aunque no sea el principal.
+
+- `FoundationApp` y las pantallas `v4/ActivitySheet`, `InventoryScreen`, `ReviewScreen`, `SetupScreen`, `WeekBoard`: solo con `/fundacion?legacy=1`.
+- `CalendarScreen`: calendario de `/semana` cuando el flag de vida está apagado, y pantalla de `/semana/acciones` aunque el flag esté encendido.
+- `WeekOrganizer` y las pantallas de `/semana/organizar`, `/semana/ajustar` y `/semana/organizacion`: edición de `WeekPlan`, distinta de `WeekSurface`.
+
+## Alcanzable por import o test, no montado en el recorrido
+
+No los trates como la pantalla vigente.
+
+- `components/journey/PlansScreen.tsx` y `PurposeScreen.tsx`: el recorrido usa `PlansIndex` y `DirectionScreen`. Esos dos archivos solo los importan tests.
+- `components/profile/ExcelProfile.tsx`: el perfil vigente es `MasterProfileScreen`.
+- `app/prototipos/vida` y `app/prototipos/experiencia`: las rutas `/prototipos/*` responden 404 si `MK_LIFE_LAB` no está autorizado. Varios módulos de esas carpetas sí los importa el producto. Están listados como deuda en `docs/ARCHITECTURE.md`.

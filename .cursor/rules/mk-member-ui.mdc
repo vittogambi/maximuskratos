@@ -1,6 +1,6 @@
 ---
 description: App de miembros. Inicio es el cruce de cuatro ámbitos y tres fases, no la escena de estatua ni el cuestionario.
-globs: "apps/web/app/(member)/**/*.{tsx,css},apps/web/components/member/**/*.{tsx,css},apps/web/components/app-shell/**/*.{tsx,css},apps/web/components/journey/**/*.{tsx,css},apps/web/components/pages/InicioDashboard.tsx,apps/web/components/pages/CuentaContent.tsx,apps/api/src/journey/**/*.ts,apps/api/src/instrumentos/**/*.ts"
+globs: "apps/web/app/(member)/**/*.{tsx,css},apps/web/app/fundacion/**/*.{tsx,css},apps/web/components/member/**/*.{tsx,css},apps/web/components/life/**/*.{tsx,css},apps/web/components/app-shell/**/*.{tsx,css},apps/web/components/journey/**/*.{tsx,css},apps/web/components/pages/InicioDashboard.tsx,apps/web/components/pages/CuentaContent.tsx,apps/api/src/journey/**/*.ts"
 alwaysApply: false
 ---
 
@@ -12,7 +12,7 @@ Escritorio: Inicio, Semana, Diseñar, Planes, Propósito, Memoria y Cuenta. Móv
 
 Inicio, para quien usa el producto, es la tarjeta de siguiente paso y después el cruce de cuatro ámbitos por Descubre, Diseña y Actúa. En móvil las tres fases están en un selector visible y cada una muestra las cuatro filas, con los mismos estados y destinos que el cruce. En escritorio se muestra completo cuando entra. No lo sustituyas por tarjetas sueltas ni por acordeones. El cumplimiento que ya muestra Actúa es ejecución de la semana, no otra fase ni un índice. No reintroduzcas estatua, geometría de pilares ni un índice de Mente, Espíritu y Cuerpo.
 
-En `apps/api/src/journey` y `apps/api/src/instrumentos` manda el contrato funcional de esta regla: cuatro ámbitos, cobertura que no es un índice, estados de la semana y guardado de la revisión. El shell y la navegación son de la interfaz.
+En `apps/api/src/journey` manda el contrato funcional de esta regla: cuatro ámbitos, cobertura que no es un índice, estados de la semana y guardado de la revisión. El shell y la navegación son de la interfaz. Fundación vive en `apps/web/app/fundacion` y el calendario vigente en `apps/web/components/life`.
 
 Títulos según el rol editorial de `DESIGN.md`. Controles y lectura en `--font-body`. En Semana, siete días equivalentes: elegir cambia apariencia, no el tamaño. Conserva Pendiente, Hecho, Omitida y No aplica, las notas y el guardado de la revisión semanal. La composición sigue `DESIGN.md` y `AGENTS.md`: en captura móvil la acción principal, el estado y el dato tienen que distinguirse sin depender solo de tests.
 

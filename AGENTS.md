@@ -1,45 +1,33 @@
-# Cómo ejecutar en MK
+# Cómo trabajar en Maximus Kratos
 
-Esto aplica a cualquier tarea del repositorio. No lo recites en la respuesta.
+El workspace de desarrollo es `/Users/vittoriogambi/maximuskratos`, rama `life/foundation-progression`. El servidor diario es `npm run dev`: web http://localhost:3000, API http://localhost:4000, base `mk_life_phase3`, reloj real de America/Santiago.
 
-## Autonomía
+## Reglas
 
-Resuelve autónomamente decisiones rutinarias, reversibles y compatibles con el encargo. Explica supuestos materiales. Pregunta cuando falte una decisión que cambie el significado del producto, comprometa datos o implique una acción externa no autorizada. Continúa el trabajo independiente mientras una decisión esté pendiente.
+1. Trabaja solo en ese workspace. No abras los worktrees históricos ni crees otro.
+2. Modifica la implementación que ya está montada. El mapa está en `docs/ROUTE_MAP.md`.
+3. Antes de cambiar una pantalla, lee la fila correspondiente de `docs/ROUTE_MAP.md`.
+4. Antes de crear un módulo, lee `docs/ARCHITECTURE.md`. Si el dominio ya existe, extiéndelo.
+5. No dupliques un componente para evitar editar el vigente.
+6. No crees versiones paralelas con nombres V2, V3, Old, New o Copy. Una variante temporal solo existe si el encargo la pide y tiene fecha de retiro.
+7. No arranques otro servidor de desarrollo. Si 3000 o 4000 está ocupado, detente y dilo.
+8. No cambies la base de `npm run dev`. Sigue siendo `mk_life_phase3`.
+9. No alteres instrumentos, scoring, Matriz v2, contratos públicos ni datos históricos, salvo encargo explícito.
+10. No toques staging ni producción, ni el túnel Railway.
+11. Si el cambio se ve, pruébalo en http://localhost:3000. Móvil primero. Un test verde no acredita la pantalla.
+12. Si cambia la implementación activa de una ruta, actualiza `docs/ROUTE_MAP.md` en el mismo cambio.
+13. No agregues un informe nuevo en la raíz por cada tarea. El historial de fases no se amplía ahí.
+14. Resuelve solo las decisiones técnicas reversibles. Pregunta si el cambio altera el significado del producto, borra datos o sale del entorno local.
 
-Si el encargo ya pide ejecutar, no hace falta una aprobación intermedia entre el diagnóstico y la implementación.
+## Qué no contradice esto
 
-Esto no anula una instrucción de mayor prioridad ni un control del entorno. Si una instrucción externa obliga a detenerse, nómbrala y continúa solo con la parte del encargo que esa instrucción deja libre.
+- Matriz v2 permanece congelada: `.cursor/rules/matrix-v2-frozen.mdc`.
+- La interfaz sigue `DESIGN.md`, `.cursor/rules/mk-ui-contract.mdc` y `.cursor/rules/mk-ui-architecture.mdc`.
+- La voz de las respuestas y del copy visible sigue `.cursor/rules/voz-y-copy.mdc`.
+- El ciclo de miembros usa Mentalidad, Finanzas, Relaciones y Salud física.
 
-## Alcance
+## Desarrollo y pruebas
 
-Una corrección puede incluir el componente compartido y sus consumidores afectados. Un encargo de rediseño permite reorganizar la interfaz dentro de su alcance. Evita refactors ajenos al objetivo. No uses un cambio mínimo como excusa para dejar una solución incompleta.
+`npm run dev` no define `MK_CLOCK_DAY`. La API no arranca si ese reloj, o `MK_WEEK_HOOK`, apunta a `mk_life_phase3` o a `maximuskratos`.
 
-## Cierre
-
-Cuando el encargo sea ejecutar, inspecciona, implementa y verifica. No termines después del primer hallazgo si quedan partes autorizadas y ejecutables. Mantén un checkpoint si el trabajo es largo.
-
-## Verificación
-
-Prueba los contratos afectados y los consumidores de componentes compartidos. Amplía las pruebas solo para cubrir un riesgo concreto o un gate obligatorio. No agregues suites redundantes ni repitas toda la aplicación por un cambio local.
-
-Para cambios visibles, usa navegador y examina las capturas. Comprueba móvil primero. Elige tamaños y estados según el componente afectado. Los cambios de shell requieren cobertura más amplia. No declares verificación visual si solo ejecutaste tests de componentes. Que el recorrido funcione no acredita la calidad visual: la acción principal, el estado y el dato tienen que distinguirse en la captura.
-
-Distingue implementación, verificación y observación humana. Un HTTP 200 no acredita un recorrido completo. Documenta preparación por fixtures y acciones realizadas por UI.
-
-Reutiliza evidencia vigente. Repite cuando cambie el comportamiento relevante. Conserva una única lista de pendientes para evitar reiniciar auditorías y duplicar informes.
-
-## Respuestas
-
-Español natural, preciso y sin repetir la misma idea. Separa hechos, supuestos y decisiones pendientes.
-
-## Dónde mirar
-
-- Ejecución de trabajo: este archivo.
-- Ciclo viable de miembros: `PRODUCTO_VIABLE.md`. Entornos locales paralelos y Playwright: su sección 13.
-- Diseño de interfaz: `DESIGN.md` y `.cursor/rules/mk-ui-contract.mdc`. La regla de superficie se activa por los archivos que tocas.
-- Copy y voz: `.cursor/rules/voz-y-copy.mdc`.
-- Matriz v2: `.cursor/rules/matrix-v2-frozen.mdc`.
-- Prosa editorial: `.agents/skills/no-ai-slop/`, solo si el encargo es editar o revisar un borrador.
-- Auditoría de una pantalla: `.agents/skills/mk-ui-surface/`.
-
-No cambies acceso, sesiones, cálculos ni persistencia salvo encargo explícito.
+`npm run dev:audit` y las suites con día fijo usan otro proceso y otra base. No son una segunda aplicación de trabajo.

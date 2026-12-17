@@ -21,7 +21,9 @@ apps/api/dist
 apps/api/dist-*/
 apps/web/.next
 apps/web/.next-*/
-docs/
+docs/*
+!docs/ARCHITECTURE.md
+!docs/ROUTE_MAP.md
 _archive/
 presentation/
 
