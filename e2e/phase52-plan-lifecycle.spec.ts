@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
+
+const AUDIT_DB = 'mk_browser_audit';
+refuseProtectedDatabase(`postgresql://127.0.0.1:5433/${AUDIT_DB}`);
 
 const OUT = 'tmp/mk-phase5.2';
 mkdirSync(`${OUT}/shots`, { recursive: true });
@@ -10,14 +14,14 @@ test.setTimeout(240_000);
 
 function setReviewToday(planId: string) {
   execFileSync('psql', [
-    '-h', '127.0.0.1', '-p', '5433', '-U', 'mk', '-d', 'mk_browser_audit', '-c',
+    '-h', '127.0.0.1', '-p', '5433', '-U', 'mk', '-d', AUDIT_DB, '-c',
     `update personal_plans set review_at='2026-11-25', outcome_contract = jsonb_set(outcome_contract::jsonb, '{current,checkAt}', '"2026-11-25"') where id='${planId}';`,
   ], { env: { ...process.env, PGPASSWORD: 'mk_local_dev' } });
 }
 
 function shiftDirectionDates(email: string) {
   execFileSync('psql', [
-    '-h', '127.0.0.1', '-p', '5433', '-U', 'mk', '-d', 'mk_browser_audit', '-c',
+    '-h', '127.0.0.1', '-p', '5433', '-U', 'mk', '-d', AUDIT_DB, '-c',
     `update purpose_revisions r set created_at = case r.revision when 1 then timestamptz '2026-09-15 12:00:00-03' when 2 then timestamptz '2026-10-15 12:00:00-03' else timestamptz '2026-11-25 12:00:00-03' end from users u where r.user_id = u.id and u.email = '${email}';`,
   ], { env: { ...process.env, PGPASSWORD: 'mk_local_dev' } });
 }

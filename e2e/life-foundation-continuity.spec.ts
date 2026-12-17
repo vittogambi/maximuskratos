@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { refuseLifeMutationDatabase } from '../apps/api/test/refuse-life-mutation-database';
 import { join } from 'node:path';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {
@@ -20,10 +21,12 @@ const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3073';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4072';
 const EVIDENCE = 'apps/web/app/prototipos/vida/phase-3.5b-evidence';
 const PASSWORD = 'LifeSlice2026!';
-const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3';
+const SUITE_URL = process.env.MK_LIFE_SUITE_URL;
 
 test.describe.configure({ timeout: 360_000 });
+test.beforeAll(() => {
+  refuseLifeMutationDatabase(SUITE_URL);
+});
 
 function shot(page: Page, name: string, fullPage = false) {
   mkdirSync(EVIDENCE, { recursive: true });
@@ -312,7 +315,8 @@ test('route 9: admin is exempt from foundation', async ({ page, request }) => {
   const created = await request.post(`${API}/api/v1/auth/register`, { data: { email, password: PASSWORD } });
   expect(created.ok()).toBeTruthy();
   const body = (await created.json()) as { user?: { id: string } };
-  execFileSync('psql', [DATABASE_URL, '-v', 'ON_ERROR_STOP=1', '-c', `UPDATE users SET role = 'ADMIN' WHERE id = '${body.user?.id}';`], {
+  refuseLifeMutationDatabase(SUITE_URL);
+  execFileSync('psql', [SUITE_URL ?? '', '-v', 'ON_ERROR_STOP=1', '-c', `UPDATE users SET role = 'ADMIN' WHERE id = '${body.user?.id}';`], {
     stdio: 'pipe',
   });
   await page.setViewportSize({ width: 390, height: 844 });

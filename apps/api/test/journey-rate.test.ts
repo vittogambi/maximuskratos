@@ -3,11 +3,6 @@ import request from 'supertest';
 import { loadCompiled } from './journey-http-app';
 import { afterAll, describe, expect, it } from 'vitest';
 
-const databaseUrl = process.env.DATABASE_URL ?? '';
-if (!databaseUrl.includes('/mk_journey_it')) {
-  throw new Error('Refusing the rate-limit case outside mk_journey_it.');
-}
-
 describe('default rate limit', () => {
   let app: INestApplication;
 

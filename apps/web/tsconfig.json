@@ -29,39 +29,14 @@
     }
   },
   "include": [
+    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    "../../tmp/mk-clock-next/types/**/*.ts",
-    ".next-audit/types/**/*.ts",
-    ".next-editorial-closure/types/**/*.ts",
-    ".next-m10-dev/types/**/*.ts",
-    ".next-m10/types/**/*.ts",
-    ".next-m101/types/**/*.ts",
-    ".next-m102/types/**/*.ts",
-    ".next-m11/types/**/*.ts",
-    ".next-m112/types/**/*.ts",
-    ".next-m113/types/**/*.ts",
-    ".next-m114/types/**/*.ts",
-    ".next-m12/types/**/*.ts",
-    ".next-m121/types/**/*.ts",
-    ".next-m122/types/**/*.ts",
-    ".next-m123/types/**/*.ts",
-    ".next-m124/types/**/*.ts",
-    ".next-m125/types/**/*.ts",
-    ".next-m7c-final/types/**/*.ts",
-    ".next-m7c/types/**/*.ts",
-    ".next-m7d/types/**/*.ts",
-    ".next-m8/types/**/*.ts",
-    ".next-m81/types/**/*.ts",
-    ".next-m9/types/**/*.ts",
-    ".next-m91/types/**/*.ts",
-    ".next-m92/types/**/*.ts",
-    ".next-phase6/types/**/*.ts",
-    ".next/types/**/*.ts",
-    "next-env.d.ts",
-    ".next-m126/types/**/*.ts"
+    ".next/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-*",
+    "../../tmp"
   ]
 }

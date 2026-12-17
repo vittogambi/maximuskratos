@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
 import { mkdirSync } from 'node:fs';
 
 const PREVIEW = process.env.E2E_PREVIEW_EMAIL ?? '';
@@ -11,6 +12,7 @@ test.skip(!configured, 'Set E2E_PREVIEW_EMAIL, E2E_PASSWORD and a localhost DATA
 mkdirSync('tmp/member-ux-despues', { recursive: true });
 
 async function enter(page: import('@playwright/test').Page) {
+  refuseProtectedDatabase(DATABASE_URL);
   const prisma = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
   try {
     await prisma.user.update({ where: { email: PREVIEW }, data: { onboardingStep: 'PROFILE_COMPLETE' } });

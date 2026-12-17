@@ -1,6 +1,17 @@
 #!/bin/sh
 set -e
 
+node_major=$(node -p "process.versions.node.split('.')[0]")
+if [ "$node_major" != "22" ]; then
+  echo ""
+  echo "npm run dev requires Node 22 (see .nvmrc and package.json engines)."
+  echo "This shell is Node $(node -v)."
+  echo "From this repository run: nvm use 22"
+  echo "The global Node version was not changed."
+  echo ""
+  exit 1
+fi
+
 if ! docker info >/dev/null 2>&1; then
   echo ""
   echo "Docker is not running."

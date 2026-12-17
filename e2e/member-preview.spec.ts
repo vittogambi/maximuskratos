@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
 import { mkdirSync } from 'node:fs';
 
 /**
@@ -64,6 +65,7 @@ async function serverProgress(page: Page) {
 }
 
 test.beforeAll(async () => {
+  refuseProtectedDatabase(DATABASE_URL);
   const prisma = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
   try {
     const user = await prisma.user.findUniqueOrThrow({ where: { email: PREVIEW } });

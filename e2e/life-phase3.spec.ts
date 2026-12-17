@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { refuseLifeMutationDatabase } from '../apps/api/test/refuse-life-mutation-database';
 import {
   chooseOrganizeMode,
   closeSheet,
@@ -18,13 +19,16 @@ const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3050';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4050';
 const EVIDENCE = 'apps/web/app/prototipos/vida/phase3-evidence';
 const PASSWORD = 'LifeSlice2026!';
-const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3';
+const SUITE_URL = process.env.MK_LIFE_SUITE_URL;
 
 test.describe.configure({ timeout: 480_000 });
+test.beforeAll(() => {
+  refuseLifeMutationDatabase(SUITE_URL);
+});
 
 function sql(statement: string) {
-  execFileSync('psql', [DATABASE_URL, '-v', 'ON_ERROR_STOP=1', '-c', statement], { stdio: 'pipe' });
+  refuseLifeMutationDatabase(SUITE_URL);
+  execFileSync('psql', [SUITE_URL ?? '', '-v', 'ON_ERROR_STOP=1', '-c', statement], { stdio: 'pipe' });
 }
 
 async function waitReady(page: Page) {

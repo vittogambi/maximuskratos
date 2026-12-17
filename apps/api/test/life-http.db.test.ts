@@ -5,16 +5,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { LifeController } from '../src/journey/life/life.controller';
 import { FoundationAccessGuard } from '../src/journey/life/foundation.guard';
-import { assertAuthorizedLifeDatabase } from '../src/journey/life/life-slice-gate';
 import { LifeSliceGuard } from '../src/journey/life/life-slice.guard';
 import { LifeService } from '../src/journey/life/life.service';
-
-process.env.MK_LIFE_SLICE = '1';
-process.env.MK_LIFE_DATABASE = 'mk_life_phase3';
-process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3';
-process.env.MK_CLOCK_DAY = '2026-12-07';
-
-assertAuthorizedLifeDatabase(process.env.DATABASE_URL);
 
 describe('life http gate', () => {
   let app: INestApplication;

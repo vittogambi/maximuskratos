@@ -1,6 +1,6 @@
 #!/bin/sh
-# Isolated acceptance: domain, HTTP journeys on a disposable database, components.
-# Never migrates or drops the shared development database maximuskratos.
+# Isolated acceptance: domain, HTTP journeys on disposable mk_journey_it, components.
+# Refuses mk_life_phase3, maximuskratos, staging and production. Does not touch the daily database.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
@@ -9,9 +9,9 @@ cd "$ROOT"
 DB_NAME="mk_journey_it"
 DB_URL="postgresql://mk:mk_local_dev@127.0.0.1:5433/${DB_NAME}"
 
-case "$DB_URL" in
-  *"/maximuskratos"|"*/maximuskratos?"*)
-    echo "Refusing to use the shared development database." >&2
+case "$DB_NAME" in
+  mk_life_phase1|mk_life_phase2c|mk_life_phase3|maximuskratos|postgres|*staging*|*production*|*railway*)
+    echo "Refusing to migrate or drop ${DB_NAME}." >&2
     exit 1
     ;;
 esac

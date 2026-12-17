@@ -3,15 +3,14 @@ import { resolve } from 'node:path';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import type { INestApplication } from '@nestjs/common';
+import { assertJourneyHttpDatabaseUrl, probeCurrentDatabase } from './refuse-life-mutation-database';
 
 process.env.MK_THROTTLE_DEFAULT_LIMIT = process.env.MK_THROTTLE_DEFAULT_LIMIT ?? '100000';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 // `npm run build:test` writes dist-test, so the suite never deletes the dist a running `nest --watch` uses.
 const distDir = process.env.MK_API_DIST ?? (existsSync(resolve(__dirname, '../dist-test/app.module.js')) ? 'dist-test' : 'dist');
-if (!databaseUrl.includes('/mk_journey_it')) {
-  throw new Error('Refusing HTTP journeys. DATABASE_URL must name the disposable database mk_journey_it.');
-}
+assertJourneyHttpDatabaseUrl(databaseUrl);
 
 /** Compiled module from the same folder bootApi uses, so module state is shared with the app. */
 export function loadCompiled<T = Record<string, unknown>>(path: string): Promise<T> {
@@ -23,6 +22,11 @@ export async function bootApi(overrides?: {
   weekHook?: { beforeActionWrite?: () => Promise<void>; afterActionWrite: () => Promise<void> };
   responseHook?: { beforeUpsert: () => Promise<void> };
 }): Promise<INestApplication> {
+  assertJourneyHttpDatabaseUrl(process.env.DATABASE_URL);
+  const reported = probeCurrentDatabase(process.env.DATABASE_URL ?? '').trim().toLowerCase();
+  if (reported !== 'mk_journey_it') {
+    throw new Error(`Refusing HTTP journeys. The server reported ${reported || 'nothing'}.`);
+  }
   const { Test } = await import('@nestjs/testing');
   const { AppModule } = await import(`../${distDir}/app.module.js`);
   const { JourneyClock } = await import(`../${distDir}/journey/journey-clock.js`);

@@ -9,6 +9,13 @@ cd "$ROOT"
 DB_NAME="${MK_AUDIT_DB:-mk_browser_audit}"
 DB_URL="postgresql://mk:mk_local_dev@127.0.0.1:5433/${DB_NAME}"
 
+case "$DB_NAME" in
+  mk_life_phase1|mk_life_phase2c|mk_life_phase3|maximuskratos|postgres|*staging*|*production*|*railway*)
+    echo "Refusing audit database ${DB_NAME}. npm run dev:audit must not migrate the daily database." >&2
+    exit 1
+    ;;
+esac
+
 if ! PGPASSWORD=mk_local_dev psql -h 127.0.0.1 -p 5433 -U mk -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" | grep -q 1; then
   PGPASSWORD=mk_local_dev createdb -h 127.0.0.1 -p 5433 -U mk "$DB_NAME"
 fi

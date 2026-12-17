@@ -1,9 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
 
 const API = process.env.PS2_VERIFY_API_URL ?? 'http://127.0.0.1:4010/api/v1';
 const DB = process.env.PS2_VERIFY_DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_browser_audit';
+refuseProtectedDatabase(DB);
 const PASSWORD = 'Recorrido2026';
 const RUN = Date.now();
 const SHOT_DIR = `tmp/mk-modernizacion/ps2-verify/${RUN}`;

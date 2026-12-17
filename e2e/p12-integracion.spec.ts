@@ -1,10 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { refuseProtectedDatabase } from '../apps/api/test/refuse-life-mutation-database';
 
 const BASE = process.env.MK_BROWSER_WEB ?? 'http://127.0.0.1:3010';
 const API = process.env.MK_API ?? 'http://127.0.0.1:4010';
 const API_V1 = `${API}/api/v1`;
 const DB = process.env.PS456_VERIFY_DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_browser_audit';
+refuseProtectedDatabase(DB);
 const PASSWORD = 'Recorrido2026';
 const RUN = Date.now();
 

@@ -6,11 +6,13 @@ import { LifeError } from '../src/journey/life/errors';
 import { assertAuthorizedLifeDatabase } from '../src/journey/life/life-slice-gate';
 import { LifeService } from '../src/journey/life/life.service';
 import { gymSchedule, mixedHabitualSchedule, sleepSchedule, wishSchedule, workSchedule } from '../src/journey/life/schedule';
+import { refuseLifeMutationDatabase } from './refuse-life-mutation-database';
 
+refuseLifeMutationDatabase(process.env.MK_LIFE_SUITE_URL);
+process.env.DATABASE_URL = process.env.MK_LIFE_SUITE_URL;
+process.env.MK_LIFE_DATABASE = new URL(process.env.MK_LIFE_SUITE_URL ?? '').pathname.replace(/^\//, '');
 process.env.MK_LIFE_SLICE = '1';
 process.env.MK_LIFE_LAB = '1';
-process.env.MK_LIFE_DATABASE = 'mk_life_phase3';
-process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mk:mk_local_dev@127.0.0.1:5433/mk_life_phase3';
 process.env.MK_CLOCK_DAY = '2026-12-07';
 
 assertAuthorizedLifeDatabase(process.env.DATABASE_URL);
