@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { openGroup, waitSaved } from './life-foundation-flow';
 import { API, WEB, foundationGet, register } from './life-foundation-35c6-helpers';
 
-const SHOTS = 'phase-experiencia-v32/shots';
+const SHOTS = 'artifacts/evidence/phase-experiencia-v32/shots';
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
 test.use({ viewport: { width: 390, height: 844 } });

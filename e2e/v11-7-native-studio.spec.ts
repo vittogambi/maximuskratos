@@ -4,7 +4,7 @@ import * as path from 'path';
 
 const WEB = process.env.MK_BROWSER_WEB || 'http://127.0.0.1:3072';
 const API = process.env.MK_BROWSER_API || 'http://127.0.0.1:4072';
-const OUT = path.join(process.cwd(), 'phase-v11-7-evidence');
+const OUT = path.join(process.cwd(), 'artifacts/evidence/phase-v11-7-evidence');
 
 async function apiJson<T = Record<string, unknown>>(
   endpoint: string,

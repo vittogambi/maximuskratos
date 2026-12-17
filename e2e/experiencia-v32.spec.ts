@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const DIR = 'phase-experiencia-v32/shots';
+const DIR = 'artifacts/evidence/phase-experiencia-v32/shots';
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
 
 test.describe.configure({ timeout: 240_000 });
@@ -161,8 +161,8 @@ test('Bloque A: Bienvenida específica, CTA persistente, reloj 24h, cancelación
 
   expect(lifeWrites).toEqual([]);
   if (isChromium) {
-    mkdirSync('phase-experiencia-v32', { recursive: true });
-    writeFileSync('phase-experiencia-v32/metrics.json', JSON.stringify(metrics, null, 2));
+    mkdirSync('artifacts/evidence/phase-experiencia-v32', { recursive: true });
+    writeFileSync('artifacts/evidence/phase-experiencia-v32/metrics.json', JSON.stringify(metrics, null, 2));
   }
 });
 
@@ -254,7 +254,7 @@ test('Bloque A: Graba vídeo legible del recorrido completo V3.2', async ({ brow
   test.skip(testInfo.project.name !== 'chromium', 'El vídeo se graba en Chromium');
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
-    recordVideo: { dir: 'phase-experiencia-v32/video-tmp', size: { width: 390, height: 844 } },
+    recordVideo: { dir: 'artifacts/evidence/phase-experiencia-v32/video-tmp', size: { width: 390, height: 844 } },
   });
   const page = await context.newPage();
   await page.addInitScript(() => sessionStorage.removeItem('mk-experiencia-prototype'));
@@ -318,7 +318,7 @@ test('Bloque A: Graba vídeo legible del recorrido completo V3.2', async ({ brow
   await context.close();
   if (video) {
     const videoPath = await video.path();
-    mkdirSync('phase-experiencia-v32', { recursive: true });
-    copyFileSync(videoPath, 'phase-experiencia-v32/recorrido-v32.webm');
+    mkdirSync('artifacts/evidence/phase-experiencia-v32', { recursive: true });
+    copyFileSync(videoPath, 'artifacts/evidence/phase-experiencia-v32/recorrido-v32.webm');
   }
 });

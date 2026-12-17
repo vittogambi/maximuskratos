@@ -10,10 +10,9 @@ playwright-report/
 **/*.tsbuildinfo
 **/*.log
 
-# Evidencia de fases y prototipos. No es la implementación vigente.
-phase-*/
-apps/web/app/prototipos/**/phase-*-evidence/
-apps/web/app/prototipos/**/phase-3.5*/
+# Evidencia histórica versionada. Vive en docs/historial/ (abajo) y no es la implementación vigente.
+# Las corridas nuevas escriben en artifacts/evidence/ y no pisan ese archivo.
+artifacts/
 
 # Documentación local que no es el mapa vigente. Sigue en el disco.
 docs/phase-1/

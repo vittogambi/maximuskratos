@@ -33,6 +33,6 @@
 
 ## 4. Capturas reales verificadas visualmente
 
-- `phase-experiencia-v32/shots/pg-01-semana-habitual-real.png`: `/semana` real en modo `Rutina habitual` con nomenclatura unificada (`Descanso`, `Trabajo`).
-- `phase-experiencia-v32/shots/pg-02-semana-preparada-real.png`: `/semana` real en modo `Esta semana` preparada (`REALIZED`) con flechas `<` y `>` de cambio de semana activas.
-- `phase-experiencia-v32/shots/pg-03-panel-real.png`: `/panel` real tras corregir la regresión de rejilla en `LifeHome` (`07:00 Dormir 7 h`, `09:00 Trabajar 9 h`, `23:00 Dormir 1 h` y resumen de 168 h completamente legibles).
+- `docs/historial/evidencias/phase-experiencia-v32/shots/pg-01-semana-habitual-real.png`: `/semana` real en modo `Rutina habitual` con nomenclatura unificada (`Descanso`, `Trabajo`).
+- `docs/historial/evidencias/phase-experiencia-v32/shots/pg-02-semana-preparada-real.png`: `/semana` real en modo `Esta semana` preparada (`REALIZED`) con flechas `<` y `>` de cambio de semana activas.
+- `docs/historial/evidencias/phase-experiencia-v32/shots/pg-03-panel-real.png`: `/panel` real tras corregir la regresión de rejilla en `LifeHome` (`07:00 Dormir 7 h`, `09:00 Trabajar 9 h`, `23:00 Dormir 1 h` y resumen de 168 h completamente legibles).

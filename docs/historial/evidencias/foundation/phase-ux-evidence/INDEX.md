@@ -37,9 +37,9 @@ Código y pruebas (respecto de `2fa6455`):
 - Pruebas: `test/foundation-ux.test.ts`, `test/life-foundation-client.test.ts`, `test/foundation-access.test.ts`, `test/fetch-authed.test.ts`
 - Playwright: `e2e/life-foundation-*.spec.ts`, `e2e/life-foundation-flow.ts`, adaptadores de copy en `life-phase2a/2b/2c/3.spec.ts`
 - Arranque: `scripts/life-ux-up.sh`
-- Evidencia de este cierre: `phase-ux-evidence/`
+- Evidencia de este cierre: `docs/historial/evidencias/foundation/phase-ux-evidence/`
 
-No se incluyen `tsconfig.tsbuildinfo`, `next-env.d.ts` ni PNG de `phase1-evidence`, `phase2a-evidence`, `phase2b-evidence`, `phase2c-evidence` o `phase3-evidence`. Esos binarios se restauraron a `2fa6455`.
+No se incluyen `tsconfig.tsbuildinfo`, `next-env.d.ts` ni PNG de `phase1-evidence`, `docs/historial/evidencias/foundation/phase2a-evidence`, `docs/historial/evidencias/foundation/phase2b-evidence`, `docs/historial/evidencias/foundation/phase2c-evidence` o `docs/historial/evidencias/foundation/phase3-evidence`. Esos binarios se restauraron a `2fa6455`.
 
 ## C. Matriz defecto, corrección, prueba
 

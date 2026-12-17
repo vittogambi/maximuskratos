@@ -3,9 +3,9 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const ROOT = process.cwd();
-const OUT = path.join(ROOT, 'phase-experiencia-v3');
+const OUT = path.join(ROOT, 'artifacts/evidence/phase-experiencia-v3');
 const V3 = path.join(OUT, 'shots');
-const V21 = path.join(ROOT, 'phase-experiencia-v21', 'shots');
+const V21 = path.join(ROOT, 'artifacts/evidence/phase-experiencia-v21', 'shots');
 
 function rel(filePath) {
   return path.relative(OUT, filePath).split(path.sep).join('/');

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const DIR = 'phase-experiencia-reset/shots';
+const DIR = 'artifacts/evidence/phase-experiencia-reset/shots';
 
 test.use({ video: 'on', viewport: { width: 390, height: 844 } });
 test.describe.configure({ timeout: 180_000 });

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3021';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4021';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase2a-evidence';
+const EVIDENCE = 'artifacts/evidence/phase2a-evidence';
 
 test.describe.configure({ mode: 'serial' });
 

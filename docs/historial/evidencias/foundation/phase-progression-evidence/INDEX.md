@@ -73,7 +73,7 @@ Atrás siempre permitido. Guardar borrador incompleto y salir, sí.
 
 EMPTY no se titula «Tu rutina variable». No hay gráfico de 0 h como experiencia principal.
 
-Prueba: `foundation-progression.test.ts`. Evidencia: `phase-ux-evidence/15-pending-separated.png`, `18-analysis-partial.png`.
+Prueba: `foundation-progression.test.ts`. Evidencia: `docs/historial/evidencias/foundation/phase-ux-evidence/15-pending-separated.png`, `18-analysis-partial.png`.
 
 ## G. Inventario, configuración, editor
 
@@ -133,7 +133,7 @@ Build `next build` de este corte: no ejecutado en el cierre para no mezclar arte
 
 ## M. Grabaciones
 
-`phase-ux-evidence/00-recorrido.webm`: inventario, editor, conflicto, análisis, confirmación. Interacción real, no estado precargado.
+`docs/historial/evidencias/foundation/phase-ux-evidence/00-recorrido.webm`: inventario, editor, conflicto, análisis, confirmación. Interacción real, no estado precargado.
 
 ## N. Capturas de viewport
 

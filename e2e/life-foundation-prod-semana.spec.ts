@@ -12,7 +12,7 @@ import {
   WEB,
 } from './life-foundation-35c6-helpers';
 
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-3.5a-evidence';
+const EVIDENCE = 'artifacts/evidence/phase-3.5a-evidence';
 
 test.describe.configure({ timeout: 240_000 });
 

@@ -3,9 +3,17 @@ import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const ROOT = process.cwd();
-const OUT = resolve(ROOT, 'phase-experiencia-v32');
+const HISTORY = resolve(ROOT, 'docs/historial/evidencias/phase-experiencia-v32');
+const OUT = resolve(ROOT, 'artifacts/evidence/phase-experiencia-v32');
 const SHOTS = resolve(OUT, 'shots');
-const V31_SHOTS = resolve(ROOT, 'phase-experiencia-v31/shots');
+const HISTORY_SHOTS = resolve(HISTORY, 'shots');
+const V31_SHOTS = resolve(ROOT, 'artifacts/evidence/phase-experiencia-v31/shots');
+
+function shot(name) {
+  const fresh = resolve(SHOTS, name);
+  if (existsSync(fresh)) return fresh;
+  return resolve(HISTORY_SHOTS, name);
+}
 
 mkdirSync(OUT, { recursive: true });
 
@@ -34,8 +42,8 @@ const slides = [
       'V3.2 sustituye el mensaje genérico por la explicación concreta de por qué MK comienza por las 168 horas habituales, conserva el escudo, las tres claves y la visualización semanal, y mantiene el CTA completo dentro de 390 x 844 px (bottom = 427 px).',
     body: `<div class="grid-3">
       ${imgTag(resolve(V31_SHOTS, '01-bienvenida-390.png'), 'Referencia V3.1 (390 px)', '126mm')}
-      ${imgTag(resolve(SHOTS, '01-bienvenida-390-viewport.png'), 'V3.2 móvil viewport (390 x 844)', '126mm')}
-      ${imgTag(resolve(SHOTS, '01-bienvenida-1440.png'), 'V3.2 escritorio equilibrado (1440 px)', '126mm')}
+      ${imgTag(shot('01-bienvenida-390-viewport.png'), 'V3.2 móvil viewport (390 x 844)', '126mm')}
+      ${imgTag(shot('01-bienvenida-1440.png'), 'V3.2 escritorio equilibrado (1440 px)', '126mm')}
     </div>`,
   },
   {
@@ -45,10 +53,10 @@ const slides = [
     summary:
       'Los editores de Fundación fijan su acción principal en un dock inferior con safe-area y espacio inferior reservado. A 390 x 460 (teclado virtual), el dock pasa a flujo estático para liberar altura de lectura.',
     body: `<div class="grid-4">
-      ${imgTag(resolve(SHOTS, '02-descanso-cta-persistente-390-viewport.png'), 'Descanso horario (CTA visible a 832 px)', '126mm')}
-      ${imgTag(resolve(SHOTS, '05-seleccion-cta-persistente-390-viewport.png'), 'Selección de actividades (CTA visible)', '126mm')}
-      ${imgTag(resolve(SHOTS, '06-gimnasio-cta-persistente-390-viewport.png'), 'Editor de Gimnasio (CTA visible)', '126mm')}
-      ${imgTag(resolve(SHOTS, '02-descanso-teclado-390x460.png'), 'Viewport teclado virtual (390 x 460)', '126mm')}
+      ${imgTag(shot('02-descanso-cta-persistente-390-viewport.png'), 'Descanso horario (CTA visible a 832 px)', '126mm')}
+      ${imgTag(shot('05-seleccion-cta-persistente-390-viewport.png'), 'Selección de actividades (CTA visible)', '126mm')}
+      ${imgTag(shot('06-gimnasio-cta-persistente-390-viewport.png'), 'Editor de Gimnasio (CTA visible)', '126mm')}
+      ${imgTag(shot('02-descanso-teclado-390x460.png'), 'Viewport teclado virtual (390 x 460)', '126mm')}
     </div>`,
   },
   {
@@ -58,9 +66,9 @@ const slides = [
     summary:
       'Los controles nativos con AM/PM se reemplazaron por selectores unificados de 24 h (verificados en Chromium y WebKit). Reasignar noches muestra el desplazamiento antes de aplicar; cancelar conserva intactos los patrones previos.',
     body: `<div class="grid-3">
-      ${imgTag(resolve(SHOTS, '02-descanso-cta-persistente-390-viewport.png'), 'Reloj unificado 24 h sin AM/PM', '126mm')}
-      ${imgTag(resolve(SHOTS, '03-descanso-reasignacion-aviso-390.png'), 'Aviso explícito antes de mover noches', '126mm')}
-      ${imgTag(resolve(SHOTS, '04-descanso-cancelado-sin-perdida-390.png'), 'Tras cancelar: patrones previos intactos', '126mm')}
+      ${imgTag(shot('02-descanso-cta-persistente-390-viewport.png'), 'Reloj unificado 24 h sin AM/PM', '126mm')}
+      ${imgTag(shot('03-descanso-reasignacion-aviso-390.png'), 'Aviso explícito antes de mover noches', '126mm')}
+      ${imgTag(shot('04-descanso-cancelado-sin-perdida-390.png'), 'Tras cancelar: patrones previos intactos', '126mm')}
     </div>`,
   },
   {
@@ -70,9 +78,9 @@ const slides = [
     summary:
       'El índice en hoja inferior escala a 20 actividades sin saturar la cabecera. Cuando no hay bloques de reloj, el mapa semanal prioriza el resumen flexible agregado y ofrece la cuadrícula horaria como consulta opcional.',
     body: `<div class="grid-3">
-      ${imgTag(resolve(SHOTS, '14-veinte-actividades-indice-390.png'), 'Índice escalable con 20 actividades', '126mm')}
-      ${imgTag(resolve(SHOTS, '09-mapa-flexible-adaptativo-390.png'), 'Mapa flexible principal (0 h reloj)', '126mm')}
-      ${imgTag(resolve(SHOTS, '09-mapa-flexible-cuadricula-opcional-390.png'), 'Cuadrícula opcional desplegada bajo demanda', '126mm')}
+      ${imgTag(shot('14-veinte-actividades-indice-390.png'), 'Índice escalable con 20 actividades', '126mm')}
+      ${imgTag(shot('09-mapa-flexible-adaptativo-390.png'), 'Mapa flexible principal (0 h reloj)', '126mm')}
+      ${imgTag(shot('09-mapa-flexible-cuadricula-opcional-390.png'), 'Cuadrícula opcional desplegada bajo demanda', '126mm')}
     </div>`,
   },
   {
@@ -82,8 +90,8 @@ const slides = [
     summary:
       'Mantiene las cuatro vistas (Actividades, Planificación, Tipos y Compromiso), añade la relación conjunta descanso + trabajo protegida frente a solapamientos y visualiza la diferencia entre días laborales (17 h) y fin de semana (8 h).',
     body: `<div class="grid-2-wide">
-      ${imgTag(resolve(SHOTS, '07-analisis-168h-1440.png'), 'Análisis 168 h escritorio (2 columnas, 1440 px)', '128mm')}
-      ${imgTag(resolve(SHOTS, '08-analisis-168h-390.png'), 'Análisis 168 h móvil (390 px)', '128mm')}
+      ${imgTag(shot('07-analisis-168h-1440.png'), 'Análisis 168 h escritorio (2 columnas, 1440 px)', '128mm')}
+      ${imgTag(shot('08-analisis-168h-390.png'), 'Análisis 168 h móvil (390 px)', '128mm')}
     </div>`,
   },
   {
@@ -94,8 +102,8 @@ const slides = [
       'Se eliminó el bloque duplicado de Por organizar en móvil. Los bloques anteriores a la hora actual se colapsan como «2 actividades anteriores, 16 h planificadas» (expandibles, nunca marcadas como realizadas) con reloj determinista compartido.',
     body: `<div class="grid-3">
       ${imgTag(resolve(V31_SHOTS, '19-inicio-cotidiano-lunes-390-full.png'), 'Referencia V3.1 (duplicaba Por organizar)', '128mm')}
-      ${imgTag(resolve(SHOTS, '10-inicio-sin-duplicidad-390-viewport.png'), 'V3.2 primer viewport (390 x 844)', '128mm')}
-      ${imgTag(resolve(SHOTS, '10-inicio-sin-duplicidad-390-full.png'), 'V3.2 página completa sin duplicación', '128mm')}
+      ${imgTag(shot('10-inicio-sin-duplicidad-390-viewport.png'), 'V3.2 primer viewport (390 x 844)', '128mm')}
+      ${imgTag(shot('10-inicio-sin-duplicidad-390-full.png'), 'V3.2 página completa sin duplicación', '128mm')}
     </div>`,
   },
   {
@@ -106,7 +114,7 @@ const slides = [
       'En V3.1 el panel lateral y el panel contextual comprimían las 7 columnas a 1024 px. V3.2 entrega el ancho completo a la cuadrícula entre 768 y 1339 px, apilando los paneles secundarios en dos columnas debajo.',
     body: `<div class="grid-2">
       ${imgTag(resolve(V31_SHOTS, 'width-semana-1024.png'), 'Antes V3.1 a 1024 px (eventos truncados a 2 letras)', '122mm')}
-      ${imgTag(resolve(SHOTS, '11-semana-1024-legible.png'), 'Después V3.2 a 1024 px (Descanso, Trabajo, Gimnasio y horas legibles)', '122mm')}
+      ${imgTag(shot('11-semana-1024-legible.png'), 'Después V3.2 a 1024 px (Descanso, Trabajo, Gimnasio y horas legibles)', '122mm')}
     </div>`,
   },
   {
@@ -117,8 +125,8 @@ const slides = [
       'En V3.1 el pie del diálogo ocultaba parte del aviso a 1440 px. V3.2 ubica la tarjeta de alerta inmediatamente bajo el rango horario, con el nombre real de la actividad coincidente y siempre antes de la previsualización y el CTA.',
     body: `<div class="grid-3">
       ${imgTag(resolve(V31_SHOTS, '22-editor-desktop-1440.png'), 'Antes V3.1 (aviso cortado en pie)', '124mm')}
-      ${imgTag(resolve(SHOTS, '13-session-editor-solape-movil-390.png'), 'V3.2 móvil (aviso e impacto completos)', '124mm')}
-      ${imgTag(resolve(SHOTS, '13-session-editor-solape-desktop-1440.png'), 'V3.2 escritorio 1440 px (aviso completo sobre CTA)', '124mm')}
+      ${imgTag(shot('13-session-editor-solape-movil-390.png'), 'V3.2 móvil (aviso e impacto completos)', '124mm')}
+      ${imgTag(shot('13-session-editor-solape-desktop-1440.png'), 'V3.2 escritorio 1440 px (aviso completo sobre CTA)', '124mm')}
     </div>`,
   },
   {
@@ -128,7 +136,7 @@ const slides = [
     summary:
       'Validado más allá del fixture de 115 h: semana del 28 de diciembre al 3 de enero, turnos diurnos de descanso en viernes y sábado, bloques cortos consecutivos y actividad simultánea permitida lado a lado.',
     body: `<div class="grid-1">
-      ${imgTag(resolve(SHOTS, '12-semana-compleja-cruce-ano-1440.png'), 'Fixture complejo a 1440 px (Semana del 28 al 3, cruce de año, turnos y solape simultáneo)', '128mm')}
+      ${imgTag(shot('12-semana-compleja-cruce-ano-1440.png'), 'Fixture complejo a 1440 px (Semana del 28 al 3, cruce de año, turnos y solape simultáneo)', '128mm')}
     </div>`,
   },
   {
@@ -138,9 +146,9 @@ const slides = [
     summary:
       'Ejecutado contra Postgres 16 local aislado (127.0.0.1:5433/mk_life_phase3): 74/74 pruebas API DB + DST y 2/2 E2E reales (gate 403, autosave, conflicto 409 en 2 pestañas, 503 + reintento, preparación, place/quitar hora/quitar día/omitir, cambio de semana y corrección visual de LifeHome en /panel).',
     body: `<div class="grid-3">
-      ${imgTag(resolve(SHOTS, 'pg-01-semana-habitual-real.png'), 'Real /semana · Rutina habitual (Postgres)', '126mm')}
-      ${imgTag(resolve(SHOTS, 'pg-02-semana-preparada-real.png'), 'Real /semana · Semana preparada + flechas < >', '126mm')}
-      ${imgTag(resolve(SHOTS, 'pg-03-panel-real.png'), 'Real /panel · LifeHome corregido sin colisión', '126mm')}
+      ${imgTag(shot('pg-01-semana-habitual-real.png'), 'Real /semana · Rutina habitual (Postgres)', '126mm')}
+      ${imgTag(shot('pg-02-semana-preparada-real.png'), 'Real /semana · Semana preparada + flechas < >', '126mm')}
+      ${imgTag(shot('pg-03-panel-real.png'), 'Real /panel · LifeHome corregido sin colisión', '126mm')}
     </div>`,
   },
   {

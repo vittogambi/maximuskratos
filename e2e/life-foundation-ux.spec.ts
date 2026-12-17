@@ -126,7 +126,7 @@ test('a fully variable routine can confirm without invented clock blocks', async
   await skipPendingGroups(page);
   await page.getByRole('button', { name: 'Confirmar mi rutina' }).click();
   await expect(page.getByRole('heading', { name: 'Tu rutina está lista' })).toBeVisible();
-  await page.screenshot({ path: 'apps/web/app/prototipos/vida/phase-ux-evidence/22-success.png', fullPage: false });
+  await page.screenshot({ path: 'artifacts/evidence/phase-ux-evidence/22-success.png', fullPage: false });
 });
 
 test('expired session never prints Invalid access token', async ({ page }) => {

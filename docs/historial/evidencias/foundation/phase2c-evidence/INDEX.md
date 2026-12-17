@@ -185,7 +185,7 @@ Con el candidato deshabilitado el guard de fundación no se activa: el bootstrap
 
 ## L. Grabaciones y URL
 
-Archivos en `apps/web/app/prototipos/vida/phase2c-evidence/`:
+Archivos en `docs/historial/evidencias/foundation/phase2c-evidence/`:
 
 - `walkthrough.webm` login, fundación, recarga, confirmación, `/vida`, Inicio.
 - `00-login-fundacion.png` … `09-desktop.png` (320, 390, 430, escritorio).

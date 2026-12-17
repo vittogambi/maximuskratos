@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const DIR = 'phase-experiencia-v31/shots';
+const DIR = 'artifacts/evidence/phase-experiencia-v31/shots';
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
 
 test.describe.configure({ timeout: 240_000 });
@@ -221,9 +221,9 @@ test('recorrido completo V3.1 con mediciones de altura, interacciones, patrones 
   expect(lifeWrites).toEqual([]);
 
   if (isChromium) {
-    mkdirSync('phase-experiencia-v31', { recursive: true });
+    mkdirSync('artifacts/evidence/phase-experiencia-v31', { recursive: true });
     writeFileSync(
-      'phase-experiencia-v31/metrics.json',
+      'artifacts/evidence/phase-experiencia-v31/metrics.json',
       JSON.stringify(
         {
           welcomeCtaBottomPx: Math.round(ctaBox!.y + ctaBox!.height),
@@ -337,7 +337,7 @@ test('graba vídeo continuo legible del recorrido V3.1', async ({ browser }, tes
   test.skip(testInfo.project.name !== 'chromium', 'El vídeo se graba en Chromium');
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
-    recordVideo: { dir: 'phase-experiencia-v31/video-tmp', size: { width: 390, height: 844 } },
+    recordVideo: { dir: 'artifacts/evidence/phase-experiencia-v31/video-tmp', size: { width: 390, height: 844 } },
   });
   const page = await context.newPage();
   await page.addInitScript(() => sessionStorage.removeItem('mk-experiencia-prototype'));
@@ -401,7 +401,7 @@ test('graba vídeo continuo legible del recorrido V3.1', async ({ browser }, tes
   await context.close();
   if (video) {
     const videoPath = await video.path();
-    mkdirSync('phase-experiencia-v31', { recursive: true });
-    copyFileSync(videoPath, 'phase-experiencia-v31/recorrido-v31.webm');
+    mkdirSync('artifacts/evidence/phase-experiencia-v31', { recursive: true });
+    copyFileSync(videoPath, 'artifacts/evidence/phase-experiencia-v31/recorrido-v31.webm');
   }
 });

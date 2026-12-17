@@ -60,7 +60,7 @@ No se convierten en `BLOCK`. No generan ocurrencias, baldes ni `LifeExecution`. 
 
 ## E. Componentes recuperados de Fundación V4
 
-Copia selectiva. Detalle en `apps/web/app/prototipos/vida/v4/INVENTORY.md`.
+Copia selectiva. Detalle en `docs/historial/evidencias/foundation/v4-INVENTORY.md`.
 
 Bienvenida, InventoryScreen, ActivitySheet, ClockField, programación por líneas, WeekBoard (agenda, semana compacta, tres días, distribución), InsightScreen, ReviewScreen, Confirmación, ConflictSheet, TypeMark, Fundacion.module.css.
 

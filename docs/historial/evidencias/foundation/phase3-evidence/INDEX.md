@@ -98,7 +98,7 @@ Trazabilidad breve: identidad y vigencias (`life-persist`, e2e move/reload), can
 
 ## K. Grabaciones y capturas
 
-En `apps/web/app/prototipos/vida/phase3-evidence/`, viewports 320, 390, 430 y 1280, no full page salvo donde se indica.
+En `docs/historial/evidencias/foundation/phase3-evidence/`, viewports 320, 390, 430 y 1280, no full page salvo donde se indica.
 
 `01` tiempo de fundación, `02` habitual 390, `03` semana real abierta, `04` sesión movida, `05` habitual intacta, `06` cancelación, `07` historial, `08` previsión, `08b` tres días, `08c` cuadrícula semanal, `08d` análisis, `09` acciones de planes, `10` habitual 320/430/1280, `11` miembro bloqueado, `12` admin. `recorrido-ah.webm` cuando el runner lo copió.
 

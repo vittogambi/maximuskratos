@@ -32,6 +32,9 @@ docs/**/*.pdf
 _archive/
 presentation/
 
+# Resultados de ejecuciones nuevas. La evidencia histórica versionada está en docs/historial/evidencias/.
+artifacts/
+
 # Browser QA output (screenshots + console report) from scripts/lab-ux-qa.mjs
 .qa/
 apps/api/test/artifacts/

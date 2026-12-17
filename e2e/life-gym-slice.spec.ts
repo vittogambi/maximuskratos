@@ -15,7 +15,7 @@ test('gym slice persists through two real reloads', async ({ page }) => {
   await expect(page.getByTestId('ids')).toHaveAttribute('data-occurrence-count', '3');
   await page.getByRole('button', { name: 'Anclar el lunes a las 19:00' }).click();
   await page.screenshot({
-    path: 'apps/web/app/prototipos/vida/phase1-evidence/gym-after-place.png',
+    path: 'artifacts/evidence/phase1-evidence/gym-after-place.png',
     fullPage: true,
   });
   await expect(page.getByTestId('reserved')).toHaveAttribute('data-minutes', '60');
@@ -30,7 +30,7 @@ test('gym slice persists through two real reloads', async ({ page }) => {
 
   await page.reload({ waitUntil: 'networkidle' });
   await page.screenshot({
-    path: 'apps/web/app/prototipos/vida/phase1-evidence/gym-reload-1.png',
+    path: 'artifacts/evidence/phase1-evidence/gym-reload-1.png',
     fullPage: true,
   });
   await expect(page.getByTestId('reserved')).toHaveAttribute('data-minutes', '60');
@@ -77,7 +77,7 @@ test('gym slice persists through two real reloads', async ({ page }) => {
 
   await page.reload({ waitUntil: 'networkidle' });
   await page.screenshot({
-    path: 'apps/web/app/prototipos/vida/phase1-evidence/gym-reload-2.png',
+    path: 'artifacts/evidence/phase1-evidence/gym-reload-2.png',
     fullPage: true,
   });
   await expect(page.getByTestId('reserved')).toHaveAttribute('data-minutes', '0');

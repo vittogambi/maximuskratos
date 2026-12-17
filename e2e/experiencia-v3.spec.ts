@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const DIR = 'phase-experiencia-v3/shots';
+const DIR = 'artifacts/evidence/phase-experiencia-v3/shots';
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
 
 test.describe.configure({ timeout: 240_000 });
@@ -180,7 +180,7 @@ test('graba vídeo continuo del recorrido móvil V3', async ({ browser }, testIn
   test.skip(testInfo.project.name !== 'chromium', 'El vídeo continuo se graba en Chromium');
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
-    recordVideo: { dir: 'phase-experiencia-v3/video-tmp', size: { width: 390, height: 844 } },
+    recordVideo: { dir: 'artifacts/evidence/phase-experiencia-v3/video-tmp', size: { width: 390, height: 844 } },
   });
   const page = await context.newPage();
   await page.addInitScript(() => sessionStorage.removeItem('mk-experiencia-prototype'));
@@ -240,8 +240,8 @@ test('graba vídeo continuo del recorrido móvil V3', async ({ browser }, testIn
   await context.close();
   if (video) {
     const videoPath = await video.path();
-    mkdirSync('phase-experiencia-v3', { recursive: true });
-    copyFileSync(videoPath, 'phase-experiencia-v3/recorrido-v3.webm');
+    mkdirSync('artifacts/evidence/phase-experiencia-v3', { recursive: true });
+    copyFileSync(videoPath, 'artifacts/evidence/phase-experiencia-v3/recorrido-v3.webm');
   }
 });
 

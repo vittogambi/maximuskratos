@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { beginInventory, openGroup, skipPendingGroups, waitSaved } from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-3.5c-evidence/c5';
+const EVIDENCE = 'artifacts/evidence/phase-3.5c-evidence/c5';
 const PASSWORD = 'LifeSlice2026!';
 
 test.describe.configure({ timeout: 360_000 });
@@ -176,7 +176,7 @@ test('C5 seven-activity quick path measures taps and confirms', async ({ page })
       {
         persona: 'A-profesional-3.5C-quick',
         notes: 'Recorrido rápido con propuestas. No sustituye el histórico de 46 taps y 7 hojas.',
-        historical: { taps: 46, sheets: 7, inputs: 7, source: 'phase-3.5b-evidence/effort-persona-a.json' },
+        historical: { taps: 46, sheets: 7, inputs: 7, source: 'docs/historial/evidencias/foundation/phase-3.5b-evidence/effort-persona-a.json' },
         taps: effort.taps,
         sheetsOpenedDuringFlow: effort.log.filter((line) => line.includes('sheet')).length,
         inputs: effort.inputs,

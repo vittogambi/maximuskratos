@@ -2798,7 +2798,7 @@ Modificados: `apps/web/app/diagnostico/layout.tsx`, `apps/web/app/globals.css`, 
 
 Nuevos: `PlayerStage.tsx`, `module-intro-icon.ts`, `DiagnosticAccessGate.tsx`, `apps/web/lib/scale-prompts.ts`.
 
-El ZIP `MK_player_revision_ui.zip` repite esos fuentes y los recortes no sustituyen al archivo cuando el bloque de arriba dice que es completo.
+El ZIP `docs/historial/evidencias/MK_player_revision_ui.zip` repite esos fuentes y los recortes no sustituyen al archivo cuando el bloque de arriba dice que es completo.
 
 ## Dudas
 

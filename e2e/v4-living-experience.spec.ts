@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
 const PASSWORD = 'LifeSlice2026!';
-const OUT = 'phase-v4-evidence';
+const OUT = 'artifacts/evidence/phase-v4-evidence';
 const SHOTS = `${OUT}/shots`;
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });

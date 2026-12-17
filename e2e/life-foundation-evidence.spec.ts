@@ -13,7 +13,7 @@ import {
 } from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3070';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-ux-evidence';
+const EVIDENCE = 'artifacts/evidence/phase-ux-evidence';
 const PASSWORD = 'LifeSlice2026!';
 
 test.describe.configure({ timeout: 180_000 });

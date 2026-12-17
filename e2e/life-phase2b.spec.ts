@@ -14,7 +14,7 @@ import {
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3026';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4023';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase2b-evidence';
+const EVIDENCE = 'artifacts/evidence/phase2b-evidence';
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
 

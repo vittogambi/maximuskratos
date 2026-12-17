@@ -48,7 +48,7 @@ Prueba de primitivas: `apps/web/test/form-fields.test.tsx` (14 pruebas con `desi
 
 | ID | Estado | Qué quedó |
 | --- | --- | --- |
-| B01 | VERIFIED_UI | Una sola línea: «Así podría verse tu semana». Captura `phase-v12-1-evidence/01-bienvenida-390.png`. |
+| B01 | VERIFIED_UI | Una sola línea: «Así podría verse tu semana». Captura `docs/historial/evidencias/phase-v12-1-evidence/01-bienvenida-390.png`. |
 | B02 | VERIFIED_UI | El descanso muestra 8 h, el cruce «23:00 → día siguiente 07:00» y «Lunes 23:00 a martes 07:00 (8 h)». Captura `02-descanso-390.png`. Las reglas de tramo no se cambiaron. |
 | B03 | PARTIAL | La selección de actividades sigue operable. Captura `03-actividades-390.png`. No se rehízo el alta de deseos en este pase. |
 | B04 | PARTIAL | El horario sugerido de Trabajo sigue rotulado como editable. Captura `04-trabajo-390.png`. |
@@ -60,7 +60,7 @@ Prueba de primitivas: `apps/web/test/form-fields.test.tsx` (14 pruebas con `desi
 
 | ID | Estado | Qué quedó |
 | --- | --- | --- |
-| C01 | VERIFIED_UI | En 390×844, con la semana aún sin preparar, el calendario pasa de y=582 a y=374. Se recuperan 208 px. `phase-v12-1-evidence/calendar-y.json`, `07b-semana-dia-antes-390.png`, `07-semana-dia-390.png`. |
+| C01 | VERIFIED_UI | En 390×844, con la semana aún sin preparar, el calendario pasa de y=582 a y=374. Se recuperan 208 px. `docs/historial/evidencias/phase-v12-1-evidence/calendar-y.json`, `07b-semana-dia-antes-390.png`, `07-semana-dia-390.png`. |
 | C02 | VERIFIED_UI | Fecha y Añadir, Calendario o Rutina más Filtrar, navegación de días, Día Agenda Semana, y la vista previa solo si la semana no está preparada. |
 | C03 | VERIFIED_UI | La tarjeta grande pasó a una fila: «Vista previa de tu rutina», «Prepara estas fechas para hacer cambios.», botón «Preparar». No prepara al mirar. |
 | C04 | PARTIAL | La vista Día de 24 h se mantiene y se ve en la captura. El arrastre no se volvió a ejecutar en este pase. |
@@ -105,7 +105,7 @@ Plantillas activas contadas en código: Mentalidad 9, Finanzas 5, Relaciones 5, 
 | F01 | PARTIAL | Primitivas: vacío durante la edición, número válido, error que aparece y desaparece, opción segmentada. No hay una prueba por cada formulario de la app. |
 | F02 | PARTIAL | 390×844, 320 sin overflow horizontal y 1280 capturados en Chromium. No se recorrieron 375, 412 ni tablet. `prefers-reduced-motion` no se volvió a filmar. El teclado real de un teléfono no se probó. |
 | F03 | PARTIAL | Recorrido sintético: Fundación, descanso, trabajo, comida, 168 h, confirmación, Semana en Día, Agenda y mapa. No se llegó a diseñar un plan, registrar, revisar ni abrir Perfil en este pase. |
-| F04 | PARTIAL | Capturas reales en `phase-v12-1-evidence/`. Faltan DesignStudio, registro, revisión, diagnóstico, cuenta y el editor de ocurrencia. |
+| F04 | PARTIAL | Capturas reales en `docs/historial/evidencias/phase-v12-1-evidence/`. Faltan DesignStudio, registro, revisión, diagnóstico, cuenta y el editor de ocurrencia. |
 | F05 | IMPLEMENTED | Este archivo y `GUIA_ACEPTACION_HUMANA_V12_1.md`. |
 
 ## Puertas

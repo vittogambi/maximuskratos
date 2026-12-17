@@ -16,7 +16,7 @@ import {
 } from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3070';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-ux-evidence';
+const EVIDENCE = 'artifacts/evidence/phase-ux-evidence';
 const PASSWORD = 'LifeSlice2026!';
 
 test.describe.configure({ timeout: 720_000 });
@@ -124,7 +124,7 @@ test('twenty mixed activities can be configured and confirmed', async ({ page })
   await page.getByLabel(/Objetivo, litros/).fill('2.5');
   await closeSheet(page);
   await waitSaved(page);
-  await page.screenshot({ path: 'apps/web/app/prototipos/vida/phase-3.5b-evidence/08-twenty-setup-390.png', fullPage: true });
+  await page.screenshot({ path: 'artifacts/evidence/phase-3.5b-evidence/08-twenty-setup-390.png', fullPage: true });
 
   await expect(page.getByRole('button', { name: 'Ver mi semana' })).toBeEnabled({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Ver mi semana' }).click();

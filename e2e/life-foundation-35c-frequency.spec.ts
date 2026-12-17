@@ -4,7 +4,7 @@ import { addSleep, beginInventory, closeSheet, openExtras, openGroup, waitSaved 
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3073';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4072';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-3.5c-evidence/c1';
+const EVIDENCE = 'artifacts/evidence/phase-3.5c-evidence/c1';
 const PASSWORD = 'LifeSlice2026!';
 
 test.describe.configure({ timeout: 360_000 });

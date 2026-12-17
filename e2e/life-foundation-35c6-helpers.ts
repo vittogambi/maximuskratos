@@ -4,7 +4,7 @@ import { beginInventory, openGroup, skipPendingGroups, waitSaved } from './life-
 export const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3073';
 export const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4072';
 export const PASSWORD = 'LifeSlice2026!';
-export const EVIDENCE = 'phase-3.5c6-evidence';
+export const EVIDENCE = 'artifacts/evidence/phase-3.5c6-evidence';
 
 export async function register(page: Page, email: string, size = { width: 390, height: 844 }) {
   await page.setViewportSize(size);

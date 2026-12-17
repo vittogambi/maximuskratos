@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
 const PASSWORD = 'Password123!';
-const OUT_DIR = path.resolve(process.cwd(), 'phase-v7-evidence');
+const OUT_DIR = path.resolve(process.cwd(), 'artifacts/evidence/phase-v7-evidence');
 
 async function completeFoundation(page: Page) {
   await expect(page.locator('[data-ready="1"]')).toBeVisible({ timeout: 25_000 });

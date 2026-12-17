@@ -13,7 +13,7 @@ import {
 } from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-3.5a-evidence';
+const EVIDENCE = 'artifacts/evidence/phase-3.5a-evidence';
 const PASSWORD = 'LifeSlice2026!';
 const VIEWPORTS = [
   { name: '320', width: 320, height: 568 },

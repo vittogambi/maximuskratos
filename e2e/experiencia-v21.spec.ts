@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const DIR = 'phase-experiencia-v21/shots';
+const DIR = 'artifacts/evidence/phase-experiencia-v21/shots';
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
 
 test.describe.configure({ timeout: 180_000 });
@@ -112,11 +112,11 @@ test('arma el pdf visual con las capturas de esta corrida', async ({ page }, tes
   const body = pages
     .map(([file, title]) => `<section><h2>${title}</h2><img src="shots/${file}.png" alt="${title}" /></section>`)
     .join('');
-  mkdirSync('phase-experiencia-v21', { recursive: true });
+  mkdirSync('artifacts/evidence/phase-experiencia-v21', { recursive: true });
   writeFileSync(
-    'phase-experiencia-v21/laminas.html',
+    'artifacts/evidence/phase-experiencia-v21/laminas.html',
     `<!doctype html><meta charset="utf-8"><title>MK V2.1</title><style>body{margin:0;background:#0c0d10;color:#f3f1ed;font:16px sans-serif}section{break-after:page;padding:24px}img{width:100%;height:auto}h1,h2{font-weight:560}</style><h1>Experiencia V2.1</h1><p>Mismos datos de la rutina V2. No es aceptación humana ni integración.</p>${body}`,
   );
   await page.goto(`file://${process.cwd()}/phase-experiencia-v21/laminas.html`);
-  await page.pdf({ path: 'phase-experiencia-v21/MK_V21_VISUAL.pdf', format: 'A4', printBackground: true });
+  await page.pdf({ path: 'artifacts/evidence/phase-experiencia-v21/MK_V21_VISUAL.pdf', format: 'A4', printBackground: true });
 });

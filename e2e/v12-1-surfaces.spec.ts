@@ -5,7 +5,7 @@ import * as path from 'node:path';
 const WEB = process.env.MK_BROWSER_WEB ?? 'http://127.0.0.1:3082';
 const OLD = process.env.MK_BROWSER_WEB_BEFORE ?? 'http://127.0.0.1:3072';
 const API = process.env.MK_BROWSER_API ?? 'http://127.0.0.1:4072';
-const SHOT_DIR = path.join(process.cwd(), 'phase-v12-1-evidence');
+const SHOT_DIR = path.join(process.cwd(), 'artifacts/evidence/phase-v12-1-evidence');
 
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 

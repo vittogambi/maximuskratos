@@ -17,7 +17,7 @@ import {
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3050';
 const API = process.env.MK_LIFE_API ?? 'http://127.0.0.1:4050';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase3-evidence';
+const EVIDENCE = 'artifacts/evidence/phase3-evidence';
 const PASSWORD = 'LifeSlice2026!';
 const SUITE_URL = process.env.MK_LIFE_SUITE_URL;
 

@@ -3,7 +3,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { beginInventory, openGroup, skipPendingGroups, waitSaved } from './life-foundation-flow';
 import { foundationGet, register, WEB } from './life-foundation-35c6-helpers';
 
-const SHOTS = 'phase-3.5d1-evidence/shots';
+const SHOTS = 'artifacts/evidence/phase-3.5d1-evidence/shots';
 const BUILD = 'OdPqU5DEy8rnuMemMev40';
 
 test.describe.configure({ mode: 'serial', timeout: 420_000 });
@@ -237,7 +237,7 @@ test('reference routine on the current production build', async ({ page }, info)
   );
   const unexpectedHttp = httpErrors.filter((line) => !line.includes('/api/v1/auth/refresh'));
   writeFileSync(
-    'phase-3.5d1-evidence/reference-traffic.json',
+    'artifacts/evidence/phase-3.5d1-evidence/reference-traffic.json',
     JSON.stringify({ build: BUILD, email, consoleErrors: interesting, httpErrors, url: page.url() }, null, 2),
   );
   expect(unexpectedHttp, unexpectedHttp.join('\n')).toEqual([]);
@@ -333,7 +333,7 @@ test('two tabs: load the saved version and keep mine is explicit', async ({ page
   const after = await foundationGet(rival);
   const keys = ((after.body.payload as { activities?: Array<{ catalogKey?: string }> }).activities ?? []).map((item) => item.catalogKey);
   writeFileSync(
-    'phase-3.5d1-evidence/two-tabs.json',
+    'artifacts/evidence/phase-3.5d1-evidence/two-tabs.json',
     JSON.stringify({ build: BUILD, kept, keys, puts }, null, 2),
   );
   expect(keys).toContain('work');

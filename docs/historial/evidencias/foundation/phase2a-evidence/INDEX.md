@@ -10,7 +10,7 @@ Tras este cierre: rama `life/phase2a-habitual`. Baseline de Fase 1 intacta en `b
 
 ## B. Componentes recuperados de V4
 
-Copia selectiva. Detalle en `apps/web/app/prototipos/vida/v4/INVENTORY.md`.
+Copia selectiva. Detalle en `docs/historial/evidencias/foundation/v4-INVENTORY.md`.
 
 | Archivo | Uso |
 | --- | --- |

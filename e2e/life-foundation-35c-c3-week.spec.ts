@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addSleep, beginInventory, openGroup, waitSaved } from './life-foundation-flow';
 
 const WEB = process.env.MK_LIFE_WEB ?? 'http://127.0.0.1:3072';
-const EVIDENCE = 'apps/web/app/prototipos/vida/phase-3.5c-evidence/c3';
+const EVIDENCE = 'artifacts/evidence/phase-3.5c-evidence/c3';
 const PASSWORD = 'LifeSlice2026!';
 
 test.describe.configure({ timeout: 180_000 });
