@@ -49,6 +49,7 @@ export type Template = {
   stagePrompt?: string;
   notes: string[];
   contentTags?: string[];
+  shortActionTitle?: string;
 };
 
 export type InterventionView = {

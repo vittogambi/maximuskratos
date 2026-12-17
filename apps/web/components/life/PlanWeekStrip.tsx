@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { DAY_LABEL, DAY_SHORT } from '@/app/prototipos/vida/v4/model';
 import { saveRecord } from '@/lib/journey-api';
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import { isoFromWeekday } from '@/lib/life-week';
 import {
   fetchPlanPlacements,
@@ -181,7 +182,7 @@ export function PlanWeekStrip({
         status: 'DONE',
         expectedRevision: null,
       });
-      setFeedback(`Registraste «${action.title}» como hecha hoy.`);
+      setFeedback(`Registraste «${briefActionTitle(action.title)}» como hecha hoy.`);
       await reload();
       onChanged?.();
     } catch {
@@ -251,7 +252,7 @@ export function PlanWeekStrip({
               <li key={action.actionId} className={styles.actionItem} data-action-id={action.actionId}>
                 <div className={styles.actionTop}>
                   <div>
-                    <div className={styles.actionTitle}>{action.title}</div>
+                    <div className={styles.actionTitle}>{briefActionTitle(action.title)}</div>
                     <p className={styles.meta}>
                       {`${action.occasionsPerWeek} ${action.occasionsPerWeek === 1 ? 'vez' : 'veces'} por semana`}
                       {action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}

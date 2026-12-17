@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { FORMULARIO_GUIDES, unfinishedHelp, valueHelpTemplate } from '@/lib/plan-guides';
 import { addAction, createPlan, journeyContract, journeyPlans, journeySynthesis, type PlanRow, type SynthesisPayload } from '@/lib/journey-api';
 import { getApiBaseUrl } from '@/lib/api';
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import { getAccessToken } from '@/lib/auth-storage';
 import { ContentClarification } from './ContentClarification';
 import { ContentMarks } from './ContentMarks';
@@ -197,7 +198,7 @@ export function PlansScreen({ embedded = false, territory }: { embedded?: boolea
           {plan.priorityNote ? <p>{plan.priorityNote}</p> : null}
           <ul>
             {plan.actions.map((action) => (
-              <li key={action.id}>{action.title}. Hecho cuando: {action.doneWhen}</li>
+              <li key={action.id}>{briefActionTitle(action.title)}. Hecho cuando: {action.doneWhen}</li>
             ))}
           </ul>
           <form onSubmit={(event) => onAction(event, plan.id)} className="mk-form">

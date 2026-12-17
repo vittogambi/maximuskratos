@@ -239,7 +239,7 @@ export function BlockInspectorSheet({
       return;
     }
     if (editScope === 'pattern' && days.length === 0) {
-      setError('Elige al menos un día para conservar este bloque.');
+      setError('Selecciona al menos un día para conservar este bloque.');
       return;
     }
     if (!matchedRest && !label.trim()) {
@@ -252,7 +252,7 @@ export function BlockInspectorSheet({
     }
     const range = resolveClockRange(start, end, spansNextDay);
     if (!range) {
-      if (start === end) setError('El inicio y el término no pueden ser iguales.');
+      if (start === end) setError('Elige una hora de fin distinta de la hora de inicio.');
       else if (spansNextDay) setError('Si termina al día siguiente, el término tiene que ser anterior al inicio.');
       else setError('El término es anterior al inicio. Confirma que termina al día siguiente, o corrige la hora.');
       return;

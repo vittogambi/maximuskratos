@@ -207,17 +207,17 @@ test.describe('V7 Living & Evolution — 5 Mandatory Real Postgres Acceptance Jo
     // Step 4: Two real actions (3x30 min + 1x20 min)
     const f0 = page.locator('#mk-dp-action-0-form');
     await expect(f0).toBeVisible({ timeout: 15_000 });
-    await f0.getByLabel(/Qué harás/i).fill('Entrenar fuerza y movilidad');
+    await f0.getByLabel(/Qué vas a hacer/i).fill('Entrenar fuerza y movilidad');
     await f0.getByLabel(/Veces por semana/i).selectOption('3').catch(() => undefined);
     await f0.getByLabel(/Minutos/i).fill('30');
-    await f0.getByLabel(/La darás por hecha cuando/i).fill('Complete los 30 minutos de sesión');
+    await f0.getByLabel(/¿Cómo sabrás que lo hiciste?/i).fill('Complete los 30 minutos de sesión');
 
     await page.getByRole('button', { name: /^Añadir$/i }).click();
     const f1 = page.locator('#mk-dp-action-1-form');
     await expect(f1).toBeVisible({ timeout: 10_000 });
-    await f1.getByLabel(/Qué harás/i).fill('Revisar mi organización semanal');
+    await f1.getByLabel(/Qué vas a hacer/i).fill('Revisar mi organización semanal');
     await f1.getByLabel(/Minutos/i).fill('20');
-    await f1.getByLabel(/La darás por hecha cuando/i).fill('Confirme mis horarios para la semana siguiente');
+    await f1.getByLabel(/¿Cómo sabrás que lo hiciste?/i).fill('Confirme mis horarios para la semana siguiente');
 
     await page.getByRole('checkbox', { name: /Puedo dedicar este tiempo/i }).click();
     await page.getByLabel(/Identifica si tu plan incluye decisiones/i).fill('Proteger las ocho horas diarias de descanso.');

@@ -140,7 +140,7 @@ export function emptyPayload(): WeekPlanPayload {
 
 export function parseClock(value: unknown, field: string): string {
   if (typeof value !== 'string' || !CLOCK_RE.test(value)) {
-    throw new WeekPlanInputError(field, 'La hora no es válida.');
+    throw new WeekPlanInputError(field, 'Introduce una hora válida, por ejemplo 09:30.');
   }
   return value;
 }
@@ -165,40 +165,40 @@ export function resolveStoredRange(
   field: string,
 ): { start: string; end: string; spansNextDay?: true } {
   if (start === end) {
-    throw new WeekPlanInputError(field, 'La hora de término no puede ser igual al inicio.');
+    throw new WeekPlanInputError(field, 'Elige una hora de fin distinta de la hora de inicio.');
   }
   const startMin = clockToMinutes(start);
   const endMin = clockToMinutes(end);
   if (spansNextDay === true) {
     if (endMin > startMin) {
-      throw new WeekPlanInputError(field, 'Si termina al día siguiente, la hora de término tiene que ser anterior al inicio.');
+      throw new WeekPlanInputError(field, 'Para terminar al día siguiente, elige una hora de fin anterior a la de inicio o desmarca «Termina al día siguiente».');
     }
     return { start, end, spansNextDay: true };
   }
   if (endMin > startMin) return { start, end };
   if (legacy && spansNextDay !== false) return { start, end, spansNextDay: true };
-  throw new WeekPlanInputError(field, 'El término es anterior al inicio. Confirma que termina al día siguiente.');
+  throw new WeekPlanInputError(field, 'La hora de fin es anterior a la de inicio. Indica si termina al día siguiente.');
 }
 
 function readSpansNextDay(row: Record<string, unknown>, field: string): boolean | undefined {
   if (row.spansNextDay === undefined) return undefined;
   if (typeof row.spansNextDay !== 'boolean') {
-    throw new WeekPlanInputError(field, 'La confirmación de término al día siguiente no es válida.');
+    throw new WeekPlanInputError(field, 'Revisa si el horario termina el mismo día o al día siguiente.');
   }
   return row.spansNextDay;
 }
 
 function parseIsoDays(value: unknown, field: string): number[] {
   if (!Array.isArray(value) || value.length === 0) {
-    throw new WeekPlanInputError(field, 'Elige al menos un día.');
+    throw new WeekPlanInputError(field, 'Selecciona al menos un día.');
   }
   const days: number[] = [];
   for (const raw of value) {
     if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1 || raw > 7) {
-      throw new WeekPlanInputError(field, 'Hay un día que no es válido.');
+      throw new WeekPlanInputError(field, 'Revisa los días seleccionados.');
     }
     if (days.includes(raw)) {
-      throw new WeekPlanInputError(field, 'No repitas el mismo día.');
+      throw new WeekPlanInputError(field, 'Selecciona cada día una sola vez.');
     }
     days.push(raw);
   }
@@ -208,7 +208,7 @@ function parseIsoDays(value: unknown, field: string): number[] {
 
 function parseCommitmentTime(value: unknown, base: string, legacy = false): CommitmentTime {
   if (!value || typeof value !== 'object') {
-    throw new WeekPlanInputError(`${base}.time`, 'El horario no es válido.');
+    throw new WeekPlanInputError(`${base}.time`, 'Revisa el horario o elige otra opción de tiempo.');
   }
   const row = value as Record<string, unknown>;
   const kind = row.kind;
@@ -222,45 +222,45 @@ function parseCommitmentTime(value: unknown, base: string, legacy = false): Comm
   if (kind === 'MOMENT') {
     const moment = row.moment;
     if (typeof moment !== 'string' || !MOMENTS.has(moment)) {
-      throw new WeekPlanInputError(`${base}.time.moment`, 'Elige mañana, tarde o noche.');
+      throw new WeekPlanInputError(`${base}.time.moment`, 'Elige un momento del día: mañana, tarde o noche.');
     }
     return { kind: 'MOMENT', moment: moment as DayMoment };
   }
   if (kind === 'VARIES') return { kind: 'VARIES' };
-  throw new WeekPlanInputError(`${base}.time`, 'El horario no es válido.');
+  throw new WeekPlanInputError(`${base}.time`, 'Revisa el horario o elige otra opción de tiempo.');
 }
 
 export function parseCommitments(value: unknown, mode: ParseMode = {}): Commitment[] | null {
   if (value === null) return null;
   if (!Array.isArray(value)) {
-    throw new WeekPlanInputError('commitments', 'Los compromisos no son válidos.');
+    throw new WeekPlanInputError('commitments', 'No pudimos guardar tus compromisos. Revisa la lista e inténtalo de nuevo.');
   }
   if (value.length > 20) {
-    throw new WeekPlanInputError('commitments', 'Puedes anotar hasta 20 horarios fijos.');
+    throw new WeekPlanInputError('commitments', 'Puedes añadir hasta 20 compromisos.');
   }
   const ids = new Set<string>();
   const out: Commitment[] = [];
   value.forEach((raw, index) => {
     const base = `commitments[${index}]`;
     if (!raw || typeof raw !== 'object') {
-      throw new WeekPlanInputError(base, 'El horario no es válido.');
+      throw new WeekPlanInputError(base, 'Revisa el horario o elige otra opción de tiempo.');
     }
     const row = raw as Record<string, unknown>;
     const id = row.id;
     if (typeof id !== 'string' || id.length < 1 || id.length > 40) {
-      throw new WeekPlanInputError(`${base}.id`, 'El identificador no es válido.');
+      throw new WeekPlanInputError(`${base}.id`, 'No pudimos procesar este elemento. Intenta volver a seleccionarlo.');
     }
     if (ids.has(id)) {
-      throw new WeekPlanInputError(`${base}.id`, 'Hay identificadores repetidos.');
+      throw new WeekPlanInputError(`${base}.id`, 'No pudimos guardar la selección. Revisa si hay elementos duplicados e inténtalo de nuevo.');
     }
     ids.add(id);
     const kind = row.kind;
     if (typeof kind !== 'string' || !COMMITMENT_KINDS.has(kind)) {
-      throw new WeekPlanInputError(`${base}.kind`, 'El tipo no es válido.');
+      throw new WeekPlanInputError(`${base}.kind`, 'Elige una categoría para este compromiso.');
     }
     const label = row.label;
     if (typeof label !== 'string' || label.length < 1 || label.length > 80) {
-      throw new WeekPlanInputError(`${base}.label`, 'El nombre debe tener entre 1 y 80 caracteres.');
+      throw new WeekPlanInputError(`${base}.label`, 'Escribe un nombre de hasta 80 caracteres.');
     }
     const days = parseIsoDays(row.days, `${base}.days`);
     const time = parseCommitmentTime(row.time, base, mode.legacy === true);
@@ -280,25 +280,25 @@ export function parseCommitments(value: unknown, mode: ParseMode = {}): Commitme
 function parseCommitmentExceptions(value: unknown, base: string, legacy = false): CommitmentException[] | undefined {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value)) {
-    throw new WeekPlanInputError(base, 'Las excepciones del compromiso no son válidas.');
+    throw new WeekPlanInputError(base, 'Revisa los cambios de horario que has indicado para este compromiso.');
   }
   if (value.length > 7) {
-    throw new WeekPlanInputError(base, 'Solo puedes definir una excepción por día de la semana.');
+    throw new WeekPlanInputError(base, 'Puedes indicar un cambio por cada día de la semana.');
   }
   const seenDays = new Set<number>();
   const out: CommitmentException[] = [];
   value.forEach((raw, idx) => {
     const field = `${base}[${idx}]`;
     if (!raw || typeof raw !== 'object') {
-      throw new WeekPlanInputError(field, 'La excepción no es válida.');
+      throw new WeekPlanInputError(field, 'Revisa el cambio que quieres hacer ese día.');
     }
     const ex = raw as Record<string, unknown>;
     const day = ex.day;
     if (typeof day !== 'number' || !Number.isInteger(day) || day < 1 || day > 7) {
-      throw new WeekPlanInputError(`${field}.day`, 'El día de la excepción no es válido.');
+      throw new WeekPlanInputError(`${field}.day`, 'Elige el día en el que quieres hacer el cambio.');
     }
     if (seenDays.has(day)) {
-      throw new WeekPlanInputError(`${field}.day`, 'No repitas excepciones para el mismo día.');
+      throw new WeekPlanInputError(`${field}.day`, 'Ya has indicado un cambio para ese día. Edita ese cambio en lugar de añadir otro.');
     }
     seenDays.add(day);
     if (ex.kind === 'SKIP') {
@@ -309,7 +309,7 @@ function parseCommitmentExceptions(value: unknown, base: string, legacy = false)
       let label: string | undefined;
       if (ex.label !== undefined) {
         if (typeof ex.label !== 'string' || ex.label.trim().length < 1 || ex.label.length > 80) {
-          throw new WeekPlanInputError(`${field}.label`, 'El nombre debe tener entre 1 y 80 caracteres.');
+          throw new WeekPlanInputError(`${field}.label`, 'Escribe un nombre de hasta 80 caracteres.');
         }
         label = ex.label.trim();
       }
@@ -322,7 +322,7 @@ function parseCommitmentExceptions(value: unknown, base: string, legacy = false)
       });
       return;
     }
-    throw new WeekPlanInputError(`${field}.kind`, 'El tipo de excepción no es válido.');
+    throw new WeekPlanInputError(`${field}.kind`, 'Indica si ese día quieres omitir el compromiso o modificarlo.');
   });
   out.sort((a, b) => a.day - b.day);
   return out;
@@ -331,31 +331,31 @@ function parseCommitmentExceptions(value: unknown, base: string, legacy = false)
 export function parseRest(value: unknown, mode: ParseMode = {}): RestPayload | null {
   if (value === null) return null;
   if (!value || typeof value !== 'object') {
-    throw new WeekPlanInputError('rest', 'El descanso no es válido.');
+    throw new WeekPlanInputError('rest', 'Revisa cómo has configurado tu descanso.');
   }
   const row = value as Record<string, unknown>;
   const status = row.status;
   if (status === 'SKIPPED') return { status: 'SKIPPED' };
   if (status !== 'ANSWERED') {
-    throw new WeekPlanInputError('rest.status', 'El descanso no es válido.');
+    throw new WeekPlanInputError('rest.status', 'Revisa cómo has configurado tu descanso.');
   }
   const windowsRaw = row.windows;
   if (!Array.isArray(windowsRaw) || windowsRaw.length === 0) {
-    throw new WeekPlanInputError('rest.windows', 'Agrega al menos una ventana de descanso.');
+    throw new WeekPlanInputError('rest.windows', 'Añade al menos un horario de descanso.');
   }
   if (windowsRaw.length > 10) {
-    throw new WeekPlanInputError('rest.windows', 'Puedes anotar hasta 10 ventanas de descanso.');
+    throw new WeekPlanInputError('rest.windows', 'Puedes añadir hasta 10 horarios de descanso.');
   }
   const out: RestWindow[] = [];
   windowsRaw.forEach((raw, index) => {
     const base = `rest.windows[${index}]`;
     if (!raw || typeof raw !== 'object') {
-      throw new WeekPlanInputError(base, 'La ventana no es válida.');
+      throw new WeekPlanInputError(base, 'Revisa este horario de descanso.');
     }
     const w = raw as Record<string, unknown>;
     const id = w.id;
     if (typeof id !== 'string' || id.length < 1 || id.length > 40) {
-      throw new WeekPlanInputError(`${base}.id`, 'El identificador no es válido.');
+      throw new WeekPlanInputError(`${base}.id`, 'No pudimos procesar este elemento. Intenta volver a seleccionarlo.');
     }
     const days = parseIsoDays(w.days, `${base}.days`);
     const sleep = parseClock(w.sleep, `${base}.sleep`);
@@ -445,7 +445,7 @@ export function mergePayload(existing: WeekPlanPayload, patch: WeekPlanPatch): W
 export function parseReviewTime(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string' || !CLOCK_RE.test(value.trim())) {
-    throw new WeekPlanConfirmError('INVALID_REVIEW_TIME', 'reviewTime', 'La hora de revisión debe tener formato HH:MM.');
+    throw new WeekPlanConfirmError('INVALID_REVIEW_TIME', 'reviewTime', 'Introduce la hora a la que quieres revisar tu semana, por ejemplo 18:30.');
   }
   return value.trim();
 }
@@ -454,7 +454,7 @@ export function parseReviewDurationMin(value: unknown): number | null {
   if (value === undefined || value === null || value === '') return null;
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isInteger(n) || n < 5 || n > 120) {
-    throw new WeekPlanConfirmError('INVALID_REVIEW_DURATION', 'reviewDurationMin', 'La duración de revisión debe estar entre 5 y 120 minutos.');
+    throw new WeekPlanConfirmError('INVALID_REVIEW_DURATION', 'reviewDurationMin', 'Elige entre 5 minutos y 2 horas para tu revisión.');
   }
   return n;
 }
@@ -477,14 +477,28 @@ export function parsePlanTerritory(value: unknown): PlanTerritory | null {
   return value as PlanTerritory;
 }
 
+const REVIEW_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+function formatReviewDate(iso: string, withYear: boolean): string {
+  const [year, month, day] = iso.split('-');
+  const name = REVIEW_MONTHS[Number(month) - 1] ?? month;
+  const base = `${Number(day)} de ${name}`;
+  return withYear ? `${base} de ${year}` : base;
+}
+
 export function parseReviewOn(value: unknown, weekStart: string): string {
   if (typeof value !== 'string' || !isIsoDate(value)) {
-    throw new WeekPlanConfirmError('INVALID_REVIEW_ON', 'reviewOn', 'La fecha de revisión no es válida.');
+    throw new WeekPlanConfirmError('INVALID_REVIEW_ON', 'reviewOn', 'Elige una fecha válida para tu revisión.');
   }
   const sunday = weekEndSunday(weekStart);
   const latest = addIsoDays(sunday, 28);
   if (value < weekStart || value > latest) {
-    throw new WeekPlanConfirmError('INVALID_REVIEW_ON', 'reviewOn', 'La fecha de revisión debe estar dentro del rango permitido.');
+    const withYear = weekStart.slice(0, 4) !== latest.slice(0, 4);
+    throw new WeekPlanConfirmError(
+      'INVALID_REVIEW_ON',
+      'reviewOn',
+      `Elige una fecha entre el ${formatReviewDate(weekStart, withYear)} y el ${formatReviewDate(latest, withYear)}.`,
+    );
   }
   return value;
 }
@@ -521,31 +535,31 @@ export function assertConfirmable(input: AssertConfirmableInput): void {
     throw new WeekPlanConfirmError(
       'CONTINUE_WITH_NEW_ACTIONS',
       'actions',
-      'Para sumar acciones nuevas, entra a la revisión del plan. Aquí solo puedes ubicar las que ya tiene.',
+      'Para añadir acciones a este plan, usa su revisión. Desde aquí puedes organizar las acciones que ya tienes.',
     );
   }
 
   if (creatingPlan) {
     if (!territory) {
-      throw new WeekPlanConfirmError('MISSING_TERRITORY', 'territory', 'Elige un ámbito para el plan.');
+      throw new WeekPlanConfirmError('MISSING_TERRITORY', 'territory', 'Elige el ámbito de este cambio.');
     }
     const outcome = payload.result?.outcome?.trim() ?? '';
     if (!outcome) {
-      throw new WeekPlanConfirmError('MISSING_OUTCOME', 'result.outcome', 'Escribe qué resultado quieres de esta prioridad.');
+      throw new WeekPlanConfirmError('MISSING_OUTCOME', 'result.outcome', 'Escribe qué quieres conseguir con este cambio.');
     }
     payload.newActions.forEach((row, index) => {
       const base = `newActions[${index}]`;
       if (!row.doneWhen?.trim()) {
-        throw new WeekPlanConfirmError('MISSING_DONE_WHEN', `${base}.doneWhen`, 'Cada acción nueva necesita un criterio de hecho.');
+        throw new WeekPlanConfirmError('MISSING_DONE_WHEN', `${base}.doneWhen`, 'Indica cómo sabrás que has realizado esta acción.');
       }
       if (!row.frequency) {
-        throw new WeekPlanConfirmError('MISSING_FREQUENCY', `${base}.frequency`, 'Cada acción nueva necesita una frecuencia.');
+        throw new WeekPlanConfirmError('MISSING_FREQUENCY', `${base}.frequency`, 'Elige con qué frecuencia quieres realizar esta acción.');
       }
     });
   }
 
   if (newPriority && !creatingPlan && payload.newActions.length === 0) {
-    throw new WeekPlanConfirmError('NEW_PRIORITY_WITHOUT_ACTIONS', 'newPriority', 'Si cambias de prioridad, confirma al menos una acción nueva.');
+    throw new WeekPlanConfirmError('NEW_PRIORITY_WITHOUT_ACTIONS', 'newPriority', 'Para confirmar una nueva prioridad, añade al menos una acción.');
   }
 }
 
@@ -583,7 +597,7 @@ function parseIsoDaysLoose(value: unknown, field: string): number[] {
 
 function parsePlacementTime(value: unknown, base: string): PlacementTime {
   if (!value || typeof value !== 'object') {
-    throw new WeekPlanInputError(base, 'El horario no es válido.');
+    throw new WeekPlanInputError(base, 'Revisa el horario o elige otra opción de tiempo.');
   }
   const row = value as Record<string, unknown>;
   const kind = row.kind;
@@ -593,33 +607,33 @@ function parsePlacementTime(value: unknown, base: string): PlacementTime {
   if (kind === 'MOMENT') {
     const moment = row.moment;
     if (typeof moment !== 'string' || !MOMENTS.has(moment)) {
-      throw new WeekPlanInputError(`${base}.moment`, 'Elige mañana, tarde o noche.');
+      throw new WeekPlanInputError(`${base}.moment`, 'Elige un momento del día: mañana, tarde o noche.');
     }
     return { kind: 'MOMENT', moment: moment as DayMoment };
   }
   if (kind === 'ANY') return { kind: 'ANY' };
-  throw new WeekPlanInputError(base, 'El horario no es válido.');
+  throw new WeekPlanInputError(base, 'Revisa el horario o elige otra opción de tiempo.');
 }
 
 export function parsePlacements(value: unknown, base: string): Placement[] {
   if (!Array.isArray(value)) {
-    throw new WeekPlanInputError(base, 'Las ubicaciones no son válidas.');
+    throw new WeekPlanInputError(base, 'No pudimos guardar los horarios de tus sesiones. Revisa la programación.');
   }
   const ids = new Set<string>();
   const out: Placement[] = [];
   value.forEach((raw, index) => {
     const field = `${base}[${index}]`;
-    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(field, 'La ubicación no es válida.');
+    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(field, 'Revisa el día y la hora que elegiste para esta sesión.');
     const row = raw as Record<string, unknown>;
     const id = row.id;
     if (typeof id !== 'string' || id.length < 1 || id.length > 40) {
-      throw new WeekPlanInputError(`${field}.id`, 'El identificador no es válido.');
+      throw new WeekPlanInputError(`${field}.id`, 'No pudimos procesar este elemento. Intenta volver a seleccionarlo.');
     }
-    if (ids.has(id)) throw new WeekPlanInputError(`${field}.id`, 'Hay identificadores repetidos.');
+    if (ids.has(id)) throw new WeekPlanInputError(`${field}.id`, 'No pudimos guardar la selección. Revisa si hay elementos duplicados e inténtalo de nuevo.');
     ids.add(id);
     const day = row.day;
     if (typeof day !== 'number' || !Number.isInteger(day) || day < 1 || day > 7) {
-      throw new WeekPlanInputError(`${field}.day`, 'Hay un día que no es válido.');
+      throw new WeekPlanInputError(`${field}.day`, 'Revisa los días seleccionados.');
     }
     const time = parsePlacementTime(row.time, `${field}.time`);
     out.push({ id, day, time });
@@ -635,19 +649,19 @@ function placementCap(frequency: NewActionFrequency): number {
 
 export function parseFocus(value: unknown): WeekPlanPayload['focus'] {
   if (value === null) return null;
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError('focus', 'El foco no es válido.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError('focus', 'Revisa la prioridad que has elegido para tu semana.');
   const row = value as Record<string, unknown>;
   let area: FocusArea | null = null;
   if (row.area !== null && row.area !== undefined) {
     if (typeof row.area !== 'string' || !FOCUS_AREAS.has(row.area)) {
-      throw new WeekPlanInputError('focus.area', 'El área no es válida.');
+      throw new WeekPlanInputError('focus.area', 'Elige un ámbito disponible.');
     }
     area = row.area as FocusArea;
   }
   let note: string | null = null;
   if (row.note !== null && row.note !== undefined) {
     if (typeof row.note !== 'string' || row.note.length > 200) {
-      throw new WeekPlanInputError('focus.note', 'La nota debe tener hasta 200 caracteres.');
+      throw new WeekPlanInputError('focus.note', 'Puedes escribir hasta 200 caracteres en esta nota.');
     }
     note = row.note.length ? row.note : null;
   }
@@ -656,20 +670,20 @@ export function parseFocus(value: unknown): WeekPlanPayload['focus'] {
 
 export function parseResult(value: unknown): WeekPlanPayload['result'] {
   if (value === null) return null;
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError('result', 'El resultado no es válido.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError('result', 'Revisa qué quieres conseguir esta semana.');
   const row = value as Record<string, unknown>;
   const recognitionUnsure = row.recognitionUnsure === true;
   let outcome: string | null = null;
   if (row.outcome !== null && row.outcome !== undefined) {
     if (typeof row.outcome !== 'string' || row.outcome.length > 300) {
-      throw new WeekPlanInputError('result.outcome', 'El resultado debe tener hasta 300 caracteres.');
+      throw new WeekPlanInputError('result.outcome', 'Describe qué quieres conseguir en hasta 300 caracteres.');
     }
     outcome = row.outcome.length ? row.outcome : null;
   }
   let recognition: string | null = null;
   if (!recognitionUnsure && row.recognition !== null && row.recognition !== undefined) {
     if (typeof row.recognition !== 'string' || row.recognition.length > 300) {
-      throw new WeekPlanInputError('result.recognition', 'La señal debe tener hasta 300 caracteres.');
+      throw new WeekPlanInputError('result.recognition', 'Describe cómo reconocerás el resultado en hasta 300 caracteres.');
     }
     recognition = row.recognition.length ? row.recognition : null;
   }
@@ -678,44 +692,44 @@ export function parseResult(value: unknown): WeekPlanPayload['result'] {
 
 function parseFrequency(value: unknown, base: string): NewActionFrequency {
   if (value === null || value === undefined) return null;
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError(base, 'La frecuencia no es válida.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError(base, 'Elige si quieres realizar esta acción una vez o varias veces por semana.');
   const row = value as Record<string, unknown>;
   if (row.kind === 'ONCE') return { kind: 'ONCE' };
   if (row.kind === 'WEEKLY') {
     const n = row.occasionsPerWeek;
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 21) {
-      throw new WeekPlanInputError(`${base}.occasionsPerWeek`, 'La frecuencia semanal no es válida.');
+      throw new WeekPlanInputError(`${base}.occasionsPerWeek`, 'Elige entre 1 y 21 veces por semana.');
     }
     return { kind: 'WEEKLY', occasionsPerWeek: n };
   }
-  throw new WeekPlanInputError(base, 'La frecuencia no es válida.');
+  throw new WeekPlanInputError(base, 'Elige si quieres realizar esta acción una vez o varias veces por semana.');
 }
 
 export function parseNewActions(value: unknown): NewAction[] {
-  if (!Array.isArray(value)) throw new WeekPlanInputError('newActions', 'Las acciones no son válidas.');
+  if (!Array.isArray(value)) throw new WeekPlanInputError('newActions', 'No pudimos guardar tus acciones. Revisa la lista e inténtalo de nuevo.');
   if (value.length > MAX_NEW_ACTIONS) {
-    throw new WeekPlanInputError('newActions', `Puedes anotar hasta ${MAX_NEW_ACTIONS} acciones nuevas.`);
+    throw new WeekPlanInputError('newActions', `Puedes añadir hasta ${MAX_NEW_ACTIONS} acciones nuevas.`);
   }
   const keys = new Set<string>();
   const out: NewAction[] = [];
   value.forEach((raw, index) => {
     const base = `newActions[${index}]`;
-    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(base, 'La acción no es válida.');
+    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(base, 'Revisa esta acción antes de continuar.');
     const row = raw as Record<string, unknown>;
     const key = row.key;
     if (typeof key !== 'string' || key.length < 1 || key.length > 40) {
-      throw new WeekPlanInputError(`${base}.key`, 'El identificador no es válido.');
+      throw new WeekPlanInputError(`${base}.key`, 'No pudimos procesar este elemento. Intenta volver a seleccionarlo.');
     }
-    if (keys.has(key)) throw new WeekPlanInputError(`${base}.key`, 'Hay identificadores repetidos.');
+    if (keys.has(key)) throw new WeekPlanInputError(`${base}.key`, 'No pudimos guardar la selección. Revisa si hay elementos duplicados e inténtalo de nuevo.');
     keys.add(key);
     const title = row.title;
     if (typeof title !== 'string' || title.length < 1 || title.length > 180) {
-      throw new WeekPlanInputError(`${base}.title`, 'El título debe tener entre 1 y 180 caracteres.');
+      throw new WeekPlanInputError(`${base}.title`, 'Escribe un nombre para la acción, de hasta 180 caracteres.');
     }
     let doneWhen: string | null = null;
     if (row.doneWhen !== null && row.doneWhen !== undefined) {
       if (typeof row.doneWhen !== 'string' || row.doneWhen.length > 500) {
-        throw new WeekPlanInputError(`${base}.doneWhen`, 'El criterio no es válido.');
+        throw new WeekPlanInputError(`${base}.doneWhen`, 'Describe cómo sabrás que realizaste la acción, en hasta 500 caracteres.');
       }
       doneWhen = row.doneWhen.length ? row.doneWhen : null;
     }
@@ -724,14 +738,14 @@ export function parseNewActions(value: unknown): NewAction[] {
     if (row.minutesPerOccasion !== null && row.minutesPerOccasion !== undefined) {
       const m = row.minutesPerOccasion;
       if (typeof m !== 'number' || !Number.isInteger(m) || m < 1 || m > 600) {
-        throw new WeekPlanInputError(`${base}.minutesPerOccasion`, 'La duración no es válida.');
+        throw new WeekPlanInputError(`${base}.minutesPerOccasion`, 'Indica una duración de entre 1 minuto y 10 horas.');
       }
       minutesPerOccasion = m;
     }
     const placements = parsePlacements(row.placements, `${base}.placements`);
     const cap = placementCap(frequency);
     if (placements.length > cap) {
-      throw new WeekPlanInputError(`${base}.placements`, 'Hay más ubicaciones que ocasiones para esta acción.');
+      throw new WeekPlanInputError(`${base}.placements`, 'Has programado más sesiones de las previstas para esta acción. Ajusta la frecuencia o quita una sesión.');
     }
     out.push({ key, title, doneWhen, frequency, minutesPerOccasion, placements });
   });
@@ -739,21 +753,21 @@ export function parseNewActions(value: unknown): NewAction[] {
 }
 
 export function parseReferencesShape(value: unknown): Omit<ActionReference, 'contractDigest'>[] {
-  if (!Array.isArray(value)) throw new WeekPlanInputError('references', 'Las referencias no son válidas.');
+  if (!Array.isArray(value)) throw new WeekPlanInputError('references', 'No pudimos guardar las acciones elegidas. Revisa la lista e inténtalo de nuevo.');
   if (value.length > MAX_REFERENCES) {
-    throw new WeekPlanInputError('references', `Puedes ubicar hasta ${MAX_REFERENCES} acciones.`);
+    throw new WeekPlanInputError('references', `Puedes organizar hasta ${MAX_REFERENCES} acciones.`);
   }
   const ids = new Set<string>();
   const out: Omit<ActionReference, 'contractDigest'>[] = [];
   value.forEach((raw, index) => {
     const base = `references[${index}]`;
-    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(base, 'La referencia no es válida.');
+    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(base, 'Revisa la acción que elegiste.');
     const row = raw as Record<string, unknown>;
     const actionId = row.actionId;
     if (typeof actionId !== 'string' || actionId.length < 1 || actionId.length > 40) {
-      throw new WeekPlanInputError(`${base}.actionId`, 'La acción no es válida.');
+      throw new WeekPlanInputError(`${base}.actionId`, 'Revisa esta acción antes de continuar.');
     }
-    if (ids.has(actionId)) throw new WeekPlanInputError(`${base}.actionId`, 'Hay acciones repetidas.');
+    if (ids.has(actionId)) throw new WeekPlanInputError(`${base}.actionId`, 'Esta acción ya está añadida. Organiza sus sesiones desde la misma acción.');
     ids.add(actionId);
     const placements = parsePlacements(row.placements, `${base}.placements`);
     out.push({ actionId, placements });
@@ -762,27 +776,27 @@ export function parseReferencesShape(value: unknown): Omit<ActionReference, 'con
 }
 
 function parseActionRef(value: unknown, field: string): ActionRef {
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError(field, 'La referencia no es válida.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError(field, 'Revisa la acción que elegiste.');
   const row = value as Record<string, unknown>;
   if (row.kind === 'NEW') {
     const key = row.key;
     if (typeof key !== 'string' || key.length < 1 || key.length > 40) {
-      throw new WeekPlanInputError(`${field}.key`, 'La referencia no es válida.');
+      throw new WeekPlanInputError(`${field}.key`, 'Revisa la acción que elegiste.');
     }
     return { kind: 'NEW', key };
   }
   if (row.kind === 'EXISTING') {
     const actionId = row.actionId;
     if (typeof actionId !== 'string' || actionId.length < 1 || actionId.length > 40) {
-      throw new WeekPlanInputError(`${field}.actionId`, 'La referencia no es válida.');
+      throw new WeekPlanInputError(`${field}.actionId`, 'Revisa la acción que elegiste.');
     }
     return { kind: 'EXISTING', actionId };
   }
-  throw new WeekPlanInputError(field, 'La referencia no es válida.');
+  throw new WeekPlanInputError(field, 'Revisa la acción que elegiste.');
 }
 
 function parseSpaceReservedTime(value: unknown, base: string, legacy = false): SpaceReservedTime {
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError(base, 'El horario no es válido.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError(base, 'Revisa el horario o elige otra opción de tiempo.');
   const row = value as Record<string, unknown>;
   if (row.kind === 'AT') {
     const start = parseClock(row.start, `${base}.start`);
@@ -794,15 +808,15 @@ function parseSpaceReservedTime(value: unknown, base: string, legacy = false): S
   if (row.kind === 'MOMENT') {
     const moment = row.moment;
     if (typeof moment !== 'string' || !MOMENTS.has(moment)) {
-      throw new WeekPlanInputError(`${base}.moment`, 'Elige mañana, tarde o noche.');
+      throw new WeekPlanInputError(`${base}.moment`, 'Elige un momento del día: mañana, tarde o noche.');
     }
     return { kind: 'MOMENT', moment: moment as DayMoment };
   }
-  throw new WeekPlanInputError(base, 'El horario no es válido.');
+  throw new WeekPlanInputError(base, 'Revisa el horario o elige otra opción de tiempo.');
 }
 
 function parseSpaceAnswer(value: unknown, field: string, legacy = false): SpaceAnswer {
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError(field, 'La respuesta no es válida.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError(field, 'Revisa la opción que elegiste.');
   const row = value as Record<string, unknown>;
   const kind = row.kind;
   if (kind === 'NOT_NOW') return { kind: 'NOT_NOW' };
@@ -812,22 +826,22 @@ function parseSpaceAnswer(value: unknown, field: string, legacy = false): SpaceA
   if (kind === 'RESERVED') {
     const id = row.id;
     if (typeof id !== 'string' || id.length < 1 || id.length > 40) {
-      throw new WeekPlanInputError(`${field}.id`, 'El identificador no es válido.');
+      throw new WeekPlanInputError(`${field}.id`, 'No pudimos procesar este elemento. Intenta volver a seleccionarlo.');
     }
     const label = row.label;
     if (typeof label !== 'string' || label.length < 1 || label.length > 80) {
-      throw new WeekPlanInputError(`${field}.label`, 'El nombre debe tener entre 1 y 80 caracteres.');
+      throw new WeekPlanInputError(`${field}.label`, 'Escribe un nombre de hasta 80 caracteres.');
     }
     const days = parseIsoDaysLoose(row.days, `${field}.days`);
     const time = parseSpaceReservedTime(row.time, `${field}.time`, legacy);
     return { kind: 'RESERVED', id, label, days, time };
   }
-  throw new WeekPlanInputError(field, 'La respuesta no es válida.');
+  throw new WeekPlanInputError(field, 'Revisa la opción que elegiste.');
 }
 
 export function parseSpaces(value: unknown, mode: ParseMode = {}): WeekPlanPayload['spaces'] {
   if (value === null) return null;
-  if (!value || typeof value !== 'object') throw new WeekPlanInputError('spaces', 'Los espacios no son válidos.');
+  if (!value || typeof value !== 'object') throw new WeekPlanInputError('spaces', 'Revisa los espacios personales y de relaciones que has definido.');
   const row = value as Record<string, unknown>;
   const relationship =
     row.relationship === null || row.relationship === undefined
@@ -841,30 +855,30 @@ export function parseSpaces(value: unknown, mode: ParseMode = {}): WeekPlanPaylo
 }
 
 export function parseWeekObstacles(value: unknown): WeekObstacle[] {
-  if (!Array.isArray(value)) throw new WeekPlanInputError('obstacles', 'Los obstáculos no son válidos.');
+  if (!Array.isArray(value)) throw new WeekPlanInputError('obstacles', 'No pudimos guardar los obstáculos. Revisa la lista e inténtalo de nuevo.');
   if (value.length > MAX_OBSTACLES) {
-    throw new WeekPlanInputError('obstacles', `Puedes anotar hasta ${MAX_OBSTACLES} obstáculos.`);
+    throw new WeekPlanInputError('obstacles', `Puedes anotar hasta ${MAX_OBSTACLES} posibles obstáculos.`);
   }
   const ids = new Set<string>();
   const out: WeekObstacle[] = [];
   value.forEach((raw, index) => {
     const base = `obstacles[${index}]`;
-    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(base, 'El obstáculo no es válido.');
+    if (!raw || typeof raw !== 'object') throw new WeekPlanInputError(base, 'Revisa este posible obstáculo.');
     const row = raw as Record<string, unknown>;
     const id = row.id;
     if (typeof id !== 'string' || id.length < 1 || id.length > 40) {
-      throw new WeekPlanInputError(`${base}.id`, 'El identificador no es válido.');
+      throw new WeekPlanInputError(`${base}.id`, 'No pudimos procesar este elemento. Intenta volver a seleccionarlo.');
     }
-    if (ids.has(id)) throw new WeekPlanInputError(`${base}.id`, 'Hay identificadores repetidos.');
+    if (ids.has(id)) throw new WeekPlanInputError(`${base}.id`, 'No pudimos guardar la selección. Revisa si hay elementos duplicados e inténtalo de nuevo.');
     ids.add(id);
     const obstacle = row.obstacle;
     if (typeof obstacle !== 'string' || obstacle.length < 1 || obstacle.length > 300) {
-      throw new WeekPlanInputError(`${base}.obstacle`, 'El obstáculo debe tener entre 1 y 300 caracteres.');
+      throw new WeekPlanInputError(`${base}.obstacle`, 'Describe qué podría dificultar tu plan, en hasta 300 caracteres.');
     }
     let alternative: string | null = null;
     if (row.alternative !== null && row.alternative !== undefined) {
       if (typeof row.alternative !== 'string' || row.alternative.length > 300) {
-        throw new WeekPlanInputError(`${base}.alternative`, 'La alternativa debe tener hasta 300 caracteres.');
+        throw new WeekPlanInputError(`${base}.alternative`, 'Describe qué podrías hacer en ese caso, en hasta 300 caracteres.');
       }
       alternative = row.alternative.length ? row.alternative : null;
     }
@@ -883,12 +897,12 @@ export function assertCrossRefs(payload: WeekPlanPayload): void {
   const resolve = (ref: ActionRef, field: string) => {
     if (ref.kind === 'NEW') {
       if (!newKeys.has(ref.key)) {
-        throw new WeekPlanInputError(field, 'La acción referenciada ya no está en el borrador.');
+        throw new WeekPlanInputError(field, 'La acción que habías elegido ya no forma parte de este borrador. Elige otra.');
       }
       return;
     }
     if (!existingIds.has(ref.actionId)) {
-      throw new WeekPlanInputError(field, 'La acción referenciada ya no está en el borrador.');
+      throw new WeekPlanInputError(field, 'La acción que habías elegido ya no forma parte de este borrador. Elige otra.');
     }
   };
   for (const obs of payload.obstacles) {

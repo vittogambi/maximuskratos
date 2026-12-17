@@ -208,7 +208,7 @@ function ActionCard({
                 </Button>
               ) : null}
               <TextAreaField
-                label={change.op === 'SUBSTITUTE' ? 'La acción nueva' : 'Qué harás'}
+                label={change.op === 'SUBSTITUTE' ? 'La acción nueva' : 'Qué vas a hacer'}
                 rows={2}
                 maxLength={180}
                 value={change.title ?? ''}
@@ -254,7 +254,7 @@ function AdditionEditor({ nextWeek, marks, onAdd, onCancel }: { nextWeek: string
   const ready = title.trim().length >= 3 && doneWhen.trim().length > 0 && schedule.minutes > 0;
   return (
     <div className={cn(cardClassName({ padded: true }), styles.editor)}>
-      <TextAreaField label="Qué harás" rows={2} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} />
+      <TextAreaField label="Qué vas a hacer" rows={2} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} />
       <TextAreaField label="Cómo sabrás que la has completado" rows={2} maxLength={500} value={doneWhen} onChange={(event) => setDoneWhen(event.target.value)} />
       <ScheduleFields value={schedule} nextWeek={nextWeek} onChange={setSchedule} />
       <TextField label="¿Cuándo y dónde? (opcional)" maxLength={200} value={cue} onChange={(event) => setCue(event.target.value)} />

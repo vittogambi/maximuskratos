@@ -57,6 +57,7 @@ import {
 } from './ActionRecordSheet';
 import { DailyReflectionSheet } from './DailyReflectionSheet';
 import { QuickCaptureSheet } from './QuickCaptureSheet';
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import styles from './LifeHomeV4.module.css';
 
 type LocalActionRecord = {
@@ -346,6 +347,7 @@ export function LifeHome({
           .filter((a) => a.active !== false)
           .map((a) => ({
             ...a,
+            title: briefActionTitle(a.title),
             planId: p.id,
             planTitle: p.title,
             planTerritory: p.territory ?? null,

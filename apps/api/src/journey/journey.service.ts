@@ -71,6 +71,7 @@ import { discoverSynthesis } from './discover-synthesis';
 import { territoryExceptionRows } from '../instrumentos/territory-catalog';
 import { buildDashboard, nextPlanOccasion, selectContextualPlan, territoryDetail, type PlanFact } from './dashboard';
 import { packByTerritory, templateById as interventionTemplate } from './intervention/registry';
+import { presentTemplate } from './intervention/presentation-copy';
 import { buildMemory } from './memory-reading';
 import { contractFromPlanRow, outcomeContractMeta } from './plan-outcome-contract';
 import { summarizeClosedWeekSnapshot } from './calendar-occasion-summary';
@@ -2547,27 +2548,31 @@ export class JourneyService {
     const items = TERRITORIES.flatMap((territory) => {
       const pack = packByTerritory(territory);
       if (!pack) return [];
-      return pack.templates.map((tpl) => ({
-        id: tpl.id,
-        version: tpl.version,
+      return pack.templates.map((tpl) => {
+        const shown = presentTemplate(tpl);
+        return {
+        id: shown.id,
+        version: shown.version,
         territory,
         territoryLabel: TERRITORY_LABEL[territory],
-        group: tpl.group,
-        goal: tpl.goal,
-        title: tpl.title,
-        seeks: tpl.seeks,
-        action: tpl.action,
-        schedule: tpl.schedule,
+        group: shown.group,
+        goal: shown.goal,
+        title: shown.title,
+        seeks: shown.seeks,
+        action: shown.action,
+        shortActionTitle: shown.shortActionTitle,
+        schedule: shown.schedule,
         minimum: {
-          text: tpl.minimum.text,
-          occasionsPerWeek: tpl.minimum.occasionsPerWeek,
-          minutesPerOccasion: tpl.minimum.minutesPerOccasion,
+          text: shown.minimum.text,
+          occasionsPerWeek: shown.minimum.occasionsPerWeek,
+          minutesPerOccasion: shown.minimum.minutesPerOccasion,
         },
-        doneWhen: tpl.doneWhen,
-        horizonWeeks: tpl.horizonWeeks,
-        notes: tpl.notes,
-        contentTags: tpl.contentTags ?? [],
-      }));
+        doneWhen: shown.doneWhen,
+        horizonWeeks: shown.horizonWeeks,
+        notes: shown.notes,
+        contentTags: shown.contentTags ?? [],
+      };
+      });
     });
     return { total: items.length, templates: items };
   }

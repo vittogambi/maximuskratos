@@ -102,7 +102,7 @@ export function QuickAddSheet({
       return;
     }
     if (days.length === 0) {
-      setError('Elige al menos un día.');
+      setError('Selecciona al menos un día.');
       return;
     }
     if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end) || start === end) {

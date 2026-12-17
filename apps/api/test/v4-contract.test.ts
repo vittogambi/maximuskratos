@@ -4,6 +4,29 @@ import { evaluateDraft, parseDraftPayload } from '../src/journey/life/foundation
 import { inspectV4Schedule, throwIfInvalidSchedule } from '../src/journey/life/v4-contract';
 
 describe('v4 contract on the API', () => {
+  it('keeps overnight clock, equal clock and same-day window apart', () => {
+    expect(inspectV4Schedule({
+      kind: 'clock',
+      ranges: [{ id: 'n', days: [1], start: '23:00', end: '07:00', spansNextDay: true }],
+    }).status).toBe('valid');
+    const equal = inspectV4Schedule({
+      kind: 'clock',
+      ranges: [{ id: 'e', days: [1], start: '09:00', end: '09:00', spansNextDay: false }],
+    });
+    expect(equal.status).toBe('invalid');
+    expect(equal.issues[0]?.message).toBe('Elige una hora de fin distinta de la hora de inicio.');
+    const window = inspectV4Schedule({
+      kind: 'window',
+      days: [1],
+      windowStart: '18:00',
+      windowEnd: '09:00',
+      durationMin: 30,
+      anchor: null,
+    });
+    expect(window.status).toBe('invalid');
+    expect(window.issues[0]?.message).toBe('Elige una hora de fin posterior a la de inicio, dentro del mismo día.');
+  });
+
   it('rejects COUNT 32 before the bridge with field details', () => {
     try {
       throwIfInvalidSchedule('recover', {

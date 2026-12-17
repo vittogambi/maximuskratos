@@ -50,7 +50,7 @@ describe('foundation copy and sufficiency', () => {
     ];
     const blockers = confirmationBlockers(activities, analyzeWeek(activities));
     expect(blockers.some((row) => row.code === 'rest')).toBe(true);
-    expect(blockers.some((row) => row.code === 'others' && /actividad más|actividades más/.test(row.text))).toBe(true);
+    expect(blockers.some((row) => row.code === 'others' && /actividad habitual más|actividades habituales más|actividad que ya forme parte/.test(row.text))).toBe(true);
     expect(blockers.some((row) => row.text.includes('Hacen falta al menos dos'))).toBe(false);
   });
 

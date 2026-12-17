@@ -111,7 +111,7 @@ function ActionEditor({
             <MkIcon concept={iconConcept} size={18} />
           </span>
           <div className={styles.cardHeading}>
-            <p className={styles.title}>{action.title.trim() || 'Acción sin describir'}</p>
+            <p className={styles.title}>{fromTemplate?.shortActionTitle && action.title.trim() === fromTemplate.action.trim() ? fromTemplate.shortActionTitle : action.title.trim() || 'Acción sin describir'}</p>
             <p className={styles.origin}>
               {fromTemplate ? 'Acción sugerida, editable' : 'Acción propia'}
             </p>
@@ -141,7 +141,7 @@ function ActionEditor({
         {action.cue?.trim() ? <p className={styles.meta}>{action.cue}</p> : null}
         {action.doneWhen.trim() ? (
           <div className={styles.doneWhenBlock}>
-            <p className={styles.doneWhenLabel}>La darás por hecha cuando</p>
+            <p className={styles.doneWhenLabel}>¿Cómo sabrás que lo hiciste?</p>
             <p className={styles.doneWhenValue}>{action.doneWhen}</p>
           </div>
         ) : null}
@@ -162,7 +162,7 @@ function ActionEditor({
         Acción {index + 1}{fromTemplate ? ', sugerida' : ''}
       </legend>
       <TextAreaField
-        label="Qué harás"
+        label="Qué vas a hacer"
         rows={2}
         grow
         value={action.title}
@@ -266,7 +266,7 @@ function ActionEditor({
         onChange={(event) => onChange({ ...action, cue: event.target.value })}
       />
       <TextAreaField
-        label="La darás por hecha cuando"
+        label="¿Cómo sabrás que lo hiciste?"
         rows={2}
         value={action.doneWhen}
         maxLength={500}
@@ -274,7 +274,7 @@ function ActionEditor({
         onChange={(event) => onChange({ ...action, doneWhen: event.target.value })}
       />
       <TextField
-        label="El paso mínimo"
+        label="Si tienes menos tiempo"
         optional
         value={action.minimum ?? ''}
         maxLength={500}

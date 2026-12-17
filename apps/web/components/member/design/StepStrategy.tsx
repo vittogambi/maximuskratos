@@ -254,6 +254,7 @@ export function StepStrategy({ design, onSaved }: Props) {
                     selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
                     onSelect={() => chooseTemplate(item)}
                   >
+                    <span className="mk-m-muted">Qué vas a hacer: {item.action}</span>
                     {row.reasons.length ? row.reasons.map((reason) => <span key={reason} className="mk-m-muted">{reason}</span>) : null}
                   </ChoiceToggle>
                 ) : null;
@@ -295,7 +296,9 @@ export function StepStrategy({ design, onSaved }: Props) {
                         description={item.seeks}
                         selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
                         onSelect={() => chooseTemplate(item)}
-                      />
+                      >
+                        <span className="mk-m-muted">Qué vas a hacer: {item.action}</span>
+                      </ChoiceToggle>
                     ))}
                   </section>
                 </details>

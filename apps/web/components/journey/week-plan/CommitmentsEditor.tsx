@@ -241,10 +241,10 @@ function CommitmentForm({ headingRef, initial, others, isNew, onCancel, onSave, 
     const dayMissing = days.length === 0;
     const timeMissing = timeKind === 'AT' && (!range.start || !range.end);
     const timeInvalid = timeKind === 'AT' && bothClocks && !resolved;
-    setDayError(dayMissing ? 'Elige al menos un día.' : null);
+    setDayError(dayMissing ? 'Selecciona al menos un día.' : null);
     if (timeMissing) setTimeError('Indica desde y hasta.');
     else if (timeKind === 'AT' && range.start && range.end && range.start === range.end) {
-      setTimeError('El inicio y el término no pueden ser iguales.');
+      setTimeError('Elige una hora de fin distinta de la hora de inicio.');
     } else if (timeInvalid && spansNextDay) {
       setTimeError('Si termina al día siguiente, el término tiene que ser anterior al inicio.');
     } else if (timeInvalid) {

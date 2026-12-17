@@ -266,7 +266,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
 
         <section className="mk-plan-sheet__block">
           <div className="mk-plan-sheet__row">
-            <h3>{strategyTitle || 'Qué harás'}</h3>
+            <h3>{strategyTitle || 'Qué vas a hacer'}</h3>
             <Button variant="ghost" aria-label={"Editar la estrategia"} onClick={() => onGo(3)}>Editar</Button>
           </div>
           {strategy?.kind === 'OWN' && strategy.approach ? <p className="mk-plan-sheet__note">{strategy.approach}</p> : null}

@@ -495,15 +495,15 @@ test.describe('MK V11.8 — Product Experience Closure Suite', () => {
     // Paso 4 (Acciones) — 2 real actions with compact stepper (ZERO native <select>)
     await expect(page.getByText(/paso 4 de 5/i)).toBeVisible({ timeout: 12_000 });
     // Fill Acción 1 (already created by strategy)
-    await page.getByLabel('Qué harás').first().fill('Revisar mi agenda cada lunes');
+    await page.getByLabel('Qué vas a hacer').first().fill('Revisar mi agenda cada lunes');
     await page.getByLabel('Sumar vez por semana').first().click();
     await page.getByLabel('Minutos').first().fill('15');
-    await page.getByLabel('La darás por hecha cuando').first().fill('Quedan definidos los bloques principales de la semana');
+    await page.getByLabel('¿Cómo sabrás que lo hiciste?').first().fill('Quedan definidos los bloques principales de la semana');
     // Add & fill Acción 2
     await page.getByRole('button', { name: /añadir/i }).first().click();
-    await page.getByLabel('Qué harás').last().fill('Preparar mi semana el domingo');
+    await page.getByLabel('Qué vas a hacer').last().fill('Preparar mi semana el domingo');
     await page.getByLabel('Minutos').last().fill('20');
-    await page.getByLabel('La darás por hecha cuando').last().fill('Tengo claras las tres prioridades de los próximos días');
+    await page.getByLabel('¿Cómo sabrás que lo hiciste?').last().fill('Tengo claras las tres prioridades de los próximos días');
     expect(await page.locator('select').count()).toBe(0);
 
     await page.getByRole('checkbox', { name: /puedo dedicar este tiempo/i }).click();

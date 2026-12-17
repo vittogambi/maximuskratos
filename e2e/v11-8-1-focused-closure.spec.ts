@@ -280,15 +280,15 @@ test.describe('MK V11.8.1 — Focused Closure & Acceptance Gate', () => {
 
     // Paso 4: Action 1 (4 x 15 min) + Action 2 (1 x 20 min)
     await expect(page.getByText(/paso 4 de 5/i)).toBeVisible({ timeout: 12_000 });
-    await page.getByLabel('Qué harás').first().fill('Revisar mi agenda');
+    await page.getByLabel('Qué vas a hacer').first().fill('Revisar mi agenda');
     await page.getByLabel('Sumar vez por semana').first().click(); // default 3 -> 4
     await page.getByLabel('Minutos').first().fill('15');
-    await page.getByLabel('La darás por hecha cuando').first().fill('Ajusté las prioridades del día');
+    await page.getByLabel('¿Cómo sabrás que lo hiciste?').first().fill('Ajusté las prioridades del día');
 
     await page.getByRole('button', { name: /añadir/i }).first().click();
-    await page.getByLabel('Qué harás').last().fill('Preparar mi semana');
+    await page.getByLabel('Qué vas a hacer').last().fill('Preparar mi semana');
     await page.getByLabel('Minutos').last().fill('20');
-    await page.getByLabel('La darás por hecha cuando').last().fill('Definí las tres prioridades de la semana');
+    await page.getByLabel('¿Cómo sabrás que lo hiciste?').last().fill('Definí las tres prioridades de la semana');
 
     await page.getByRole('checkbox', { name: /puedo dedicar este tiempo/i }).click();
     await page.getByRole('checkbox', { name: /no identifico nada especial|no identifico aspectos con atención especial/i }).click();

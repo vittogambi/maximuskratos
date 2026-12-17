@@ -1,3 +1,4 @@
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import type { CalendarPayload } from '@/lib/journey-api';
 
 export type HomeOccasion = {
@@ -67,7 +68,7 @@ export function selectHomeOccasions(calendar: CalendarPayload): { today: HomeOcc
       if (action.active === false || action.pausedAt) continue;
       const base = {
         actionId: action.id,
-        title: action.title,
+        title: briefActionTitle(action.title),
         doneWhen: action.doneWhen,
         planId: plan.id,
         planTitle: plan.title,

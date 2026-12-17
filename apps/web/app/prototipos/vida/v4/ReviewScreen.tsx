@@ -158,8 +158,8 @@ export function ReviewScreen({
       ) : null}
       {overload && !overloadAccepted ? (
         <div className={styles.warnCard}>
-          <strong>La estimación supera las 168 h</strong>
-          <p className={styles.muted}>Puedes confirmarla si es así en tu vida, con una aceptación explícita.</p>
+          <strong>Has indicado más de 168 h de actividades en la semana</strong>
+          <p className={styles.muted}>Revisa la distribución o confirma que representa tu rutina.</p>
           <CheckboxField
             checked={overloadAccepted}
             onCheckedChange={(next) => onAcceptOverload(next === true)}

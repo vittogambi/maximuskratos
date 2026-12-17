@@ -218,7 +218,7 @@ test('C1: a rejected later edit does not confirm the previous revision', async (
         contentType: 'application/json',
         body: JSON.stringify({
           code: 'SCHEDULE_SHAPE',
-          message: 'La frecuencia va de 1 a 21.',
+          message: 'Puedes elegir entre 1 y 21 veces por semana.',
           details: { field: 'times', value: 2, activityId: recover.id },
         }),
       });

@@ -69,7 +69,7 @@ export function RestEditor({ value, onChange, locked = false, onEditingChange }:
     const dayMissing = draft.days.length === 0;
     const timeMissing = !draft.sleep || !draft.wake;
     const range = !timeMissing ? resolveClockRange(draft.sleep, draft.wake, draft.spansNextDay) : null;
-    setDayError(dayMissing ? 'Elige al menos un día.' : null);
+    setDayError(dayMissing ? 'Selecciona al menos un día.' : null);
     if (timeMissing) setTimeError('Indica a qué hora te acuestas y a qué hora te levantas.');
     else if (draft.sleep === draft.wake) setTimeError('Acostarte y levantarte no pueden ser a la misma hora.');
     else if (!range && draft.spansNextDay) setTimeError('Si termina al día siguiente, la hora de levantarte tiene que ser anterior.');

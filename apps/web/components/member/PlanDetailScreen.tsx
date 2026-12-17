@@ -18,6 +18,7 @@ import {
 } from '@/lib/journey-api';
 import { addIsoDays, longCivilDay, santiagoToday, shortWeekRange } from '@/lib/life-week';
 import { LINK_OPTIONS } from '@/lib/plan-design';
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
 import { PlanOutcomeContractEditor } from './PlanOutcomeContractEditor';
@@ -680,7 +681,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               return (
                 <li key={row.id}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                    <p className="mk-plans-lead" style={{ margin: 0 }}>{row.title}</p>
+                    <p className="mk-plans-lead" style={{ margin: 0 }}>{briefActionTitle(row.title)}</p>
                     {active ? (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap' }}>
                         <Button
@@ -689,7 +690,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                             setRecordTarget({
                               actionId: row.id,
                               planId,
-                              title: row.title,
+                              title: briefActionTitle(row.title),
                               territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
                               day: todayIso,
                               occurrenceKey:
@@ -726,7 +727,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                     <summary>Cómo sabrás que la has completado</summary>
                     {row.cue ? <p className="mk-plans-body">Cuándo realizarla: {row.cue}</p> : null}
                     <p className="mk-plans-body">{row.doneWhen}</p>
-                    {row.minimum ? <p className="mk-plans-body">El paso mínimo: {row.minimum}</p> : null}
+                    {row.minimum ? <p className="mk-plans-body">Si tienes menos tiempo: {row.minimum}</p> : null}
                   </details>
                 </li>
               );

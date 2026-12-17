@@ -6,6 +6,7 @@ import { BarChart3, Check, ChevronDown, ChevronRight, Link2, Target } from 'luci
 import { getAccessToken } from '@/lib/auth-storage';
 import { journeyCalendar, type CalendarPayload } from '@/lib/journey-api';
 import { fetchActionLinks, type PlanActionActivityLinkDto } from '@/lib/life-v7-api';
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import { formatMinutes } from '@/app/prototipos/vida/v4/time';
 import { ButtonLink } from '@/components/ui/Button';
 import { CollapseMotion } from '@/components/motion/MkMotion';
@@ -97,7 +98,7 @@ export function WeekPlanPanel({
               return (
                 <li key={action.id} className={styles.row}>
                   <div className={styles.rowBody}>
-                    <strong className={styles.title}>{action.title}</strong>
+                    <strong className={styles.title}>{briefActionTitle(action.title)}</strong>
                     <span className={styles.meta}>
                       {link ? (
                         <span className={styles.linkTag}>
@@ -118,7 +119,7 @@ export function WeekPlanPanel({
                       setRecordTarget({
                         actionId: action.id,
                         planId: action.planId,
-                        title: action.title,
+                        title: briefActionTitle(action.title),
                         day: dayToRecord,
                         doneWhen: action.doneWhen,
                         currentStatus: rec?.status,

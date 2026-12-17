@@ -110,7 +110,7 @@ describe('frequency 32 characterization (API, no production fix)', () => {
       } catch (error) {
         expect(error).toBeInstanceOf(LifeError);
         expect((error as LifeError).code).toBe('SCHEDULE_SHAPE');
-        expect((error as LifeError).message).toBe('La frecuencia va de 1 a 21.');
+        expect((error as LifeError).message).toBe('Puedes elegir entre 1 y 21 veces por semana.');
       }
     }
   });
@@ -124,7 +124,7 @@ describe('frequency 32 characterization (API, no production fix)', () => {
       evaluateDraft(parsed);
     } catch (error) {
       expect((error as LifeError).code).toBe('SCHEDULE_SHAPE');
-      expect((error as LifeError).message).toBe('La frecuencia va de 1 a 21.');
+      expect((error as LifeError).message).toBe('Puedes elegir entre 1 y 21 veces por semana.');
     }
   });
 
@@ -184,8 +184,8 @@ describe('frequency 32 characterization (API, no production fix)', () => {
     });
     const evaluated = evaluateDraft(lastSaved);
     const texts = evaluated.blockers.map((row) => row.text);
-    expect(texts.some((text) => text.includes('Configura al menos 2 actividades más, además del descanso'))).toBe(true);
-    expect(texts.some((text) => text.includes('Tienes actividades seleccionadas sin tiempo'))).toBe(true);
+    expect(texts.some((text) => text.includes('Configura al menos 2 actividades habituales más, además del descanso'))).toBe(true);
+    expect(texts.some((text) => text.includes('No necesitas asignarles horario ni duración'))).toBe(true);
     expect(confirmationBlockers(evaluated.temporal, evaluated.figures, false).some((row) => row.code === 'others')).toBe(
       true,
     );

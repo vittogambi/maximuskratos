@@ -65,7 +65,7 @@ describe('FoundationDraftSaver', () => {
       status: 400,
       body: {
         code: 'SCHEDULE_SHAPE',
-        message: 'La frecuencia va de 1 a 21.',
+        message: 'Puedes elegir entre 1 y 21 veces por semana.',
         details: { activityId: 'recover', field: 'times', value: 32 },
       },
     });
@@ -82,7 +82,7 @@ describe('FoundationDraftSaver', () => {
     const saver = new FoundationDraftSaver(async () => {
       return {
         status: 400,
-        body: { code: 'SCHEDULE_SHAPE', message: 'La frecuencia va de 1 a 21.', details: { field: 'times', value: 32 } },
+        body: { code: 'SCHEDULE_SHAPE', message: 'Puedes elegir entre 1 y 21 veces por semana.', details: { field: 'times', value: 32 } },
       };
     }, stateToPayload);
     const result = await saver.enqueueAndFlush(sample(32));

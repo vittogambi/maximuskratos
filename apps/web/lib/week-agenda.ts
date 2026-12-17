@@ -1,3 +1,4 @@
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import { resolveClockRange } from '@/lib/temporal-range';
 import type {
   AvailableAction,
@@ -218,7 +219,7 @@ export function expandIntervals(
     for (const placement of action.placements) {
       const isoDay = dayInWeek(weekStart, placement.day);
       if (placement.time.kind === 'AT') {
-        if (duration) addIntervalAt(out, isoDay, placement.time.start, duration, action.title, action.key, 'action');
+        if (duration) addIntervalAt(out, isoDay, placement.time.start, duration, briefActionTitle(action.title), action.key, 'action');
       }
     }
   }
@@ -227,7 +228,7 @@ export function expandIntervals(
     const status = referenceStatus(catalog, ref.actionId);
     if (status !== 'AVAILABLE' && status !== 'CHANGED') continue;
     const meta = actionById(catalog, ref.actionId);
-    const title = meta?.title ?? catalog.references.find((r) => r.actionId === ref.actionId)?.title ?? 'Acción del plan';
+    const title = briefActionTitle(meta?.title ?? catalog.references.find((r) => r.actionId === ref.actionId)?.title ?? 'Acción del plan');
     const duration = meta?.minutesPerOccasion ?? null;
     for (const placement of ref.placements) {
       const isoDay = dayInWeek(weekStart, placement.day);
@@ -450,7 +451,7 @@ function applyCoveredMarks(
         if (frag.sourceId === ref.key) frag.marks = [...(frag.marks ?? []), text];
       }
       for (const frag of untimed) {
-        if (frag.label === action.title) frag.marks = [...(frag.marks ?? []), text];
+        if (frag.label === briefActionTitle(action.title)) frag.marks = [...(frag.marks ?? []), text];
       }
     } else {
       for (const frag of timed) {
@@ -551,9 +552,9 @@ export function buildWeekAgenda(
       for (const placement of action.placements) {
         if (placement.day !== isoNum) continue;
         if (placement.time.kind === 'AT' && !action.minutesPerOccasion) {
-          if (!hideIds?.has(action.key)) untimed.push({ label: action.title, kind: 'ACTION' });
+          if (!hideIds?.has(action.key)) untimed.push({ label: briefActionTitle(action.title), kind: 'ACTION' });
         } else if (placement.time.kind !== 'AT') {
-          if (!hideIds?.has(action.key)) pushUntimedFromPlacement(untimed, action.title, placement);
+          if (!hideIds?.has(action.key)) pushUntimedFromPlacement(untimed, briefActionTitle(action.title), placement);
         }
       }
     }
@@ -562,7 +563,7 @@ export function buildWeekAgenda(
       const status = referenceStatus(catalog, ref.actionId);
       if (status !== 'AVAILABLE' && status !== 'CHANGED') continue;
       const meta = actionById(catalog, ref.actionId);
-      const title = meta?.title ?? catalog.references.find((r) => r.actionId === ref.actionId)?.title ?? 'Acción del plan';
+      const title = briefActionTitle(meta?.title ?? catalog.references.find((r) => r.actionId === ref.actionId)?.title ?? 'Acción del plan');
       for (const placement of ref.placements) {
         if (placement.day !== isoNum) continue;
         if (hideIds?.has(ref.actionId)) continue;

@@ -35,7 +35,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
         path: 'schedule.times',
         field: 'times',
         code: 'DECIMAL',
-        message: 'La frecuencia es un número entero.',
+        message: 'Indica cuántas veces por semana, usando un número entero.',
         value: schedule.times,
       });
     } else if (schedule.times === 0 && schedule.anchors.length === 0) {
@@ -45,7 +45,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
         path: 'schedule.times',
         field: 'times',
         code: 'COUNT_RANGE',
-        message: 'La frecuencia va de 1 a 21.',
+        message: 'Puedes elegir entre 1 y 21 veces por semana.',
         value: schedule.times,
       });
     }
@@ -54,7 +54,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
         path: 'schedule.times',
         field: 'times',
         code: 'COUNT_ANCHORS',
-        message: 'No puedes asignar más sesiones que las que marcaste.',
+        message: 'Has programado más sesiones que las veces por semana que elegiste. Ajusta la frecuencia o quita una sesión.',
         value: { times: schedule.times, anchors: schedule.anchors.length },
       });
     }
@@ -73,7 +73,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
         path: 'schedule.minutesEach',
         field: 'minutesEach',
         code: 'DURATION_RANGE',
-        message: 'La duración va de 1 a 1440 minutos.',
+        message: 'Indica una duración de entre 1 minuto y 24 horas.',
         value: schedule.minutesEach,
       });
     }
@@ -97,7 +97,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
             path: 'schedule.minutes',
             field: 'minutes',
             code: 'DURATION_RANGE',
-            message: 'La duración va de 1 a 1440 minutos.',
+            message: 'Indica una duración de entre 1 minuto y 24 horas.',
             value: schedule.minutes,
           },
         ],
@@ -115,7 +115,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
             path: 'schedule.minutes',
             field: 'minutes',
             code: 'HOURS_RANGE',
-            message: 'El tiempo semanal va de 1 minuto a 168 horas.',
+            message: 'Indica un tiempo semanal de entre 1 minuto y 168 horas.',
             value: schedule.minutes,
           },
         ],
@@ -137,7 +137,7 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
               path: 'schedule.ranges',
               field: 'start',
               code: 'CLOCK',
-              message: start === end ? 'El inicio y el término no pueden ser iguales.' : 'Hora inválida.',
+              message: start === end ? 'Elige una hora de fin distinta de la hora de inicio.' : 'Revisa la hora de inicio y de fin. Usa el formato de 24 horas.',
               value: { start: range.start, end: range.end },
             },
           ],
@@ -158,21 +158,23 @@ export function inspectV4Schedule(schedule: V4Schedule): { status: ScheduleStatu
             path: 'schedule.windowStart',
             field: 'windowStart',
             code: 'CLOCK',
-            message: 'La ventana termina después de empezar, el mismo día.',
+            message: from === null || to === null
+              ? 'Revisa la hora de inicio y de fin. Usa el formato de 24 horas.'
+              : 'Elige una hora de fin posterior a la de inicio, dentro del mismo día.',
           },
         ],
       };
     }
     return { status: 'valid', issues: [] };
   }
-  return { status: 'invalid', issues: [{ path: 'schedule.kind', field: 'kind', code: 'CLOCK', message: 'Ese tipo de programación no existe.' }] };
+  return { status: 'invalid', issues: [{ path: 'schedule.kind', field: 'kind', code: 'CLOCK', message: 'Elige una opción de horario disponible.' }] };
 }
 
 export function throwIfInvalidSchedule(activityId: string, schedule: V4Schedule): void {
   const inspected = inspectV4Schedule(schedule);
   if (inspected.status !== 'invalid') return;
   const issue = inspected.issues[0];
-  throw new LifeError('SCHEDULE_SHAPE', issue?.message ?? 'La programación no es válida.', {
+  throw new LifeError('SCHEDULE_SHAPE', issue?.message ?? 'No pudimos guardar este horario. Revisa los datos e inténtalo de nuevo.', {
     activityId,
     path: issue?.path,
     field: issue?.field,

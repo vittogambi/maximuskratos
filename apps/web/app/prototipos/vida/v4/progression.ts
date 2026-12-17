@@ -267,7 +267,7 @@ export function dockAction(input: {
       label: 'Resolver conflicto',
       variant: 'secondary',
       nextStep: 3,
-      hint: 'Hay horarios que coinciden y no pueden ocurrir a la vez.',
+      hint: 'Algunos horarios coinciden. Revísalos o indica qué actividades pueden ocurrir al mismo tiempo.',
     };
   }
   if (step === 3) {

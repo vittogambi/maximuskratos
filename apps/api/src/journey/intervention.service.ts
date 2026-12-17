@@ -66,6 +66,14 @@ import {
 } from './intervention/engine';
 import { packByTerritory } from './intervention/registry';
 import {
+  presentGoals,
+  presentModifiers,
+  presentReadingView,
+  presentStoredIndicator,
+  presentStoredTemplate,
+  presentTemplate,
+} from './intervention/presentation-copy';
+import {
   DesignInputError,
   HEALTH_MARKS,
   TERRITORY_MARKS,
@@ -189,15 +197,15 @@ export class InterventionService {
       territory: pack.territory,
       version: pack.version,
       goal,
-      goals: pack.goals,
+      goals: presentGoals(pack.goals),
       prioritized: shown.prioritized,
-      readings: shown.readings,
+      readings: shown.readings.map((row) => presentReadingView(row)),
       setAside: readings.filter((row) => row.recognition === 'NOT').map((row) => row.id),
       hasAnswers: hasAnswers(read),
       ineligible: read.ineligible,
       vision: read.vision,
-      modifiers: pack.modifiers(read),
-      templates: pack.templates,
+      modifiers: presentModifiers(pack.territory, pack.modifiers(read)),
+      templates: pack.templates.map((row) => presentTemplate(row)),
       memoryNotes: notes.map((row) => row.text).filter((row): row is string => Boolean(row?.trim())),
     };
   }
@@ -270,11 +278,11 @@ export class InterventionService {
     return {
       territory: pack.territory,
       version: pack.version,
-      goals: pack.goals,
-      readings: readings.filter((row) => row.recognition !== 'NOT'),
+      goals: presentGoals(pack.goals),
+      readings: readings.filter((row) => row.recognition !== 'NOT').map((row) => presentReadingView(row)),
       setAside: readings.filter((row) => row.recognition === 'NOT').length,
       hasAnswers: hasAnswers(read),
-      modifiers: pack.modifiers(read),
+      modifiers: presentModifiers(pack.territory, pack.modifiers(read)),
       direction: hasDirection ? {
         mode: direction.mode,
         statement: direction.statement,
@@ -287,7 +295,7 @@ export class InterventionService {
       otherActiveMinutes: others.reduce((sum, row) => sum + (row.capacityMinutes ?? 0), 0),
       marks: TERRITORY_MARKS[pack.territory],
       patterns: WORK_PATTERNS,
-      catalog: pack.templates,
+      catalog: pack.templates.map((row) => presentTemplate(row)),
     };
   }
 
@@ -560,7 +568,7 @@ export class InterventionService {
         horizonWeeks: payload.horizonWeeks,
       },
       strategy: design.strategy,
-      template,
+      template: template ? presentStoredTemplate(template) : null,
       actions: design.actions,
       obstacles: design.obstacles,
       resources: design.resources,
@@ -572,9 +580,9 @@ export class InterventionService {
       readiness: { ready: missing.length === 0, missing },
       resumeStep: designResumeStep(missing),
       recommendations: recommendStrategies({
-        pack,
+        pack: { ...pack, goals: presentGoals(pack.goals) },
         goal: design.goal,
-        readings: used,
+        readings: used.map((row) => presentReadingView(row)),
         mode: design.mode,
         prior: context.priorPlans.filter((row) => row.templateId).map((row) => ({ templateId: row.templateId!, title: row.title })),
       }),
@@ -719,7 +727,7 @@ export class InterventionService {
       const stageDefinition = typeof raw.stageDefinition === 'string' ? raw.stageDefinition.trim() || null : null;
       if ((focusText?.length ?? 0) > 140 || (stageDefinition?.length ?? 0) > 500) throw new BadRequestException('La respuesta es demasiado larga.');
       next = { kind: 'CATALOG', templateId: template.id, focusText, stageDefinition };
-      seeds = seedFromTemplate(template, design.objectiveRevision);
+      seeds = seedFromTemplate(presentTemplate(template), design.objectiveRevision);
       const readings = await this.contextReadings(userId, pack, design.contextReadingIds);
       const used = readings.filter((row) => row.plans.includes(template.id));
       payload.templateId = template.id;
@@ -759,7 +767,7 @@ export class InterventionService {
       design.actionsTouched = false;
     } else if (resolution === 'ADD') {
       const added = raw.kind === 'CATALOG'
-        ? seedFromTemplate(pack.templates.find((row) => row.id === raw.templateId)!, design.objectiveRevision, design.actions)
+        ? seedFromTemplate(presentTemplate(pack.templates.find((row) => row.id === raw.templateId)!), design.objectiveRevision, design.actions)
         : seedFromPattern(next.kind === 'OWN' ? next.pattern : 'FREE', { horizonWeeks: payload.horizonWeeks, territory: pack.territory, basis: design.objectiveRevision, existing: design.actions });
       if (design.actions.length + added.length > 6) throw new BadRequestException('Sumar estas acciones supera las seis que admite un plan. Elige conservar o reemplazar.');
       design.actions = [...design.actions, ...added];
@@ -869,9 +877,10 @@ export class InterventionService {
     }
     let linkKind = input.linkKind?.trim() || null;
     if (linkKind && !PLAN_LINKS.includes(linkKind)) throw new BadRequestException('Vínculo con la dirección no válido.');
-    const legacyTitle = focusText ? `${template.title}: ${focusText}` : template.title;
+    const shown = presentTemplate(template);
+    const legacyTitle = focusText ? `${shown.title}: ${focusText}` : shown.title;
     const title = (changeText || legacyTitle).slice(0, 180);
-    const outcome = observable ?? template.seeks;
+    const outcome = observable ?? shown.seeks;
     const criterionInput = input.criterion?.trim() || stageDefinition || '';
     const criterionStatus = input.criterionStatus === 'PROVISIONAL' || (!input.criterion && stageDefinition)
       ? 'PROVISIONAL'
@@ -1193,14 +1202,14 @@ export class InterventionService {
         await tx.planAction.create({
           data: {
             planId: plan.id,
-            title: template.action.slice(0, 180),
-            doneWhen: template.doneWhen,
+            title: presentTemplate(template).action.slice(0, 180),
+            doneWhen: presentTemplate(template).doneWhen,
             occasionsPerWeek: trigger ? null : payload.load!.occasionsPerWeek,
             minutesPerOccasion: payload.load!.minutesPerOccasion,
             origin: 'SYSTEM_TEMPLATE',
             familyId: template.id.startsWith('OWN-') ? null : template.id,
             templateVersion: template.version,
-            minimumVersion: template.minimum.text,
+            minimumVersion: presentTemplate(template).minimum.text,
             effectiveFrom: today,
             contentTags: templateTags ?? [],
           },
@@ -1440,7 +1449,7 @@ export class InterventionService {
       load: payload.load,
       template,
       revision: input.revision,
-      alternateAction: alternate ? { title: alternate.action.slice(0, 180), doneWhen: alternate.doneWhen } : null,
+      alternateAction: alternate ? { title: presentTemplate(alternate).action.slice(0, 180), doneWhen: presentTemplate(alternate).doneWhen } : null,
     });
     const actions = await this.prisma.planAction.findMany({
       where: { planId: plan.id, active: true },
@@ -1805,7 +1814,7 @@ export class InterventionService {
         ? history.some((row) => row.periodStart === thisWeek)
         : byWeek.has(thisWeek);
       return {
-        indicator,
+        indicator: presentStoredIndicator(indicator),
         baseline: history[0] ?? null,
         latest: history[history.length - 1] ?? null,
         answeredThisWeek,
@@ -1866,7 +1875,7 @@ export class InterventionService {
       planId: plan.id,
       stage: plan.stage,
       protectNote: plan.protectNote,
-      template,
+      template: presentStoredTemplate(template),
       general: payload.general,
       minimum: payload.minimum,
       horizonWeeks: payload.horizonWeeks,
@@ -1919,7 +1928,7 @@ export class InterventionService {
         choices: mergedReview.choices,
         lastChoice: pending?.choice ?? payload.lastReviewChoice ?? null,
         pendingThisWeek: pending,
-        alternateTemplate: alternateTemplate ? { id: alternateTemplate.id, action: alternateTemplate.action, doneWhen: alternateTemplate.doneWhen } : null,
+        alternateTemplate: alternateTemplate ? { id: alternateTemplate.id, action: presentTemplate(alternateTemplate).action, doneWhen: presentTemplate(alternateTemplate).doneWhen } : null,
       },
       actions: reviewed.current,
       endedActions: reviewed.ended,
@@ -2340,7 +2349,7 @@ export class InterventionService {
       status: row?.status ?? 'EMPTY',
       weekClosed,
       editable: !weekClosed && row?.status !== 'FROZEN',
-      seeks: template.seeks,
+      seeks: presentStoredTemplate(template).seeks,
       focusText: payload.focusText,
       load: payload.load,
       protectNote: plan.protectNote,

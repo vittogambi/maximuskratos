@@ -27,7 +27,7 @@ export function confirmationBlockers(
   if (!restOk) {
     blockers.push({
       code: 'rest',
-      text: 'Reconoce tu descanso para continuar. Puede ser un horario habitual, unas horas aproximadas o indicar que varía.',
+      text: 'Indica cómo descansas habitualmente. Puedes elegir un horario, una duración aproximada o una rutina variable.',
       step: 2,
     });
   }
@@ -38,11 +38,11 @@ export function confirmationBlockers(
       text:
         pendingOthers.length > 0
           ? missing === 1
-            ? 'Reconoce una actividad habitual más, además del descanso. Puedes dejarla sin horario ni duración.'
-            : `Reconoce al menos ${missing} actividades habituales más, además del descanso. Puedes dejarlas sin horario ni duración.`
+            ? 'Configura una actividad habitual más, además del descanso. No necesitas asignarle horario ni duración.'
+            : `Configura al menos ${missing} actividades habituales más, además del descanso. No necesitas asignarles horario ni duración.`
           : missing === 1
-            ? 'Añade y reconoce al menos una actividad habitual más, además del descanso. Un deseo todavía no cuenta.'
-            : `Añade y reconoce al menos ${missing} actividades habituales más, además del descanso. Un deseo todavía no cuenta.`,
+            ? 'Añade una actividad que ya forme parte de tu rutina, además del descanso. Los deseos se guardan por separado.'
+            : `Añade al menos ${missing} actividades que ya formen parte de tu rutina, además del descanso. Los deseos se guardan por separado.`,
       step: pendingOthers.length > 0 ? 2 : 1,
     });
   } else if (pendingOthers.length > 0) {
@@ -50,8 +50,8 @@ export function confirmationBlockers(
       code: 'incomplete',
       text:
         pendingOthers.length === 1
-          ? 'Hay una actividad habitual seleccionada pendiente de reconocer. Indícale un horario, márcala sin duración o déjala como deseo.'
-          : `Hay ${pendingOthers.length} actividades habituales pendientes de reconocer. Indícales un horario, márcalas sin duración o déjalas como deseo.`,
+          ? 'Te falta configurar una actividad. Elige su horario, deja la duración sin definir o guárdala como deseo.'
+          : `Te falta configurar ${pendingOthers.length} actividades. Elige sus horarios, deja sus duraciones sin definir o guárdalas como deseos.`,
       step: 2,
     });
   }
@@ -66,15 +66,15 @@ export function confirmationBlockers(
       code: 'conflict',
       text:
         first && nameA && nameB
-          ? `${nameA} y ${nameB} coinciden ${dur} en tu semana y no pueden ocurrir a la vez. Edita uno de los dos o indica que pueden ocurrir juntos.`
-          : 'Hay horarios que coinciden y no pueden ocurrir a la vez. Cámbialos o, si realmente ocurren juntos, indícalo.',
+          ? `${nameA} y ${nameB} coinciden durante ${dur} a la semana. Cambia un horario o indica si pueden ocurrir al mismo tiempo.`
+          : 'Algunos horarios coinciden. Revísalos o indica qué actividades pueden ocurrir al mismo tiempo.',
       step: 3,
     });
   }
   if (overloadWarning(report) && !overloadAccepted) {
     blockers.push({
       code: 'overload',
-      text: 'La estimación supera las 168 h. Confirma solo si esa es tu semana.',
+      text: 'Has indicado más de 168 h de actividades en la semana. Revisa la distribución o confirma que representa tu rutina.',
       step: 5,
     });
   }

@@ -49,9 +49,7 @@ export function confirmationBlockers(activities: Activity[], report: TimeReport)
   if (!restOk) {
     blockers.push({
       code: 'rest',
-      text: rest
-        ? 'Reconoce tu descanso para continuar. Puede ser un horario habitual, unas horas aproximadas o indicar que varía.'
-        : 'Falta incorporar tu descanso. Es necesario para confirmar, aunque todavía no tengas un horario fijo.',
+      text: 'Indica cómo descansas habitualmente. Puedes elegir un horario, una duración aproximada o una rutina variable.',
       step: rest ? 2 : 1,
       action: rest ? 'Configurar descanso' : 'Añadir descanso',
       activityId: rest?.id,
@@ -64,8 +62,8 @@ export function confirmationBlockers(activities: Activity[], report: TimeReport)
         code: 'others',
         text:
           missing === 1
-            ? `Reconoce una actividad habitual más, además del descanso. Tienes ${pendingOthers.length === 1 ? '1 pendiente' : `${pendingOthers.length} pendientes`}.`
-            : `Reconoce al menos ${missing} actividades habituales más, además del descanso. Tienes ${pendingOthers.length === 1 ? '1 pendiente' : `${pendingOthers.length} pendientes`}.`,
+            ? 'Configura una actividad habitual más, además del descanso. No necesitas asignarle horario ni duración.'
+            : `Configura al menos ${missing} actividades habituales más, además del descanso. No necesitas asignarles horario ni duración.`,
         step: 2,
         action: pendingOthers[0] ? `Organizar ${pendingOthers[0].name}` : 'Organizar actividades',
         activityId: pendingOthers[0]?.id,
@@ -75,8 +73,8 @@ export function confirmationBlockers(activities: Activity[], report: TimeReport)
         code: 'others',
         text:
           missing === 1
-            ? 'Añade y reconoce al menos una actividad habitual más, además del descanso. Un deseo todavía no cuenta.'
-            : `Añade y reconoce al menos ${missing} actividades habituales más, además del descanso. Un deseo todavía no cuenta.`,
+            ? 'Añade una actividad que ya forme parte de tu rutina, además del descanso. Los deseos se guardan por separado.'
+            : `Añade al menos ${missing} actividades que ya formen parte de tu rutina, además del descanso. Los deseos se guardan por separado.`,
         step: 1,
         action: 'Añadir actividades',
       });
@@ -86,17 +84,25 @@ export function confirmationBlockers(activities: Activity[], report: TimeReport)
       code: 'incomplete',
       text:
         pendingOthers.length === 1
-          ? `${pendingOthers[0].name} está seleccionada. Indícale un horario o márcala sin duración por ahora.`
-          : `${pendingOthers.length} actividades están seleccionadas. Indícales un horario o márcalas sin duración por ahora.`,
+          ? 'Te falta configurar una actividad. Elige su horario, deja la duración sin definir o guárdala como deseo.'
+          : `Te falta configurar ${pendingOthers.length} actividades. Elige sus horarios, deja sus duraciones sin definir o guárdalas como deseos.`,
       step: 2,
       action: pendingOthers[0] ? `Configurar ${pendingOthers[0].name}` : 'Configurar pendientes',
       activityId: pendingOthers[0]?.id,
     });
   }
   if (report.conflictMinutes > 0) {
+    const first = report.conflicts[0];
+    const byId = new Map(activities.map((row) => [row.id, row]));
+    const nameA = first ? byId.get(first.a)?.name ?? 'Una actividad' : null;
+    const nameB = first ? byId.get(first.b)?.name ?? 'otra actividad' : null;
+    const mins = first?.minutes ?? report.conflictMinutes;
+    const dur = mins % 60 === 0 ? `${Math.round(mins / 60)} h` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
     blockers.push({
       code: 'conflict',
-      text: 'Hay horarios que coinciden y no pueden ocurrir a la vez. Cámbialos o, si realmente ocurren juntos, indícalo.',
+      text: first && nameA && nameB
+        ? `${nameA} y ${nameB} coinciden durante ${dur} a la semana. Cambia un horario o indica si pueden ocurrir al mismo tiempo.`
+        : 'Algunos horarios coinciden. Revísalos o indica qué actividades pueden ocurrir al mismo tiempo.',
       step: 3,
       action: 'Resolver conflicto',
     });

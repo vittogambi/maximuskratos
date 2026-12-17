@@ -207,19 +207,19 @@ test.describe('V6 From Purpose to Action — 3 Mandatory Real Postgres Vertical 
       await page.waitForTimeout(250);
     }
     if (await firstActionFieldset.isVisible().catch(() => false)) {
-      await firstActionFieldset.getByLabel(/Qué harás/i).fill('Entrenar fuerza y movilidad');
+      await firstActionFieldset.getByLabel(/Qué vas a hacer/i).fill('Entrenar fuerza y movilidad');
       await firstActionFieldset.getByLabel(/Veces por semana/i).selectOption('3').catch(() => undefined);
       await firstActionFieldset.getByLabel(/Minutos/i).fill('30');
-      await firstActionFieldset.getByLabel(/La darás por hecha cuando/i).fill('Complete los 30 minutos de sesión planificada');
+      await firstActionFieldset.getByLabel(/¿Cómo sabrás que lo hiciste?/i).fill('Complete los 30 minutos de sesión planificada');
     }
     // Add Action 2
     await page.getByRole('button', { name: /^Añadir$/i }).click();
     await page.waitForTimeout(350);
     const secondActionFieldset = page.locator('#mk-dp-action-1-form');
     await expect(secondActionFieldset).toBeVisible({ timeout: 10_000 });
-    await secondActionFieldset.getByLabel(/Qué harás/i).fill('Revisar mi organización semanal');
+    await secondActionFieldset.getByLabel(/Qué vas a hacer/i).fill('Revisar mi organización semanal');
     await secondActionFieldset.getByLabel(/Minutos/i).fill('20');
-    await secondActionFieldset.getByLabel(/La darás por hecha cuando/i).fill('Deje definidos los días de entrenamiento de la siguiente semana');
+    await secondActionFieldset.getByLabel(/¿Cómo sabrás que lo hiciste?/i).fill('Deje definidos los días de entrenamiento de la siguiente semana');
 
     // Confirm dedication & protection note
     await page.getByRole('checkbox', { name: /Puedo dedicar este tiempo/i }).click();

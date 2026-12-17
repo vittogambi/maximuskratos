@@ -118,7 +118,7 @@ describe('WeekOrganizer', () => {
       await userEvent.click(screen.getByRole('button', { name: day }));
     }
     await userEvent.click(screen.getByRole('button', { name: 'Guardar compromiso' }));
-    expect(screen.getByText('Elige al menos un día.')).toBeTruthy();
+    expect(screen.getByText('Selecciona al menos un día.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Guardar compromiso' })).toBeTruthy();
   });
 

@@ -1,5 +1,5 @@
 {
-  "email": "inv.c1.freq32.1797111242784@fixtures.mk.invalid",
+  "email": "inv.c1.freq32.1797119578664@fixtures.mk.invalid",
   "traffic": [
     {
       "method": "GET",
@@ -23,17 +23,17 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/life/foundation/access",
-      "status": 200
-    },
-    {
-      "method": "GET",
       "path": "/api/v1/life/foundation",
       "status": 200
     },
     {
-      "method": "GET",
-      "path": "/api/v1/life/foundation",
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/life/foundation/draft",
       "status": 200
     },
     {
@@ -117,7 +117,7 @@
     }
   ],
   "recover": {
-    "id": "5216396a-4203-4b21-b10b-e1670394f329",
+    "id": "c93e9f3a-1d45-45e3-8621-1391f6ca96e6",
     "catalogKey": "recover",
     "name": "Recuperación",
     "typeKey": "sleep",

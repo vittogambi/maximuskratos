@@ -155,7 +155,7 @@ function parseLine(raw: unknown): ScheduleLine {
     const end = asClock(raw.end, 'de término');
     const startMin = parseClock(start)!;
     const endMin = parseClock(end)!;
-    if (startMin === endMin) throw new LifeError('CLOCK_INVALID', 'El inicio y el término no pueden ser iguales.');
+    if (startMin === endMin) throw new LifeError('CLOCK_INVALID', 'Elige una hora de fin distinta de la hora de inicio.');
     if (raw.spansNextDay && endMin >= startMin) {
       throw new LifeError('CLOCK_INVALID', 'Un cruce de medianoche termina al día siguiente, más temprano.');
     }
@@ -206,7 +206,7 @@ function parseLine(raw: unknown): ScheduleLine {
       moment = raw.moment as Moment;
     }
     if (typeof raw.count !== 'number' || !Number.isInteger(raw.count) || raw.count < 1 || raw.count > 21) {
-      throw new LifeError('SCHEDULE_SHAPE', 'La frecuencia va de 1 a 21.');
+      throw new LifeError('SCHEDULE_SHAPE', 'Puedes elegir entre 1 y 21 veces por semana.');
     }
     return {
       key: raw.key,
@@ -231,7 +231,7 @@ function parseLine(raw: unknown): ScheduleLine {
     const windowEnd = asClock(raw.windowEnd, 'de ventana');
     const from = parseClock(windowStart)!;
     const to = parseClock(windowEnd)!;
-    if (to <= from) throw new LifeError('CLOCK_INVALID', 'La ventana termina después de empezar, el mismo día.');
+    if (to <= from) throw new LifeError('CLOCK_INVALID', 'Elige una hora de fin posterior a la de inicio, dentro del mismo día.');
     const minutes = asMinutes(raw.minutes, 1, to - from);
     return { key: raw.key, kind: 'WINDOW', days: asDays(raw.days), windowStart, windowEnd, minutes };
   }
