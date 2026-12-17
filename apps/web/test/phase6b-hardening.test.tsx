@@ -233,7 +233,7 @@ describe('Evolución incremental: WeeklyHistoryWidget con datos reales', () => {
     );
     expect(screen.getByText('Primera semana cerrada')).toBeTruthy();
     expect(screen.getAllByText(/2 de 3 ocasiones hechas \(67%\)|2 de 3 hechas \(67%\)/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Con menos de dos semanas comparables todavía no se dibuja una serie temporal/i)).toBeTruthy();
+    expect(screen.getByText('Con menos de dos semanas todavía no se puede comparar. Cuando cierres otra, aparecerá aquí.')).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
   });
 

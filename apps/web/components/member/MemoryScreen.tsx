@@ -813,6 +813,15 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
+      {isHistory && !hasLearning && destination.href.startsWith('/semana?planId=') ? (
+        <section className={styles.section} aria-label="Plan en marcha">
+          <p className="mk-m-muted">{destination.note}</p>
+          <ButtonLink variant="primary" href={destination.href}>
+            {destination.label}
+          </ButtonLink>
+        </section>
+      ) : null}
+
       {isHistory && !isGlobalEmpty && hasLearning && (showReflections || showChanges) ? (
         <section className={styles.section} aria-labelledby="memory-learning">
           <h2 id="memory-learning" className="mk-m-section-title">Lo que aprendiste</h2>

@@ -163,7 +163,7 @@ describe('WeekReviewScreen', () => {
     render(<WeekReviewScreen />);
     expect(await screen.findByText(/No pudimos cargar la revisión de «Plan A»/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
-    await screen.findByText('Plan B');
+    expect(await screen.findAllByText('Plan B')).toHaveLength(2);
   });
 
   it('warns when the previous week has pending decisions', async () => {

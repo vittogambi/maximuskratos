@@ -11,15 +11,12 @@ vi.mock('next/link', () => ({
 }));
 
 describe('DiagnosticStoredScreen', () => {
-  it('shows primary inicio and secondary diseñar with shell classes', () => {
+  it('shows the stored reading and routes to profile and direction', () => {
     render(<DiagnosticStoredScreen />);
-    expect(screen.getByRole('heading', { name: 'Tus respuestas quedaron guardadas' })).toBeTruthy();
-    const primary = screen.getByRole('link', { name: /Volver a Inicio/ });
-    expect(primary.getAttribute('href')).toBe('/panel');
-    const secondary = screen.getByRole('link', { name: 'Diseñar un plan' });
-    expect(secondary.getAttribute('href')).toBe('/disenar');
-    const links = primary.closest('.dk-stage__nav')?.querySelectorAll('a');
-    expect(links?.[0]).toBe(primary);
-    expect(links?.[1]).toBe(secondary);
+    expect(screen.getByRole('heading', { name: 'Una mirada a lo que has compartido.' })).toBeTruthy();
+    const profile = screen.getAllByRole('link', { name: /Ir a mi Perfil Maestro/ });
+    expect(profile.length).toBeGreaterThan(0);
+    expect(profile.every((link) => link.getAttribute('href') === '/perfil')).toBe(true);
+    expect(screen.getByRole('link', { name: /Mi dirección/ }).getAttribute('href')).toBe('/proposito');
   });
 });

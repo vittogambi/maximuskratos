@@ -96,7 +96,9 @@ describe('Canonical Backend Routine Interval Engine (V11.6 ROUTINE01–ROUTINE06
     expect(exclusiveReport.conflictMinutes).toBe(5 * 60);
     const blockers = confirmationBlockers(exclusiveActivities, exclusiveReport, false);
     const conflictBlocker = blockers.find((b) => b.code === 'conflict');
-    expect(conflictBlocker?.text).toContain('Descanso y Trabajo coinciden 5 h');
+    expect(conflictBlocker?.text).toBe(
+      'Descanso y Trabajo coinciden durante 5 h a la semana. Cambia un horario o indica si pueden ocurrir al mismo tiempo.',
+    );
 
     // When allowed together: 0 conflict, 107h occupied, 61h without fixed blocks (never 112h occupied!)
     const allowedReport = analyzeFoundation({

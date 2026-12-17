@@ -33,12 +33,11 @@ describe('progreso total', () => {
       />,
     );
     const bar = screen.getByRole('progressbar');
-    expect(bar.getAttribute('aria-label')).toBe('Progreso total: 0,4 %');
-    expect(bar.getAttribute('aria-valuenow')).toBe('0.42');
+    expect(bar.getAttribute('aria-label')).toBe('Pregunta 2 de 5. Progreso total: 0,4 %');
+    expect(bar.getAttribute('aria-valuenow')).toBe('20');
     expect(bar.contains(screen.getByRole('button', { name: 'Guardar y salir' }))).toBe(false);
-    expect(screen.getByText('Progreso total')).toBeTruthy();
-    expect(screen.getByText('0,4 %')).toBeTruthy();
-    expect(screen.queryByText('Pregunta 2 de 5')).toBeNull();
+    expect(screen.getByText('Pregunta 2 de 5')).toBeTruthy();
+    expect(screen.getByText('Exploración total: 0,4 %')).toBeTruthy();
   });
 
   it('no llama auditoría a una radiografía ni al perfil', () => {

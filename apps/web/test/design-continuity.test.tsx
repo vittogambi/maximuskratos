@@ -342,7 +342,7 @@ describe('PlanDesignFlow', () => {
     searchParamsRef.current = new URLSearchParams('paso=5&territorio=MENTALIDAD');
     wrap(<PlanDesignFlow territory="MENTALIDAD" planId="plan-a" />);
     await screen.findByText('Paso 2 de 5 · Tu objetivo');
-    expect(screen.getByText('Definir un resultado')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '¿Qué quieres que sea distinto?' })).toBeTruthy();
   });
 
   it('shows leave dialog when going back from step 2 with unsaved edits', async () => {

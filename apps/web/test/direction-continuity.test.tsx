@@ -13,6 +13,7 @@ const fetchExplorationMock = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('next/link', () => ({
@@ -118,7 +119,7 @@ describe('DirectionScreen continuity', () => {
     await waitFor(() => {
       expect(screen.queryByText('Exploración guiada')).toBeNull();
     });
-    expect(screen.getByRole('heading', { name: '¿Hacia dónde quieres ir?' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '¿Desde dónde quieres empezar?' })).toBeTruthy();
   });
 
   it('surfaces partial overview failure while direction loads', async () => {
@@ -141,7 +142,7 @@ describe('DirectionScreen continuity', () => {
       plansOnOlderRevision: 0,
     });
     render(wrap(<DirectionScreen />));
-    expect(await screen.findByText('Enseñar con calma')).toBeTruthy();
+    expect(await screen.findByText(/Enseñar con calma/)).toBeTruthy();
     expect(screen.getByText(/No pudimos cargar el resumen/)).toBeTruthy();
   });
 });

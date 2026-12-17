@@ -1,14 +1,16 @@
 /** @vitest-environment jsdom */
 import type { ReactNode } from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryScreen } from '@/components/member/MemoryScreen';
 import type { MemoryView } from '@/lib/journey-api';
 
 const fetchMemoryMock = vi.hoisted(() => vi.fn());
+const searchParamsRef = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => searchParamsRef.current,
 }));
 
 vi.mock('next/link', () => ({
@@ -68,22 +70,26 @@ describe('MemoryScreen', () => {
   afterEach(() => {
     cleanup();
     fetchMemoryMock.mockReset();
+    searchParamsRef.current = new URLSearchParams();
   });
 
   it('renders direction history without revision prefix', async () => {
+    searchParamsRef.current = new URLSearchParams('vista=evolucion');
     fetchMemoryMock.mockResolvedValue(sample());
     render(<MemoryScreen />);
-    expect(await screen.findByText('Cuidar mi energía')).toBeTruthy();
+    expect(await screen.findByText(/Cuidar mi energía/)).toBeTruthy();
     expect(screen.queryByText(/v2:/)).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Tu dirección en el tiempo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Dirección en el tiempo' })).toBeTruthy();
   });
 
   it('lists only closed plans in cerrados section', async () => {
     fetchMemoryMock.mockResolvedValue(sample());
     render(<MemoryScreen />);
-    await screen.findByText('Plan cerrado');
-    expect(screen.queryByText('Plan activo')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Planes cerrados' })).toBeTruthy();
+    const closed = await screen.findByRole('heading', { name: 'Planes cerrados' });
+    const section = closed.closest('section');
+    expect(section).toBeTruthy();
+    expect(within(section as HTMLElement).getByText('Plan cerrado')).toBeTruthy();
+    expect(within(section as HTMLElement).queryByText('Plan activo')).toBeNull();
   });
 
   it('shows one empty panel when there is no saved evidence', async () => {
@@ -122,7 +128,7 @@ describe('MemoryScreen', () => {
     render(<MemoryScreen />);
     const link = await screen.findByRole('link', { name: 'Ir a mi semana' });
     expect(link.getAttribute('href')).toBe('/semana?planId=plan-live');
-    expect(screen.getByText(/Una promesa pequeña/)).toBeTruthy();
+    expect(screen.getAllByText(/Una promesa pequeña/).length).toBeGreaterThan(0);
   });
 
   it('shows learning block when closed plan has note', async () => {

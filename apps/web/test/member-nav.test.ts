@@ -10,8 +10,9 @@ describe('isMemberNavActive', () => {
     expect(isMemberNavActive('/cuenta/foo', '/cuenta')).toBe(false);
   });
 
-  it('marks ambito under inicio', () => {
-    expect(isMemberNavActive('/ambito/MENTALIDAD', '/panel')).toBe(true);
+  it('marks ambito under mi vida, not inicio', () => {
+    expect(isMemberNavActive('/ambito/MENTALIDAD', '/explorar')).toBe(true);
+    expect(isMemberNavActive('/ambito/MENTALIDAD', '/panel')).toBe(false);
   });
 
   it('marks planes detail', () => {
