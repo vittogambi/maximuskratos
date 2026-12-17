@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AuthCta } from '@/features/auth/auth-cta';
 import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { LANDING_PRIMARY_CTA, SUBPAGE_PRIMARY_CTA } from '@/lib/landing-copy';
 
 type SubpageCtaProps = {

@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { apiCreateLead } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 
 type EarlyAccessFormProps = {
   submitLabel?: string;

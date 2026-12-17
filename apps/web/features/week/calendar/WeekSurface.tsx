@@ -22,7 +22,7 @@ import { TYPE_LABEL } from '@/lib/life/catalog';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from '@/lib/life/model';
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
-import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
+import { isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
 import styles from './WeekLive.module.css';
 
 function gridDotClass(category: string): string {

@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Check, ChevronRight, Clock, Link2, Plus, Sparkles, Unlink } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { getLife, postLife } from '@/lib/life-client';
+import { getLife, postLife } from '@/lib/life/life-client';
 import {
   fetchActionLinks,
   linkPlanActionToActivity,
   unlinkPlanActionActivity,
   type PlanActionActivityLinkDto,
-} from '@/lib/life-v7-api';
+} from '@/lib/life/life-v7-api';
 import { commandKey, toInventoryActivity } from '@/lib/life/present';
 import { projectAgenda } from '@/lib/life/agenda';
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';

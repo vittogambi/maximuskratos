@@ -3,7 +3,7 @@
  * El pase en sessionStorage solo evita un bucle si el PATCH falla, y se borra al cerrar sesión.
  */
 
-import { lifeSliceEnabled } from '@/lib/life-slice-gate';
+import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 
 export const WELCOME_VERSION = 'bienvenida@1' as const;
 

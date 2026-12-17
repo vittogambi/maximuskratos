@@ -1,4 +1,4 @@
-import type { DailyReflectionDto, LifeWeekReviewDto, RoutineSnapshotDto } from '@/lib/life-v7-api';
+import type { DailyReflectionDto, LifeWeekReviewDto, RoutineSnapshotDto } from '@/lib/life/life-v7-api';
 import type { MemoryView, MemberIntelligenceView } from '@/lib/journey-api';
 import { directionStatusLabel } from '@/lib/direction-ui';
 

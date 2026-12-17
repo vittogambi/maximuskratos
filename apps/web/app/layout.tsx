@@ -9,7 +9,7 @@ import {
   websiteJsonLd,
 } from '@/lib/schema';
 import { buildRootMetadata } from '@/lib/seo';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils/utils';
 
 const geist = localFont({
   src: './fonts/geist-latin.woff2',

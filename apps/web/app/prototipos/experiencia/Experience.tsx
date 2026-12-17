@@ -13,7 +13,7 @@ import {
   weekLoadMinutes,
 } from '@/lib/life/time';
 import { inventoryReady } from '@/lib/life/progression';
-import { santiagoToday, weekdayFromIso } from '@/lib/life-week';
+import { santiagoToday, weekdayFromIso } from '@/lib/life/life-week';
 import { DailySurface } from './DailySurface';
 import { confirmLife, prepareWeek, applySessionOp, v2Habitual, clockRange, incorporated } from '@/lib/life/prototype-life';
 import {

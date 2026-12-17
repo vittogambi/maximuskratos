@@ -3,7 +3,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { addIsoDays } from '@/lib/week-agenda';
+import { addIsoDays } from '@/lib/life/week-agenda';
 import {
   JourneyApiError,
   WeekPlanStaleError,
@@ -24,7 +24,7 @@ import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { MemberPage } from '@/components/member/MemberPage';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { ActionsStep } from './ActionsStep';
 import { CommitmentsEditor } from './CommitmentsEditor';
 import { FocusStep } from './FocusStep';

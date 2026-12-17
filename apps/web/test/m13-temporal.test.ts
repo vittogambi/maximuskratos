@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildDayTimeline, computeTimeDistribution, computeWeekTimeDistribution } from '@/lib/day-timeline';
+import { buildDayTimeline, computeTimeDistribution, computeWeekTimeDistribution } from '@/lib/dates/day-timeline';
 import {
   civilDayLengthMinutes,
   commitmentConflicts,
   elapsedMinutes,
   resolveClockRange,
-} from '@/lib/temporal-range';
-import { buildWeekAgenda, firstDstChangeDayInYear } from '@/lib/week-agenda';
+} from '@/lib/dates/temporal-range';
+import { buildWeekAgenda, firstDstChangeDayInYear } from '@/lib/life/week-agenda';
 import type { Commitment, WeekPlanPayload } from '@/lib/week-plan-api';
 
 const WEEK = '2026-11-09';

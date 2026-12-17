@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { foundationPath, readFoundationAccess, resolvePostAuthPath } from '../lib/foundation-access';
-import { lifeSliceEnabled } from '../lib/life-slice-gate';
+import { lifeSliceEnabled } from '../lib/life/life-slice-gate';
 
-vi.mock('../lib/life-slice-gate', () => ({
+vi.mock('../lib/life/life-slice-gate', () => ({
   lifeSliceEnabled: vi.fn(),
 }));
 

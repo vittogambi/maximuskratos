@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AgendaDay } from '@/lib/week-agenda';
-import { formatDurationLabel, formatMinutesAsClock } from '@/lib/calendar-clock';
-import { computeWeekTimeDistribution } from '@/lib/day-timeline';
+import type { AgendaDay } from '@/lib/life/week-agenda';
+import { formatDurationLabel, formatMinutesAsClock } from '@/lib/dates/calendar-clock';
+import { computeWeekTimeDistribution } from '@/lib/dates/day-timeline';
 import { Button } from '@/components/ui/Button';
 import styles from './WeekTimeGrid.module.css';
 

@@ -10,7 +10,7 @@ import {
   weekLoadMinutes,
   WEEK_MINUTES,
 } from '@/lib/life/time';
-import { mondayOf, weekdayFromIso } from '@/lib/life-week';
+import { mondayOf, weekdayFromIso } from '@/lib/life/life-week';
 import {
   applySchedule,
   askTitle,

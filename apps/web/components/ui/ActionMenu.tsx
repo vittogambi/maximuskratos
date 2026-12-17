@@ -3,7 +3,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { MoreVertical } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { buttonClassName } from './Button';
 import { useSurfaceContainer } from './surface';
 import styles from './ActionMenu.module.css';

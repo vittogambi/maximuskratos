@@ -1,7 +1,7 @@
 'use client';
 
 import type { ActionReference, AvailableAction, DraftReferenceView } from '@/lib/week-plan-api';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/Button';
 import { referenceRow } from './week-plan-ui';
 import styles from './WeekPlan.module.css';

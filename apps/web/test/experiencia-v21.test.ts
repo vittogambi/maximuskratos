@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { projectAgenda } from '@/lib/life/agenda';
 import { analyzeWeek, excessMinutes, remainingMinutes, weekLoadMinutes, WEEK_MINUTES } from '@/lib/life/time';
-import { weekdayFromIso } from '@/lib/life-week';
+import { weekdayFromIso } from '@/lib/life/life-week';
 import {
   applySessionOp,
   assessSleep,
@@ -15,7 +15,7 @@ import {
   type SleepPattern,
 } from '@/lib/life/prototype-life';
 import { compareReports } from '@/lib/life/week-compare';
-import { mondayOf } from '@/lib/life-week';
+import { mondayOf } from '@/lib/life/life-week';
 
 const SUNDAY = '2026-12-13';
 const WEEK = mondayOf(SUNDAY);

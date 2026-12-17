@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import type { FocusArea, WeekPlanPayload } from '@/lib/week-plan-api';
 import { formatFocusArea } from '@/lib/week-plan-api';
 import { CheckboxField } from '@/components/ui/Checkbox';

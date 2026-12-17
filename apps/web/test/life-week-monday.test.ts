@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mondayOf } from '../lib/life-week';
+import { mondayOf } from '../lib/life/life-week';
 
 describe('mondayOf', () => {
   it('keeps a monday and walks back from sunday', () => {

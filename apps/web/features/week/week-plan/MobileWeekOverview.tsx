@@ -1,8 +1,8 @@
 'use client';
 
-import type { AgendaDay } from '@/lib/week-agenda';
-import { formatDurationLabel, parseClockToMinutes } from '@/lib/calendar-clock';
-import { categoryForKind, computeWeekTimeDistribution } from '@/lib/day-timeline';
+import type { AgendaDay } from '@/lib/life/week-agenda';
+import { formatDurationLabel, parseClockToMinutes } from '@/lib/dates/calendar-clock';
+import { categoryForKind, computeWeekTimeDistribution } from '@/lib/dates/day-timeline';
 import styles from './MobileWeekOverview.module.css';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];

@@ -6,7 +6,7 @@ import { Briefcase, Coffee, Target } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { friendlyNetworkError } from '@/lib/network-error';
+import { friendlyNetworkError } from '@/lib/utils/network-error';
 import {
   WeekPlanStaleError,
   normalizePayload,

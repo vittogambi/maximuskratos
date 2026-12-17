@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { apiDiagnosticStartTerritory } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';

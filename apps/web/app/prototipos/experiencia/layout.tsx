@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { lifeLabEnabled, lifeSliceEnabled } from '@/lib/life-slice-gate';
+import { lifeLabEnabled, lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 import '@/styles/human-mastery.css';
 
 export const dynamic = 'force-dynamic';

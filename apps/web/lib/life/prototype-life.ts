@@ -9,8 +9,8 @@ import {
   type TimeReport,
 } from '@/lib/life/time';
 import type { OccurrenceView, SnapshotResponse } from '@/lib/life/life-types';
-import { clockAfter, overlayWeek } from '@/lib/life-overlay';
-import { isoFromWeekday, weekdayFromIso } from '@/lib/life-week';
+import { clockAfter, overlayWeek } from '@/lib/life/life-overlay';
+import { isoFromWeekday, weekdayFromIso } from '@/lib/life/life-week';
 
 /**
  * The selected day is the civil date you go to bed.

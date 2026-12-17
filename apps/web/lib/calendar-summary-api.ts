@@ -1,5 +1,5 @@
-import { getLife } from './life-client';
-import { addIsoDays, mondayOf } from './life-week';
+import { getLife } from '@/lib/life/life-client';
+import { addIsoDays, mondayOf } from '@/lib/life/life-week';
 
 export type DayActivitySummaryDto = {
   date: string;

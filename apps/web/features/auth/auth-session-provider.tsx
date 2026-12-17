@@ -19,7 +19,7 @@ import { clearDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { clearDesignResume } from '@/lib/design-resume';
 import { clearStoredSession } from '@/lib/ikigai-ui/storage';
 import { clearAllWelcomePasses } from '@/lib/welcome';
-import { clearLifeFlights, setLifeSessionScope } from '@/lib/life-client';
+import { clearLifeFlights, setLifeSessionScope } from '@/lib/life/life-client';
 
 const SESSION_ACCOUNT_KEY = 'mk-session-account';
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { cn } from '@/lib/cn';
-import { MOMENT_LABEL } from '@/lib/week-agenda';
+import { cn } from '@/lib/utils/cn';
+import { MOMENT_LABEL } from '@/lib/life/week-agenda';
 import type { DayMoment, Placement, PlacementTime } from '@/lib/week-plan-api';
 import { Button } from '@/components/ui/Button';
 import { cardClassName } from '@/components/ui/Card';

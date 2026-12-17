@@ -4,10 +4,10 @@ import {
   formatMinutesAsClock,
   parseClockToMinutes,
   resolveCurrentMinutesForToday,
-} from '@/lib/calendar-clock';
-import { friendlyNetworkError } from '@/lib/network-error';
-import { buildDayTimeline, computeTimeDistribution, findCurrentOrNextBlock } from '@/lib/day-timeline';
-import { buildWeekAgenda } from '@/lib/week-agenda';
+} from '@/lib/dates/calendar-clock';
+import { friendlyNetworkError } from '@/lib/utils/network-error';
+import { buildDayTimeline, computeTimeDistribution, findCurrentOrNextBlock } from '@/lib/dates/day-timeline';
+import { buildWeekAgenda } from '@/lib/life/week-agenda';
 import type { WeekPlanPayload } from '@/lib/week-plan-api';
 
 function basePayload(overrides: Partial<WeekPlanPayload> = {}): WeekPlanPayload {

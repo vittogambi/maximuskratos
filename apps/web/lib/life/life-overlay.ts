@@ -2,7 +2,7 @@ import type { Activity, ActivityType, Anchor, Schedule } from '@/lib/life/model'
 import { inspectSchedule } from '@/lib/life/schedule-contract';
 import { clockLength, parseClock } from '@/lib/life/time';
 import type { OccurrenceView, SnapshotResponse } from '@/lib/life/life-types';
-import { weekdayFromIso } from '@/lib/life-week';
+import { weekdayFromIso } from '@/lib/life/life-week';
 
 function liveOccurrences(rows: OccurrenceView[] | undefined): OccurrenceView[] {
   return (rows ?? []).filter((row) => row.status !== 'CANCELLED');

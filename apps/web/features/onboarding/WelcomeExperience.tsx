@@ -12,7 +12,7 @@ import { ACTION_STEPS } from '@/lib/marco-central';
 import { DOMAINS, type DomainKey } from '@/lib/mk-system';
 import { apiUpdateWelcome } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { lifeSliceEnabled } from '@/lib/life-slice-gate';
+import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 import {
   clearWelcomePass,
   destinationFor,

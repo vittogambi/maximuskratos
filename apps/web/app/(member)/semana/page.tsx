@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { CalendarScreen } from '@/components/journey/CalendarScreen';
-import { lifeSliceEnabled } from '@/lib/life-slice-gate';
+import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 import { SemanaApp } from '@/features/week/SemanaApp';
 
 export const dynamic = 'force-dynamic';

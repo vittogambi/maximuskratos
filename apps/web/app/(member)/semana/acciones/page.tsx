@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { CalendarScreen } from '@/components/journey/CalendarScreen';
 import { ButtonLink } from '@/components/ui/Button';
 import { MemberNote } from '@/components/member/MemberState';
-import { lifeSliceEnabled } from '@/lib/life-slice-gate';
+import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 
 export const dynamic = 'force-dynamic';
 

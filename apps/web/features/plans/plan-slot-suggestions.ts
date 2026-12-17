@@ -1,6 +1,6 @@
 import { DAY_LABEL, type Activity } from '@/lib/life/model';
 import { projectAgenda } from '@/lib/life/agenda';
-import { isoFromWeekday } from '@/lib/life-week';
+import { isoFromWeekday } from '@/lib/life/life-week';
 
 export type SuggestedSlot = {
   id: string;

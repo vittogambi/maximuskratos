@@ -18,7 +18,7 @@ import {
   type ClosedWeekInput,
 } from '@/components/widgets';
 import { directionStatusLabel, savedDateLabel } from '@/lib/direction-ui';
-import { getLife } from '@/lib/life-client';
+import { getLife } from '@/lib/life/life-client';
 import {
   fetchDailyReflections,
   fetchLifeWeekReviews,
@@ -26,7 +26,7 @@ import {
   type DailyReflectionDto,
   type LifeWeekReviewDto,
   type RoutineSnapshotDto,
-} from '@/lib/life-v7-api';
+} from '@/lib/life/life-v7-api';
 import { ikigaiApi } from '@/lib/ikigai-api';
 import {
   buildMemoryTimeline,

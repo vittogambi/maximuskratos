@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { formatActionFrequency } from '@/lib/week-plan-api';
 import type { ActionReference, AvailableAction, DraftReferenceView, Placement } from '@/lib/week-plan-api';
 import { PlacementEditor } from './PlacementEditor';

@@ -1,6 +1,6 @@
 'use client';
 
-import { addIsoDays } from '@/lib/week-agenda';
+import { addIsoDays } from '@/lib/life/week-agenda';
 import {
   findSimilarAvailableAction,
   type AvailableAction,

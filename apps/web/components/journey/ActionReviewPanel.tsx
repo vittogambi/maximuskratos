@@ -6,7 +6,7 @@ import { cardClassName } from '@/components/ui/Card';
 import { CheckboxField } from '@/components/ui/Checkbox';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import type { ActionAddition, ActionChange, ActionOp, ContentMark, ReviewActionRow } from '@/lib/intervention-api';
 import { actionScheduleLabel, changeLine, opsFor, weekLabel, weekLine, weekOptions } from '@/lib/action-review';
 import { MARK_LABELS } from '@/lib/plan-design';

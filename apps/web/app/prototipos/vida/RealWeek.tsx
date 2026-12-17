@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { isoFromWeekday, weekdayFromIso } from '@/lib/life-week';
+import { isoFromWeekday, weekdayFromIso } from '@/lib/life/life-week';
 import { ClockField } from '@/components/time/ClockField';
 import styles from '@/components/time/Fundacion.module.css';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type ActivityType, type WeekView } from '@/lib/life/model';

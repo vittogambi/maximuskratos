@@ -20,8 +20,8 @@ import {
   Users,
 } from 'lucide-react';
 import { civilDayLabel } from '@/lib/dashboard-next';
-import { formatDurationLabel, formatMinutesAsClock } from '@/lib/calendar-clock';
-import { continuesCopy, fromPreviousCopy } from '@/lib/temporal-range';
+import { formatDurationLabel, formatMinutesAsClock } from '@/lib/dates/calendar-clock';
+import { continuesCopy, fromPreviousCopy } from '@/lib/dates/temporal-range';
 import {
   categoryLabel,
   computeTimeDistribution,
@@ -29,9 +29,9 @@ import {
   type DayTimeline as DayTimelineModel,
   type TimelineBlock,
   type TimelineCategory,
-} from '@/lib/day-timeline';
+} from '@/lib/dates/day-timeline';
 import { statusLabel } from '@/components/journey/TaskRow';
-import type { AgendaDay } from '@/lib/week-agenda';
+import type { AgendaDay } from '@/lib/life/week-agenda';
 import type { OccasionSummaryPayload } from '@/lib/journey-api';
 import { formatFocusArea, type WeekPlanWeekView } from '@/lib/week-plan-api';
 import styles from './DayTimeline.module.css';

@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { AppIcon } from '@/components/app-icon';
 import { apiCreateLead } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 
 export const CONTACT_REASONS = [
   { value: 'consulta-general', label: 'Consulta general' },

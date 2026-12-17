@@ -16,7 +16,7 @@ import {
 } from '@/lib/journey-api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { civilDayLabel } from '@/lib/dashboard-next';
-import { mondayOf } from '@/lib/life-week';
+import { mondayOf } from '@/lib/life/life-week';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
 import {
   WeekPlanStaleError,
@@ -32,10 +32,10 @@ import { WeekOrganizedPanel } from '@/features/week/week-plan/WeekOrganizedPanel
 import type { GridLaidOutBlock } from '@/features/week/week-plan/WeekTimeGrid';
 import { DayTimeline } from '@/features/week/week-plan/DayTimeline';
 import { MobileWeekOverview } from '@/features/week/week-plan/MobileWeekOverview';
-import { buildWeekAgenda } from '@/lib/week-agenda';
-import { useDayClock } from '@/lib/calendar-clock';
-import { buildDayTimeline, categoryForKind, type PlanActionContext, type TimelineBlock } from '@/lib/day-timeline';
-import { friendlyNetworkError } from '@/lib/network-error';
+import { buildWeekAgenda } from '@/lib/life/week-agenda';
+import { useDayClock } from '@/lib/dates/calendar-clock';
+import { buildDayTimeline, categoryForKind, type PlanActionContext, type TimelineBlock } from '@/lib/dates/day-timeline';
+import { friendlyNetworkError } from '@/lib/utils/network-error';
 import {
   CALENDAR_EMPTY_ORG_CONFIRMED_NO_PLAN,
   CALENDAR_EMPTY_ORG_READY_NO_PLAN,

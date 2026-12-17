@@ -4,8 +4,8 @@ import type { Activity } from '@/lib/life/model';
 import { projectAgenda } from '@/lib/life/agenda';
 import { analyzeWeek } from '@/lib/life/time';
 import type { OccurrenceView, SnapshotResponse } from '@/lib/life/life-types';
-import { draftSnapshot, occurrenceApplied, overlayWeek } from '../lib/life-overlay';
-import { isoFromWeekday, longCivilDay, shortWeekRange } from '../lib/life-week';
+import { draftSnapshot, occurrenceApplied, overlayWeek } from '../lib/life/life-overlay';
+import { isoFromWeekday, longCivilDay, shortWeekRange } from '../lib/life/life-week';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/features/week/life-save';
 
 function fromCatalog(key: string, patch: Partial<Activity> = {}): Activity {

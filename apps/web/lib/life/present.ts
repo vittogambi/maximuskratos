@@ -1,4 +1,4 @@
-import { scheduleDocToV4 } from '@/lib/life-schedule-map';
+import { scheduleDocToV4 } from '@/lib/life/life-schedule-map';
 import { reviewGroupForType } from '@/lib/life/catalog';
 import type { Activity, ActivityType, Incorporation } from '@/lib/life/model';
 import { clockPieces, parseClock } from '@/lib/life/time';

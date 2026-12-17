@@ -9,8 +9,8 @@ import { SessionEditor, type DayPreview, type OverlapNotice } from '@/features/w
 import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
 import type { Activity } from '@/lib/life/model';
 import { parseClock, remainingMinutes, scheduleContribution } from '@/lib/life/time';
-import { clockAfter, type WeekSession } from '@/lib/life-overlay';
-import { addIsoDays, mondayOf, weekdayFromIso } from '@/lib/life-week';
+import { clockAfter, type WeekSession } from '@/lib/life/life-overlay';
+import { addIsoDays, mondayOf, weekdayFromIso } from '@/lib/life/life-week';
 import {
   applySessionOp,
   lifePhase,

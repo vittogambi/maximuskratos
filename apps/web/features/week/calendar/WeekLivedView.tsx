@@ -12,8 +12,8 @@ import {
   type DailyReflectionDto,
   type LifeActivityLogDto,
   type PlanActionActivityLinkDto,
-} from '@/lib/life-v7-api';
-import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
+} from '@/lib/life/life-v7-api';
+import { isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
 
 type Props = {
   weekStart: string;

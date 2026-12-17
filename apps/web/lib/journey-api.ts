@@ -1,5 +1,5 @@
 import { fetchAuthed, type MemberAccess } from '@/lib/api';
-import { friendlyNetworkError } from '@/lib/network-error';
+import { friendlyNetworkError } from '@/lib/utils/network-error';
 
 /** A rejected write keeps the server message plus the step that unblocks it. */
 export class JourneyApiError extends Error {

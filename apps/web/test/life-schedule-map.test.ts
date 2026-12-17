@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scheduleDocToV4, v4ScheduleToDoc } from '../lib/life-schedule-map';
+import { scheduleDocToV4, v4ScheduleToDoc } from '../lib/life/life-schedule-map';
 import { gymCountSchedule, workSchedule } from '@/lib/life/present';
 
 describe('life schedule map', () => {

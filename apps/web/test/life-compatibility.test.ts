@@ -4,7 +4,7 @@ import {
   buildCompatibilityMap,
   compatibleActivityIdsOf,
   resolveOverlapKind,
-} from '@/lib/life-compatibility';
+} from '@/lib/life/life-compatibility';
 
 describe('life-compatibility canonical resolver (F11)', () => {
   it('requires bilateral compatibility when activities are exclusive', () => {

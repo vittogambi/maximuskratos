@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Calendar, CalendarCheck, ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import styles from './WeekReviewAccess.module.css';
 
 type Props = {

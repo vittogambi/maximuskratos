@@ -9,7 +9,7 @@ import { CheckboxField } from '@/components/ui/Checkbox';
 import { NumberField, TextAreaField, TextField } from '@/components/ui/Field';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { DesignStepContext } from './DesignStepContext';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { designSaveError } from '@/lib/design-flow';

@@ -7,7 +7,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError, saveRecord } from '@/lib/journey-api';
-import { longCivilDay, santiagoToday } from '@/lib/life-week';
+import { longCivilDay, santiagoToday } from '@/lib/life/life-week';
 import styles from './ActionRecordSheet.module.css';
 
 export type ActionRecordStatus = 'PENDING' | 'DONE' | 'PARTIAL' | 'SKIPPED' | 'NOT_APPLICABLE';

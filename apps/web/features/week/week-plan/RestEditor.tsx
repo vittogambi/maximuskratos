@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { cn } from '@/lib/cn';
-import { daysSummary } from '@/lib/week-agenda';
-import { formatSpan, resolveClockRange } from '@/lib/temporal-range';
+import { cn } from '@/lib/utils/cn';
+import { daysSummary } from '@/lib/life/week-agenda';
+import { formatSpan, resolveClockRange } from '@/lib/dates/temporal-range';
 import type { RestPayload, RestWindow } from '@/lib/week-plan-api';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/ui/Button';

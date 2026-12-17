@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { APP_MOTION, MOTION_EASE } from '@/components/motion/tokens';
 import { useSurfaceContainer } from '@/components/ui/surface';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { isMemberNavActive } from '@/lib/member-nav';
 import styles from './BottomTabBar.module.css';
 

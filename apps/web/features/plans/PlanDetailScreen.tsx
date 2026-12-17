@@ -16,7 +16,7 @@ import {
   type CalendarPayload,
   type PlanSummary,
 } from '@/lib/journey-api';
-import { addIsoDays, longCivilDay, santiagoToday, shortWeekRange } from '@/lib/life-week';
+import { addIsoDays, longCivilDay, santiagoToday, shortWeekRange } from '@/lib/life/life-week';
 import { LINK_OPTIONS } from '@/lib/plan-design';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
@@ -36,7 +36,7 @@ import {
   fetchDailyReflections,
   type DailyReflectionDto,
   type PlanActionActivityLinkDto,
-} from '@/lib/life-v7-api';
+} from '@/lib/life/life-v7-api';
 import styles from './PlanDetailScreen.module.css';
 
 const LINK_LABELS: Record<string, string> = Object.fromEntries(

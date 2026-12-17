@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { CheckboxField } from '@/components/ui/Checkbox';
-import { formatSpan, resolveClockRange } from '@/lib/temporal-range';
+import { formatSpan, resolveClockRange } from '@/lib/dates/temporal-range';
 import { civilDayLabel } from '@/lib/dashboard-next';
-import { formatDurationLabel } from '@/lib/calendar-clock';
-import { categoryLabel, type TimelineBlock } from '@/lib/day-timeline';
+import { formatDurationLabel } from '@/lib/dates/calendar-clock';
+import { categoryLabel, type TimelineBlock } from '@/lib/dates/day-timeline';
 import { statusLabel } from '@/components/journey/TaskRow';
-import { friendlyNetworkError } from '@/lib/network-error';
-import { daysSummary } from '@/lib/week-agenda';
+import { friendlyNetworkError } from '@/lib/utils/network-error';
+import { daysSummary } from '@/lib/life/week-agenda';
 import {
   WeekPlanStaleError,
   normalizePayload,

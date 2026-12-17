@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { civilDayLabel } from '@/lib/dashboard-next';
-import { buildWeekAgenda } from '@/lib/week-agenda';
+import { buildWeekAgenda } from '@/lib/life/week-agenda';
 import { type WeekPlanWeekView } from '@/lib/week-plan-api';
 import { ButtonLink } from '@/components/ui/Button';
 import styles from './WeekOrganizedPanel.module.css';

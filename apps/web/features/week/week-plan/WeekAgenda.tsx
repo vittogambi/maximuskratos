@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { buildWeekAgenda, formatClockRange, type WeekAgendaCatalog } from '@/lib/week-agenda';
-import { continuesCopy, fromPreviousCopy } from '@/lib/temporal-range';
+import { buildWeekAgenda, formatClockRange, type WeekAgendaCatalog } from '@/lib/life/week-agenda';
+import { continuesCopy, fromPreviousCopy } from '@/lib/dates/temporal-range';
 import type { WeekPlanPayload } from '@/lib/week-plan-api';
 import { Button } from '@/components/ui/Button';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import styles from './WeekAgenda.module.css';
 
 const WEEKDAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];

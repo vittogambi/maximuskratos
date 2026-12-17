@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { ScrollStaggerContainer, StaggerItem } from '@/components/motion/stagger';
 import { MOTION_DISTANCE, MOTION_STAGGER } from '@/components/motion/tokens';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 
 type SectionIntroProps = {
   eyebrow: string;

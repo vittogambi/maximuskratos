@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Plus } from 'lucide-react';
-import { cn } from '@/lib/cn';
-import { daysSummary } from '@/lib/week-agenda';
-import { commitmentConflicts, formatSpan, resolveClockRange } from '@/lib/temporal-range';
+import { cn } from '@/lib/utils/cn';
+import { daysSummary } from '@/lib/life/week-agenda';
+import { commitmentConflicts, formatSpan, resolveClockRange } from '@/lib/dates/temporal-range';
 import type { Commitment, CommitmentKind, CommitmentTime, DayMoment } from '@/lib/week-plan-api';
 import { AppIcon } from '@/components/app-icon';
 import type { AppIconName } from '@/components/icons/registry';

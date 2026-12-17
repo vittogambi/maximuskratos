@@ -3,9 +3,9 @@
 import { useMemo, type ReactNode } from 'react';
 import type { ContentMark } from '@/lib/intervention-api';
 import { MARK_LABELS } from '@/lib/plan-design';
-import { addIsoDays, buildWeekAgenda } from '@/lib/week-agenda';
-import { formatDurationLabel } from '@/lib/calendar-clock';
-import { computeWeekTimeDistribution } from '@/lib/day-timeline';
+import { addIsoDays, buildWeekAgenda } from '@/lib/life/week-agenda';
+import { formatDurationLabel } from '@/lib/dates/calendar-clock';
+import { computeWeekTimeDistribution } from '@/lib/dates/day-timeline';
 import {
   formatFocusArea,
   type AvailableAction,

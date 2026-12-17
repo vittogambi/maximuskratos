@@ -13,9 +13,9 @@ import { getAccessToken } from '@/lib/auth/auth-storage';
 import { designSaveError } from '@/lib/design-flow';
 import { JourneyApiError } from '@/lib/journey-api';
 import { addDays, formatWeekRange } from '@/lib/week-screen';
-import { buildWeekAgenda } from '@/lib/week-agenda';
-import { formatDurationLabel } from '@/lib/calendar-clock';
-import { computeWeekTimeDistribution } from '@/lib/day-timeline';
+import { buildWeekAgenda } from '@/lib/life/week-agenda';
+import { formatDurationLabel } from '@/lib/dates/calendar-clock';
+import { computeWeekTimeDistribution } from '@/lib/dates/day-timeline';
 import {
   fetchWeekPlanWeek,
   saveWeekOrganizationReview,

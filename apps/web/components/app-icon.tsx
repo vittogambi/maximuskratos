@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { ICON_REGISTRY, resolveIconName, type AppIconName } from '@/components/icons/registry';
 
 export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'width' | 'height'> {

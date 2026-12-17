@@ -8,8 +8,8 @@ import { ClockField } from '@/components/time/ClockField';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS } from '@/lib/life/model';
 import { formatMinutes } from '@/lib/life/time';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
-import { clockAfter, type WeekSession } from '@/lib/life-overlay';
-import { isoFromWeekday, longCivilDay } from '@/lib/life-week';
+import { clockAfter, type WeekSession } from '@/lib/life/life-overlay';
+import { isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
 import { CollapseMotion } from '@/components/motion/MkMotion';
 import styles from '@/features/week/calendar/WeekLive.module.css';
 

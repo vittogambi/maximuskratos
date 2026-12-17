@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addIsoDays, buildWeekAgenda, firstDstChangeDayInYear } from '@/lib/week-agenda';
+import { addIsoDays, buildWeekAgenda, firstDstChangeDayInYear } from '@/lib/life/week-agenda';
 import type { WeekPlanPayload } from '@/lib/week-plan-api';
 
 function isoWeekday(day: string): number {

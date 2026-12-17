@@ -1,7 +1,7 @@
-import type { AgendaDay, TimedFragment, UntimedFragment } from '@/lib/week-agenda';
+import type { AgendaDay, TimedFragment, UntimedFragment } from '@/lib/life/week-agenda';
 import type { WeekPlanPayload } from '@/lib/week-plan-api';
-import { parseClockToMinutes, type TemporalPhase } from '@/lib/calendar-clock';
-import { civilDayLengthMinutes, partitionMinutes } from '@/lib/temporal-range';
+import { parseClockToMinutes, type TemporalPhase } from '@/lib/dates/calendar-clock';
+import { civilDayLengthMinutes, partitionMinutes } from '@/lib/dates/temporal-range';
 
 export type TimelineCategory =
   | 'commitment'

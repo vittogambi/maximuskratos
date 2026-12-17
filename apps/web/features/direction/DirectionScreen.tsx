@@ -25,7 +25,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { cardClassName } from '@/components/ui/Card';
 import { TextAreaField } from '@/components/ui/Field';
 import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DirectionCompass } from '@/components/member/visuals/MasteryArt';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';

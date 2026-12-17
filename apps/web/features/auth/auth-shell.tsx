@@ -6,7 +6,7 @@ import { Logo } from '@/components/logo';
 import { PublicNav } from '@/features/marketing/layout/public-nav';
 import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES, type AuthAtmosphereVariant } from '@/lib/assets';
 import { StillPicture } from '@/components/still-picture';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { usePublicInstantScroll } from '@/components/use-public-instant-scroll';
 import '@/styles/human-mastery.css';
 import styles from './auth-shell.module.css';

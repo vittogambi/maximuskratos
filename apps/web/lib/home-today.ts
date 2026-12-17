@@ -1,5 +1,5 @@
 import { briefActionTitle } from '@/lib/catalog-presentation';
-import { mondayOf } from '@/lib/life-week';
+import { mondayOf } from '@/lib/life/life-week';
 import type { CalendarPayload } from '@/lib/journey-api';
 
 export type HomeOccasion = {

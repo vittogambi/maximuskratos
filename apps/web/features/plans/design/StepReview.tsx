@@ -7,17 +7,17 @@ import { cardClassName } from '@/components/ui/Card';
 import { CheckboxField } from '@/components/ui/Checkbox';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError, fetchPlanSummary } from '@/lib/journey-api';
 import { activateInterventionPlan, newCommandKey, type DesignView } from '@/lib/intervention-api';
-import { getLife } from '@/lib/life-client';
+import { getLife } from '@/lib/life/life-client';
 import { toInventoryActivity } from '@/lib/life/present';
 import type { TemplateResponse } from '@/lib/life/life-types';
 import { suggestPlanSlots, type SuggestedSlot } from '@/features/plans/plan-slot-suggestions';
 import { savePlanPlacements, type PlanPlacement } from '@/lib/plan-placements-api';
 import { DAY_LABEL } from '@/lib/life/model';
-import { mondayOf } from '@/lib/life-week';
+import { mondayOf } from '@/lib/life/life-week';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
 import {
   DESIGN_STEPS,

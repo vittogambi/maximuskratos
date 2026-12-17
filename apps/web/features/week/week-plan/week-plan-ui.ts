@@ -1,4 +1,4 @@
-import type { WeekAgendaCatalog } from '@/lib/week-agenda';
+import type { WeekAgendaCatalog } from '@/lib/life/week-agenda';
 import type { AvailableAction, DraftReferenceView, WeekPlanDraftView, WeekPlanPayload } from '@/lib/week-plan-api';
 
 export function newLocalId(prefix: string): string {

@@ -1,6 +1,6 @@
 'use client';
 
-import { daysSummary } from '@/lib/week-agenda';
+import { daysSummary } from '@/lib/life/week-agenda';
 import { Button } from '@/components/ui/Button';
 import styles from './WeekPlan.module.css';
 

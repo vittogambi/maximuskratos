@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { clearLifeFlights } from '@/lib/life-client';
+import { clearLifeFlights } from '@/lib/life/life-client';
 import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';

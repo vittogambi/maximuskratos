@@ -4,7 +4,7 @@ import {
   lifeLabEnabled,
   lifeSliceEnabled,
   parseDatabaseTarget,
-} from '../lib/life-slice-gate';
+} from '../lib/life/life-slice-gate';
 
 describe('web life slice release gate (V11.4 A2)', () => {
   const validIsolated = {

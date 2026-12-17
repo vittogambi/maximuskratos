@@ -7,7 +7,7 @@ import type { AppIconName } from '@/components/icons/registry';
 import type { Option } from '@/lib/lab-ui/labels';
 import type { LabRunHumanStatus, LabStep, LabStepId } from '@/lib/lab-ui/status';
 import { BottomSheet, Button, fieldControlClassName } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import lab from './lab.module.css';
 
 export function LabCard({

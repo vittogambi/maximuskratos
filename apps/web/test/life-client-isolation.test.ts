@@ -10,7 +10,7 @@ import {
   getLifeSessionGeneration,
   getLifeShared,
   setLifeSessionScope,
-} from '@/lib/life-client';
+} from '@/lib/life/life-client';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

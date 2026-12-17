@@ -11,7 +11,7 @@ import {
   weekBoundsFor,
 } from '@/lib/calendar-summary-api';
 import { MK_EASE_OUT } from '@/components/motion/tokens';
-import { addIsoDays, longCivilDay } from '@/lib/life-week';
+import { addIsoDays, longCivilDay } from '@/lib/life/life-week';
 import styles from './LivingDateStrip.module.css';
 
 const WEEKDAYS_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;

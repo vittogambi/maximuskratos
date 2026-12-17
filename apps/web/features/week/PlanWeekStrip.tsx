@@ -8,7 +8,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
 import { saveRecord } from '@/lib/journey-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
-import { isoFromWeekday } from '@/lib/life-week';
+import { isoFromWeekday } from '@/lib/life/life-week';
 import {
   fetchPlanPlacements,
   savePlanPlacements,

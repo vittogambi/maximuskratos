@@ -1,5 +1,5 @@
 import { briefActionTitle } from '@/lib/catalog-presentation';
-import { resolveClockRange } from '@/lib/temporal-range';
+import { resolveClockRange } from '@/lib/dates/temporal-range';
 import type {
   AvailableAction,
   DraftReferenceView,

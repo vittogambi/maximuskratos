@@ -22,7 +22,7 @@ import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { CheckboxField } from '@/components/ui/Checkbox';
 import { TextAreaField, TextField } from '@/components/ui/Field';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import optionStyles from './options/options.module.css';
 import styles from './QuestionCard.module.css';
 

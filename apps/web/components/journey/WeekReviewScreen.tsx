@@ -9,7 +9,7 @@ import { weekPeriodLabel } from '@/lib/dashboard-next';
 import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';
 import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
-import { longCivilDay } from '@/lib/life-week';
+import { longCivilDay } from '@/lib/life/life-week';
 import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
 import {
   fetchDailyReflections,
@@ -20,7 +20,7 @@ import {
   type LifeActivityLogDto,
   type LifeWeekReviewDecision,
   type LifeWeekReviewDto,
-} from '@/lib/life-v7-api';
+} from '@/lib/life/life-v7-api';
 import { IndicatorCheckin } from './IndicatorCheckin';
 import { InterventionWeekApplyPanel } from './InterventionWeekApplyPanel';
 import { LegacyCalendarWeekReview } from './LegacyCalendarWeekReview';

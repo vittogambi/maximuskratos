@@ -18,7 +18,7 @@ import {
   interactionChevronTransition,
   interactionContentTransition,
 } from '@/components/motion/tokens';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import {
   DOMAINS,
   INTEGRATION_EXAMPLES,

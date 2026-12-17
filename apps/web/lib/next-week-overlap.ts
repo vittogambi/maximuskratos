@@ -5,7 +5,7 @@
  * and previous-day overnight tails are detected accurately without false positives on contiguous ranges.
  */
 
-import { areActivitiesCompatible } from '@/lib/life-compatibility';
+import { areActivitiesCompatible } from '@/lib/life/life-compatibility';
 
 export type OverlapCandidate = {
   key: string;

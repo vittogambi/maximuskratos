@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildWeekAgenda } from '@/lib/week-agenda';
-import { buildDayTimeline, computeTimelineGaps, computeWeekTimeDistribution } from '@/lib/day-timeline';
+import { buildWeekAgenda } from '@/lib/life/week-agenda';
+import { buildDayTimeline, computeTimelineGaps, computeWeekTimeDistribution } from '@/lib/dates/day-timeline';
 import { emptyWeekPlanPayload } from '@/lib/week-plan-api';
 import { dashboardNextStep } from '@/lib/dashboard-next';
 

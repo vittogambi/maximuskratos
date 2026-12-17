@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { AnswerOptionDto } from '@/lib/api';
 import { isBareScaleLabel, resolveScaleLabel } from '@/features/diagnostic/scale-labels';
 import type { ScalePrompt } from '@/lib/scale-prompts';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import { optionListContainer, optionListItem } from '../diagnostic-motion';
 import styles from './options.module.css';
 

@@ -1,8 +1,8 @@
 'use client';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils/cn';
 import type { ActionRef, NewAction, SpaceAnswer, WeekPlanPayload } from '@/lib/week-plan-api';
-import { daysSummary } from '@/lib/week-agenda';
+import { daysSummary } from '@/lib/life/week-agenda';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { newLocalId } from './week-plan-ui';

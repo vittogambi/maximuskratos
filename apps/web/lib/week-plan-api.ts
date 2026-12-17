@@ -1,6 +1,6 @@
 import { fetchAuthed } from '@/lib/api';
 import { JourneyApiError, send } from '@/lib/journey-api';
-import { friendlyNetworkError } from '@/lib/network-error';
+import { friendlyNetworkError } from '@/lib/utils/network-error';
 
 export type CommitmentKind = 'WORK' | 'STUDY' | 'COMMUTE' | 'CARE' | 'OTHER';
 export type DayMoment = 'MORNING' | 'AFTERNOON' | 'EVENING';
