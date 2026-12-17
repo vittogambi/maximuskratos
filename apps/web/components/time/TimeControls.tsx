@@ -74,6 +74,33 @@ export function DaySelector({
   );
 }
 
+/** Digit entry for a 24h hour or minute. A single 3–9 (hour) or 6–9 (minute) commits immediately. */
+export function nextClockDigits(
+  part: 'hour' | 'minute',
+  draft: string,
+  key: string,
+): { draft: string; commit: string | null; clear: boolean } {
+  if (key === 'Backspace') {
+    const next = draft.slice(0, -1);
+    return { draft: next, commit: null, clear: next.length === 0 };
+  }
+  if (!/^\d$/.test(key)) return { draft, commit: null, clear: false };
+  const buf = (draft + key).slice(-2);
+  const instant = part === 'hour' ? 3 : 6;
+  const max = part === 'hour' ? 23 : 59;
+  if (buf.length === 1) {
+    if (Number(buf) >= instant) return { draft: '', commit: buf.padStart(2, '0'), clear: false };
+    return { draft: buf, commit: null, clear: false };
+  }
+  const value = Number(buf);
+  if (value > max) {
+    const last = key;
+    if (Number(last) >= instant) return { draft: '', commit: last.padStart(2, '0'), clear: false };
+    return { draft: last, commit: null, clear: false };
+  }
+  return { draft: '', commit: buf.padStart(2, '0'), clear: false };
+}
+
 /**
  * Coherent 24-hour time pill control with portal-anchored popover.
  * Anchors directly to the clicked hour/minute trigger via getBoundingClientRect(),
@@ -96,6 +123,7 @@ export function CompactClock({
   const minuteOptions = mm && MIN_STEPS.includes(mm) ? MIN_STEPS : mm ? [...MIN_STEPS, mm].sort() : MIN_STEPS;
 
   const [openPart, setOpenPart] = useState<'hour' | 'minute' | null>(null);
+  const [typed, setTyped] = useState<{ part: 'hour' | 'minute'; text: string } | null>(null);
   const [coords, setCoords] = useState<{ top: number; left: number; side: 'bottom' | 'top' } | null>(null);
   const hourBtnRef = useRef<HTMLButtonElement>(null);
   const minBtnRef = useRef<HTMLButtonElement>(null);
@@ -109,6 +137,21 @@ export function CompactClock({
     onChange(`${nextH}:${nextM || '00'}`);
   }
 
+  function commitPart(part: 'hour' | 'minute', digits: string) {
+    if (part === 'hour') update(digits, mm || '00');
+    else update(hh || '00', digits);
+  }
+
+  function finishTyped(part: 'hour' | 'minute') {
+    if (typed?.part !== part) return;
+    if (typed.text.length === 1) {
+      const max = part === 'hour' ? 23 : 59;
+      const value = Number(typed.text);
+      if (value <= max) commitPart(part, typed.text.padStart(2, '0'));
+    }
+    setTyped(null);
+  }
+
   const closeAndRestore = useCallback((partToFocus: 'hour' | 'minute' | null) => {
     setOpenPart(null);
     setCoords(null);
@@ -118,6 +161,32 @@ export function CompactClock({
       window.requestAnimationFrame(() => minBtnRef.current?.focus({ preventScroll: true }));
     }
   }, []);
+
+  const onClockKey = useCallback(
+    (event: { key: string; preventDefault: () => void; stopPropagation: () => void }, part: 'hour' | 'minute') => {
+      const shown = part === 'hour' ? hh : mm;
+      const base = typed?.part === part ? typed.text : event.key === 'Backspace' ? shown : '';
+      const next = nextClockDigits(part, base, event.key);
+      if (next.draft === base && next.commit === null && !next.clear) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (next.clear) {
+        setTyped(null);
+        if (part === 'hour') onChange('');
+        else if (hh) onChange(`${hh}:00`);
+        return;
+      }
+      if (next.commit) {
+        if (part === 'hour') onChange(`${next.commit}:${mm || '00'}`);
+        else onChange(`${hh || '00'}:${next.commit}`);
+        setTyped(null);
+        closeAndRestore(part);
+        return;
+      }
+      setTyped({ part, text: next.draft });
+    },
+    [typed, hh, mm, onChange, closeAndRestore],
+  );
 
   const positionPopover = useCallback(() => {
     if (!openPart) return;
@@ -158,6 +227,19 @@ export function CompactClock({
         closeAndRestore(openPart);
         return;
       }
+      if (/^\d$/.test(e.key) || e.key === 'Backspace') {
+        const target = e.target as Node | null;
+        const inClock = Boolean(
+          target &&
+            (popoverRef.current?.contains(target) ||
+              hourBtnRef.current?.contains(target) ||
+              minBtnRef.current?.contains(target)),
+        );
+        if (inClock) {
+          onClockKey(e, openPart);
+          return;
+        }
+      }
       const pop = popoverRef.current;
       if (!pop || !pop.contains(document.activeElement)) return;
       const opts = Array.from(pop.querySelectorAll<HTMLButtonElement>('[role="option"]'));
@@ -196,10 +278,12 @@ export function CompactClock({
       window.removeEventListener('scroll', onReposition, true);
       window.removeEventListener('resize', onReposition);
     };
-  }, [openPart, closeAndRestore, positionPopover]);
+  }, [openPart, closeAndRestore, positionPopover, onClockKey]);
 
   const options = openPart === 'hour' ? HOURS_24 : minuteOptions;
   const activeVal = openPart === 'hour' ? hh : mm;
+  const hourShown = typed?.part === 'hour' ? typed.text || '--' : hh || '--';
+  const minuteShown = typed?.part === 'minute' ? typed.text || '--' : mm || '--';
 
   return (
     <div className={styles.clockBox} role="group" aria-label={`${label}, formato 24 horas`}>
@@ -213,9 +297,11 @@ export function CompactClock({
           aria-haspopup="listbox"
           aria-expanded={openPart === 'hour'}
           data-clock-trigger="hour"
+          onKeyDown={(event) => onClockKey(event, 'hour')}
+          onBlur={() => finishTyped('hour')}
           onClick={() => setOpenPart((cur) => (cur === 'hour' ? null : 'hour'))}
         >
-          {hh || '--'}
+          {hourShown}
         </button>
         <span className={styles.clock24Colon} aria-hidden="true">:</span>
         <button
@@ -226,9 +312,11 @@ export function CompactClock({
           aria-haspopup="listbox"
           aria-expanded={openPart === 'minute'}
           data-clock-trigger="minute"
+          onKeyDown={(event) => onClockKey(event, 'minute')}
+          onBlur={() => finishTyped('minute')}
           onClick={() => setOpenPart((cur) => (cur === 'minute' ? null : 'minute'))}
         >
-          {mm || '--'}
+          {minuteShown}
         </button>
       </div>
 

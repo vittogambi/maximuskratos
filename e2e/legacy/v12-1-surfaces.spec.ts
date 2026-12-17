@@ -55,7 +55,7 @@ test('V12.1 superficies de fundación y semana', async ({ page }) => {
   if (!page.url().includes('/fundacion')) await page.goto(`${WEB}/fundacion`, { waitUntil: 'networkidle' });
 
   await expect(page.getByRole('heading', { name: /Gobierna tu vida/i })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('Así podría verse tu semana')).toBeVisible();
+  await expect(page.getByText('Ejemplo ilustrado. No son tus datos.')).toBeVisible();
   await expect(page.getByText('Ejemplo de semana')).toHaveCount(0);
   await expect(page.getByText('Ejemplo ilustrativo de una semana habitual.')).toHaveCount(0);
   await page.screenshot({ path: path.join(SHOT_DIR, '01-bienvenida-390.png'), fullPage: true });

@@ -50,7 +50,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
       await page.goto(`${WEB}/fundacion`, { waitUntil: 'networkidle' });
     }
     await expect(page.getByRole('heading', { name: /Gobierna tu vida/i })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('Así podría verse tu semana')).toBeVisible();
+    await expect(page.getByText('Ejemplo ilustrado. No son tus datos.')).toBeVisible();
     // 3 repetitive bullets removed
     await expect(page.getByText('Empieza por tu realidad')).toHaveCount(0);
     if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '01-welcome-390.png'), fullPage: true });
@@ -61,7 +61,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
     await expect(page.getByText(/Selecciona los días en que empieza este horario/i)).toBeVisible();
     await expect(page.getByText(/fecha civil/i)).toHaveCount(0);
     await expect(page.getByText('Propuesta inicial')).toHaveCount(0);
-    await expect(page.getByText(/Lunes 23:00 a martes 07:00/i)).toBeVisible();
+    await expect(page.getByText(/Te acuestas el lunes a las 23:00 y te levantas el martes a las 07:00/i)).toBeVisible();
     await page.getByRole('button', { name: /Guardar descanso|Continuar/i }).first().click();
 
     // Step 2: Activity Pick + operable Deseos & Indicadores (F03)

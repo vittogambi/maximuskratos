@@ -35,6 +35,7 @@ import {
   ensureSleep,
   freshDraft,
   initialAsk,
+  displayNameForPick,
   lifeSuggestions,
   queueFromPicks,
   scheduleFromAsk,
@@ -235,6 +236,24 @@ export function FoundationV4App({
   const undescribed = remainingMinutes(report);
   const excess = excessMinutes(report);
   const activity = currentActivity(draft);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      root.style.setProperty('--mk-keyboard-inset', `${covered >= 120 ? Math.round(covered) : 0}px`);
+    };
+    sync();
+    viewport.addEventListener('resize', sync);
+    viewport.addEventListener('scroll', sync);
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      viewport.removeEventListener('scroll', sync);
+      root.style.removeProperty('--mk-keyboard-inset');
+    };
+  }, []);
+
   const stepKey = `${draft.scene}-${activity?.id ?? ''}-${draft.modeStep ? 'm' : 'd'}`;
 
   const resetScrollForNewStep = useCallback(() => {
@@ -344,7 +363,11 @@ export function FoundationV4App({
   function addCustom(name: string) {
     const trimmed = name.trim();
     if (trimmed.length < 2) return;
-    const match = lifeSuggestions().find((item) => item.name.toLowerCase() === trimmed.toLowerCase());
+    const needle = trimmed.toLowerCase();
+    const match = lifeSuggestions().find((item) => {
+      const label = displayNameForPick(item.key, item.name).toLowerCase();
+      return item.name.toLowerCase() === needle || label === needle;
+    });
     if (match) {
       toggleFrequent(match.key);
       setQuery('');
@@ -868,7 +891,7 @@ export function FoundationV4App({
 
               {draft.scene === 'done' ? (
                 <DoneScene
-                  count={draft.activities.filter((item) => item.incorporation === 'INCORPORATED' && item.configured).length}
+                  count={draft.activities.filter((item) => item.incorporation === 'INCORPORATED' && item.configured && item.role !== 'metric').length}
                   loadMinutes={load}
                   flexibleMinutes={report.estimatedMinutes}
                   activities={draft.activities}

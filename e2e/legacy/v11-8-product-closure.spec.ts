@@ -176,7 +176,7 @@ test.describe('MK V11.8 — Product Experience Closure Suite', () => {
     const asideText = await aside.innerText();
     expect(asideText).toMatch(/propuesta de rutina/i);
     expect(asideText).toContain('63 h');
-    expect(asideText).toContain('105 h sin bloques fijos');
+    expect(asideText).toContain('105 h sin describir');
     expect(asideText).toContain('La rutina completa está pendiente de confirmación.');
     expect(asideText).not.toContain('0 h confirmadas');
     expect(asideText).not.toContain('+63 h por confirmar');

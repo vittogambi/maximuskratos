@@ -21,7 +21,8 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { TextField } from '@/components/ui/Field';
+import { CheckboxField } from '@/components/ui/Checkbox';
+import { NumberField, TextField } from '@/components/ui/Field';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { COMMITMENT_COPY, GROUPS, INDICATORS, TYPE_LABEL, suggestionByKey } from '@/lib/life/catalog';
 import { activityLineSummary } from '@/lib/life/copy';
@@ -55,6 +56,7 @@ import {
   presentNameByRaw,
   rangeMinutes,
   reviewActivitySummary,
+  sleepBedtimeSentence,
   scheduleFromAsk,
   spansNextDay,
   toggleDay,
@@ -221,7 +223,7 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
           <div className={styles.welcomeCard}>
             <div className={styles.welcomeCardTop}>
               <div>
-                <div className={styles.welcomeHours}>Así podría verse tu semana</div>
+                <div className={styles.welcomeHours}>Ejemplo ilustrado. No son tus datos.</div>
               </div>
               <Calendar size={19} className={styles.welcomeCalIcon} aria-hidden="true" />
             </div>
@@ -747,21 +749,11 @@ export function SleepClockScene({
                 <p className={styles.note} style={{ margin: 0 }}>
                   Selecciona los días en que empieza este horario.
                 </p>
-                {configured && d.days.length > 0 ? (() => {
-                  const firstDay = d.days[0];
-                  const nextDay = firstDay === 7 ? 1 : firstDay + 1;
-                  const startMins = parseClock(d.start) ?? 0;
-                  const isEarlyMorning = !overnight && startMins < 300;
-                  return (
-                    <p className={styles.note} style={{ margin: 0, color: 'var(--v3-gold)' }}>
-                      {overnight
-                        ? `${DAY_LABEL[firstDay]} ${d.start} a ${DAY_LABEL[nextDay].toLowerCase()} ${d.end} (${formatMinutes(mins)}).`
-                        : isEarlyMorning
-                          ? `${DAY_LABEL[firstDay]} ${d.start} corresponde a la madrugada del ${DAY_LABEL[firstDay].toLowerCase()}.`
-                          : `${DAY_LABEL[firstDay]} ${d.start} a ${d.end} (${formatMinutes(mins)}).`}
-                    </p>
-                  );
-                })() : null}
+                {configured && d.days.length > 0 ? (
+                  <p className={styles.note} style={{ margin: 0, color: 'var(--v3-gold)' }}>
+                    {sleepBedtimeSentence(d.days, d.start, d.end)}
+                  </p>
+                ) : null}
               </div>
 
               <DaySelector
@@ -821,16 +813,13 @@ export function SleepClockScene({
                       {rawOverlap} Si este tramo es un horario alternativo para esos días, puedes sustituir explícitamente esos días en tu tramo anterior.
                     </span>
                   </div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={editing.replaceOverlappingDays}
-                      onChange={(e) =>
-                        setEditing((cur) => (cur ? { ...cur, replaceOverlappingDays: e.target.checked } : null))
-                      }
-                    />
-                    <span>Sustituir solo los días que coinciden en el horario anterior</span>
-                  </label>
+                  <CheckboxField
+                    checked={editing.replaceOverlappingDays}
+                    onCheckedChange={(checked) =>
+                      setEditing((cur) => (cur ? { ...cur, replaceOverlappingDays: checked } : null))
+                    }
+                    label="Sustituir solo los días que coinciden en el horario anterior"
+                  />
                 </div>
               ) : null}
 
@@ -904,11 +893,19 @@ export function SleepClockScene({
       </div>
 
       <div className={styles.actionDock}>
+        {!valid || !schedule ? (
+          <p className={styles.note} id="foundation-sleep-missing" style={{ margin: 0 }}>
+            {overlap
+              ? 'Dos tramos comparten minutos. Ajusta uno antes de continuar.'
+              : 'Elige los días y las dos horas del descanso para continuar.'}
+          </p>
+        ) : null}
         <Button
           variant="primary"
           size="lg"
           block
           disabled={!valid || !schedule}
+          aria-describedby={!valid || !schedule ? 'foundation-sleep-missing' : undefined}
           onClick={() => schedule && onSave(schedule)}
         >
           Guardar y continuar
@@ -1036,6 +1033,7 @@ export function ActivityPickScene(props: {
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [showChosenSheet, setShowChosenSheet] = useState(false);
   const [wishInput, setWishInput] = useState('');
+  const [wishTouched, setWishTouched] = useState(false);
   const [wishNotice, setWishNotice] = useState<string | null>(null);
   const wishes = props.wishes ?? [];
   const metrics = props.metrics ?? [];
@@ -1043,6 +1041,7 @@ export function ActivityPickScene(props: {
 
   function submitWish() {
     const trimmed = wishInput.trim();
+    setWishTouched(true);
     if (trimmed.length < 2 || !props.onAddWish) return;
     const alreadyHabitual = props.chosen.some(
       (item) => presentActivityName(item).toLowerCase() === trimmed.toLowerCase() || item.name.toLowerCase() === trimmed.toLowerCase(),
@@ -1058,6 +1057,7 @@ export function ActivityPickScene(props: {
     }
     props.onAddWish(trimmed, null);
     setWishInput('');
+    setWishTouched(false);
     setWishNotice(null);
   }
 
@@ -1065,6 +1065,10 @@ export function ActivityPickScene(props: {
   const filtered = lifeSuggestions().filter((item) => {
     const label = displayNameForPick(item.key, item.name).toLowerCase();
     return item.name.toLowerCase().includes(q) || label.includes(q);
+  });
+  const exactMatch = filtered.find((item) => {
+    const label = displayNameForPick(item.key, item.name).toLowerCase();
+    return label === q || item.name.toLowerCase() === q;
   });
 
   const extraChosen = props.chosen.filter((item) => !item.catalogKey || !FREQUENT_SET.has(item.catalogKey));
@@ -1120,15 +1124,23 @@ export function ActivityPickScene(props: {
         })}
       </div>
 
-      <div className={styles.searchBox}>
+      <div className={styles.searchWrap}>
+        <label className={styles.persistentLabel} htmlFor="foundation-activity-search">
+          Buscar o crear otra actividad
+        </label>
+        <div className={styles.searchBox}>
         <Search size={17} aria-hidden="true" />
         <input
-          aria-label="Buscar o crear otra actividad"
+          id="foundation-activity-search"
           value={props.query}
-          placeholder="Buscar o crear otra actividad"
+          placeholder="Ej. Piano, yoga, cocina"
           onChange={(event) => props.onQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') props.onCustom();
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              if (exactMatch) props.onToggle(exactMatch.key);
+              else props.onCustom();
+            }
             if (event.key === 'Escape') props.onQuery('');
           }}
         />
@@ -1142,6 +1154,7 @@ export function ActivityPickScene(props: {
             <X size={15} aria-hidden="true" />
           </button>
         ) : null}
+        </div>
       </div>
 
       {q ? (
@@ -1164,18 +1177,20 @@ export function ActivityPickScene(props: {
               </button>
             );
           })}
-          {filtered.length === 0 ? (
+          {q.length >= 2 && !exactMatch ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <button type="button" className={styles.catalogRow} onClick={props.onCustom}>
                 <span className={styles.catalogRowLeft}>
                   <Plus size={16} aria-hidden="true" />
-                  <span>Crear «{props.query.trim()}»</span>
+                  <span>Crear «{props.query.trim()}» como actividad nueva</span>
                 </span>
               </button>
               <button type="button" className={styles.inlineToggleBtn} onClick={() => props.onQuery('')}>
                 Cancelar
               </button>
             </div>
+          ) : filtered.length === 0 ? (
+            <p className={styles.note} style={{ margin: 0 }}>Escribe al menos dos caracteres para crear una actividad.</p>
           ) : null}
         </div>
       ) : null}
@@ -1187,11 +1202,14 @@ export function ActivityPickScene(props: {
               {item.catalogKey ? (
                 <span>{presentActivityName(item)}</span>
               ) : (
-                <input
-                  aria-label={`Nombre de ${item.name}`}
-                  value={item.name}
-                  onChange={(event) => props.onRename(item.id, event.target.value)}
-                />
+                <label className={styles.pillRename}>
+                  <span className={styles.pillNameLabel}>Nombre</span>
+                  <input
+                    aria-label={`Nombre de ${item.name}`}
+                    value={item.name}
+                    onChange={(event) => props.onRename(item.id, event.target.value)}
+                  />
+                </label>
               )}
               <button
                 type="button"
@@ -1279,35 +1297,32 @@ export function ActivityPickScene(props: {
           </p>
           {props.onAddWish ? (
             <>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  type="text"
-                  value={wishInput}
-                  maxLength={60}
-                  aria-label="Nombre del deseo"
-                  placeholder="Ej. Leer antes de dormir, Aprender guitarra"
-                  onChange={(e) => {
-                    setWishInput(e.target.value);
-                    if (wishNotice) setWishNotice(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      submitWish();
-                    }
-                  }}
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    minHeight: 44,
-                    padding: '8px 12px',
-                    borderRadius: 10,
-                    border: '1px solid rgba(255,255,255,0.14)',
-                    background: '#101216',
-                    color: '#f3f1ed',
-                    fontSize: 16,
-                  }}
-                />
+              <TextField
+                label="Nombre del deseo"
+                value={wishInput}
+                maxLength={60}
+                placeholder="Ej. Leer antes de dormir, Aprender guitarra"
+                hint="Puede incluir números. Mínimo dos caracteres."
+                error={
+                  wishTouched && wishInput.trim().length > 0 && wishInput.trim().length < 2
+                    ? 'Escribe al menos dos caracteres para añadirlo.'
+                    : undefined
+                }
+                onBlur={() => {
+                  if (wishInput.trim().length > 0) setWishTouched(true);
+                }}
+                onChange={(e) => {
+                  setWishInput(e.target.value);
+                  if (wishNotice) setWishNotice(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitWish();
+                  }
+                }}
+              />
+              <div>
                 <Button
                   variant="secondary"
                   disabled={wishInput.trim().length < 2}
@@ -1465,11 +1480,16 @@ export function ActivityConfigureScene(props: {
 
   const [indexOpen, setIndexOpen] = useState(false);
   const [helperOpen, setHelperOpen] = useState(false);
-  const [tripMin, setTripMin] = useState('30');
-  const [tripsDay, setTripsDay] = useState('2');
-  const [tripDays, setTripDays] = useState('5');
+  const [tripMin, setTripMin] = useState<number | null>(30);
+  const [tripsDay, setTripsDay] = useState<number | null>(2);
+  const [tripDays, setTripDays] = useState<number | null>(5);
+  const [tripTouched, setTripTouched] = useState({ min: false, trips: false, days: false });
   const [mealChoice, setMealChoice] = useState<'none' | 'pause' | 'coexist' | 'adjust'>('none');
-  const estimatedCommute = commuteEstimateMinutes(Number(tripMin) || 0, Number(tripsDay) || 0, Number(tripDays) || 0);
+  const tripReady =
+    tripMin != null && tripMin >= 1 && tripMin <= 240 &&
+    tripsDay != null && tripsDay >= 1 && tripsDay <= 12 &&
+    tripDays != null && tripDays >= 1 && tripDays <= 7;
+  const estimatedCommute = tripReady ? commuteEstimateMinutes(tripMin, tripsDay, tripDays) : 0;
 
   const draftClockRanges: ClockRange[] =
     !modeStep && ask.kind === 'clock' && ask.days.length > 0 && ask.start && ask.end && rangeMinutes(ask.start, ask.end) > 0
@@ -1813,30 +1833,60 @@ export function ActivityConfigureScene(props: {
               {helperOpen ? (
                 <div className={styles.helperCard} style={{ marginTop: '8px' }}>
                   <div className={styles.helperGrid}>
-                    <label className={styles.helperField}>
-                      Min por trayecto
-                      <input
-                        inputMode="numeric"
-                        value={tripMin}
-                        onChange={(event) => setTripMin(event.target.value)}
-                      />
-                    </label>
-                    <label className={styles.helperField}>
-                      Trayectos al día
-                      <input
-                        inputMode="numeric"
-                        value={tripsDay}
-                        onChange={(event) => setTripsDay(event.target.value)}
-                      />
-                    </label>
-                    <label className={styles.helperField}>
-                      Días por semana
-                      <input
-                        inputMode="numeric"
-                        value={tripDays}
-                        onChange={(event) => setTripDays(event.target.value)}
-                      />
-                    </label>
+                    <NumberField
+                      label="Minutos por trayecto"
+                      unit="min"
+                      min={1}
+                      max={240}
+                      value={tripMin}
+                      onCommit={(value) => {
+                        setTripTouched((current) => ({ ...current, min: true }));
+                        setTripMin(value);
+                      }}
+                      error={
+                        !tripTouched.min ? undefined
+                          : tripMin == null ? 'El campo está vacío.'
+                          : tripMin < 1 ? 'Cero no cuenta como duración. Usa al menos 1 minuto.'
+                          : tripMin > 240 ? 'El máximo de este cálculo es 240 minutos.'
+                          : undefined
+                      }
+                    />
+                    <NumberField
+                      label="Trayectos al día"
+                      unit="trayectos"
+                      min={1}
+                      max={12}
+                      value={tripsDay}
+                      onCommit={(value) => {
+                        setTripTouched((current) => ({ ...current, trips: true }));
+                        setTripsDay(value);
+                      }}
+                      error={
+                        !tripTouched.trips ? undefined
+                          : tripsDay == null ? 'El campo está vacío.'
+                          : tripsDay < 1 ? 'Indica al menos un trayecto. Cero no suma tiempo.'
+                          : tripsDay > 12 ? 'El máximo de este cálculo es 12 trayectos.'
+                          : undefined
+                      }
+                    />
+                    <NumberField
+                      label="Días por semana"
+                      unit="días"
+                      min={1}
+                      max={7}
+                      value={tripDays}
+                      onCommit={(value) => {
+                        setTripTouched((current) => ({ ...current, days: true }));
+                        setTripDays(value);
+                      }}
+                      error={
+                        !tripTouched.days ? undefined
+                          : tripDays == null ? 'El campo está vacío.'
+                          : tripDays < 1 ? 'Indica al menos un día.'
+                          : tripDays > 7 ? 'Una semana tiene 7 días.'
+                          : undefined
+                      }
+                    />
                   </div>
                   <Button
                     variant="secondary"
@@ -1888,7 +1938,19 @@ export function ActivityConfigureScene(props: {
 
       {!modeStep ? (
         <div className={styles.actionDock}>
-          <Button variant="primary" size="lg" block disabled={!canSave} onClick={props.onNext}>
+          {!canSave ? (
+            <p className={styles.note} id="foundation-activity-missing" style={{ margin: 0 }}>
+              Indica días y una duración, o una hora de inicio y de fin, para guardar.
+            </p>
+          ) : null}
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            disabled={!canSave}
+            aria-describedby={!canSave ? 'foundation-activity-missing' : undefined}
+            onClick={props.onNext}
+          >
             Guardar y continuar
           </Button>
         </div>
@@ -2022,14 +2084,14 @@ export function MapScene({
           <div className={styles.flexSummaryCard}>
             <p className={styles.flexHeroLine}>
               <strong>{formatMinutes(projection.describedMinutes)}</strong>
-              <span>de 168 h descritas</span>
+              <span>descritas en la semana</span>
             </p>
             <div className={styles.budgetBar} role="img" aria-label={`${formatMinutes(projection.unscheduledMinutes)} flexibles`}>
               <i className={styles.budgetSeg} data-part="flex" style={{ width: `${flexPct}%` }} />
             </div>
             <div className={styles.budgetMetaRow}>
               <span className={styles.budgetConfirmed}>{formatMinutes(projection.unscheduledMinutes)} flexibles</span>
-              <span className={styles.budgetConfirmed}>{formatMinutes(projection.undescribedMinutes)} sin describir</span>
+              <span className={styles.budgetConfirmed}>{formatMinutes(projection.undescribedMinutes)} sin describir, no es tiempo libre</span>
             </div>
           </div>
 
@@ -2673,7 +2735,7 @@ export function InsightScene(props: {
 
           {props.undescribed > 0 ? (
             <p className={styles.note} style={{ margin: 0 }}>
-              {formatMinutes(props.undescribed)} sin describir. No hace falta completar todas las horas.
+              {formatMinutes(props.undescribed)} todavía sin describir. No es tiempo disponible ni una meta por completar.
             </p>
           ) : null}
 
@@ -2688,20 +2750,35 @@ export function InsightScene(props: {
           </button>
 
           {props.excess > 0 ? (
-            <label className={styles.checkRow}>
-              <input
-                type="checkbox"
-                checked={props.draft.overloadAccepted}
-                onChange={(event) => props.onAccept(event.target.checked)}
-              />
-              <span>
-                Tu semana suma {formatMinutes(props.excess)} por encima de 168 h. Mantengo esta estimación por ahora.
-              </span>
-            </label>
+            <CheckboxField
+              checked={props.draft.overloadAccepted}
+              onCheckedChange={props.onAccept}
+              label={`Tu semana suma ${formatMinutes(props.excess)} por encima de 168 h. Mantengo esta estimación por ahora.`}
+            />
+          ) : null}
+
+          {props.report.undurationIds.length > 0 ? (
+            <p className={styles.note} style={{ margin: 0 }}>
+              {props.report.undurationIds.length === 1
+                ? 'Hay 1 actividad sin duración. No ocupa horas hasta que la definas.'
+                : `Hay ${props.report.undurationIds.length} actividades sin duración. No ocupan horas hasta que las definas.`}
+            </p>
           ) : null}
 
           <div className={styles.actionDock}>
-            <Button variant="primary" size="lg" block disabled={blocked} onClick={props.onNext}>
+            {blocked ? (
+              <p className={styles.note} id="foundation-insight-missing" style={{ margin: 0 }}>
+                Marca que mantienes la estimación para seguir.
+              </p>
+            ) : null}
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              disabled={blocked}
+              aria-describedby={blocked ? 'foundation-insight-missing' : undefined}
+              onClick={props.onNext}
+            >
               Revisar mi rutina
             </Button>
           </div>
@@ -2857,19 +2934,32 @@ export function ReviewScene({
       </ul>
 
       {excess > 0 ? (
-        <label className={styles.checkRow}>
-          <input
-            type="checkbox"
-            checked={draft.overloadAccepted}
-            onChange={(event) => onAccept(event.target.checked)}
-          />
-          <span>Mantengo esta estimación, aunque supere las 168 horas en {formatMinutes(excess)}.</span>
-        </label>
+        <CheckboxField
+          checked={draft.overloadAccepted}
+          onCheckedChange={onAccept}
+          label={`Mantengo esta estimación, aunque supere las 168 horas en ${formatMinutes(excess)}.`}
+        />
       ) : null}
 
       <div className={styles.actionDock}>
-        <Button variant="primary" size="lg" block disabled={blocked} onClick={onNext}>
-          {conflicts.length > 0 ? 'Resuelve los horarios que coinciden' : 'Confirmar esta rutina'}
+        {blocked && conflicts.length === 0 ? (
+          <p className={styles.note} id="foundation-review-missing" style={{ margin: 0 }}>
+            Marca que mantienes la estimación para confirmar.
+          </p>
+        ) : null}
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          disabled={blocked}
+          aria-describedby={blocked && conflicts.length === 0 ? 'foundation-review-missing' : undefined}
+          onClick={onNext}
+        >
+          {conflicts.length > 0
+            ? 'Resuelve los horarios que coinciden'
+            : excess > 0 && !draft.overloadAccepted
+              ? 'Confirma que mantienes esta estimación'
+              : 'Confirmar esta rutina'}
         </Button>
       </div>
     </section>

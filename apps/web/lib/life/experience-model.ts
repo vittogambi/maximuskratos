@@ -1,6 +1,6 @@
 import { activityFromSuggestion, suggestionByKey, SUGGESTIONS } from '@/lib/life/catalog';
 import type { Activity, ActivityType, ClockRange, Schedule } from '@/lib/life/model';
-import { DAY_SHORT } from '@/lib/life/model';
+import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
 import { clockLength, parseClock } from '@/lib/life/time';
 import type { WeekSlice } from '@/lib/life/life-patterns';
 
@@ -141,6 +141,28 @@ export function rangeMinutes(start: string, end: string): number {
   const b = parseClock(end);
   if (a === null || b === null || a === b) return 0;
   return clockLength(a, b, b <= a);
+}
+
+function restDurationWords(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const hourPart = hours === 0 ? '' : hours === 1 ? '1 hora' : `${hours} horas`;
+  const minPart = mins === 0 ? '' : mins === 1 ? '1 minuto' : `${mins} minutos`;
+  if (hourPart && minPart) return `${hourPart} y ${minPart}`;
+  return hourPart || minPart || '0 minutos';
+}
+
+/** How a rest span reads, using the first selected day as the example. Stored clocks stay unchanged. */
+export function sleepBedtimeSentence(days: number[], start: string, end: string): string | null {
+  const minutes = rangeMinutes(start, end);
+  if (!start || !end || days.length === 0 || minutes <= 0) return null;
+  const ordered = [...days].sort((a, b) => a - b);
+  const first = ordered[0] ?? 1;
+  const overnight = spansNextDay(start, end);
+  const wakeDay = overnight ? (first === 7 ? 1 : first + 1) : first;
+  const bed = (DAY_LABEL[first] ?? '').toLowerCase();
+  const wake = (DAY_LABEL[wakeDay] ?? '').toLowerCase();
+  return `Te acuestas el ${bed} a las ${start} y te levantas el ${wake} a las ${end}. Son ${restDurationWords(minutes)} de descanso.`;
 }
 
 export function clockSchedule(days: number[], start: string, end: string, id = 'range'): Schedule {

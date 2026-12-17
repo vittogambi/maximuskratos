@@ -83,7 +83,7 @@ export function WeeklyTimeBudget({
             <strong className={styles.budgetValue}>
               <AnimatedMinutes minutes={afterLoad} durationMs={380} />
             </strong>
-            <span className={styles.budgetDenom}>de 168 h</span>
+            <span className={styles.budgetDenom}>descritas</span>
           </p>
         </div>
         <span className={deltaClass}>{deltaLabel}</span>
@@ -92,7 +92,7 @@ export function WeeklyTimeBudget({
       <div
         className={styles.budgetBar}
         role="img"
-        aria-label={`${formatMinutes(after.occupiedMinutes)} con horario, ${formatMinutes(after.estimatedMinutes)} sin horario fijo, ${formatMinutes(quiet)} sin bloques fijos`}
+        aria-label={`${formatMinutes(after.occupiedMinutes)} con horario, ${formatMinutes(after.estimatedMinutes)} sin horario fijo, ${formatMinutes(quiet)} sin describir`}
       >
         {baseClock > 0 ? <i className={styles.budgetSeg} data-part="clock" style={{ width: pct(baseClock) }} /> : null}
         {baseFlex > 0 ? <i className={styles.budgetSeg} data-part="flex" style={{ width: pct(baseFlex) }} /> : null}
@@ -108,7 +108,7 @@ export function WeeklyTimeBudget({
       <div className={styles.budgetMetaRow}>
         <span className={styles.budgetConfirmed}>{`Con horario ${formatMinutes(after.occupiedMinutes)}`}</span>
         <span className={styles.budgetConfirmed}>
-          {excess > 0 ? `Exceso ${formatMinutes(excess)}` : `${formatMinutes(quiet)} sin bloques fijos`}
+          {excess > 0 ? `Exceso ${formatMinutes(excess)}` : `${formatMinutes(quiet)} sin describir`}
         </span>
       </div>
 
@@ -125,7 +125,7 @@ export function WeeklyTimeBudget({
               <b>{formatMinutes(after.estimatedMinutes)}</b>
             </li>
             <li>
-              <span><i className={styles.dot} style={{ background: 'var(--v3-track)' }} />{excess > 0 ? 'Exceso sobre 168 h' : 'Sin bloques fijos'}</span>
+              <span><i className={styles.dot} style={{ background: 'var(--v3-track)' }} />{excess > 0 ? 'Exceso sobre 168 h' : 'Sin describir'}</span>
               <b>{excess > 0 ? `+${formatMinutes(excess)}` : formatMinutes(quiet)}</b>
             </li>
           </ul>
@@ -184,7 +184,7 @@ export function TimeDistributionChart({
         size={220}
         strokeWidth={20}
         eyebrow={eyebrow}
-        subtitle={excess > 0 ? `Supera 168 h en ${formatMinutes(excess)}` : 'de 168 horas'}
+        subtitle={excess > 0 ? `Supera 168 h en ${formatMinutes(excess)}` : 'descritas'}
       />
 
       <ul className={styles.budgetLegend}>

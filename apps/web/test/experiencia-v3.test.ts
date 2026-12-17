@@ -20,6 +20,7 @@ import {
   initialAsk,
   rangeMinutes,
   reviewActivitySummary,
+  sleepBedtimeSentence,
   scheduleFromAsk,
 } from '@/lib/life/experience-model';
 import {
@@ -238,6 +239,12 @@ describe('V3 168-hour boundary cases and routine profiles', () => {
     const sundayProjection = projectAgenda(projectLife(placed, monday, '2026-12-13'));
     expect(sundayProjection.days[weekdayFromIso('2026-12-13') - 1].clock.some((r) => r.name === 'Trabajar')).toBe(false);
     expect(rangeMinutes('23:00', '07:00')).toBe(480);
+    expect(sleepBedtimeSentence([1, 2, 3, 4, 5, 6, 7], '23:00', '07:00')).toBe(
+      'Te acuestas el lunes a las 23:00 y te levantas el martes a las 07:00. Son 8 horas de descanso.',
+    );
+    expect(sleepBedtimeSentence([2], '01:00', '08:00')).toBe(
+      'Te acuestas el martes a las 01:00 y te levantas el martes a las 08:00. Son 7 horas de descanso.',
+    );
   });
 });
 
