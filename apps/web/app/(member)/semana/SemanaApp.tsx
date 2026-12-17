@@ -20,6 +20,7 @@ import { ConflictSheet } from '@/app/prototipos/vida/v4/ConflictSheet';
 import { InsightScreen } from '@/app/prototipos/vida/v4/InsightScreen';
 import { HabitualLibrary } from '@/components/life/HabitualLibrary';
 import { AddActivitySheet } from '@/components/life/AddActivitySheet';
+import { PlanWeekStrip } from '@/components/life/PlanWeekStrip';
 import styles from '@/app/prototipos/vida/v4/Fundacion.module.css';
 import weekLiveStyles from '@/components/life/WeekLive.module.css';
 import type { ActivityType, Incorporation } from '@/app/prototipos/vida/v4/model';
@@ -707,7 +708,28 @@ export function SemanaApp() {
             }}
           />
         ) : null}
+        {surface === 'dated' && template && token ? (
+          <PlanWeekStrip
+            token={token}
+            weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
+            todayIso={template.today}
+            planFilterId={requestedPlanId}
+            onSelectPlan={(planId) => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.set('planId', planId);
+              router.replace(`/semana?${params.toString()}`);
+            }}
+            onClearPlan={() => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.delete('planId');
+              const qs = params.toString();
+              router.replace(qs ? `/semana?${qs}` : '/semana');
+            }}
+            onChanged={() => setSummaryBump((b) => b + 1)}
+          />
+        ) : null}
         {surface === 'dated' && template ? (
+          <div style={requestedPlanId ? { opacity: 0.84 } : undefined} data-plan-context={requestedPlanId ? '1' : '0'}>
           <WeekSurface
             scope={surface}
             viewingCurrent={viewingCurrent}
@@ -750,6 +772,7 @@ export function SemanaApp() {
             }}
             freeSessions={freeSessions.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes, type: row.type }))}
           />
+          </div>
         ) : null}
         <p
           hidden

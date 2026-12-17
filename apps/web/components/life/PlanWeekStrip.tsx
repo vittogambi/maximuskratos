@@ -1,0 +1,384 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Calendar, Check, Plus, X } from 'lucide-react';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { DAY_LABEL, DAY_SHORT } from '@/app/prototipos/vida/v4/model';
+import { saveRecord } from '@/lib/journey-api';
+import { isoFromWeekday } from '@/lib/life-week';
+import {
+  fetchPlanPlacements,
+  savePlanPlacements,
+  type PlanPlacement,
+  type PlanPlacementsActionDto,
+  type PlanPlacementsWeekDto,
+} from '@/lib/plan-placements-api';
+import styles from './PlanWeekStrip.module.css';
+
+function slotLabel(slot: PlanPlacement): string {
+  const day = DAY_SHORT[slot.day] ?? `D${slot.day}`;
+  if (slot.time.kind === 'AT') return `${day} ${slot.time.start}`;
+  if (slot.time.kind === 'MOMENT') {
+    const m = slot.time.moment === 'MORNING' ? 'mañana' : slot.time.moment === 'AFTERNOON' ? 'tarde' : 'noche';
+    return `${day} (${m})`;
+  }
+  return `${day} (flexible)`;
+}
+
+export function PlanWeekStrip({
+  token,
+  weekStart,
+  todayIso,
+  planFilterId,
+  onSelectPlan,
+  onClearPlan,
+  onChanged,
+}: {
+  token: string;
+  weekStart: string;
+  todayIso: string;
+  planFilterId: string | null;
+  onSelectPlan: (planId: string) => void;
+  onClearPlan: () => void;
+  onChanged?: () => void;
+}) {
+  const [data, setData] = useState<PlanPlacementsWeekDto | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [editingAction, setEditingAction] = useState<PlanPlacementsActionDto | null>(null);
+  const [newDay, setNewDay] = useState<number>(1);
+  const [newStart, setNewStart] = useState<string>('18:30');
+
+  const reload = useCallback(async () => {
+    if (!token || !weekStart) return;
+    setLoading(true);
+    try {
+      const res = await fetchPlanPlacements(token, weekStart, planFilterId);
+      setData(res);
+    } finally {
+      setLoading(false);
+    }
+  }, [token, weekStart, planFilterId]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  if (!data && !loading) return null;
+
+  if (planFilterId && data?.planNotFound) {
+    return (
+      <section className={styles.wrap} aria-label="Plan no encontrado" data-testid="plan-filter-not-found">
+        <div className={styles.errorCard} role="alert">
+          <strong>No encontramos ese plan en esta cuenta.</strong>
+          <p className={styles.meta}>
+            Puede que pertenezca a otra cuenta o haya sido eliminado. Tu calendario sigue disponible.
+          </p>
+          <Button variant="secondary" onClick={onClearPlan}>
+            Ver toda mi semana
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  // Unfiltered mode: show subtle 1-tap plan filter chips if user has active plans
+  if (!planFilterId) {
+    const activePlans = data?.plans ?? [];
+    if (activePlans.length === 0) return null;
+    return (
+      <section className={styles.wrap} aria-label="Filtrar por plan activo">
+        <div className={styles.planBar}>
+          {activePlans.map((plan) => (
+            <button
+              key={plan.id}
+              type="button"
+              className={styles.planChipIdle}
+              onClick={() => onSelectPlan(plan.id)}
+            >
+              <Calendar size={13} aria-hidden="true" />
+              <span>{plan.title.length > 32 ? `${plan.title.slice(0, 32)}…` : plan.title}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  const activePlan = data?.plans[0] ?? null;
+  const actions = data?.actions ?? [];
+  const records = data?.records ?? [];
+  const totalScheduled = actions.reduce((sum, a) => sum + Math.max(1, a.occasionsPerWeek), 0);
+  const doneCount = records.filter((r) => r.status === 'DONE').length;
+  const partialCount = records.filter((r) => r.status === 'PARTIAL').length;
+  const recordedOther = records.filter((r) => r.status !== 'DONE' && r.status !== 'PARTIAL').length;
+  const unrecordedCount = Math.max(0, totalScheduled - doneCount - partialCount - recordedOther);
+  const canRecordToday = todayIso >= weekStart && todayIso <= isoFromWeekday(weekStart, 7);
+
+  async function handleAddPlacement(action: PlanPlacementsActionDto) {
+    if (!data) return;
+    setBusyId(action.actionId);
+    setFeedback(null);
+    const current = data.placementsByActionId[action.actionId] ?? [];
+    const next: PlanPlacement[] = [
+      ...current,
+      {
+        id: `pl-${action.actionId.slice(0, 8)}-${Date.now().toString(36)}`,
+        day: newDay,
+        time: { kind: 'AT', start: newStart },
+      },
+    ];
+    const res = await savePlanPlacements(token, weekStart, {
+      actionId: action.actionId,
+      placements: next,
+      expectedRevision: data.revision,
+    });
+    setBusyId(null);
+    if (!res.ok) {
+      setFeedback(res.message ?? 'No pudimos guardar el horario.');
+      return;
+    }
+    setEditingAction(null);
+    setFeedback(`Sesión ubicada el ${DAY_LABEL[newDay].toLowerCase()} a las ${newStart}.`);
+    await reload();
+    onChanged?.();
+  }
+
+  async function handleRemovePlacement(action: PlanPlacementsActionDto, placementId: string) {
+    if (!data) return;
+    setBusyId(action.actionId);
+    setFeedback(null);
+    const current = data.placementsByActionId[action.actionId] ?? [];
+    const next = current.filter((p) => p.id !== placementId);
+    const res = await savePlanPlacements(token, weekStart, {
+      actionId: action.actionId,
+      placements: next,
+      expectedRevision: data.revision,
+    });
+    setBusyId(null);
+    if (!res.ok) {
+      setFeedback(res.message ?? 'No pudimos quitar la ubicación.');
+      return;
+    }
+    await reload();
+    onChanged?.();
+  }
+
+  async function handleQuickDone(action: PlanPlacementsActionDto) {
+    if (!canRecordToday) return;
+    setBusyId(action.actionId);
+    setFeedback(null);
+    try {
+      const existingToday = records.filter((r) => r.actionId === action.actionId && r.day === todayIso);
+      const occKey = existingToday.length === 0 ? `${todayIso}:1` : `${todayIso}:${existingToday.length + 1}`;
+      await saveRecord(token, {
+        actionId: action.actionId,
+        day: todayIso,
+        occurrenceKey: occKey,
+        status: 'DONE',
+        expectedRevision: null,
+      });
+      setFeedback(`Registraste «${action.title}» como hecha hoy.`);
+      await reload();
+      onChanged?.();
+    } catch {
+      setFeedback('No pudimos guardar el registro. Inténtalo de nuevo.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className={styles.wrap} aria-label="Plan filtrado en Semana" data-testid="plan-week-strip">
+      <div className={styles.filterRow}>
+        <span className={styles.chip}>
+          <span className={styles.chipText}>{activePlan ? activePlan.title : 'Plan'}</span>
+          <button
+            type="button"
+            className={styles.chipClose}
+            aria-label="Quitar filtro de plan"
+            onClick={onClearPlan}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </span>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <button type="button" className={styles.linkBtn} onClick={onClearPlan}>
+            Ver todo
+          </button>
+          <Link href={`/semana/revision?planId=${encodeURIComponent(planFilterId)}`} className={styles.linkBtn}>
+            Revisar plan
+          </Link>
+        </div>
+      </div>
+
+      <div className={styles.card}>
+        <div className={styles.progressHead}>
+          <span>Acciones de esta semana</span>
+          <strong>{`${doneCount} de ${totalScheduled}`}</strong>
+        </div>
+        {totalScheduled > 0 ? (
+          <div className={styles.progressBar} aria-hidden="true">
+            {Array.from({ length: Math.min(totalScheduled, 12) }).map((_, idx) => (
+              <i
+                key={idx}
+                className={`${styles.seg} ${
+                  idx < doneCount ? styles.segDone : idx < doneCount + partialCount ? styles.segPartial : ''
+                }`}
+              />
+            ))}
+          </div>
+        ) : null}
+        <p className={styles.meta}>
+          {`${doneCount} ${doneCount === 1 ? 'hecha' : 'hechas'}${partialCount > 0 ? ` · ${partialCount} parcial` : ''} · ${unrecordedCount} sin registro`}
+        </p>
+
+        {feedback ? (
+          <p className={styles.meta} role="status" style={{ color: 'var(--color-success, #62c48c)' }}>
+            {feedback}
+          </p>
+        ) : null}
+
+        <ul className={styles.actionList}>
+          {actions.map((action) => {
+            const slots = data?.placementsByActionId[action.actionId] ?? [];
+            const actionRecs = records.filter((r) => r.actionId === action.actionId && r.status === 'DONE');
+            const unplaced = Math.max(0, action.occasionsPerWeek - slots.length);
+            return (
+              <li key={action.actionId} className={styles.actionItem} data-action-id={action.actionId}>
+                <div className={styles.actionTop}>
+                  <div>
+                    <div className={styles.actionTitle}>{action.title}</div>
+                    <p className={styles.meta}>
+                      {`${action.occasionsPerWeek} ${action.occasionsPerWeek === 1 ? 'vez' : 'veces'} por semana`}
+                      {action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}
+                      {unplaced > 0 ? ` · ${unplaced} sin hora fija` : ''}
+                    </p>
+                  </div>
+                  <span className={styles.meta} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {`${actionRecs.length}/${action.occasionsPerWeek}`}
+                  </span>
+                </div>
+
+                {slots.length > 0 ? (
+                  <div className={styles.slotList}>
+                    {slots.map((slot) => (
+                      <span key={slot.id} className={styles.slotPill}>
+                        {slotLabel(slot)}
+                        <button
+                          type="button"
+                          className={styles.chipClose}
+                          aria-label={`Quitar horario ${slotLabel(slot)}`}
+                          disabled={busyId === action.actionId}
+                          onClick={() => void handleRemovePlacement(action, slot.id)}
+                        >
+                          <X size={12} aria-hidden="true" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
+                <div className={styles.actionBtns}>
+                  <Button
+                    variant="secondary"
+                    disabled={busyId === action.actionId}
+                    onClick={() => {
+                      setEditingAction(action);
+                      setNewDay(1);
+                      setNewStart('18:30');
+                    }}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    {slots.length > 0 ? 'Añadir horario' : 'Elegir día y hora'}
+                  </Button>
+                  {canRecordToday ? (
+                    <Button
+                      variant="ghost"
+                      loading={busyId === action.actionId}
+                      onClick={() => void handleQuickDone(action)}
+                    >
+                      <Check size={14} aria-hidden="true" />
+                      Registrar hoy como hecha
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className={styles.contextNote}>
+          Debajo ves tu rutina habitual como contexto para encontrar un momento real sin ocultar coincidencias.
+        </p>
+      </div>
+
+      <BottomSheet
+        open={editingAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingAction(null);
+        }}
+        title={editingAction ? `Ubicar · ${editingAction.title}` : 'Ubicar sesión'}
+        description="Elige un día y hora para esta semana. Tu rutina habitual no cambia."
+        actions={
+          <>
+            <Button
+              variant="primary"
+              block
+              loading={busyId !== null}
+              onClick={() => editingAction && void handleAddPlacement(editingAction)}
+            >
+              Guardar en esta semana
+            </Button>
+            <Button variant="ghost" block onClick={() => setEditingAction(null)}>
+              Cancelar
+            </Button>
+          </>
+        }
+      >
+        <div style={{ display: 'grid', gap: 12 }}>
+          <label style={{ display: 'grid', gap: 6, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
+            Día
+            <select
+              value={newDay}
+              onChange={(e) => setNewDay(Number(e.target.value))}
+              style={{
+                minHeight: 44,
+                padding: '8px 12px',
+                borderRadius: 10,
+                border: '1px solid rgba(244,240,232,0.14)',
+                background: '#0c0d10',
+                color: '#f3f1ed',
+                fontSize: 16,
+              }}
+            >
+              {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                <option key={d} value={d}>{DAY_LABEL[d]}</option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: 'grid', gap: 6, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
+            Hora (24 h)
+            <input
+              type="time"
+              value={newStart}
+              onChange={(e) => setNewStart(e.target.value)}
+              style={{
+                minHeight: 44,
+                padding: '8px 12px',
+                borderRadius: 10,
+                border: '1px solid rgba(244,240,232,0.14)',
+                background: '#0c0d10',
+                color: '#f3f1ed',
+                fontSize: 16,
+              }}
+            />
+          </label>
+        </div>
+      </BottomSheet>
+    </section>
+  );
+}

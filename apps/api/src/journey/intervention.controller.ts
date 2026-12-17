@@ -146,6 +146,7 @@ export class InterventionController {
       textOutcome?: 'ACHIEVED' | 'NOT_ACHIEVED' | 'UNKNOWN';
       notApplicable?: boolean;
       commandKey?: string;
+      periodStart?: string;
     },
   ) {
     return this.intervention.recordIndicator(req.user.sub, territory, planId, body ?? {});

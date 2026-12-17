@@ -31,11 +31,11 @@ export function TerritoryOverview({ territories, heading = 'Tus ámbitos', hrefF
             t.coverage.required === 0
               ? 'Sin preguntas'
               : t.coverage.settled === 0
-                ? 'Sin empezar'
+                ? 'Sin explorar'
                 : `${t.coverage.settled} de ${t.coverage.required}`;
           const planSuffix =
             t.activePlans > 0
-              ? `${t.activePlans} plan${t.activePlans === 1 ? '' : 'es'}`
+              ? `${t.activePlans} ${t.activePlans === 1 ? 'plan activo' : 'planes activos'}`
               : null;
 
           return (

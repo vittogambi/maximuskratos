@@ -1693,6 +1693,7 @@ export class InterventionService {
     textOutcome?: 'ACHIEVED' | 'NOT_ACHIEVED' | 'UNKNOWN';
     notApplicable?: boolean;
     commandKey?: string;
+    periodStart?: string;
   }) {
     if (input.commandKey) {
       const prior = await this.prisma.planEvidence.findFirst({ where: { userId, commandKey: input.commandKey } });
@@ -1705,7 +1706,18 @@ export class InterventionService {
     const indicator = this.indicatorsFor(template, payload).find((row) => row.ref === input.indicatorRef);
     if (!indicator) throw new BadRequestException('Ese indicador no pertenece a este plan.');
     const today = this.clock.today();
-    const week = weekStartForDay(today);
+    const currentWeek = weekStartForDay(today);
+    let week = currentWeek;
+    if (input.periodStart?.trim()) {
+      const req = input.periodStart.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(req) || weekStartForDay(req) !== req) {
+        throw new BadRequestException('La semana indicada para el indicador no es válida.');
+      }
+      if (req > currentWeek) {
+        throw new BadRequestException('No puedes registrar un indicador en una semana futura.');
+      }
+      week = req;
+    }
     let measure: Measure;
     if (payload.templateId === MEN_A1_FAMILY && indicator.role === 'RESULT') {
       const prepRow = await this.prisma.planWeekPreparation.findUnique({
@@ -1740,7 +1752,7 @@ export class InterventionService {
         text: measure.notApplicable ? 'NO_APLICA' : measure.text,
         value: measure.value,
         indicatorRef: indicator.ref,
-        periodStart: weekStartForDay(today),
+        periodStart: week,
         source: 'DECLARED_BY_MEMBER',
         commandKey: input.commandKey ?? null,
       },

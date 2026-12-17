@@ -110,7 +110,7 @@ export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved 
         <>
           <p className={styles.muted}>Aún sin comprobar.</p>
           {checkLabel ? (
-            <p className={styles.meta}>Comprobación prevista: {checkLabel}. Todavía no toca revisarlo con rigor.</p>
+            <p className={styles.meta}>Revisión del resultado prevista para el {checkLabel}.</p>
           ) : null}
           <Button variant="ghost" className={styles.alignStart} onClick={() => setExpanded(true)}>
             Registrar evidencia anticipada

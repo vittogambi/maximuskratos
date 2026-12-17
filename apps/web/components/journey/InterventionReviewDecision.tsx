@@ -43,13 +43,54 @@ function ReviewLead({ view }: { view: InterventionPlanView }) {
   const noComparison = result?.progress === 'UNKNOWN';
   const missingCriterion = lacksWrittenCriterion(view);
   const withoutBasis = view.review.code === 'CHECK' && noComparison;
-  const text = withoutBasis
-    ? (missingCriterion
-      ? 'Hiciste lo previsto. Todavía no se puede decir si hubo avance: falta comparar la pregunta semanal y falta un criterio para evaluar el resultado.'
-      : 'Hiciste lo previsto. Todavía no se puede decir si hubo avance porque falta comparar la pregunta semanal.')
-    : view.review.text;
+
+  // Compute exact counts for the reviewed week so we NEVER claim "Hiciste lo previsto" when sessions lack records or are still upcoming.
+  const weekTotals = (view.actions ?? []).reduce(
+    (acc, row) => {
+      const w = row.week;
+      if (!w) return acc;
+      acc.done += w.done ?? 0;
+      acc.notDone += w.notDone ?? 0;
+      acc.unrecorded += (w.noInformation ?? 0) + (w.dueUnmarked ?? 0);
+      acc.upcoming += w.upcoming ?? 0;
+      acc.excepted += w.excepted ?? 0;
+      acc.scheduled +=
+        (w.done ?? 0) + (w.notDone ?? 0) + (w.noInformation ?? 0) + (w.dueUnmarked ?? 0) + (w.upcoming ?? 0);
+      return acc;
+    },
+    { done: 0, notDone: 0, unrecorded: 0, upcoming: 0, excepted: 0, scheduled: 0 },
+  );
+
+  let text: string;
+  if (weekTotals.scheduled > 0 && (weekTotals.unrecorded > 0 || weekTotals.upcoming > 0)) {
+    const parts: string[] = [
+      `Registraste ${weekTotals.done} de ${weekTotals.scheduled} sesiones previstas esta semana.`,
+    ];
+    if (weekTotals.unrecorded > 0) {
+      parts.push(
+        weekTotals.unrecorded === 1
+          ? '1 sesión aún no tiene registro.'
+          : `${weekTotals.unrecorded} sesiones aún no tienen registro.`,
+      );
+    }
+    if (weekTotals.upcoming > 0) {
+      parts.push(
+        weekTotals.upcoming === 1
+          ? '1 sesión todavía está por venir.'
+          : `${weekTotals.upcoming} sesiones todavía están por venir.`,
+      );
+    }
+    text = parts.join(' ');
+  } else if (withoutBasis) {
+    text = missingCriterion
+      ? 'Completaste las sesiones previstas. Todavía falta comparar la pregunta semanal y definir un criterio para comprobar el resultado.'
+      : 'Completaste las sesiones previstas. Todavía falta comparar la pregunta semanal para valorar el resultado.';
+  } else {
+    text = view.review.text;
+  }
+
   const aside = !withoutBasis && missingCriterion && (view.review.code === 'CHECK' || view.review.code === 'EXPLORE')
-    ? 'Esa lectura usa la pregunta semanal. El resultado del plan no se evalúa todavía: falta el criterio.'
+    ? 'Esa lectura usa la pregunta semanal. El resultado del plan aún no tiene criterio escrito.'
     : null;
   return (
     <>

@@ -128,6 +128,7 @@ function IndicatorQuestion({
   row,
   weekStart,
   editable,
+  hideQuestion,
   onSaved,
 }: {
   territory: string;
@@ -135,6 +136,7 @@ function IndicatorQuestion({
   row: InterventionPlanView['indicators'][number];
   weekStart?: string;
   editable: boolean;
+  hideQuestion?: boolean;
   onSaved: () => void;
 }) {
   const { indicator } = row;
@@ -190,6 +192,7 @@ function IndicatorQuestion({
       await recordIndicator(token, territory, planId, {
         indicatorRef: indicator.ref,
         commandKey: keyRef.current.key,
+        ...(weekStart ? { periodStart: weekStart } : {}),
         ...(notApplicable
           ? { notApplicable: true }
           : indicator.kind === 'TEXT'
@@ -221,7 +224,7 @@ function IndicatorQuestion({
 
   return (
     <div className={indicator.role === 'RESULT' ? `${styles.block} ${styles.decision}` : styles.block}>
-      <p className={styles.body}>{indicator.question}</p>
+      {!hideQuestion ? <p className={styles.body}>{indicator.question}</p> : null}
       {row.baseline ? <p className={styles.meta}>Punto de partida: {display(indicator, row.baseline)}</p> : null}
       {savedPoint && !showEditor ? (
         <div className={styles.answerRow}>
@@ -427,19 +430,38 @@ export function IndicatorCheckin({
         ) : null}
       </section>
 
-      {resultRows.length || view.observableOutcome || view.outcomeContract ? (
-        <section className={styles.section} aria-label="Resultado del plan">
-          <h3 className={styles.sectionTitle}>Resultado del plan</h3>
-          <PlanOutcomeReview territory={territory} planId={planId} view={view} weekStart={weekStart} onSaved={afterWrite} />
-          {resultRows.map((row) => (
-            <IndicatorQuestion key={row.indicator.ref} territory={territory} planId={planId} weekStart={weekStart} editable={editable} row={row} onSaved={afterWrite} />
-          ))}
-          <OutcomeGap planId={planId} view={view} />
-        </section>
-      ) : null}
+      {resultRows.length || view.observableOutcome || view.outcomeContract ? (() => {
+        const norm = (s?: string | null) => (s ?? '').trim().toLowerCase().replace(/[¿?¡!.,]+/g, '');
+        const criterionNorm = norm(view.outcomeContract?.criterion);
+        const seenRefs = new Set<string>();
+        const uniqueResultRows = resultRows.filter((row) => {
+          if (seenRefs.has(row.indicator.ref)) return false;
+          seenRefs.add(row.indicator.ref);
+          return true;
+        });
+        return (
+          <section className={styles.section} aria-label="Resultado del plan">
+            <h3 className={styles.sectionTitle}>Resultado del plan</h3>
+            <PlanOutcomeReview territory={territory} planId={planId} view={view} weekStart={weekStart} onSaved={afterWrite} />
+            {uniqueResultRows.map((row) => (
+              <IndicatorQuestion
+                key={row.indicator.ref}
+                territory={territory}
+                planId={planId}
+                weekStart={weekStart}
+                editable={editable}
+                hideQuestion={Boolean(criterionNorm && norm(row.indicator.question) === criterionNorm)}
+                row={row}
+                onSaved={afterWrite}
+              />
+            ))}
+            <OutcomeGap planId={planId} view={view} />
+          </section>
+        );
+      })() : null}
 
       {perceptionRows.length ? (
-        <section className={styles.section} aria-label="Opcional">
+        <section className={styles.section} aria-label="Qué observaste (opcional)">
           {perceptionRows.map((row) => {
             const saved = periodAnswer(row, weekStart);
             const name = perceptionName(row.indicator.question);
@@ -460,7 +482,15 @@ export function IndicatorCheckin({
                   <span className={styles.optionalMark}>Opcional</span>
                   <span className={styles.optionalChevron} aria-hidden="true">›</span>
                 </summary>
-                <IndicatorQuestion territory={territory} planId={planId} weekStart={weekStart} editable={editable} row={row} onSaved={afterWrite} />
+                <IndicatorQuestion
+                  territory={territory}
+                  planId={planId}
+                  weekStart={weekStart}
+                  editable={editable}
+                  hideQuestion={name.trim().toLowerCase() === row.indicator.question.trim().toLowerCase()}
+                  row={row}
+                  onSaved={afterWrite}
+                />
               </details>
             );
           })}

@@ -277,6 +277,7 @@ export const recordIndicator = (
     textOutcome?: 'ACHIEVED' | 'NOT_ACHIEVED' | 'UNKNOWN';
     notApplicable?: boolean;
     commandKey: string;
+    periodStart?: string;
   },
 ) => send<{ repeated: boolean }>(`${base(territory)}/plans/${planId}/indicator`, token, { method: 'POST', body: JSON.stringify(body) });
 

@@ -244,7 +244,7 @@ export function WeekReviewScreen() {
     setReviewBusy(false);
     if (res.ok && res.review) {
       setLifeReview(res.review);
-      setReviewSavedMsg('Decisión guardada. No se modificó tu calendario ni tus semanas anteriores.');
+      setReviewSavedMsg('Revisión guardada. Tus horarios no cambiaron.');
     } else {
       setReviewSavedMsg(res.message ?? 'No se pudo guardar la revisión.');
     }
@@ -821,20 +821,24 @@ export function WeekReviewScreen() {
           ) : null}
 
           <div style={{ display: 'grid', gap: 8 }}>
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              disabled={!reviewNote.trim() && !reviewDecision}
-              loading={reviewBusy}
-              loadingLabel="Guardando…"
-              onClick={() => void handleSaveGeneralReview()}
-            >
-              Guardar revisión
-            </Button>
-            <p style={{ margin: 0, textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)' }}>
-              No necesitas cambiar ninguna actividad para guardar tu revisión.
-            </p>
+            {!(reviewDecision === 'ADJUST_NEXT_WEEK' || showAdjustPanel) ? (
+              <>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  block
+                  disabled={!reviewNote.trim() && !reviewDecision}
+                  loading={reviewBusy}
+                  loadingLabel="Guardando…"
+                  onClick={() => void handleSaveGeneralReview()}
+                >
+                  Guardar revisión
+                </Button>
+                <p style={{ margin: 0, textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)' }}>
+                  No necesitas cambiar ninguna actividad para guardar tu revisión.
+                </p>
+              </>
+            ) : null}
             {lifeReview?.decision === 'ADJUST_ROUTINE' ? (
               <ButtonLink variant="secondary" block href="/semana?vista=habitual">
                 Ir al editor de mi rutina habitual

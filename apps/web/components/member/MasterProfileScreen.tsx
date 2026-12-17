@@ -437,8 +437,8 @@ export function MasterProfileScreen() {
                     </div>
                   </>
                 ) : null}
-                <Link href="/semana" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
-                  Consultar Semana →
+                <Link href="/semana?vista=habitual" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
+                  Ver rutina habitual →
                 </Link>
               </RevealBlock>
             ) : null}

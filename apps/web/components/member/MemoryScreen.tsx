@@ -549,85 +549,10 @@ export function MemoryScreen() {
           </div>
         ) : null}
 
-        {false && isHistory && hasDailyReflections && showReflections ? (
-          <RevealBlock delay={0.04} className={styles.section}>
-            <div className={styles.sectionHead}>
-              <h2 className="mk-m-section-title">Reflexiones cotidianas</h2>
-              <span className={styles.countPill}>{dailyReflections.length}</span>
-            </div>
-            <ul className={styles.timeline}>
-              {dailyReflections.map((ref) => {
-                const feelingLabel =
-                  ref.feeling === 'GOOD'
-                    ? 'Día bien vivido'
-                    : ref.feeling === 'NORMAL'
-                      ? 'Día normal'
-                      : ref.feeling === 'DIFFICULT'
-                        ? 'Día exigente'
-                        : 'Reflexión';
-                return (
-                  <li key={ref.id} className={styles.node}>
-                    <div className={styles.nodeHead}>
-                      <span className={styles.badgeGold}>{feelingLabel}</span>
-                      <span className={styles.nodeDate}>{savedDateLabel(ref.day)}</span>
-                    </div>
-                    {ref.note ? <p className={styles.editorialQuote}>«{ref.note}»</p> : null}
-                    {ref.deepNote ? <p className={styles.meta}>{ref.deepNote}</p> : null}
-                    {ref.linkedTerritory && TERRITORY_NAME[ref.linkedTerritory] ? (
-                      <p className={styles.meta}>Relacionada con {TERRITORY_NAME[ref.linkedTerritory]}</p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </RevealBlock>
-        ) : null}
-
-        {false && isHistory && hasWeekReviews && (showReflections || showRoutine) ? (
-          <RevealBlock delay={0.05} className={styles.section}>
-            <div className={styles.sectionHead}>
-              <h2 className="mk-m-section-title">Decisiones semanales</h2>
-              <span className={styles.countPill}>{weekReviews.length}</span>
-            </div>
-            <ul className={styles.timeline}>
-              {weekReviews.map((rev) => {
-                const applied = rev.appliedScope === 'NEXT_WEEK' || rev.appliedScope === 'ROUTINE';
-                const heading = applied
-                  ? rev.appliedScope === 'NEXT_WEEK'
-                    ? 'Ajuste aplicado en tu próxima semana'
-                    : 'Ajuste aplicado en tu rutina'
-                  : (rev.decision && DECISION_LABEL[rev.decision]) || 'Revisaste tu semana';
-                return (
-                  <li key={rev.id} className={styles.node}>
-                    <div className={styles.nodeHead}>
-                      <span className={applied ? styles.badgeGold : styles.badgeMuted}>
-                        {applied ? 'Ajuste aplicado' : 'Decisión semanal'}
-                      </span>
-                      <span className={styles.nodeDate}>{savedDateLabel(rev.savedAt)}</span>
-                    </div>
-                    <p className={styles.nodeTitle}>{heading}</p>
-                    {rev.adjustmentSummary ? <p className={styles.meta}>{rev.adjustmentSummary}</p> : null}
-                    {rev.note ? <p className={styles.editorialQuote}>«{rev.note}»</p> : null}
-                    <Link href="/semana/revision" className={styles.storyGoldLink}>
-                      Consultar revisión →
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </RevealBlock>
-        ) : null}
-
-        {false && isHistory && hasRoutineSnapshots && showRoutine ? (
-          <RevealBlock delay={0.06} className={styles.section}>
-            <RoutineEvolutionDiff snapshots={routineSnapshots} />
-          </RevealBlock>
-        ) : null}
-
         {isHistory && data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
           <RevealBlock delay={0.07} className={styles.section}>
             <div className={styles.sectionHead}>
-              <h2 className="mk-m-section-title">Cambios diseñados</h2>
+              <h2 className="mk-m-section-title">Cambios en marcha</h2>
               <span className={styles.countPill}>{data.plans.filter((p) => p.stage !== 'CLOSED').length}</span>
             </div>
             <ul className={styles.timeline}>
@@ -638,10 +563,10 @@ export function MemoryScreen() {
                     <div className={styles.nodeHead}>
                       <span className={row.stage === 'PAUSED' ? styles.badgeMuted : styles.badgeGold}>
                         {row.stage === 'PREPARING'
-                          ? 'Estado actual · En preparación'
+                          ? 'Estado vigente · En preparación'
                           : row.stage === 'PAUSED'
-                            ? 'Estado actual · En pausa'
-                            : 'Estado actual · Plan en marcha'}
+                            ? 'Estado vigente · En pausa'
+                            : 'Estado vigente · Plan en marcha'}
                       </span>
                     </div>
                     <Link href={row.stage === 'PREPARING' ? `/disenar/${row.id}` : `/planes/${row.id}`} className={styles.planLink}>
@@ -651,34 +576,6 @@ export function MemoryScreen() {
                   </li>
                 ))}
             </ul>
-          </RevealBlock>
-        ) : null}
-
-        {isHistory && hasRoutine && routineSummary && showRoutine ? (
-          <RevealBlock delay={0.08} className={styles.section}>
-            <div className={styles.storyRailCard}>
-              <div className={styles.storyRailMeta}>
-                <span className={styles.storyRailDot} aria-hidden="true" />
-                <span>Estado vigente · Tu rutina habitual</span>
-              </div>
-              <div className={styles.storyCardBody}>
-                <h2 className={styles.storyCardTitle}>Tu rutina vigente</h2>
-                <p className={styles.storyBigMetric}>
-                  {routineSummary.activityCount === 1
-                    ? '1 actividad'
-                    : `${routineSummary.activityCount} actividades`}
-                </p>
-                <p className={styles.meta}>
-                  Estado actual, no una fotografía del pasado.
-                  {routineSummary.describedMinutes > 0
-                    ? ` Tiempo cuantificado actualmente: ${formatMinutes(routineSummary.describedMinutes)}.`
-                    : ''}
-                </p>
-                <Link href="/semana" className={styles.storyGoldLink}>
-                  Consultar Semana →
-                </Link>
-              </div>
-            </div>
           </RevealBlock>
         ) : null}
 
