@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateLifeGate, lifeLabEnabled, lifeSliceEnabled } from '../src/journey/life/life-slice-gate';
 import {
   civilDateInSantiago,
+  dailyDatabaseClockConflict,
   detectForbiddenReleaseEnvVars,
   isReleaseRuntime,
   isTestClockAllowed,
@@ -110,6 +111,24 @@ describe('Release Clock Guards & America/Santiago Civil Boundaries (V11.4 A3)', 
       'MK_TRACE_HTTP',
       'MK_TRACE_FILE',
     ]);
+  });
+
+  it('refuses a deterministic clock against the daily development databases', () => {
+    expect(dailyDatabaseClockConflict({
+      DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+      MK_CLOCK_DAY: '2026-12-07',
+    })).toMatch(/mk_life_phase3/);
+    expect(dailyDatabaseClockConflict({
+      DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/maximuskratos',
+      MK_WEEK_HOOK: 'race',
+    })).toMatch(/maximuskratos/);
+    expect(dailyDatabaseClockConflict({
+      DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_journey_it',
+      MK_CLOCK_DAY: '2026-10-12',
+    })).toBeNull();
+    expect(dailyDatabaseClockConflict({
+      DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
+    })).toBeNull();
   });
 
   it('allows deterministic clock in local isolated non-production runs', () => {

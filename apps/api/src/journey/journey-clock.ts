@@ -1,4 +1,8 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { parseDatabaseTarget } from './life/life-slice-gate';
+
+/** Product databases used by daily development. A deterministic clock must not write to them. */
+const DAILY_DEVELOPMENT_DATABASES = new Set(['mk_life_phase3', 'maximuskratos']);
 
 const RELEASE_APP_ENVS = new Set(['staging', 'production']);
 const RELEASE_LIFE_PROFILES = new Set(['staging', 'production']);
@@ -22,6 +26,21 @@ export function isTestClockAllowed(env: Record<string, string | undefined> = pro
   if (isReleaseRuntime(env)) return false;
   if (env.NODE_ENV === 'production') return false;
   return true;
+}
+
+/**
+ * A long-running API must not apply MK_CLOCK_DAY or MK_WEEK_HOOK to the daily
+ * development databases. Vitest journeys that need a fixed day use their own
+ * database (for example mk_journey_it or mk_browser_audit).
+ */
+export function dailyDatabaseClockConflict(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const clocked = Boolean(env.MK_CLOCK_DAY?.trim() || env.MK_WEEK_HOOK?.trim());
+  if (!clocked) return null;
+  const name = parseDatabaseTarget(env.DATABASE_URL).name;
+  if (!name || !DAILY_DEVELOPMENT_DATABASES.has(name)) return null;
+  return `Refusing to boot: ${name} is a daily development database and a deterministic clock is set (MK_CLOCK_DAY or MK_WEEK_HOOK).`;
 }
 
 /** Forbidden test/debug environment variables detected for a release boot. */

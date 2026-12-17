@@ -4,12 +4,17 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { detectForbiddenReleaseEnvVars } from './journey/journey-clock';
+import { dailyDatabaseClockConflict, detectForbiddenReleaseEnvVars } from './journey/journey-clock';
 
 async function bootstrap() {
   const forbiddenVars = detectForbiddenReleaseEnvVars(process.env);
   if (forbiddenVars.length > 0) {
     throw new Error(`Refusing to boot release API with test-only env vars set: ${forbiddenVars.join(', ')}`);
+  }
+
+  const clockConflict = dailyDatabaseClockConflict(process.env);
+  if (clockConflict) {
+    throw new Error(clockConflict);
   }
 
   const app = await NestFactory.create(AppModule);
