@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PlayerStage } from '@/components/diagnostico/PlayerStage';
-import { presentProgress, ProgressRail, questionnaireStageLabel } from '@/components/diagnostico/ProgressRail';
+import { PlayerStage } from '@/features/diagnostic/PlayerStage';
+import { presentProgress, ProgressRail, questionnaireStageLabel } from '@/features/diagnostic/ProgressRail';
 
 afterEach(() => cleanup());
 

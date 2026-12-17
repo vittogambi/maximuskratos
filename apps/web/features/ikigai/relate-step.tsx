@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
-import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
+import { IkigaiLensMark } from '@/features/ikigai/lens-mark';
+import { IkigaiCircles } from '@/features/ikigai/ikigai-circles';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';

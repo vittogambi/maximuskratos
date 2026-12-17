@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { QuestionCard, buildInitialSelection, emptySelection, isSelectionValid } from '@/components/diagnostico/QuestionCard';
+import { QuestionCard, buildInitialSelection, emptySelection, isSelectionValid } from '@/features/diagnostic/QuestionCard';
 import type { QuestionDto } from '@/lib/api';
 
 afterEach(() => cleanup());

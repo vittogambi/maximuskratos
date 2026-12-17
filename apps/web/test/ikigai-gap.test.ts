@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapCopy } from '@/components/ikigai/relate-step';
+import { gapCopy } from '@/features/ikigai/relate-step';
 
 describe('gapCopy', () => {
   it('states the reason when ideas are chosen and the phrase is empty', () => {

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DiagnosticCross, type CrossActivity } from '@/components/diagnostico/DiagnosticCross';
+import { DiagnosticCross, type CrossActivity } from '@/features/diagnostic/DiagnosticCross';
 
 const activities: CrossActivity[] = [
   { sourceRef: 'formulario-v1:E-PER-000!R220', field: 'pasion', ambit: 'Casa', option: 'Cocinar', answer: 'Cocinar con los hijos' },

@@ -1,4 +1,4 @@
-import { DiagnosticEntry } from '@/components/diagnostico/DiagnosticEntry';
+import { DiagnosticEntry } from '@/features/diagnostic/DiagnosticEntry';
 
 export default function DiagnosticPage() {
   return <DiagnosticEntry />;

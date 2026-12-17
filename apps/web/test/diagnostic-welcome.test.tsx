@@ -21,7 +21,7 @@ vi.mock('@/lib/api', () => ({
   apiDiagnosticWelcomeSeen: (...args: unknown[]) => welcomeSeen(...args),
 }));
 
-import { DiagnosticWelcome } from '@/components/diagnostico/DiagnosticWelcome';
+import { DiagnosticWelcome } from '@/features/diagnostic/DiagnosticWelcome';
 
 const questionState = (showWelcomeScreen: boolean) => ({
   sessionState: { showWelcomeScreen, currentModuleSlug: 'e-aud-s1' },

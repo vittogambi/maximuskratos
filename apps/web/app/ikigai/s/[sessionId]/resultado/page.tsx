@@ -1,4 +1,4 @@
-import { ResultPage } from '@/components/ikigai/result-page';
+import { ResultPage } from '@/features/ikigai/result-page';
 
 export default async function IkigaiResultRoute({
   params,

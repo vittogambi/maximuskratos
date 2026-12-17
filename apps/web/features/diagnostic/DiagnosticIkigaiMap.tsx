@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
+import { IkigaiCircles } from '@/features/ikigai/ikigai-circles';
 import type { IkigaiDefinition, IkigaiFieldKey } from '@/lib/ikigai-api';
 import styles from './DiagnosticIkigaiMap.module.css';
 

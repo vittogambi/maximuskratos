@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { continueHint } from '@/components/diagnostico/QuestionCard';
+import { continueHint } from '@/features/diagnostic/QuestionCard';
 import type { MeResponse, QuestionDto } from '@/lib/api';
 import { getPostAuthPath, safeNextPath } from '@/lib/auth/auth-redirect';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';

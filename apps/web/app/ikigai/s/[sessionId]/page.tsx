@@ -1,4 +1,4 @@
-import { IkigaiPlayer } from '@/components/ikigai/player';
+import { IkigaiPlayer } from '@/features/ikigai/player';
 
 export default async function IkigaiSessionPage({
   params,

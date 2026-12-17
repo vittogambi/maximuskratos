@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IkigaiItemEditor } from '@/components/ikigai/item-editor';
-import { IkigaiSheet } from '@/components/ikigai/sheet';
+import { IkigaiItemEditor } from '@/features/ikigai/item-editor';
+import { IkigaiSheet } from '@/features/ikigai/sheet';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import type { IkigaiFieldKey } from '@/lib/ikigai-api';

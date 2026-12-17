@@ -100,17 +100,17 @@ Esto sigue en el código. No está resuelto.
 
 ## Dónde buscar
 
-No hay una carpeta `features/`. La ruta de Next sigue en `app/`. La pantalla vive en la carpeta de su superficie.
+La ruta de Next sigue en `app/`. La pantalla de una funcionalidad vive en `features/` cuando ya fue trasladada. Lo que todavía no se movió sigue en `components/` o junto a su ruta.
 
 - Fundación: `apps/web/app/fundacion/` y `apps/api/src/journey/life/foundation.service.ts`.
 - Semana de vida, rutina y sesión: `apps/web/app/(member)/semana/SemanaApp.tsx`, `apps/web/components/life/`, `apps/api/src/journey/life/`.
 - Calendario de acciones y organización de `WeekPlan`: `apps/web/components/journey/`, `WeekPlanController`.
 - Planes de la persona y tablero: `JourneyController` y `JourneyService`.
 - Diseño por ámbito: `apps/web/components/member/DesignStudio.tsx` e `InterventionController`.
-- Diagnóstico: `apps/web/app/diagnostico/`, `apps/web/components/diagnostico/`, `DiagnosticController`.
+- Diagnóstico: `apps/web/app/diagnostico/`, `apps/web/features/diagnostic/`, `DiagnosticController`.
 - Perfil: `MasterProfileScreen` lee `GET /journey/intelligence`. La reevaluación está en `/perfil/reevaluar`.
 - Propósito: `DirectionScreen`, `PurposeSheet` y `JourneyController` en `/journey/direction`, `/journey/purpose` y `/journey/synthesis`.
-- IKIGAI: `apps/web/app/ikigai/`, `apps/web/components/ikigai/`, `@mk/ikigai-engine`.
+- IKIGAI: `apps/web/app/ikigai/`, `apps/web/features/ikigai/`, `@mk/ikigai-engine`.
 - Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`. El cliente solo proyecta títulos breves en `apps/web/lib/catalog-presentation.ts`.
 - Formularios y primitivas: `apps/web/components/ui/`. Las pantallas de miembros todavía no las adoptan.
 - Reglas de dominio que no se reescriben desde una pantalla: Matriz v2 en `packages/matrix-engine`, horario persistido en `apps/api/src/journey/life/schedule.ts`.

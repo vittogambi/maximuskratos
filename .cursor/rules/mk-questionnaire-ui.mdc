@@ -1,6 +1,6 @@
 ---
 description: Cuestionario de diagnóstico. Shell .dk-shell. No es la sesión IKIGAI ni una página de marketing.
-globs: "apps/web/app/diagnostico/**/*.{tsx,css},apps/web/components/diagnostico/**/*.{tsx,css}"
+globs: "apps/web/app/diagnostico/**/*.{tsx,css},apps/web/features/diagnostic/**/*.{tsx,css}"
 alwaysApply: false
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playerBackTarget } from '@/components/diagnostico/player-back';
+import { playerBackTarget } from '@/features/diagnostic/player-back';
 
 describe('player back', () => {
   it('from an intro opens the last question of the previous section', () => {

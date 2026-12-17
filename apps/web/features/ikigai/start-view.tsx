@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { IkigaiShell } from '@/components/ikigai/shell';
+import { IkigaiShell } from '@/features/ikigai/shell';
 import { IkigaiRings } from '@/components/member/visuals/MasteryArt';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';

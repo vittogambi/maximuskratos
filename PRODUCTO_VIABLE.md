@@ -583,9 +583,9 @@ Redirecciones viejas, en `next.config.ts`: `/mente`, `/cuerpo`, `/espiritu`, `/a
 
 | Archivo | Función |
 |---|---|
-| `apps/web/components/diagnostico/DiagnosticPlayer.tsx` | Un paso, guardar, salir, continuar. |
-| `apps/web/components/diagnostico/QuestionCard.tsx` | La pregunta y las opciones. |
-| `apps/web/components/diagnostico/player-back.ts` | Volver sin perder el paso. |
+| `apps/web/features/diagnostic/DiagnosticPlayer.tsx` | Un paso, guardar, salir, continuar. |
+| `apps/web/features/diagnostic/QuestionCard.tsx` | La pregunta y las opciones. |
+| `apps/web/features/diagnostic/player-back.ts` | Volver sin perder el paso. |
 | `apps/web/lib/diagnostic-continue.ts` | Dónde retomar. |
 | `apps/api/src/diagnostic/diagnostic.controller.ts` | Rutas de abajo. |
 | `apps/api/src/diagnostic/diagnostic.service.ts` | Sesión, módulo, respuesta. |

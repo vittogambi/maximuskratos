@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DiagnosticStoredScreen } from '@/components/diagnostico/DiagnosticStoredScreen';
+import { DiagnosticStoredScreen } from '@/features/diagnostic/DiagnosticStoredScreen';
 
 export const metadata: Metadata = {
   title: 'Cuestionario guardado',

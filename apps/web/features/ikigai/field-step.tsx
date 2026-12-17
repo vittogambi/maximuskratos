@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { IkigaiIdeaLibrary } from '@/components/ikigai/idea-library';
-import { IkigaiItemEditor } from '@/components/ikigai/item-editor';
-import { IkigaiLensMark } from '@/components/ikigai/lens-mark';
-import { IkigaiCircles } from '@/components/ikigai/ikigai-circles';
+import { IkigaiIdeaLibrary } from '@/features/ikigai/idea-library';
+import { IkigaiItemEditor } from '@/features/ikigai/item-editor';
+import { IkigaiLensMark } from '@/features/ikigai/lens-mark';
+import { IkigaiCircles } from '@/features/ikigai/ikigai-circles';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { TextAreaField } from '@/components/ui/Field';

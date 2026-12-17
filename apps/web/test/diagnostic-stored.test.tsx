@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { DiagnosticStoredScreen } from '@/components/diagnostico/DiagnosticStoredScreen';
+import { DiagnosticStoredScreen } from '@/features/diagnostic/DiagnosticStoredScreen';
 
 vi.mock('next/link', () => ({
   default: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (

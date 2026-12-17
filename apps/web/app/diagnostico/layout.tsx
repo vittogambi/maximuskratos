@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { DiagnosticAccessGate } from '@/components/diagnostico/DiagnosticAccessGate';
+import { DiagnosticAccessGate } from '@/features/diagnostic/DiagnosticAccessGate';
 import { buildPageMetadata } from '@/lib/seo';
 import '@/styles/human-mastery.css';
 import '../ikigai/ikigai.css';

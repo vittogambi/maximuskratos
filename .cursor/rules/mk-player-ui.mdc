@@ -1,6 +1,6 @@
 ---
 description: Sesión IKIGAI independiente. No es el cuestionario ni la página pública de IKIGAI.
-globs: "apps/web/app/ikigai/**/*.{tsx,css},apps/web/components/ikigai/**/*.{tsx,css}"
+globs: "apps/web/app/ikigai/**/*.{tsx,css},apps/web/features/ikigai/**/*.{tsx,css}"
 alwaysApply: false
 ---
 

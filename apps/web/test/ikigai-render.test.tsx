@@ -6,11 +6,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/ikigai/empezar',
   useSearchParams: () => new URLSearchParams(),
 }));
-import { FieldStep } from '@/components/ikigai/field-step';
-import { IkigaiIdeaLibrary } from '@/components/ikigai/idea-library';
-import { ResultView } from '@/components/ikigai/result-view';
-import { IkigaiShell } from '@/components/ikigai/shell';
-import { StartView } from '@/components/ikigai/start-view';
+import { FieldStep } from '@/features/ikigai/field-step';
+import { IkigaiIdeaLibrary } from '@/features/ikigai/idea-library';
+import { ResultView } from '@/features/ikigai/result-view';
+import { IkigaiShell } from '@/features/ikigai/shell';
+import { StartView } from '@/features/ikigai/start-view';
 import type { IkigaiDefinition, IkigaiDraft, IkigaiResult } from '@/lib/ikigai-api';
 import { emptyUiDraft, selectableByField } from '@/lib/ikigai-ui/format';
 

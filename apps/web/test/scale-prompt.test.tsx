@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuestionCard, ShadowResult, buildInitialSelection, isSelectionValid } from '@/components/diagnostico/QuestionCard';
-import { ScaleOptions } from '@/components/diagnostico/options/ScaleOptions';
+import { QuestionCard, ShadowResult, buildInitialSelection, isSelectionValid } from '@/features/diagnostic/QuestionCard';
+import { ScaleOptions } from '@/features/diagnostic/options/ScaleOptions';
 import type { AnswerOptionDto, QuestionDto } from '@/lib/api';
-import { moduleIntroIcon } from '@/components/diagnostico/module-intro-icon';
+import { moduleIntroIcon } from '@/features/diagnostic/module-intro-icon';
 import { SCALE_PROMPTS, WORKBOOK_ENDPOINTS, WORKBOOK_POINT_LABELS } from '@/lib/scale-prompts';
 
 const catalog = JSON.parse(readFileSync(resolve(__dirname, '../../../packages/database/definitions/formulario-completo@6.json'), 'utf8')) as {

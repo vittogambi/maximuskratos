@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { QuestionCard, buildInitialSelection } from '@/components/diagnostico/QuestionCard';
+import { QuestionCard, buildInitialSelection } from '@/features/diagnostic/QuestionCard';
 import { IkigaiCross } from '@/components/journey/IkigaiCross';
 import type { QuestionDto } from '@/lib/api';
 import type { SynthesisPayload } from '@/lib/journey-api';

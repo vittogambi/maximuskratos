@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { IkigaiContrastStep } from '@/components/ikigai/contrast-step';
-import { IkigaiFieldStep } from '@/components/ikigai/field-step';
-import { IkigaiRelateStep } from '@/components/ikigai/relate-step';
-import { IkigaiShell, trackStops } from '@/components/ikigai/shell';
+import { IkigaiContrastStep } from '@/features/ikigai/contrast-step';
+import { IkigaiFieldStep } from '@/features/ikigai/field-step';
+import { IkigaiRelateStep } from '@/features/ikigai/relate-step';
+import { IkigaiShell, trackStops } from '@/features/ikigai/shell';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import {

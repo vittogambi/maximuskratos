@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archetypeSlugFromStored } from '@/components/diagnostico/options/ArchetypeOriginPicker';
+import { archetypeSlugFromStored } from '@/features/diagnostic/options/ArchetypeOriginPicker';
 
 describe('archetypeSlugFromStored', () => {
   it('accepts slug or label from older free text answers', () => {

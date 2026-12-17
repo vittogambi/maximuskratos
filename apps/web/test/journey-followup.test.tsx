@@ -82,7 +82,7 @@ vi.mock('@/lib/journey-api', async () => {
   };
 });
 
-import { DiagnosticPlayer } from '@/components/diagnostico/DiagnosticPlayer';
+import { DiagnosticPlayer } from '@/features/diagnostic/DiagnosticPlayer';
 import { CalendarScreen } from '@/components/journey/CalendarScreen';
 import { WeekReviewScreen } from '@/components/journey/WeekReviewScreen';
 import { IkigaiCross } from '@/components/journey/IkigaiCross';

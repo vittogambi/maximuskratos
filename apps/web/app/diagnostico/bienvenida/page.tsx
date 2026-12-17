@@ -1,4 +1,4 @@
-import { DiagnosticWelcome } from '@/components/diagnostico/DiagnosticWelcome';
+import { DiagnosticWelcome } from '@/features/diagnostic/DiagnosticWelcome';
 
 export default function BienvenidaPage() {
   return <DiagnosticWelcome />;

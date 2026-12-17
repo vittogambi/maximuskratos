@@ -164,9 +164,9 @@ describe('public copy sources', () => {
     const scanned = [
       'lib/ikigai-ui/copy.ts',
       'lib/ikigai-ui/format.ts',
-      'components/ikigai/relate-step.tsx',
-      'components/ikigai/field-step.tsx',
-      'components/ikigai/result-view.tsx',
+      'features/ikigai/relate-step.tsx',
+      'features/ikigai/field-step.tsx',
+      'features/ikigai/result-view.tsx',
       'components/pages/ikigai-content.tsx',
     ].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8'));
     for (const source of scanned) {
