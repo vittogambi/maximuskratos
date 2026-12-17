@@ -54,6 +54,7 @@ export type Anchor = {
   start: string;
   end: string;
   spansNextDay: boolean;
+  label?: string;
 };
 
 export type Schedule =

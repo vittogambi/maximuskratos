@@ -61,6 +61,7 @@ export function scheduleDocToV4(doc: ScheduleDoc | null | undefined): Schedule {
         start: line.start,
         end: line.end,
         spansNextDay: line.spansNextDay,
+        ...(line.label?.trim() ? { label: line.label.trim() } : {}),
       })),
     };
   }

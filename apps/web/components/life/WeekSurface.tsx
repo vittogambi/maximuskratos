@@ -1367,7 +1367,7 @@ function TimeGrid({
                         if (match) onRow(match);
                       }}
                     >
-                      <span className={styles.block24Name}>{labelOf(block.activity.name)}</span>
+                      <span className={styles.block24Name}>{labelOf(match?.name ?? block.activity.name)}</span>
                       {block.height >= 2.8 ? (
                         <span className={styles.block24Time}>
                           {clockText(block.span.start)}–{clockText(block.span.end)}

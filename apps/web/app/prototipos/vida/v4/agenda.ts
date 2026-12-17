@@ -77,6 +77,7 @@ function clockRow(
   start: number,
   end: number,
   spansNextDay: boolean,
+  rangeLabel?: string,
 ): AgendaRow {
   const minutes = end - start;
   const until = spansNextDay && start === 0;
@@ -95,7 +96,7 @@ function clockRow(
   return {
     key: `${activity.id}:${sourceId}:${day}:${start}`,
     activityId: activity.id,
-    name: activity.name,
+    name: rangeLabel?.trim() || activity.name,
     sourceId,
     bucket: 'clock',
     minutes,
@@ -116,13 +117,14 @@ function pushClock(
   start: string,
   end: string,
   spansNextDay: boolean,
+  rangeLabel?: string,
 ) {
   const from = parseClock(start);
   const to = parseClock(end);
   if (from === null || to === null) return;
   if (clockLength(from, to, spansNextDay) <= 0) return;
   for (const piece of clockPieces(day, from, to, spansNextDay, activity.id)) {
-    rows.push(clockRow(activity, sourceId, piece.day, piece.start, piece.end, spansNextDay));
+    rows.push(clockRow(activity, sourceId, piece.day, piece.start, piece.end, spansNextDay, rangeLabel));
   }
 }
 
@@ -134,7 +136,7 @@ function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; p
   const schedule = activity.schedule;
   if (schedule.kind === 'clock') {
     for (const range of schedule.ranges) {
-      for (const day of range.days) pushClock(clock, activity, range.id, day, range.start, range.end, range.spansNextDay);
+      for (const day of range.days) pushClock(clock, activity, range.id, day, range.start, range.end, range.spansNextDay, range.label);
     }
   } else if (schedule.kind === 'duration') {
     for (const day of schedule.days) {
@@ -171,7 +173,7 @@ function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; p
   } else if (schedule.kind === 'weekly_count') {
     for (const anchor of schedule.anchors) {
       if (isTimedAnchor(anchor)) {
-        pushClock(clock, activity, anchor.id, anchor.day, anchor.start, anchor.end, anchor.spansNextDay);
+        pushClock(clock, activity, anchor.id, anchor.day, anchor.start, anchor.end, anchor.spansNextDay, anchor.label);
       } else {
         open.push({
           key: `${activity.id}:${anchor.id}`,

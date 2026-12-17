@@ -2,7 +2,7 @@
 
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useSurfaceContainer } from './surface';
 import styles from './BottomSheet.module.css';
 
@@ -23,6 +23,15 @@ type Props = {
 /** Modal task on mobile: a sheet anchored to the bottom edge. On 768 px and up, a centered dialog. */
 export function BottomSheet({ open, onOpenChange, title, description, children, actions, finalFocus, size = 'default' }: Props) {
   const container = useSurfaceContainer();
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    window.requestAnimationFrame(() => {
+      if (contentRef.current) contentRef.current.scrollTop = 0;
+    });
+  }, [open]);
+
   return (
     <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <Dialog.Portal container={container}>
@@ -42,6 +51,7 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
           </div>
           {children ? (
             <div
+              ref={contentRef}
               className={styles.content}
               onFocusCapture={(event) => {
                 const target = event.target;

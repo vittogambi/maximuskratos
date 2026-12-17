@@ -79,6 +79,9 @@ export function HabitualLibrary({
   // Union of clocked blocks (no double-counting overlaps), flexible minutes separately, unblocked != "tiempo libre"
   const clockedUnion = report.occupiedMinutes;
   const flexibleMinutes = report.estimatedMinutes;
+  const hasUnquantified = incorporated.some(
+    (row) => (row.policy?.schedule.lines.length ?? 0) > 0 && row.policy!.schedule.lines.every((l) => l.kind === 'UNQUANTIFIED'),
+  );
   const unblockedMinutes = Math.max(0, WEEK_MINUTES - clockedUnion);
   const fillPct = Math.min(100, (clockedUnion / WEEK_MINUTES) * 100);
 
@@ -119,7 +122,13 @@ export function HabitualLibrary({
           <i className={styles.barFill} style={{ width: `${fillPct}%` }} />
         </div>
         <div className={styles.metaSplit}>
-          <span>{flexibleMinutes > 0 ? `${formatMinutes(flexibleMinutes)} flexibles` : 'Sin tiempo flexible'}</span>
+          <span>
+            {flexibleMinutes > 0
+              ? `${formatMinutes(flexibleMinutes)} flexibles`
+              : hasUnquantified
+                ? 'Sin duración flexible indicada'
+                : 'Sin tiempo flexible'}
+          </span>
           <span>{`${formatMinutes(unblockedMinutes)} sin bloques fijos`}</span>
         </div>
         {report.conflicts.length > 0 ? (

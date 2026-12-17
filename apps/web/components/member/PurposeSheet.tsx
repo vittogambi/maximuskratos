@@ -511,13 +511,13 @@ export function PurposeSheet() {
           ) : null}
 
           <div className={styles.summaryRow}>
-            <p className={styles.summaryNote}>
-              {workedRows.length === 0
-                ? 'Explora cualquier perspectiva en el orden que tenga sentido para ti.'
-                : workedRows.length === 1
+            {workedRows.length > 0 ? (
+              <p className={styles.summaryNote}>
+                {workedRows.length === 1
                   ? '1 de 9 perspectivas con reflexión guardada.'
                   : `${workedRows.length} de ${rows.length} perspectivas con reflexión guardada.`}
-            </p>
+              </p>
+            ) : null}
             <div className={styles.summaryActions}>
               <ButtonLink variant="secondary" href="/ikigai/empezar">
                 Explorar mi IKIGAI
