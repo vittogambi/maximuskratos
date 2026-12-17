@@ -192,7 +192,7 @@ test('recorrido completo V3.1 con mediciones de altura, interacciones, patrones 
   // 7. Análisis 168 h (observaciones descriptivas + 2 columnas en escritorio sin duplicar budget)
   await expect(page.getByRole('heading', { name: /Tu tiempo, en perspectiva/ })).toBeVisible();
   await expect(page.getByText('115 h').first()).toBeVisible();
-  await expect(page.getByText(/aproximadamente un tercio/i)).toBeVisible();
+  await expect(page.getByText(/de descanso semanal/i).first()).toBeVisible();
   heights['12-analisis-168h'] = await measureHeight(page);
   if (isChromium) {
     await shot(page, '12-analisis-168h-390-viewport', false);

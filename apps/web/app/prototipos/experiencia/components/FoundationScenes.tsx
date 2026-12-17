@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { COMMITMENT_COPY, GROUPS, INDICATORS, TYPE_LABEL, suggestionByKey } from '@/app/prototipos/vida/v4/catalog';
 import { activityLineSummary } from '@/app/prototipos/vida/v4/copy';
@@ -220,8 +221,7 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
           <div className={styles.welcomeCard}>
             <div className={styles.welcomeCardTop}>
               <div>
-                <div className={styles.welcomeHours}>Ejemplo de semana</div>
-                <p className={styles.welcomeSub}>Ilustrativo. Construirás la tuya paso a paso.</p>
+                <div className={styles.welcomeHours}>Así podría verse tu semana</div>
               </div>
               <Calendar size={19} className={styles.welcomeCalIcon} aria-hidden="true" />
             </div>
@@ -253,7 +253,6 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
               <li><i className={styles.dot} style={{ background: '#65b887', marginRight: 0 }} />Actividad física</li>
               <li><i className={styles.dot} style={{ background: '#cfa663', marginRight: 0 }} />Personal</li>
             </ul>
-            <p className={styles.welcomeExampleNote}>Ejemplo ilustrativo de una semana habitual.</p>
           </div>
         </RevealBlock>
       </div>
@@ -345,10 +344,19 @@ function initialSleepPatterns(draft: Draft): SleepPattern[] {
   return [{ id: 'noche', days: [...draft.sleepDays], start: draft.sleepStart, end: draft.sleepEnd }];
 }
 
-function sleepShareText(totalMinutes: number): string {
-  const share = Math.round((totalMinutes / WEEK_MINUTES) * 100);
-  if (share >= 32 && share <= 35) return 'Aproximadamente un tercio de tu semana';
-  return `${share}% de las 168 horas`;
+function sleepShareText(_totalMinutes: number): string | null {
+  return null;
+}
+
+function sleepSpanLine(days: number[], start: string, end: string, overnight: boolean): string {
+  if (!start || !end || days.length === 0) return 'Sin horario';
+  const ordered = [...days].sort((a, b) => a - b);
+  const first = ordered[0] ?? 1;
+  const next = first === 7 ? 1 : first + 1;
+  if (days.length === 1 && overnight) return `${DAY_LABEL[first]} ${start} → ${DAY_LABEL[next].toLowerCase()} ${end}`;
+  if (overnight) return `${sleepNightsHeadline(days, true)}. ${start} → día siguiente ${end}`;
+  if (days.length === 1) return `${DAY_LABEL[first]} ${start} → ${end}`;
+  return `${sleepNightsHeadline(days, false)}, ${start} → ${end}`;
 }
 
 function sleepNightsHeadline(days: number[], overnight = true): string {
@@ -599,8 +607,8 @@ export function SleepClockScene({
                     </strong>
                     <small>
                       {configured
-                        ? `${sleepNightsHeadline(pattern.days, Boolean(overnight))} · ${overnight ? 'Termina al día siguiente' : 'Mismo día civil'}`
-                        : 'Sin configurar'}
+                        ? sleepSpanLine(pattern.days, pattern.start, pattern.end, Boolean(overnight))
+                        : 'Elige días, inicio y fin'}
                     </small>
                   </div>
                 </div>
@@ -626,10 +634,10 @@ export function SleepClockScene({
               </div>
               <div className={styles.patternCardBottom}>
                 <span className={styles.patternRange}>
-                  {configured ? `${pattern.start} a ${pattern.end}` : 'Sin horario'}
+                  {configured ? `${formatMinutes(mins)} cada vez` : 'Sin duración'}
                 </span>
                 <span className={styles.patternHours}>
-                  {configured ? formatMinutes(weeklyTotal) : '0 h'}
+                  {configured ? `${formatMinutes(weeklyTotal)} por semana` : 'Sin resumen'}
                 </span>
               </div>
             </div>
@@ -667,11 +675,20 @@ export function SleepClockScene({
                 </div>
               </div>
 
-              {(editing.isNew || patterns.length > 1) ? (
+                  {(editing.isNew || patterns.length > 1) ? (
                 <div style={{ display: 'grid', gap: '8px' }}>
-                  <span style={{ fontSize: '12.5px', color: 'var(--v3-ink-2)', fontWeight: 560 }}>
-                    Nombre de este tramo (opcional)
-                  </span>
+                  <TextField
+                    label="Nombre de este tramo"
+                    optional
+                    maxLength={40}
+                    placeholder="Siesta, descanso diurno…"
+                    value={d.label ?? ''}
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      setTouched(true);
+                      setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, label: val } } : null));
+                    }}
+                  />
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }} role="group" aria-label="Nombres rápidos del tramo">
                     {REST_LABEL_PRESETS.map((preset) => {
                       const active = (d.label ?? '') === preset;
@@ -693,29 +710,6 @@ export function SleepClockScene({
                       );
                     })}
                   </div>
-                  <input
-                    type="text"
-                    maxLength={40}
-                    aria-label="Nombre personalizado del tramo de descanso"
-                    placeholder="Ej. Siesta, Descanso nocturno, Descanso diurno…"
-                    value={d.label ?? ''}
-                    onChange={(event) => {
-                      const val = event.target.value;
-                      setTouched(true);
-                      setEditing((cur) => (cur ? { ...cur, draft: { ...cur.draft, label: val } } : null));
-                    }}
-                    style={{
-                      width: '100%',
-                      minHeight: 44,
-                      padding: '8px 12px',
-                      borderRadius: 10,
-                      border: '1px solid rgba(255, 255, 255, 0.14)',
-                      background: '#101216',
-                      color: '#f3f1ed',
-                      fontSize: 16,
-                      fontFamily: 'inherit',
-                    }}
-                  />
                 </div>
               ) : null}
 
@@ -723,9 +717,7 @@ export function SleepClockScene({
                 <strong>{configured ? formatMinutes(mins) : 'Sin configurar'}</strong>
                 <span>
                   {configured
-                    ? overnight
-                      ? `${d.start} → ${d.end} del día siguiente`
-                      : `${d.start} → ${d.end}, mismo día`
+                    ? sleepSpanLine(d.days, d.start, d.end, Boolean(overnight))
                     : 'Elige hora de inicio, término y días de inicio'}
                 </span>
               </div>
@@ -1674,7 +1666,7 @@ export function ActivityConfigureScene(props: {
                   >
                     <strong>Hago una pausa para comer</strong>
                     <span style={{ fontSize: 12.5, opacity: 0.85 }}>
-                      Divide Trabajo en los días que coincide: {formatMinutes(pausePreview.effectiveWorkMinutesWeekly)} efectivos de trabajo y {formatMinutes(pausePreview.mealMinutesOnAffectedDaysWeekly)} de comida ({formatMinutes(pausePreview.jointClockMinutesWeekly)} de ocupación conjunta).
+                      La comida parte la jornada solo en los días en que coinciden.
                     </span>
                   </button>
                 ) : null}
@@ -1705,6 +1697,28 @@ export function ActivityConfigureScene(props: {
                   </span>
                 </button>
               </div>
+              {mealChoice === 'pause' && pausePreview?.canSplit ? (
+                <dl
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: 8,
+                    margin: 0,
+                  }}
+                >
+                  {[
+                    ['Jornada', formatMinutes(pausePreview.originalWorkMinutesWeekly)],
+                    ['Pausa', formatMinutes(pausePreview.mealMinutesOnAffectedDaysWeekly)],
+                    ['Trabajo efectivo', formatMinutes(pausePreview.effectiveWorkMinutesWeekly)],
+                    ['Tiempo ocupado', formatMinutes(pausePreview.jointClockMinutesWeekly)],
+                  ].map(([label, value]) => (
+                    <div key={label} style={{ display: 'grid', gap: 2 }}>
+                      <dt style={{ margin: 0, fontSize: 12, color: 'var(--v3-ink-muted, #a6a9b2)' }}>{label}</dt>
+                      <dd style={{ margin: 0, fontSize: 15, fontWeight: 650, color: '#f3f1ed' }}>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
               {mealChoice === 'pause' && pausePreview?.canSplit && props.onApplyWorkPause ? (
                 <Button
                   variant="secondary"
@@ -2426,12 +2440,7 @@ export function InsightScene(props: {
               </div>
               <div className={styles.jointMetric}>
                 <strong>{formatMinutes(insights.restAndWorkMinutes)}</strong>
-                <span>
-                  {((insights.restAndWorkMinutes / WEEK_MINUTES) * 100).toLocaleString('es-CL', {
-                    maximumFractionDigits: 1,
-                  })}
-                  % de tu semana
-                </span>
+                <span>entre descanso y trabajo</span>
               </div>
               <div className={styles.budgetBar} aria-hidden="true">
                 <i

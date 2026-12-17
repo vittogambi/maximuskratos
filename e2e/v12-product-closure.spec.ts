@@ -50,7 +50,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
       await page.goto(`${WEB}/fundacion`, { waitUntil: 'networkidle' });
     }
     await expect(page.getByRole('heading', { name: /Gobierna tu vida/i })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('Ejemplo ilustrativo de una semana habitual.')).toBeVisible();
+    await expect(page.getByText('Así podría verse tu semana')).toBeVisible();
     // 3 repetitive bullets removed
     await expect(page.getByText('Empieza por tu realidad')).toHaveCount(0);
     if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '01-welcome-390.png'), fullPage: true });
@@ -326,7 +326,7 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
     if (await exploreMoreBtn.isVisible()) {
       await exploreMoreBtn.click();
     }
-    const menE1Matches = page.getByText('Responde con intención', { exact: true });
+    const menE1Matches = page.getByText('Responder con más calma', { exact: true });
     expect(await menE1Matches.count()).toBe(1);
     await menE1Matches.first().click();
     if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '08-design-step3-390.png'), fullPage: false });

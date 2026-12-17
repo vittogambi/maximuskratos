@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Clock, Minus, Pencil, Plus, Repeat } from 'lucide-react';
+import { Clock, Pencil, Plus, Repeat } from 'lucide-react';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button } from '@/components/ui/Button';
 import { cardClassName } from '@/components/ui/Card';
 import { CheckboxField } from '@/components/ui/Checkbox';
-import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
-import { TextAreaField, TextField } from '@/components/ui/Field';
+import { NumberField, TextAreaField, TextField } from '@/components/ui/Field';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
 import { cn } from '@/lib/cn';
 import { DesignStepContext } from './DesignStepContext';
@@ -36,9 +36,15 @@ type Props = { design: DesignView; onSaved: (view: DesignView, next?: number) =>
 const MAX_ACTIONS = 6;
 const MAX_OBSTACLES = 3;
 
-function minutes(value: string): number {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) ? parsed : 0;
+function dedicationSummary(schedule: DesignAction['schedule']): string | null {
+  if (schedule.minutesPerOccasion <= 0) return null;
+  if (schedule.kind === 'WEEKLY') {
+    const total = schedule.occasionsPerWeek * schedule.minutesPerOccasion;
+    const sessions = schedule.occasionsPerWeek === 1 ? '1 sesión' : `${schedule.occasionsPerWeek} sesiones`;
+    return `${sessions} × ${schedule.minutesPerOccasion} min = ${total} min por semana`;
+  }
+  if (schedule.kind === 'ONCE') return `1 sesión × ${schedule.minutesPerOccasion} min`;
+  return `${schedule.minutesPerOccasion} min cuando ocurra`;
 }
 
 function scheduleBadges(schedule: DesignAction['schedule']): string[] {
@@ -165,130 +171,95 @@ function ActionEditor({
         onChange={(event) => onChange({ ...action, title: event.target.value })}
       />
 
-      <ChoiceGroup
+      <SegmentedControl
         name={`${id}-kind`}
-        aria-label={`Frecuencia de la acción ${index + 1}`}
+        label="Frecuencia"
         value={schedule.kind}
-        onValueChange={(kind) => {
-          if (kind === 'WEEKLY') onChange({ ...action, schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: schedule.minutesPerOccasion } });
-          else if (kind === 'ONCE') onChange({ ...action, schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: schedule.minutesPerOccasion } });
+        options={scheduleOptions.map((option) => ({ value: option.value, label: option.title }))}
+        onChange={(kind) => {
+          if (kind === 'WEEKLY') onChange({ ...action, schedule: { kind: 'WEEKLY', occasionsPerWeek: schedule.kind === 'WEEKLY' ? schedule.occasionsPerWeek : 1, minutesPerOccasion: schedule.minutesPerOccasion } });
+          else if (kind === 'ONCE') onChange({ ...action, schedule: { kind: 'ONCE', week: schedule.kind === 'ONCE' ? schedule.week : 1, minutesPerOccasion: schedule.minutesPerOccasion } });
           else if (template?.schedule.kind === 'TRIGGER') onChange({ ...action, schedule: { kind: 'TRIGGER', trigger: template.schedule.trigger, minutesPerOccasion: schedule.minutesPerOccasion } });
         }}
-      >
-        {scheduleOptions.map((option) => <ChoiceOption key={option.value} value={option.value} title={option.title} />)}
-      </ChoiceGroup>
+      />
       <div className={styles.row}>
         {schedule.kind === 'WEEKLY' ? (
-          <div style={{ display: 'grid', gap: 6 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Veces por semana</span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <button
-                type="button"
-                aria-label="Restar vez por semana"
-                disabled={schedule.occasionsPerWeek <= 1}
-                onClick={() => onChange({ ...action, schedule: { ...schedule, occasionsPerWeek: Math.max(1, schedule.occasionsPerWeek - 1) } })}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  border: '1px solid rgba(255,255,255,0.14)',
-                  background: '#101216',
-                  color: '#f3f1ed',
-                  display: 'grid',
-                  placeItems: 'center',
-                  cursor: schedule.occasionsPerWeek <= 1 ? 'not-allowed' : 'pointer',
-                  opacity: schedule.occasionsPerWeek <= 1 ? 0.45 : 1,
-                }}
-              >
-                <Minus size={16} aria-hidden="true" />
-              </button>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={7}
-                aria-label="Veces por semana"
-                value={schedule.occasionsPerWeek}
-                onChange={(event) => onChange({ ...action, schedule: { ...schedule, occasionsPerWeek: Math.min(7, Math.max(1, Number(event.target.value) || 1)) } })}
-                style={{
-                  width: 56,
-                  minHeight: 44,
-                  textAlign: 'center',
-                  borderRadius: 10,
-                  border: '1px solid rgba(255,255,255,0.14)',
-                  background: '#101216',
-                  color: '#f3f1ed',
-                  fontSize: 16,
-                  fontWeight: 700,
-                }}
-              />
-              <button
-                type="button"
-                aria-label="Sumar vez por semana"
-                disabled={schedule.occasionsPerWeek >= 7}
-                onClick={() => onChange({ ...action, schedule: { ...schedule, occasionsPerWeek: Math.min(7, schedule.occasionsPerWeek + 1) } })}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  border: '1px solid rgba(255,255,255,0.14)',
-                  background: '#101216',
-                  color: '#f3f1ed',
-                  display: 'grid',
-                  placeItems: 'center',
-                  cursor: schedule.occasionsPerWeek >= 7 ? 'not-allowed' : 'pointer',
-                  opacity: schedule.occasionsPerWeek >= 7 ? 0.45 : 1,
-                }}
-              >
-                <Plus size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          <NumberField
+            label="Veces por semana"
+            unit="veces"
+            min={1}
+            max={21}
+            value={schedule.occasionsPerWeek}
+            onCommit={(next) => {
+              if (next == null) return;
+              const occasionsPerWeek = Math.min(21, Math.max(1, Math.round(next)));
+              onChange({ ...action, schedule: { ...schedule, occasionsPerWeek } });
+            }}
+          />
         ) : null}
         {schedule.kind === 'ONCE' ? (
-          <div style={{ display: 'grid', gap: 6 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>¿En qué semana?</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="radiogroup" aria-label="¿En qué semana?">
-              {Array.from({ length: horizon }, (_, n) => n + 1).map((n) => {
-                const active = schedule.week === n;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => onChange({ ...action, schedule: { ...schedule, week: n } })}
-                    style={{
-                      minHeight: 40,
-                      padding: '6px 12px',
-                      borderRadius: 10,
-                      border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                      background: active ? 'rgba(221,184,120,0.16)' : '#101216',
-                      color: active ? '#f8e5bf' : '#f3f1ed',
-                      font: 'inherit',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {n === 1 ? 'Semana 1' : `Semana ${n}`}
-                  </button>
-                );
-              })}
+          horizon <= 4 ? (
+            <SegmentedControl
+              name={`${id}-week`}
+              label="¿En qué semana?"
+              value={String(schedule.week)}
+              options={Array.from({ length: horizon }, (_, n) => ({ value: String(n + 1), label: `Semana ${n + 1}` }))}
+              onChange={(value) => onChange({ ...action, schedule: { ...schedule, week: Number(value) } })}
+            />
+          ) : (
+            <div style={{ display: 'grid', gap: 6 }}>
+              <span style={{ fontSize: 14.5, fontWeight: 600 }}>¿En qué semana?</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="radiogroup" aria-label="¿En qué semana?">
+                {Array.from({ length: horizon }, (_, n) => n + 1).map((n) => {
+                  const active = schedule.week === n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => onChange({ ...action, schedule: { ...schedule, week: n } })}
+                      style={{
+                        minHeight: 44,
+                        padding: '6px 12px',
+                        borderRadius: 10,
+                        border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
+                        background: active ? 'rgba(221,184,120,0.16)' : '#101216',
+                        color: active ? '#f8e5bf' : '#f3f1ed',
+                        font: 'inherit',
+                        fontSize: 14,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {`Semana ${n}`}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )
         ) : null}
         {schedule.kind === 'TRIGGER' ? <p className={styles.meta}>{schedule.trigger}. No tiene días fijos.</p> : null}
-        <TextField
-          label="Minutos"
-          inputMode="numeric"
-          value={String(schedule.minutesPerOccasion)}
-          onChange={(event) => onChange({ ...action, schedule: { ...schedule, minutesPerOccasion: minutes(event.target.value) } })}
+        <NumberField
+          label="Duración de cada sesión"
+          unit="min"
+          min={1}
+          max={600}
+          value={schedule.minutesPerOccasion > 0 ? schedule.minutesPerOccasion : null}
+          error={flagged && schedule.minutesPerOccasion < 1 ? 'Indica cuánto dura cada sesión.' : undefined}
+          onCommit={(next) => {
+            if (next == null) return;
+            const minutesPerOccasion = Math.min(600, Math.max(1, Math.round(next)));
+            onChange({ ...action, schedule: { ...schedule, minutesPerOccasion } });
+          }}
         />
       </div>
+      {dedicationSummary(schedule) ? <p className={styles.meta}>{dedicationSummary(schedule)}</p> : null}
 
       <TextField
-        label="¿Cuándo? (opcional)"
+        label="¿Cuándo?"
+        optional
         value={action.cue ?? ''}
         maxLength={200}
         placeholder="Después de cenar. El día lo eliges en la semana."
@@ -303,7 +274,8 @@ function ActionEditor({
         onChange={(event) => onChange({ ...action, doneWhen: event.target.value })}
       />
       <TextField
-        label="El paso mínimo (opcional)"
+        label="El paso mínimo"
+        optional
         value={action.minimum ?? ''}
         maxLength={500}
         onChange={(event) => onChange({ ...action, minimum: event.target.value })}

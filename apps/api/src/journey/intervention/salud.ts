@@ -12,7 +12,7 @@ const care = 'Si hay dolor o una indicación médica, sigue esa indicación. Est
 const templates: Template[] = [
   {
     id: 'SAL-A1', version: VERSION, group: 'A', goal: 'entrenar',
-    title: 'Incorpora el movimiento a tu semana',
+    title: 'Moverte en la semana',
     seeks: 'Reserva tiempo para realizar actividad física de forma constante y a tu ritmo.',
     action: 'Elige la actividad y hazla en los días que marcaste.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 3, minutesPerOccasion: 30 },

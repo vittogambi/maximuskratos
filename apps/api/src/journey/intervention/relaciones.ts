@@ -51,7 +51,7 @@ const templates: Template[] = [
   },
   {
     id: 'REL-C1', version: VERSION, group: 'C', goal: 'circulo',
-    title: 'Elige cómo y con quién compartir tu tiempo',
+    title: 'Elige con quién compartir tu tiempo',
     seeks: 'Prioriza los vínculos que te aportan bienestar y reduce los espacios que te desgastan.',
     action: 'Nombra un encuentro que te resta y uno que te suma. Esta semana cambia uno de los dos.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 15 },

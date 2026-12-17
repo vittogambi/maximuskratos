@@ -35,7 +35,7 @@ const templates: Template[] = [
   },
   {
     id: 'FIN-C1', version: VERSION, group: 'C', goal: 'gastos',
-    title: 'Identifica tus gastos imprevistos',
+    title: 'Ver los gastos imprevistos',
     seeks: 'Registra los gastos no planificados y toma conciencia de tus patrones de consumo.',
     action: 'Cuando aparezca un gasto que no estaba previsto, anótalo ese día: qué fue y cuánto.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 5, minutesPerOccasion: 5 },

@@ -96,10 +96,10 @@ afterEach(() => {
 describe('Paso 1 de Diseñar', () => {
   it('pone la pregunta en primer plano y oculta el vínculo permanente a Descubrir', () => {
     renderStep();
-    expect(screen.getByRole('heading', { name: '¿Qué te gustaría mejorar?' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '¿Qué quieres cambiar?' })).toBeTruthy();
     expect(screen.getByText('Describe una situación concreta que quieras cambiar.')).toBeTruthy();
     expect(screen.getByLabelText('El cambio que buscas')).toBeTruthy();
-    expect(document.querySelector('label[for="design-change"]')?.className).toContain('mk-mx-sr-only');
+    expect(document.querySelector('label[for="design-change"]')?.className ?? '').not.toContain('mk-mx-sr-only');
     expect(screen.queryByText(/Tipo de cambio/)).toBeNull();
     expect(screen.queryByText(/Ver preguntas/)).toBeNull();
     expect(screen.queryByText('Guardar y responder')).toBeNull();

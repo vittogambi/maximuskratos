@@ -4,6 +4,44 @@
   min-width: 0;
 }
 
+.compact {
+  gap: 6px;
+}
+
+.compact:not(:has(.gridMonth)) {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: 'prev days next';
+  align-items: center;
+  column-gap: 4px;
+}
+
+.compact:not(:has(.gridMonth)) .bar,
+.compact:not(:has(.gridMonth)) .controls {
+  display: contents;
+}
+
+.compact:not(:has(.gridMonth)) .controls button:nth-child(1) {
+  grid-area: prev;
+}
+
+.compact:not(:has(.gridMonth)) .controls button:nth-child(2) {
+  display: none;
+}
+
+.compact:not(:has(.gridMonth)) .controls button:nth-child(3) {
+  grid-area: next;
+}
+
+.compact:not(:has(.gridMonth)) .grid {
+  grid-area: days;
+}
+
+.compact .day {
+  min-height: 48px;
+  padding: 4px 1px 3px;
+}
+
 .bar {
   display: flex;
   align-items: center;

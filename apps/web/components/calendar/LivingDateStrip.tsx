@@ -71,6 +71,8 @@ export type LivingDateStripProps = {
   viewMode?: 'week' | 'month';
   onViewModeChange?: (mode: 'week' | 'month') => void;
   showLegend?: boolean;
+  /** Hides the repeated month label and tightens the day cells. */
+  density?: 'regular' | 'compact';
 };
 
 export function LivingDateStrip({
@@ -86,6 +88,7 @@ export function LivingDateStrip({
   viewMode: controlledView,
   onViewModeChange,
   showLegend = true,
+  density = 'regular',
 }: LivingDateStripProps) {
   const [internalView, setInternalView] = useState<'week' | 'month'>('week');
   const [legendExpanded, setLegendExpanded] = useState(false);
@@ -137,9 +140,9 @@ export function LivingDateStrip({
   };
 
   return (
-    <div className={styles.wrap} aria-label="Calendario de días">
+    <div className={`${styles.wrap} ${density === 'compact' ? styles.compact : ''}`} aria-label="Calendario de días">
       <div className={styles.bar}>
-        {(() => {
+        {density === 'compact' ? null : (() => {
           const full = formatMonthYearUpper(selectedDate);
           const parts = full.split(' ');
           const abbr = parts.length >= 2 ? `${parts[0]!.slice(0, 3)} ${parts[parts.length - 1]}` : full;

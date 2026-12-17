@@ -531,8 +531,7 @@ export function buildTimeObservations(
   const workMins = work ? (report.byActivity[work.id]?.reserved ?? 0) + (report.byActivity[work.id]?.estimated ?? 0) : 0;
   if (restMins > 0 && workMins > 0 && overlapGap === 0) {
     const joint = restMins + workMins;
-    const share = ((joint / (7 * 24 * 60)) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 });
-    obs.push(`Descanso y trabajo concentran juntos ${fmt(joint)}, el ${share}% de tu semana.`);
+    obs.push(`Descanso y trabajo concentran juntos ${fmt(joint)}.`);
   }
 
   // 2. Day-to-day clocked variance

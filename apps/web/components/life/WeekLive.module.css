@@ -362,6 +362,40 @@
   text-transform: uppercase;
 }
 
+.dateNav {
+  min-width: 0;
+}
+
+.previewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 10px 6px 12px;
+  border-radius: 12px;
+  background: var(--mk-surface, #14161a);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+}
+
+.previewBar p {
+  margin: 0;
+  color: var(--color-text-secondary, #a6a9b2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.previewBarTitle {
+  color: var(--color-text, #f4f0e8);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.previewAction {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 /* ─── Structured-Style Agenda List ─── */
 .dayHeading {
   margin: 0 0 10px;
@@ -1290,6 +1324,50 @@
 }
 
 @media (max-width: 767px) {
+  .frame {
+    gap: 8px;
+  }
+
+  .head {
+    gap: 4px;
+  }
+
+  .monthKicker {
+    display: none;
+  }
+
+  .title {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .controlsRow {
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .leftControls {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .scope {
+    max-width: none;
+    width: 100%;
+  }
+
+  .scope button,
+  .mobileViewBar button,
+  .viewMenuToggle,
+  .addPrimaryBtn,
+  .navBtn {
+    min-height: 44px;
+  }
+
+  .addPrimaryBtn {
+    height: 44px;
+  }
+
   .gridCard[data-cols='7'],
   .gridCard[data-cols='3'],
   .inlineNavGroup,
@@ -1833,8 +1911,35 @@
 
 .mobileMapCols {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: 22px repeat(7, minmax(0, 1fr));
   gap: 6px;
+}
+
+.mobileMapRail {
+  border-color: transparent;
+  background: transparent;
+  cursor: default;
+  padding-inline: 0;
+}
+
+.mobileMapRail .mobileMapDow,
+.mobileMapRail .mobileMapNum {
+  visibility: hidden;
+}
+
+.mobileMapRailTrack {
+  position: relative;
+  height: 112px;
+  color: var(--color-text-muted, #8b909c);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileMapRailTrack i {
+  position: absolute;
+  right: 0;
+  font-style: normal;
+  transform: translateY(-50%);
 }
 
 .mobileMapColBtn {

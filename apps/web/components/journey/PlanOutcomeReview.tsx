@@ -113,7 +113,7 @@ export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved 
             <p className={styles.meta}>Revisión del resultado prevista para el {checkLabel}.</p>
           ) : null}
           <Button variant="ghost" className={styles.alignStart} onClick={() => setExpanded(true)}>
-            Registrar evidencia anticipada
+            Anotar lo que ya puedes comprobar
           </Button>
         </>
       ) : null}

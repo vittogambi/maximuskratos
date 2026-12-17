@@ -243,8 +243,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'MEN-E1', version: INTERVENTION_VERSION, group: 'E', goal: 'responder',
-    title: 'Responde con intención',
-    seeks: 'Haz una pausa antes de reaccionar y elige cómo quieres responder.',
+    title: 'Responder con más calma',
+    seeks: 'Haz una pausa antes de reaccionar en situaciones difíciles.',
     action: 'Anota una situación difícil: qué sentiste y cómo elegiste responder. Puede ser después y en privado; no necesitas hablar con nadie.',
     schedule: { kind: 'WEEKLY', occasionsPerWeek: 4, minutesPerOccasion: 5 },
     minimum: { text: 'Dos registros de 3 minutos en la semana.', occasionsPerWeek: 2, minutesPerOccasion: 3 },

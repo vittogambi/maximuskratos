@@ -244,7 +244,7 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         </Button>
 
         <header className={`mk-ds-step1__intro ${styles.intro}`}>
-          <h2 id="design-change-question" className={`mk-ds-question ${styles.question}`}>¿Qué te gustaría mejorar?</h2>
+          <h2 id="design-change-question" className={`mk-ds-question ${styles.question}`}>¿Qué quieres cambiar?</h2>
           <p className={`mk-ds-help ${styles.support}`}>
             Describe una situación concreta que quieras cambiar.
           </p>
@@ -255,7 +255,6 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
             ref={changeRef}
             id="design-change"
             label="El cambio que buscas"
-            hideLabel
             error={error === 'Escribe qué te gustaría cambiar.' ? error : undefined}
             aria-describedby={fromExploration && change.trim() ? 'design-change-explore' : undefined}
             rows={4}

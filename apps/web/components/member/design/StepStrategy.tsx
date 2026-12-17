@@ -250,7 +250,7 @@ export function StepStrategy({ design, onSaved }: Props) {
                     key={row.templateId}
                     icon={<MkIcon concept={templateIconConcept(item.id)} size={18} />}
                     title={item.title}
-                    description={item.action}
+                    description={item.seeks}
                     selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
                     onSelect={() => chooseTemplate(item)}
                   >
@@ -292,7 +292,7 @@ export function StepStrategy({ design, onSaved }: Props) {
                         key={item.id}
                         icon={<MkIcon concept={templateIconConcept(item.id)} size={18} />}
                         title={item.title}
-                        description={item.action}
+                        description={item.seeks}
                         selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
                         onSelect={() => chooseTemplate(item)}
                       />

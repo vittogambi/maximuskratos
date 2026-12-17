@@ -125,7 +125,7 @@ function rowText(row: AgendaRow): { start: string; end: string; title: string; d
     start: from ?? row.label,
     end: to ?? '',
     title,
-    detail: row.bucket === 'clock' ? 'Horario habitual' : row.detail,
+    detail: row.bucket === 'clock' ? 'Horario previsto' : row.detail,
     badge: formatMinutes(row.minutes),
   };
 }
@@ -361,7 +361,7 @@ export function WeekSurface({
                 : weekMode === 'lived'
                   ? 'Lo que registraste y reflexionaste en estas fechas.'
                   : absent
-                    ? 'Vista previa de tu rutina para estas fechas.'
+                    ? 'Preparar esta semana no cambia tu rutina habitual.'
                     : 'Organiza fechas concretas sin cambiar tu rutina habitual.'}
             </p>
           </div>
@@ -501,6 +501,42 @@ export function WeekSurface({
             ) : null}
           </div>
         </div>
+
+        {scope === 'dated' && (!unifiedGridMode || calView === 'month') ? (
+          <div className={styles.dateNav}>
+            <LivingDateStrip
+              todayIso={today}
+              selectedDate={selectedIso}
+              onSelectDate={(iso) => {
+                handleSelectCalendarIso(iso);
+                if (unifiedGridMode && calView === 'month') setCalView('week');
+              }}
+              summaries={calSummaries}
+              layoutContext="week-surface"
+              viewMode={calView}
+              onViewModeChange={setCalView}
+              showMonthToggle={false}
+              showLegend={false}
+              density="compact"
+            />
+          </div>
+        ) : scope === 'habitual' && period !== 'week' && presentation !== 'summary' ? (
+          <div className={styles.days} role="group" aria-label="Día">
+            {WEEKDAYS.map((day) => (
+              <button
+                key={day}
+                type="button"
+                className={styles.day}
+                aria-pressed={day === focusDay}
+                aria-label={DAY_LABEL[day]}
+                onClick={() => onFocusDay(day)}
+              >
+                <small>{DAY_SHORT[day]}</small>
+                <span>{weekStart ? isoFromWeekday(weekStart, day).slice(8) : day}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {/* Stable 3-column primary view bar: Día (24h timeline) | Agenda (list) | Semana (7-day map / desktop grid) */}
         {!(scope === 'dated' && weekMode === 'lived') ? (
@@ -645,37 +681,24 @@ export function WeekSurface({
           </div>
         </BottomSheet>
 
-        {/* Single date header: in desktop Week+Grid mode, TimeGrid renders the unified marker header; show LivingDateStrip only when Month is toggled or in list/day/lived views */}
-        {scope === 'dated' && (!unifiedGridMode || calView === 'month') ? (
-          <div style={{ marginTop: 4 }}>
-            <LivingDateStrip
-              todayIso={today}
-              selectedDate={selectedIso}
-              onSelectDate={(iso) => {
-                handleSelectCalendarIso(iso);
-                if (unifiedGridMode && calView === 'month') setCalView('week');
-              }}
-              summaries={calSummaries}
-              layoutContext="week-surface"
-              viewMode={calView}
-              onViewModeChange={setCalView}
-            />
-          </div>
-        ) : scope === 'habitual' && period !== 'week' && presentation !== 'summary' ? (
-          <div className={styles.days} role="group" aria-label="Día">
-            {WEEKDAYS.map((day) => (
-              <button
-                key={day}
-                type="button"
-                className={styles.day}
-                aria-pressed={day === focusDay}
-                aria-label={DAY_LABEL[day]}
-                onClick={() => onFocusDay(day)}
+        {absent && scope === 'dated' && weekMode !== 'lived' ? (
+          <div className={styles.previewBar}>
+            <div>
+              <p className={styles.previewBarTitle}>Vista previa de tu rutina</p>
+              <p>Prepara estas fechas para hacer cambios.</p>
+            </div>
+            {onPrepare ? (
+              <Button
+                className={styles.previewAction}
+                variant="primary"
+                aria-label="Preparar estas fechas"
+                loading={pendingControl === 'open'}
+                disabled={pendingControl !== null && pendingControl !== 'open'}
+                onClick={onPrepare}
               >
-                <small>{DAY_SHORT[day]}</small>
-                <span>{weekStart ? isoFromWeekday(weekStart, day).slice(8) : day}</span>
-              </button>
-            ))}
+                Preparar
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </header>
@@ -687,23 +710,6 @@ export function WeekSurface({
             {onRetryWeek ? (
               <Button variant="secondary" onClick={onRetryWeek}>
                 Reintentar esta semana
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {absent && scope === 'dated' && weekMode !== 'lived' ? (
-          <div className={styles.banner}>
-            <p className={styles.kicker}>Vista previa</p>
-            <p>Prepara estas fechas para ubicar sesiones o hacer cambios puntuales sin alterar tu rutina habitual.</p>
-            {onPrepare ? (
-              <Button
-                variant="primary"
-                loading={pendingControl === 'open'}
-                disabled={pendingControl !== null && pendingControl !== 'open'}
-                onClick={onPrepare}
-              >
-                {`Usar mi rutina del ${shortTitle(weekStart)}`}
               </Button>
             ) : null}
           </div>
@@ -791,17 +797,6 @@ export function WeekSurface({
   );
 }
 
-function shortTitle(weekStart: string): string {
-  if (!weekStart) return 'esta semana';
-  const end = isoFromWeekday(weekStart, 7);
-  const startDay = Number(weekStart.slice(8));
-  const endDay = Number(end.slice(8));
-  const month = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][
-    Number(weekStart.slice(5, 7)) - 1
-  ];
-  return `${startDay} al ${endDay} de ${month}`;
-}
-
 function activityOwner(activities: Activity[], id: string): Activity | undefined {
   return activities.find((row) => row.id === id);
 }
@@ -880,7 +875,7 @@ function DayList({
                       type="button"
                       className={`${styles.row} ${isInProgress ? styles.rowActiveNow : ''}`}
                       onClick={() => onRow(row)}
-                      aria-label={`${text.title}, ${text.start} a ${text.end}${isInProgress && now !== null ? `, en curso a las ${clockText(now)}` : ''}, ${text.detail}`}
+                      aria-label={`${text.title}, ${text.start} a ${text.end}, ${text.badge}${isInProgress ? ', previsto para ahora' : ''}, ${isInProgress ? 'Previsto para ahora' : text.detail}`}
                     >
                       <i className={styles.rail} style={{ background: color }} />
                       <span
@@ -892,11 +887,11 @@ function DayList({
                       <span className={styles.rowCopy}>
                         <span className={styles.rowTitle}>{text.title}</span>
                         <span className={styles.rowDetail}>
-                          {isInProgress && now !== null ? `En curso, ${clockText(now)}` : text.detail}
+                          {isInProgress ? 'Previsto para ahora' : text.detail}
                         </span>
                       </span>
-                      <span className={isInProgress ? styles.inProgressBadge : styles.meta}>
-                        {isInProgress ? 'En curso' : text.badge}
+                      <span className={styles.meta}>
+                        {text.badge}
                       </span>
                     </button>
                   </div>
@@ -1218,7 +1213,7 @@ function TimeGrid({
       ) : null}
 
       {/* Scrollable 24-hour proportional canvas */}
-      <div className={styles.gridScroll} ref={scrollRef}>
+      <div className={styles.gridScroll} ref={scrollRef} data-testid="week-time-grid">
         <div className={styles.grid24} style={{ ['--days' as string]: String(days.length) }}>
           <div className={styles.gutter24} aria-hidden="true">
             {hours24.map((hour) => (
@@ -1802,6 +1797,12 @@ function MobileWeekMap({
   onPickDay: (day: number) => void;
   onOpenFree: () => void;
 }) {
+  const legendTypes = new Map<ActivityType, string>();
+  for (const day of WEEKDAYS) {
+    for (const block of blocksOnDay(activities, day)) {
+      if (!legendTypes.has(block.activity.type)) legendTypes.set(block.activity.type, TYPE_LABEL[block.activity.type]);
+    }
+  }
   return (
     <section className={styles.mobileWeekMap} aria-label="Mapa compacto de la semana" data-testid="mobile-week-map">
       <div className={styles.mobileMapCard}>
@@ -1810,6 +1811,15 @@ function MobileWeekMap({
           <span>00 a 24 h</span>
         </div>
         <div className={styles.mobileMapCols}>
+          <div className={`${styles.mobileMapColBtn} ${styles.mobileMapRail}`} aria-hidden="true">
+            <span className={styles.mobileMapDow}>L</span>
+            <span className={styles.mobileMapNum}>00</span>
+            <span className={styles.mobileMapRailTrack}>
+              <i style={{ top: '25%' }}>06</i>
+              <i style={{ top: '50%' }}>12</i>
+              <i style={{ top: '75%' }}>18</i>
+            </span>
+          </div>
           {WEEKDAYS.map((day) => {
             const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
             const dayBlocks = blocksOnDay(activities, day);
@@ -1843,6 +1853,16 @@ function MobileWeekMap({
           })}
         </div>
         <p className={styles.mobileMapHint}>Pulsa cualquier día para ver y organizar sus horarios.</p>
+        {legendTypes.size > 0 ? (
+          <ul className={styles.gridLegend} aria-label="Categorías del mapa">
+            {[...legendTypes.entries()].map(([type, label]) => (
+              <li key={type}>
+                <i className={styles.dot} style={{ background: typeColor(type), marginRight: 0 }} />
+                {label}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       {freeSessions.length > 0 ? (
