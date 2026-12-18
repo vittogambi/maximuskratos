@@ -5,7 +5,7 @@ export function isMemberNavActive(pathname: string, href: string): boolean {
     case '/perfil':
       return pathname.startsWith('/perfil');
     case '/memoria':
-      return pathname.startsWith('/memoria') || pathname.startsWith('/diagnostico/resultado');
+      return pathname.startsWith('/memoria');
     case '/explorar':
       return pathname.startsWith('/explorar') || pathname.startsWith('/ambito/');
     case '/panel':
@@ -19,7 +19,7 @@ export function isMemberNavActive(pathname: string, href: string): boolean {
     case '/proposito':
       return pathname.startsWith('/proposito') || pathname.startsWith('/ikigai');
     case '/cuenta':
-      return false;
+      return pathname.startsWith('/cuenta');
     default:
       return pathname.startsWith(`${href}/`);
   }

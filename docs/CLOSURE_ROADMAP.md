@@ -78,9 +78,9 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 
 ### Cuenta, navegación, público y administración
 
-- **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** (A · Fase 6) — `CuentaContent`, `MembershipScreen`, `NotificationPreferencesScreen`. Estado: `Auditada` (DEC-11: acceso anticipado, sin cobro ni push productivo).
-- **Shell, navegación y errores globales** (D · Fase 6) — `AppShell`, `MemberSideNav`, `BottomTabBar`, `FoundationMemberGate`, `not-found.tsx`, `error.tsx`/`global-error.tsx` (pendientes). Estado: `Auditada`.
-- **Marketing público `(public)`** (A · Fase 6) — `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos`, `/ikigai`. Estado: `Auditada`.
+- **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** (A · Fase 6) — `CuentaContent`, `MembershipScreen`, `NotificationPreferencesScreen`. Estado: `Verificada` (DEC-11: acceso anticipado honesto sin cobro ni push productivo; navegación activa en subrutas corregida; capturas 390/1440 en `docs/ui/evidence/fase-6/`).
+- **Shell, navegación y errores globales** (D · Fase 6) — `AppShell`, `MemberSideNav`, `BottomTabBar`, `FoundationMemberGate`, `not-found.tsx`, `error.tsx`, `global-error.tsx`. Estado: `Verificada` (boundaries `error.tsx` y `global-error.tsx` creados; `member-nav.ts` corregido para `/cuenta/*` y `/diagnostico/resultado`).
+- **Marketing público `(public)`** (A · Fase 6) — `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos`, `/ikigai`. Estado: `Auditada` (verificación final en Fase 7).
 - **Admin operativo** (`/admin/**`, fuera de recorrido de miembros) (A · Fase 6) — smoke de acceso y lectura para lanzamiento. Estado: `Auditada`.
 - **Admin Lab** (`/admin/lab/**`) (E · fuera de alcance) — redirige a `/admin`. Estado: `Cerrada`.
 
@@ -117,8 +117,8 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Cerrada` (DEC-07 aplicado: `LifeHome` unificado con continuidad, retorno, borrador pendiente y tarjeta compacta de Autoconocimiento; copy natural; tokens CSS; 8 capturas 390/1440 inspeccionadas en `docs/ui/evidence/fase-3-after/`).
 - **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Cerrada` en alcance independiente de decisiones metodológicas (DEC-01 a DEC-04 respetadas, contenido metodológico y semántica de opciones intactos; gate de Fundación en `/diagnostico`, puentes opcionales a `/disenar` en `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`, estado de transición en `ModuleOutro`; capturas en `docs/ui/evidence/fase-4/`).
 - **Paquete 5A · Perfil Maestro y Mi recorrido**: `Cerrada` (P0-06 y P1-06 resueltos: `comparableSnapshot`, `ProfileEvolution`, rutina habitual, `TERRITORY_CUT` y planes cerrados sin logro en timeline, `take: 25` en `memory()`, manejo de fallo parcial sin vacío falso, copy «Mi recorrido» y enlace `/explorar`; 13/13 vitest + capturas 390/1440 en `docs/ui/evidence/fase-5-after/`).
-- **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `En implementación`.
-- **Paquete 7A · Validación final integrada y cierre documental**: `Pendiente`.
+- **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Verificada` en alcance central (`error.tsx`, `global-error.tsx`, `member-nav.ts`, Cuenta/Membresía/Notificaciones, Login/Forgot/404; capturas en `docs/ui/evidence/fase-6/`). Quedan los ajustes visuales residuales listados abajo y validación integrada para Fase 7.
+- **Paquete 7A · Validación final integrada y cierre documental**: `Lista para ejecutar` (siguiente paquete).
 
 ### Pendientes explícitos para Fase 7 / preparación de lanzamiento público
 - Verificación en hardware físico (iPhone Safari, Android Chrome, VoiceOver, TalkBack).
