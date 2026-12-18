@@ -105,7 +105,7 @@ import { readOwnPlan } from './own-plan';
 import { directionSeed } from './purpose-link';
 import { weekCounts } from './week-count';
 import { buildOccasionSummary } from './calendar-occasion-summary';
-import { flexOccasionCapReached, isOccasionRegistrationDay, resolveSchedule } from './action-schedule';
+import { duplicateFixedDayRecord, flexOccasionCapReached, isOccasionRegistrationDay, resolveSchedule } from './action-schedule';
 import { appendScheduleVersion, loadActionSchedules } from './action-schedules.db';
 import { actionPatchesFromProposals, planPatchFromProposals } from './plan-proposal-apply';
 import { inferPlanTerritory } from './plan-territory-assignment';
@@ -1750,6 +1750,17 @@ export class JourneyService {
       const weekEnd = this.addDays(week, 6);
       if (!isOccasionRegistrationDay(legacy, schedules, week, weekEnd, input.day)) {
         throw new ConflictException({ message: 'Esta acción no estaba prevista para ese día.', code: 'NOT_AN_OCCASION' });
+      }
+      const resolved = resolveSchedule(legacy, schedules, input.day);
+      if (!prior && duplicateFixedDayRecord(resolved.kind, occurrenceKey, await this.prisma.actionRecord.findMany({
+        where: { actionId: input.actionId, day: input.day },
+        select: { occurrenceKey: true },
+      }))) {
+        throw new ConflictException({
+          message: 'Ya hay un registro de esta acción en ese día. Revisa la información actual antes de guardar.',
+          code: 'STALE_RECORD',
+          revision: null,
+        });
       }
       const weekRecords = await this.prisma.actionRecord.findMany({
         where: {

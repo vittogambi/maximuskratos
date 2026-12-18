@@ -27,6 +27,8 @@ import type { ActivityType, Incorporation } from '@/lib/life/model';
 import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
 import { analyzeWeek, formatMinutes, type ConflictPair } from '@/lib/life/time';
 import { LineSheet, type Draft } from '@/features/week/editor/LineSheet';
+import { RowScopeSheet } from '@/features/week/editor/RowScopeSheet';
+import { rowEditScope, type RowScope } from '@/features/week/editor/row-scope';
 import { SessionEditor } from '@/features/week/editor/SessionEditor';
 import {
   WeekSkeleton,
@@ -141,6 +143,9 @@ export function SemanaApp() {
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
+  const [scopeTarget, setScopeTarget] = useState<{ activityId: string; name: string; dayIso: string | null } | null>(null);
+  const [scopeKind, setScopeKind] = useState<Exclude<RowScope, { kind: 'session' }> | null>(null);
+  const [routineFromCalendar, setRoutineFromCalendar] = useState(false);
   const [conflict, setConflict] = useState<ConflictPair | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [weekMissing, setWeekMissing] = useState<string | null>(null);
@@ -454,8 +459,8 @@ export function SemanaApp() {
     return { clocked: slice.clockedMinutes, open: slice.openMinutes, undescribed: slice.undescribedMinutes };
   }
 
-  async function prepareWeek() {
-    if (!token || !liveSnapshot || flight.current) return;
+  async function prepareWeek(): Promise<SnapshotResponse | null> {
+    if (!token || !liveSnapshot || flight.current) return null;
     if (!openKey.current) openKey.current = commandKey('open');
     const result = await commit('open', '/life/weeks/open', {
       commandKey: openKey.current,
@@ -464,7 +469,7 @@ export function SemanaApp() {
     const saved = result.body && 'mode' in result.body ? (result.body as unknown as SnapshotResponse) : null;
     if (saved?.mode === 'REALIZED') {
       openKey.current = null;
-      return;
+      return saved;
     }
     if (result.unknown) {
       const fresh = await getLife(token, '/life/snapshot');
@@ -472,8 +477,10 @@ export function SemanaApp() {
       if (!fresh.unknown && fresh.status < 400 && snap.mode === 'REALIZED') {
         setSnapshot(snap);
         openKey.current = null;
+        return snap;
       }
     }
+    return null;
   }
 
   async function writePlace(
@@ -482,7 +489,7 @@ export function SemanaApp() {
     control: 'save' | 'replace' | 'clear-hour',
     expectedRevisionOverride?: number,
   ): Promise<{ ok: boolean; conflict?: boolean; revision?: number }> {
-    if (!liveSnapshot) return { ok: false };
+    if (!liveSnapshot || session.shield) return { ok: false };
     const iso = isoFromWeekday(liveSnapshot.weekStart, draft.day);
     const payload = {
       expectedRevision: expectedRevisionOverride ?? session.revision,
@@ -528,7 +535,7 @@ export function SemanaApp() {
   function handleProposeMove(proposal: DragMoveProposal) {
     if (surface !== 'dated' || readOnly || liveSnapshot?.mode === 'ABSENT') return;
     const targetSession = sessions.find((row) => row.id === proposal.sourceId);
-    if (!targetSession) return;
+    if (!targetSession || targetSession.shield) return;
     setMoveError(null);
     setMoveProposal({
       session: targetSession,
@@ -610,6 +617,7 @@ export function SemanaApp() {
   }
 
   async function writeSimple(session: WeekSession, path: 'unanchor' | 'cancel', expect: { day: string | null; start: string | null; status?: string }) {
+    if (session.shield) return;
     const result = await commit(path, `/life/occurrences/${session.id}/${path}`, {
       commandKey: commandKey(path),
       expectedRevision: session.revision,
@@ -627,15 +635,44 @@ export function SemanaApp() {
   }
 
   function onAgendaRow(row: AgendaRow) {
-    if (surface === 'dated') {
-      const session = sessions.find((item) => item.id === row.sourceId);
-      if (session) {
-        setSessionConflict(false);
-        setSessionId(session.id);
-        return;
-      }
+    if (surface !== 'dated') {
+      setRoutineFromCalendar(false);
+      setEditingId(row.activityId);
+      return;
     }
-    setEditingId(row.activityId);
+    const dayNumber = row.day ?? focusDay;
+    const dayIso = selectedMonday ? isoFromWeekday(selectedMonday, dayNumber) : null;
+    const session = sessions.find((item) => item.id === row.sourceId);
+    const scope = rowEditScope({
+      mode: datedMode,
+      viewingCurrent,
+      dayIso,
+      today: template?.today ?? '',
+      hasSession: Boolean(session),
+      planAssignment: false,
+    });
+    if (scope.kind === 'session' && session) {
+      setSessionConflict(false);
+      setSessionId(session.id);
+      return;
+    }
+    setScopeKind(scope.kind === 'session' ? null : scope);
+    setScopeTarget({ activityId: row.activityId, name: row.name, dayIso });
+  }
+
+  async function applyFromScope() {
+    const target = scopeTarget;
+    const saved = await prepareWeek();
+    setScopeTarget(null);
+    setScopeKind(null);
+    if (!saved || !target?.dayIso) return;
+    for (const activity of saved.activities) {
+      if (activity.id !== target.activityId) continue;
+      const occurrence = activity.occurrences.find(
+        (row) => row.id && row.plannedDay === target.dayIso && row.status !== 'CANCELLED',
+      );
+      if (occurrence?.id) setSessionId(occurrence.id);
+    }
   }
 
   if (gate === 'loading') {
@@ -935,6 +972,12 @@ export function SemanaApp() {
               await writePlace(current, draft, 'replace');
             });
           }}
+          onEditRoutine={() => {
+            if (!openSession) return;
+            setSessionId(null);
+            setRoutineFromCalendar(true);
+            setEditingId(openSession.activityId);
+          }}
         />
         {surface === 'analysis' ? (
           <InsightScreen
@@ -982,12 +1025,32 @@ export function SemanaApp() {
           />
         ) : null}
       </main>
+      <RowScopeSheet
+        open={scopeTarget !== null && scopeKind !== null}
+        title={scopeTarget?.name ?? ''}
+        scope={scopeKind}
+        busy={pendingControl === 'open'}
+        onClose={() => {
+          setScopeTarget(null);
+          setScopeKind(null);
+        }}
+        onApply={() => void applyFromScope()}
+        onEditRoutine={() => {
+          if (!scopeTarget) return;
+          setRoutineFromCalendar(true);
+          setEditingId(scopeTarget.activityId);
+          setScopeTarget(null);
+          setScopeKind(null);
+        }}
+      />
       <LineSheet
         activity={editing}
         busy={pendingControl !== null}
         error={editing ? error : null}
+        fromCalendar={routineFromCalendar}
         onClose={() => {
           setEditingId(null);
+          setRoutineFromCalendar(false);
           setError(null);
         }}
         onSave={(draft: Draft) => {

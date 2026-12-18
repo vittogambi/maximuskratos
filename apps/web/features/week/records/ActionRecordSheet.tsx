@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { JourneyApiError, saveRecord } from '@/lib/journey-api';
 import { longCivilDay, santiagoToday } from '@/lib/life/life-week';
+import { expectedRevisionOf, occurrenceKeyOf } from '@/features/week/records/record-identity';
 import styles from './ActionRecordSheet.module.css';
 
 export type ActionRecordStatus = 'PENDING' | 'DONE' | 'PARTIAL' | 'SKIPPED' | 'NOT_APPLICABLE';
@@ -31,6 +32,7 @@ type Props = {
   target: RecordTargetAction | null;
   todayIso?: string;
   onClose: () => void;
+  onConflict?: () => void;
   onSaved: (saved: {
     actionId: string;
     day: string;
@@ -44,7 +46,19 @@ type Props = {
 
 type Choice = 'DONE' | 'PARTIAL' | 'SKIPPED' | 'PENDING' | 'NOT_APPLICABLE';
 
-export function ActionRecordSheet({ open, target, todayIso, onClose, onSaved }: Props) {
+function recordErrorCopy(code: string | null, status: number): string {
+  if (code === 'STALE_RECORD') return 'Este registro cambió en otra pestaña o dispositivo. Recarga para ver el estado actual.';
+  if (code === 'OCCASION_DONE') return 'Ya registraste esta ocasión. No pasa a no correspondía.';
+  if (code === 'ACTION_NOT_STARTED') return 'Esa acción todavía no empieza en esa fecha.';
+  if (code === 'ACTION_ENDED') return 'Esa acción ya no está vigente para ese día.';
+  if (code === 'NOT_AN_OCCASION') return 'Esta acción no estaba prevista para ese día.';
+  if (code === 'FLEX_WEEK_CAP') return 'Ya completaste los registros previstos para esta semana.';
+  if (code === 'FUTURE_EXECUTION_DATE') return 'Podrás registrar lo ocurrido cuando llegue este día.';
+  if (status === 403) return 'Esta semana ya está cerrada. Puedes ver sus registros.';
+  return 'No pudimos guardar el registro. Inténtalo de nuevo.';
+}
+
+export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict, onSaved }: Props) {
   const effectiveToday = todayIso ?? santiagoToday();
   const isFutureTarget = Boolean(target && target.day > effectiveToday);
   const isRetrospective = Boolean(target && target.day < effectiveToday);
@@ -80,15 +94,7 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onSaved }: 
     setReorganizeAfter(false);
     setError(null);
     setBusy(false);
-  }, [
-    open,
-    target?.actionId,
-    target?.day,
-    target?.occurrenceKey,
-    target?.currentStatus,
-    target?.currentNote,
-    target?.currentActualMinutes,
-  ]);
+  }, [open, target?.actionId, target?.day, target?.occurrenceKey]);
 
   async function handleSave() {
     const token = getAccessToken();
@@ -112,19 +118,21 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onSaved }: 
     setBusy(true);
     setError(null);
     try {
+      const occurrenceKey = occurrenceKeyOf(target);
+      const expectedRevision = expectedRevisionOf({ revision: target.currentRevision });
       const saved = await saveRecord(token, {
         actionId: target.actionId,
         day: target.day,
-        occurrenceKey: target.occurrenceKey,
+        occurrenceKey,
         status,
         note: note.trim() ? note.trim() : undefined,
         actualMinutes: parsedMinutes,
-        expectedRevision: typeof target.currentRevision === 'number' ? target.currentRevision : null,
+        expectedRevision,
       });
       onSaved({
         actionId: target.actionId,
         day: target.day,
-        occurrenceKey: target.occurrenceKey,
+        occurrenceKey,
         status,
         note: note.trim() || null,
         actualMinutes: parsedMinutes,
@@ -133,15 +141,16 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onSaved }: 
       onClose();
       if (reorganizeAfter) {
         const dest = target.planId
-          ? `/semana/acciones?planId=${encodeURIComponent(target.planId)}&dia=${encodeURIComponent(target.day)}`
+          ? `/semana?planId=${encodeURIComponent(target.planId)}&dia=${encodeURIComponent(target.day)}`
           : `/semana?dia=${encodeURIComponent(target.day)}`;
         router.push(dest);
       }
     } catch (err) {
-      if (err instanceof JourneyApiError && err.status === 409) {
-        setError('Este registro cambió en otra ventana. Cierra y vuelve a abrir para ver el estado vigente.');
+      if (err instanceof JourneyApiError) {
+        setError(recordErrorCopy(err.code, err.status));
+        if (err.status === 409) onConflict?.();
       } else {
-        setError(err instanceof Error ? err.message : 'No se pudo guardar el registro.');
+        setError('No pudimos guardar el registro. Inténtalo de nuevo.');
       }
     } finally {
       setBusy(false);

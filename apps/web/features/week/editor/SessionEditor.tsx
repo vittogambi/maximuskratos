@@ -51,6 +51,7 @@ export function SessionEditor({
   onOmit,
   onLoadAccepted,
   onReplace,
+  onEditRoutine,
 }: {
   session: WeekSession | null;
   weekStart: string;
@@ -71,6 +72,7 @@ export function SessionEditor({
   onOmit: () => void;
   onLoadAccepted: () => void;
   onReplace: (draft: { day: number; start: string | null }) => void;
+  onEditRoutine?: () => void;
 }) {
   const [day, setDay] = useState(1);
   const [start, setStart] = useState('19:00');
@@ -140,8 +142,11 @@ export function SessionEditor({
               variant="primary"
               block
               loading={pending === 'save'}
-              disabled={busy && pending !== 'save'}
-              onClick={() => onSave({ day, start: withHour ? start : null })}
+              disabled={Boolean(session.shield) || (busy && pending !== 'save')}
+              onClick={() => {
+                if (session.shield) return;
+                onSave({ day, start: withHour ? start : null });
+              }}
             >
               Guardar horario
             </Button>
@@ -441,7 +446,7 @@ export function SessionEditor({
           ) : null}
 
           {/* 6. Grouped Secondary Operations */}
-          {session.start || session.iso || !session.shield ? (
+          {session.start || session.iso || session.shield || onEditRoutine ? (
             <div style={{ display: 'grid', gap: '8px' }}>
               <button
                 type="button"
@@ -454,23 +459,30 @@ export function SessionEditor({
               </button>
               <CollapseMotion open={moreActionsOpen}>
                 <div className={styles.choice}>
-                  {session.start ? (
-                    <button type="button" disabled={busy} onClick={() => onClearHour(day)}>
-                      Quitar hora
-                    </button>
-                  ) : null}
-                  {session.iso ? (
-                    <button type="button" disabled={busy} onClick={onClearDay}>
-                      Quitar día
-                    </button>
-                  ) : null}
                   {session.shield ? (
                     <p className={styles.sub}>Esta sesión está protegida.</p>
                   ) : (
-                    <button type="button" disabled={busy} onClick={onOmit}>
-                      Omitir esta sesión
-                    </button>
+                    <>
+                      {session.start ? (
+                        <button type="button" disabled={busy} onClick={() => onClearHour(day)}>
+                          Quitar hora
+                        </button>
+                      ) : null}
+                      {session.iso ? (
+                        <button type="button" disabled={busy} onClick={onClearDay}>
+                          Quitar día
+                        </button>
+                      ) : null}
+                      <button type="button" disabled={busy} onClick={onOmit}>
+                        Omitir esta sesión
+                      </button>
+                    </>
                   )}
+                  {onEditRoutine && !busy && day === (session.day ?? 1) && (withHour ? start : null) === session.start ? (
+                    <button type="button" onClick={onEditRoutine}>
+                      Editar rutina habitual
+                    </button>
+                  ) : null}
                 </div>
               </CollapseMotion>
             </div>

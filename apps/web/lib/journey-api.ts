@@ -240,6 +240,7 @@ export type CalendarPayload = {
   today: string;
   plans: PlanRow[];
   records: { id: string; actionId: string; day: string; status: string; occurrenceKey?: string; revision?: number; note: string | null; resultNote?: string | null }[];
+  occasions?: { actionId: string; days: string[]; scheduleSource: string }[];
   schedules?: { actionId: string; effectiveFrom: string; effectiveTo: string | null; kind: string }[];
   hasHistoricalPlanData?: boolean;
 };

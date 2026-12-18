@@ -149,6 +149,16 @@ export function isOccasionRegistrationDay(
   return fixedDaysInWeek(action, schedules, weekStart, weekEnd).includes(day);
 }
 
+/** A fixed occasion already has another record that day. Callers must not create a second key. */
+export function duplicateFixedDayRecord(
+  kind: ScheduleKind,
+  incomingKey: string,
+  existing: { occurrenceKey: string }[],
+): boolean {
+  if (kind !== 'FIXED') return false;
+  return existing.some((row) => row.occurrenceKey !== incomingKey);
+}
+
 export function flexOccasionCapReached(
   action: LegacyActionFields,
   schedules: ActionScheduleRow[],

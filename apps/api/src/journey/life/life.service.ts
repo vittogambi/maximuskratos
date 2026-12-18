@@ -799,11 +799,13 @@ export class LifeService {
       revision: number;
       plannedDay: string | null;
       nominalMinutes: number | null;
+      shield: string | null;
       activity: { userId: string };
     },
     body: { expectedRevision: number; day: string; start?: string; exception: boolean; moved: boolean; allowNextWeek?: boolean },
   ) {
     if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
+    if (occ.shield) throw new LifeError('VALIDATION', 'No se modifica una sesión protegida.');
     const today = this.clock.today();
     const current = weekStartMonday(today);
     const nextWeek = addIsoDays(current, 7);
@@ -914,6 +916,7 @@ export class LifeService {
       const occ = await tx.lifeOccurrence.findUnique({ where: { id: occurrenceId }, include: { activity: true } });
       if (!occ || occ.activity.userId !== userId) throw new LifeError('NOT_FOUND', 'No está esa sesión.');
       if (occ.revision !== body.expectedRevision) throw new LifeError('CONFLICT_REVISION', 'La sesión cambió. Vuelve a cargar.');
+      if (occ.shield) throw new LifeError('VALIDATION', 'No se modifica una sesión protegida.');
       const today = this.clock.today();
       const current = weekStartMonday(today);
       if (occ.weekStart !== current) throw new LifeError('PAST_WEEK', 'No se edita una semana pasada.');

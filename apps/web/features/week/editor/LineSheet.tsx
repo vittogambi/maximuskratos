@@ -46,6 +46,7 @@ export function LineSheet({
   onSave,
   onArchive,
   onIncorporate,
+  fromCalendar = false,
 }: {
   activity: TemplateActivity | null;
   busy: boolean;
@@ -54,6 +55,7 @@ export function LineSheet({
   onSave: (draft: Draft) => void;
   onArchive: () => void;
   onIncorporate: () => void;
+  fromCalendar?: boolean;
 }) {
   const policy = activity?.policy ?? null;
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -87,7 +89,7 @@ export function LineSheet({
       title={draft?.title.trim() || 'Actividad'}
       description={
         policy
-          ? `${TYPE_LABEL[policy.typeKey as ActivityType] ?? policy.typeKey} · Editar rutina habitual`
+          ? `${TYPE_LABEL[policy.typeKey as ActivityType] ?? policy.typeKey} en tu rutina habitual`
           : undefined
       }
       actions={
@@ -147,6 +149,11 @@ export function LineSheet({
     >
       {draft && policy ? (
         <div className={styles.sheetGrid}>
+          {fromCalendar ? (
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
+              Los cambios se aplicarán a tu rutina habitual.
+            </p>
+          ) : null}
           {error ? (
             <p
               role="alert"

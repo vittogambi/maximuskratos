@@ -342,6 +342,7 @@ export function WeekSurface({
         />
       ) : null}
       <WeekPlanPanel
+        weekStart={weekStart}
         selectedDayIso={weekStart ? isoFromWeekday(weekStart, focusDay) : ''}
         timeAnalysisNode={<WeekFigures projection={projection} />}
       />
@@ -1889,8 +1890,8 @@ function MobileWeekMap({
         </div>
       ) : null}
 
-      <Link href="/semana/revision" className={styles.mobileReviewLink}>
-        <span>Revisar esta semana</span>
+      <Link href={`/semana/revision?semana=${encodeURIComponent(weekStart)}`} className={styles.mobileReviewLink}>
+        <span>Revisar la semana</span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
     </section>

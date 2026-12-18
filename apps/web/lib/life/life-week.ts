@@ -5,6 +5,21 @@ export function addIsoDays(iso: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
+export function civilMonday(raw: string | null): string | null {
+  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  const [year, month, day] = raw.split('-').map(Number);
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
+  return mondayOf(raw);
+}
+
+export function exactWeekOffset(fromMonday: string, toMonday: string): number {
+  const from = Date.parse(`${fromMonday}T00:00:00Z`);
+  const to = Date.parse(`${toMonday}T00:00:00Z`);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
+  return Math.round((to - from) / (7 * 86_400_000));
+}
+
 export function mondayOf(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();

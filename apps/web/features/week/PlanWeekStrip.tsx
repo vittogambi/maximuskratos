@@ -6,9 +6,10 @@ import { Calendar, Check, Plus, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
-import { saveRecord } from '@/lib/journey-api';
+import { journeyCalendar, saveRecord, type CalendarPayload } from '@/lib/journey-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
-import { isoFromWeekday } from '@/lib/life/life-week';
+import { isoFromWeekday, mondayOf } from '@/lib/life/life-week';
+import { creationOccurrenceKey, expectedRevisionOf, occurrenceKeyOf, recordsForDay } from '@/features/week/records/record-identity';
 import {
   fetchPlanPlacements,
   savePlanPlacements,
@@ -46,6 +47,7 @@ export function PlanWeekStrip({
   onChanged?: () => void;
 }) {
   const [data, setData] = useState<PlanPlacementsWeekDto | null>(null);
+  const [calendarRecords, setCalendarRecords] = useState<CalendarPayload['records']>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -57,8 +59,12 @@ export function PlanWeekStrip({
     if (!token || !weekStart) return;
     setLoading(true);
     try {
-      const res = await fetchPlanPlacements(token, weekStart, planFilterId);
+      const [res, calendar] = await Promise.all([
+        fetchPlanPlacements(token, weekStart, planFilterId),
+        journeyCalendar(token, undefined, weekStart).catch(() => null),
+      ]);
       setData(res);
+      setCalendarRecords(calendar && calendar.weekStart === weekStart ? calendar.records : []);
     } finally {
       setLoading(false);
     }
@@ -118,9 +124,10 @@ export function PlanWeekStrip({
   const recordedOther = records.filter((r) => r.status !== 'DONE' && r.status !== 'PARTIAL').length;
   const unrecordedCount = Math.max(0, totalScheduled - doneCount - partialCount - recordedOther);
   const canRecordToday = todayIso >= weekStart && todayIso <= isoFromWeekday(weekStart, 7);
+  const currentWeek = weekStart === mondayOf(todayIso);
 
   async function handleAddPlacement(action: PlanPlacementsActionDto) {
-    if (!data) return;
+    if (!data || weekStart !== mondayOf(todayIso)) return;
     setBusyId(action.actionId);
     setFeedback(null);
     const current = data.placementsByActionId[action.actionId] ?? [];
@@ -169,20 +176,30 @@ export function PlanWeekStrip({
   }
 
   async function handleQuickDone(action: PlanPlacementsActionDto) {
-    if (!canRecordToday) return;
+    if (!canRecordToday || weekStart !== mondayOf(todayIso)) return;
     setBusyId(action.actionId);
     setFeedback(null);
     try {
-      const existingToday = records.filter((r) => r.actionId === action.actionId && r.day === todayIso);
-      const occKey = existingToday.length === 0 ? `${todayIso}:1` : `${todayIso}:${existingToday.length + 1}`;
+      const existingToday = recordsForDay(calendarRecords, action.actionId, todayIso);
+      const pending = existingToday.find((row) => row.status === 'PENDING');
+      const recorded = existingToday.filter((row) => row.status !== 'PENDING');
+      const flexible = action.occasionsPerWeek > 1;
+      if (recorded.length > 0 && (!flexible || recorded.length >= action.occasionsPerWeek)) {
+        setFeedback('Ya registraste esta acción hoy.');
+        return;
+      }
+      const target = pending ?? null;
+      const occurrenceKey = target
+        ? occurrenceKeyOf(target)
+        : creationOccurrenceKey(todayIso, existingToday.map((row) => occurrenceKeyOf(row)));
       await saveRecord(token, {
         actionId: action.actionId,
         day: todayIso,
-        occurrenceKey: occKey,
+        occurrenceKey,
         status: 'DONE',
-        expectedRevision: null,
+        expectedRevision: expectedRevisionOf(target),
       });
-      setFeedback(`Registraste «${briefActionTitle(action.title)}» como hecha hoy.`);
+      setFeedback(`Registraste «${briefActionTitle(action.title)}» como realizada hoy.`);
       await reload();
       onChanged?.();
     } catch {
@@ -210,7 +227,7 @@ export function PlanWeekStrip({
           <button type="button" className={styles.linkBtn} onClick={onClearPlan}>
             Ver todo
           </button>
-          <Link href={`/semana/revision?planId=${encodeURIComponent(planFilterId)}`} className={styles.linkBtn}>
+          <Link href={`/semana/revision?planId=${encodeURIComponent(planFilterId)}&semana=${encodeURIComponent(weekStart)}`} className={styles.linkBtn}>
             Revisar plan
           </Link>
         </div>
@@ -218,10 +235,10 @@ export function PlanWeekStrip({
 
       <div className={styles.card}>
         <div className={styles.progressHead}>
-          <span>Acciones de esta semana</span>
-          <strong>{`${doneCount} de ${totalScheduled}`}</strong>
+          <span>Acciones de la semana</span>
+          {currentWeek ? <strong>{`${doneCount} de ${totalScheduled}`}</strong> : null}
         </div>
-        {totalScheduled > 0 ? (
+        {currentWeek && totalScheduled > 0 ? (
           <div className={styles.progressBar} aria-hidden="true">
             {Array.from({ length: Math.min(totalScheduled, 12) }).map((_, idx) => (
               <i
@@ -234,7 +251,9 @@ export function PlanWeekStrip({
           </div>
         ) : null}
         <p className={styles.meta}>
-          {`${doneCount} ${doneCount === 1 ? 'hecha' : 'hechas'}${partialCount > 0 ? ` · ${partialCount} parcial` : ''} · ${unrecordedCount} sin registro`}
+          {currentWeek
+            ? `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}${partialCount > 0 ? ` · ${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : ''} · ${unrecordedCount} sin registro`
+            : `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}${partialCount > 0 ? ` · ${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : ''}. Esta semana muestra los registros guardados.`}
         </p>
 
         {feedback ? (
@@ -269,6 +288,7 @@ export function PlanWeekStrip({
                     {slots.map((slot) => (
                       <span key={slot.id} className={styles.slotPill}>
                         {slotLabel(slot)}
+                        {currentWeek ? (
                         <button
                           type="button"
                           className={styles.chipClose}
@@ -278,11 +298,13 @@ export function PlanWeekStrip({
                         >
                           <X size={12} aria-hidden="true" />
                         </button>
+                        ) : null}
                       </span>
                     ))}
                   </div>
                 ) : null}
 
+                {currentWeek ? (
                 <div className={styles.actionBtns}>
                   <Button
                     variant="secondary"
@@ -294,7 +316,7 @@ export function PlanWeekStrip({
                     }}
                   >
                     <Plus size={14} aria-hidden="true" />
-                    {slots.length > 0 ? 'Añadir horario' : 'Elegir día y hora'}
+                    {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
                   </Button>
                   {canRecordToday ? (
                     <Button
@@ -303,10 +325,11 @@ export function PlanWeekStrip({
                       onClick={() => void handleQuickDone(action)}
                     >
                       <Check size={14} aria-hidden="true" />
-                      Registrar hoy como hecha
+                      Marcar como realizada hoy
                     </Button>
                   ) : null}
                 </div>
+                ) : null}
               </li>
             );
           })}

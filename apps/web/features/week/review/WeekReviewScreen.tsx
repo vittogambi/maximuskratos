@@ -8,8 +8,9 @@ import { getAccessToken } from '@/lib/auth/auth-storage';
 import { weekPeriodLabel } from '@/lib/dashboard-next';
 import { fetchPendingInterventionWeek } from '@/lib/intervention-api';
 import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journey-api';
-import { addDays, buildWeekQuery, formatWeekRange, weekOffsetFromStart } from '@/lib/week-screen';
-import { longCivilDay } from '@/lib/life/life-week';
+import { addDays, buildWeekQuery, formatWeekRange } from '@/lib/week-screen';
+import { civilMonday, exactWeekOffset, longCivilDay } from '@/lib/life/life-week';
+import { executionStatusLabel, historicalPlanningReliable } from '@/features/week/calendar/plan-day';
 import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
 import {
   fetchDailyReflections,
@@ -45,6 +46,7 @@ export function WeekReviewScreen() {
   const semanaParam = searchParams.get('semana');
   const territoryParam = searchParams.get('territorio');
   const [data, setData] = useState<CalendarPayload | null>(null);
+  const [viewedCalendar, setViewedCalendar] = useState<CalendarPayload | null>(null);
   const [weeks, setWeeks] = useState<{ id: string; weekStart: string; note: string | null; snapshot: unknown }[]>([]);
   const [error, setError] = useState('');
   const [screenReady, setScreenReady] = useState(false);
@@ -85,9 +87,23 @@ export function WeekReviewScreen() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!data?.weekStart || !semanaParam) return;
-    setOffset(weekOffsetFromStart(data.weekStart, semanaParam));
-  }, [data?.weekStart, semanaParam]);
+    if (!data?.weekStart) return;
+    const monday = civilMonday(semanaParam);
+    if (!monday) {
+      setOffset(0);
+      if (semanaParam) {
+        const q = buildWeekQuery({ planId: planIdParam, semana: data.weekStart, territorio: territoryParam });
+        router.replace(`/semana/revision${q}`, { scroll: false });
+      }
+      return;
+    }
+    if (monday !== semanaParam) {
+      const q = buildWeekQuery({ planId: planIdParam, semana: monday, territorio: territoryParam });
+      router.replace(`/semana/revision${q}`, { scroll: false });
+      return;
+    }
+    setOffset(exactWeekOffset(data.weekStart, monday));
+  }, [data?.weekStart, semanaParam, planIdParam, territoryParam, router]);
 
   useEffect(() => {
     if (offset !== 0 || !data?.weekStart) {
@@ -250,19 +266,49 @@ export function WeekReviewScreen() {
     }
   }
 
+  useEffect(() => {
+    if (!viewedWeek || !data?.weekStart || viewedWeek === data.weekStart) {
+      setViewedCalendar(null);
+      return;
+    }
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    void journeyCalendar(token, undefined, viewedWeek)
+      .then((calendar) => {
+        if (cancelled || calendar.weekStart !== viewedWeek) return;
+        setViewedCalendar(calendar);
+      })
+      .catch(() => {
+        if (!cancelled) setViewedCalendar(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewedWeek, data?.weekStart]);
+
   const weekSummaryCounts = useMemo(() => {
     if (!data || !viewedWeek || !weekEnd) return null;
-    const actionIds = new Set(scopedPlans.flatMap((p) => p.actions.filter((a) => a.active !== false).map((a) => a.id)));
-    const planned = scopedPlans.flatMap((p) => p.actions.filter((a) => a.active !== false)).reduce((sum, a) => sum + (a.occasionsPerWeek ?? 1), 0);
-    const weekRecs = data.records.filter((r) => actionIds.has(r.actionId) && r.day >= viewedWeek && r.day <= weekEnd);
-    const done = weekRecs.filter((r) => r.status === 'DONE').length;
-    const partial = weekRecs.filter((r) => r.status === 'PARTIAL').length;
-    const skipped = weekRecs.filter((r) => r.status === 'SKIPPED').length;
-    const notApplicable = weekRecs.filter((r) => r.status === 'NOT_APPLICABLE').length;
+    const weekRecs = data.records.filter((row) => row.day >= viewedWeek && row.day <= weekEnd && row.status !== 'PENDING');
+    const done = weekRecs.filter((row) => row.status === 'DONE').length;
+    const partial = weekRecs.filter((row) => row.status === 'PARTIAL').length;
+    const skipped = weekRecs.filter((row) => row.status === 'SKIPPED').length;
+    const notApplicable = weekRecs.filter((row) => row.status === 'NOT_APPLICABLE').length;
+    const past = data.currentWeekStart ? viewedWeek < data.currentWeekStart : viewedWeek < data.weekStart;
+    const source = viewedWeek === data.weekStart ? data : viewedCalendar;
+    const reliable = !past || historicalPlanningReliable(source?.occasions);
+    let planned: number | null = null;
+    if (reliable && source?.occasions) {
+      planned = source.occasions.reduce((sum, occasion) => {
+        if (occasion.days.length > 0) return sum + occasion.days.length;
+        const action = source.plans.flatMap((plan) => plan.actions).find((row) => row.id === occasion.actionId);
+        return sum + (action?.occasionsPerWeek ?? 0);
+      }, 0);
+    }
     const recorded = done + partial + skipped + notApplicable;
-    const unrecorded = Math.max(0, planned - recorded);
-    return { done, partial, skipped, notApplicable, unrecorded, planned };
-  }, [data, scopedPlans, viewedWeek, weekEnd]);
+    const unrecorded = planned == null ? null : Math.max(0, planned - recorded);
+    return { done, partial, skipped, notApplicable, unrecorded, planned, reliable };
+  }, [data, viewedCalendar, viewedWeek, weekEnd]);
 
   const onWrite = useCallback(() => {
     setRefreshToken((v) => v + 1);
@@ -325,7 +371,7 @@ export function WeekReviewScreen() {
           </ButtonLink>
         ) : null}
       </header>
-      {weekSummaryCounts && weekSummaryCounts.planned > 0 && interventionPlans.length === 0 ? (
+      {weekSummaryCounts && ((weekSummaryCounts.planned ?? 0) > 0 || weekSummaryCounts.done + weekSummaryCounts.partial + weekSummaryCounts.skipped + weekSummaryCounts.notApplicable > 0) && interventionPlans.length === 0 ? (
         <section
           aria-label="Resumen de registros de la semana"
           style={{
@@ -356,12 +402,18 @@ export function WeekReviewScreen() {
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
           </div>
-          <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#f3f1ed' }}>
-              {weekSummaryCounts.unrecorded}
-            </strong>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Sin registro</span>
-          </div>
+          {weekSummaryCounts.unrecorded == null ? (
+            <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>
+              Esta semana muestra los registros guardados. La planificación original no se reconstruye.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: '3px' }}>
+              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#f3f1ed' }}>
+                {weekSummaryCounts.unrecorded}
+              </strong>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Sin registro</span>
+            </div>
+          )}
         </section>
       ) : null}
       {planIdParam && weekReflections.length > 0 ? (
@@ -484,7 +536,7 @@ export function WeekReviewScreen() {
                       </span>
                     </div>
                     <span style={{ fontSize: '12px', color: log.status === 'DONE' ? '#80c5a5' : log.status === 'PARTIAL' ? '#d9b87b' : '#b8bac0', fontWeight: 600 }}>
-                      {log.status === 'DONE' ? 'Realizada' : log.status === 'PARTIAL' ? 'Parcial' : 'No realizada'}
+                      {executionStatusLabel(log.status)}
                     </span>
                   </li>
                 ))}
