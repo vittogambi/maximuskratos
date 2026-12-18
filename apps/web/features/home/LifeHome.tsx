@@ -145,6 +145,11 @@ export function LifeHome({
   pending,
   directionStatement,
   calendar,
+  continuityNotice = null,
+  onDismissContinuity,
+  returnHeadline = null,
+  draftPlan = null,
+  territorySummary = null,
   onCalendarRefresh,
   preparing,
   weekError,
@@ -160,6 +165,16 @@ export function LifeHome({
   pending: { id: string; name: string; minutes: number; type: ActivityType; href: string }[];
   directionStatement?: string | null;
   calendar?: CalendarPayload | null;
+  continuityNotice?: {
+    id: string;
+    headline: string;
+    summary: string;
+    action: { label: string; href: string } | null;
+  } | null;
+  onDismissContinuity?: () => void;
+  returnHeadline?: string | null;
+  draftPlan?: { id: string; title: string; href: string } | null;
+  territorySummary?: { explored: number; inProgress: number; total: number } | null;
   onCalendarRefresh?: () => Promise<void> | void;
   preparing: boolean;
   weekError: boolean;
@@ -820,17 +835,23 @@ export function LifeHome({
             <p className={styles.kicker}>{longCivilDay(selectedDate)}</p>
             <h2 className={styles.title}>
               {isFuture
-                ? 'Organiza lo que viene.'
+                ? 'Lo que viene'
                 : isPast
-                  ? 'Así viviste este día.'
-                  : 'Tu día, a tu manera.'}
+                  ? 'Lo que ocurrió'
+                  : 'Tu día'}
             </h2>
             <p className={styles.sub}>
               {isFuture
-                ? 'Una mirada a tus próximos compromisos.'
+                ? 'Sesiones previstas para esta fecha.'
                 : isPast
-                  ? 'Vuelve a lo que hiciste y a lo que quieres recordar.'
-                  : 'Organiza lo importante. Adapta lo demás.'}
+                  ? 'Tus registros y notas de este día.'
+                  : returnHeadline
+                    ? returnHeadline
+                    : absent
+                      ? 'Tu rutina está lista. Aplica esta semana para ajustar fechas concretas.'
+                      : leadPlan
+                        ? 'Tu agenda de hoy y tu cambio en marcha.'
+                        : 'Tu agenda y lo que quieras registrar hoy.'}
             </p>
           </header>
         </RevealBlock>
@@ -871,8 +892,8 @@ export function LifeHome({
                     <ButtonLink variant="primary" size="lg" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
                       Organizar día
                     </ButtonLink>
-                    <ButtonLink variant="secondary" size="lg" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
-                      Consultar semana
+                    <ButtonLink variant="secondary" size="lg" block href="/semana?vista=habitual">
+                      Mi rutina
                     </ButtonLink>
                   </div>
                   <p className={styles.futureNotice} role="status">
@@ -892,107 +913,71 @@ export function LifeHome({
               )}
             </RevealBlock>
 
+            {continuityNotice && isToday ? (
+              <RevealBlock delay={0.035}>
+                <section className={styles.continuityCard} aria-label="Continuidad">
+                  <p className={styles.kicker}>Para retomar</p>
+                  <h3 className={styles.orientTitle}>{continuityNotice.headline}</h3>
+                  {continuityNotice.summary ? (
+                    <p className={styles.sub}>{continuityNotice.summary}</p>
+                  ) : null}
+                  <div className={styles.continuityActions}>
+                    {continuityNotice.action ? (
+                      <ButtonLink variant="secondary" href={continuityNotice.action.href}>
+                        {continuityNotice.action.label}
+                      </ButtonLink>
+                    ) : null}
+                    {onDismissContinuity ? (
+                      <button
+                        type="button"
+                        className={styles.dismissBtn}
+                        onClick={onDismissContinuity}
+                      >
+                        Ocultar
+                      </button>
+                    ) : null}
+                  </div>
+                </section>
+              </RevealBlock>
+            ) : null}
+
             {/* 1b. Contextual, dismissible first-run orientation: full card only when member has neither active plans nor sessions today; compact bar when member already has sessions */}
             {!leadPlan && isToday && !orientationDismissed && agenda.length === 0 ? (
               <RevealBlock delay={0.04}>
-                <section
-                  aria-label="Por dónde empezar"
-                  style={{
-                    display: 'grid',
-                    gap: 10,
-                    padding: 16,
-                    borderRadius: 16,
-                    border: '1px solid rgba(221, 184, 120, 0.22)',
-                    background: 'linear-gradient(145deg, rgba(221, 184, 120, 0.08), #14161a 78%)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                <section aria-label="Por dónde empezar" className={styles.orientCard}>
+                  <div className={styles.orientHead}>
                     <div style={{ display: 'grid', gap: 2 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
-                        Tu rutina ya está reconocida
-                      </span>
-                      <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 600, color: '#f3f1ed' }}>
-                        ¿Por dónde quieres empezar hoy?
-                      </h2>
+                      <span className={styles.kicker}>Tu rutina ya está confirmada</span>
+                      <h2 className={styles.orientTitle}>¿Por dónde quieres empezar hoy?</h2>
                     </div>
                     <button
                       type="button"
                       onClick={dismissOrientation}
                       aria-label="Ocultar orientación inicial"
-                      style={{
-                        minHeight: 36,
-                        padding: '0 8px',
-                        border: 0,
-                        background: 'transparent',
-                        color: 'var(--color-text-muted)',
-                        fontSize: 12.5,
-                        cursor: 'pointer',
-                      }}
+                      className={styles.dismissBtn}
                     >
                       Ocultar
                     </button>
                   </div>
-                  <div style={{ display: 'grid', gap: 8 }}>
-                    <Link
-                      href="/semana"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        padding: '10px 12px',
-                        borderRadius: 12,
-                        border: '1px solid rgba(255, 255, 255, 0.07)',
-                        background: '#101216',
-                        color: '#f3f1ed',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <span style={{ display: 'grid', gap: 2 }}>
-                        <strong style={{ fontSize: 14 }}>Organizar mi semana</strong>
-                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Ajusta horarios o prepara tus próximos días.</span>
+                  <div className={styles.orientList}>
+                    <Link href="/semana" className={styles.orientRow}>
+                      <span className={styles.orientRowText}>
+                        <strong>Ver semana</strong>
+                        <span>Ajusta horarios o aplica tus próximos días.</span>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" />
                     </Link>
-                    <Link
-                      href="/disenar"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        padding: '10px 12px',
-                        borderRadius: 12,
-                        border: '1px solid rgba(255, 255, 255, 0.07)',
-                        background: '#101216',
-                        color: '#f3f1ed',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <span style={{ display: 'grid', gap: 2 }}>
-                        <strong style={{ fontSize: 14 }}>Diseñar un cambio</strong>
-                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Crea un plan propio o adapta una plantilla.</span>
+                    <Link href={draftPlan ? draftPlan.href : '/disenar'} className={styles.orientRow}>
+                      <span className={styles.orientRowText}>
+                        <strong>{draftPlan ? `Continuar: ${draftPlan.title}` : 'Diseñar un cambio'}</strong>
+                        <span>{draftPlan ? 'Retoma tu borrador de plan.' : 'Crea un plan propio o adapta una plantilla.'}</span>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" />
                     </Link>
-                    <Link
-                      href="/diagnostico"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        padding: '10px 12px',
-                        borderRadius: 12,
-                        border: '1px solid rgba(255, 255, 255, 0.07)',
-                        background: '#101216',
-                        color: '#f3f1ed',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <span style={{ display: 'grid', gap: 2 }}>
-                        <strong style={{ fontSize: 14 }}>Explorar quién soy</strong>
-                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Recorre el autoconocimiento a tu ritmo, sin obligación.</span>
+                    <Link href="/explorar" className={styles.orientRow}>
+                      <span className={styles.orientRowText}>
+                        <strong>Explorar ámbitos</strong>
+                        <span>Recorre Mentalidad, Finanzas, Relaciones y Salud física.</span>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" />
                     </Link>
@@ -1000,41 +985,20 @@ export function LifeHome({
                 </section>
               </RevealBlock>
             ) : !leadPlan && isToday && !orientationDismissed && agenda.length > 0 ? (
-              <section
-                aria-label="Siguientes opciones"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  flexWrap: 'wrap',
-                  padding: '10px 14px',
-                  borderRadius: 14,
-                  border: '1px solid rgba(244, 240, 232, 0.08)',
-                  background: '#14161a',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
-                  <Link href="/disenar" style={{ color: '#ddb878', fontWeight: 600, textDecoration: 'none' }}>
-                    Diseñar un cambio →
+              <section aria-label="Siguientes opciones" className={styles.orientBar}>
+                <div className={styles.orientLinks}>
+                  <Link href={draftPlan ? draftPlan.href : '/disenar'} className={styles.orientPrimaryLink}>
+                    {draftPlan ? 'Continuar borrador' : 'Diseñar un cambio'}
                   </Link>
-                  <Link href="/diagnostico" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
-                    Explorar quién soy
+                  <Link href="/explorar" className={styles.orientSecondaryLink}>
+                    Explorar ámbitos
                   </Link>
                 </div>
                 <button
                   type="button"
                   onClick={dismissOrientation}
                   aria-label="Ocultar orientación inicial"
-                  style={{
-                    minHeight: 36,
-                    padding: '0 6px',
-                    border: 0,
-                    background: 'transparent',
-                    color: 'var(--color-text-muted)',
-                    fontSize: 12,
-                    cursor: 'pointer',
-                  }}
+                  className={styles.dismissBtn}
                 >
                   Ocultar
                 </button>
@@ -1235,7 +1199,7 @@ export function LifeHome({
                         : `${leadPlanTotalSessions} ${leadPlanTotalSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana${leadPlanActions.length > 1 ? ` · ${leadPlanActions.length} acciones` : ''}`}
                     </span>
                     <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
-                      Ver plan →
+                      Ver plan
                     </Link>
                   </div>
                 </div>
@@ -1247,15 +1211,15 @@ export function LifeHome({
               <RevealBlock delay={0.08} className={styles.openSection}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>
-                    {isFuture ? 'Lo que viene' : isPast ? 'Lo que ocurrió' : absent ? 'Tu día habitual' : 'Mi día'}
+                    {isFuture ? 'Lo que viene' : isPast ? 'Lo que ocurrió' : absent ? 'Tu agenda habitual' : 'Tu agenda'}
                   </h3>
                   <Link href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`} className={styles.goldLink}>
-                    Ver agenda →
+                    Ver semana
                   </Link>
                 </div>
                 {absent && isToday && agenda.length > 0 ? (
                   <p className={styles.rowMeta} style={{ marginTop: -4 }}>
-                    Vista previa · Tu semana aún no está preparada.
+                    Vista previa, esta semana aún no se ha aplicado.
                   </p>
                 ) : null}
 
@@ -1285,10 +1249,10 @@ export function LifeHome({
                               <span className={styles.rowTitle}>{log.title}</span>
                               <span className={styles.rowMeta}>
                                 {log.status === 'PARTIAL'
-                                  ? 'Hice una parte'
+                                  ? 'Parcial'
                                   : log.status === 'SKIPPED'
-                                    ? 'No la hice'
-                                    : 'Registrada'}
+                                    ? 'No realizada'
+                                    : 'Realizada'}
                                 {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
                                 {log.note ? `, ${log.note}` : ''}
                               </span>
@@ -1502,12 +1466,12 @@ export function LifeHome({
                               <span className={styles.rowTitle}>{log.title}</span>
                               <span className={styles.rowMeta}>
                                 {log.status === 'PARTIAL'
-                                  ? 'Hice una parte'
+                                  ? 'Parcial'
                                   : log.status === 'SKIPPED'
-                                    ? 'No la hice'
+                                    ? 'No realizada'
                                     : isPast
-                                      ? 'Registrada'
-                                      : 'Registrada hoy'}
+                                      ? 'Realizada'
+                                      : 'Realizada hoy'}
                                 {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
                                 {log.note ? `, ${log.note}` : ''}
                               </span>
@@ -1809,6 +1773,33 @@ export function LifeHome({
                 <Link href="/proposito" className={styles.goldLink} style={{ minHeight: 'auto' }}>
                   Revisar mi dirección
                 </Link>
+              </RevealBlock>
+            ) : null}
+
+            {/* 8. Autoconocimiento y ámbitos (compacto, sin duplicar matriz 4x3) */}
+            {territorySummary ? (
+              <RevealBlock delay={0.24} className={styles.card}>
+                <div className={styles.sectionHead}>
+                  <h3 className={styles.sectionTitle}>Autoconocimiento</h3>
+                  <Link href="/explorar" className={styles.goldLink}>
+                    Ver ámbitos
+                  </Link>
+                </div>
+                <p className={styles.sub}>
+                  {territorySummary.explored === territorySummary.total
+                    ? 'Tus cuatro ámbitos están explorados.'
+                    : territorySummary.explored > 0 || territorySummary.inProgress > 0
+                      ? `${territorySummary.explored} de ${territorySummary.total} ámbitos explorados.`
+                      : 'Explora Mentalidad, Finanzas, Relaciones y Salud física a tu ritmo.'}
+                </p>
+                <div className={styles.inlineActionRow}>
+                  <ButtonLink variant="secondary" href="/explorar">
+                    Explorar ámbitos
+                  </ButtonLink>
+                  <Link href="/diagnostico?alcance=general" className={styles.orientSecondaryLink}>
+                    Cuestionario
+                  </Link>
+                </div>
               </RevealBlock>
             ) : null}
           </div>

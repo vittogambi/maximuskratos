@@ -704,6 +704,35 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   // ALWAYS render the single living LifeHome (with or without active plans, direction, or diagnostics),
   // so activating a plan NEVER drops Mi día / agenda or swaps to the legacy matrix board.
   if (lifeTemplate && lifeProjection) {
+    const exploredCount = data.matrix.filter((row) => row.discover.state === 'EXPLORED').length;
+    const inProgressCount = data.matrix.filter((row) => row.discover.state === 'PARTIAL').length;
+    const draftMatrixRow = data.matrix.find((row) => row.plan?.stage === 'PREPARING') ?? null;
+    const lifeDraftPlan = draftMatrixRow?.plan
+      ? {
+          id: draftMatrixRow.plan.id,
+          title: draftMatrixRow.plan.title,
+          href: preparingPlanHref(draftMatrixRow.plan.id, draftMatrixRow.territory),
+        }
+      : null;
+    const primaryCont = showContinuity ? data.continuity?.primary ?? null : null;
+    const contAction = primaryCont?.actions[0] ?? null;
+    const safeContHref =
+      contAction?.href && !contAction.href.startsWith('/semana/organizacion')
+        ? contAction.href
+        : null;
+    const lifeContinuity = primaryCont
+      ? {
+          id: primaryCont.id,
+          headline: primaryCont.title,
+          summary: primaryCont.because,
+          action: safeContHref && contAction ? { label: contAction.label, href: safeContHref } : null,
+        }
+      : null;
+    const lifeReturnHeadline =
+      retorno && typeof retorno.daysAway === 'number' && retorno.daysAway >= 7 && retorno.headline
+        ? retorno.headline
+        : null;
+
     return (
       <div className={`mk-mx-wrap ${styles.wrap}`} data-life-access={lifeAccess}>
         <h1 className="mk-mx-sr-only">Inicio</h1>
@@ -730,6 +759,19 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             }))}
             directionStatement={direction ?? null}
             calendar={calendar}
+            continuityNotice={lifeContinuity}
+            onDismissContinuity={
+              primaryCont && primaryCont.dismissible
+                ? () => handleDismissContinuity(primaryCont.id, primaryCont.expiresDigest)
+                : undefined
+            }
+            returnHeadline={lifeReturnHeadline}
+            draftPlan={lifeDraftPlan}
+            territorySummary={{
+              explored: exploredCount,
+              inProgress: inProgressCount,
+              total: data.matrix.length || 4,
+            }}
             onCalendarRefresh={() => {
               const token = getAccessToken();
               if (token) return refreshWeek(token);

@@ -48,6 +48,134 @@
   font-size: 13px;
 }
 
+.orientCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid rgba(217, 184, 123, 0.22);
+  background: linear-gradient(145deg, rgba(217, 184, 123, 0.08), var(--mk-surface, #17191c) 78%);
+}
+
+.orientHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.orientTitle {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--color-text, #f3f0ea);
+}
+
+.orientList {
+  display: grid;
+  gap: 8px;
+}
+
+.orientRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid var(--color-border-decorative, rgba(243, 240, 234, 0.085));
+  background: var(--mk-canvas, #101113);
+  color: var(--color-text, #f3f0ea);
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.orientRowText {
+  display: grid;
+  gap: 2px;
+}
+
+.orientRowText strong {
+  font-size: 14px;
+}
+
+.orientRowText span {
+  font-size: 12px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.orientBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-outer, 14px);
+  border: 1px solid var(--color-border-decorative, rgba(243, 240, 234, 0.085));
+  background: var(--mk-surface, #17191c);
+}
+
+.orientLinks {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.orientPrimaryLink {
+  color: var(--mk-gold, #d9b87b);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.orientSecondaryLink {
+  color: var(--color-text-secondary, #b8bac0);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dismissBtn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted, #92959d);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.continuityCard {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid rgba(217, 184, 123, 0.24);
+  background: var(--mk-surface, #17191c);
+}
+
+.continuityActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.inlineActionRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
 .desktopCols {
   display: grid;
   gap: 16px;

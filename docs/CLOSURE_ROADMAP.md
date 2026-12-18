@@ -51,7 +51,7 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 
 ### Miembros: Inicio y Semana
 
-- **`/panel`** (A · Fase 3) — `InicioDashboard` -> `StartDashboard` -> `LifeHome`. Estado: `Lista para ejecutar` (DEC-07 aprobada). Evidencia: código. Pendiente: Paquete 3A.
+- **`/panel`** (A · Fase 3) — `InicioDashboard` -> `StartDashboard` -> `LifeHome`. Estado: `Cerrada` (recorrido principal verificado; integración multi-recorrido pendiente en Fase 7). Evidencia: código (DEC-07: `LifeHome` base definitiva con continuidad, retorno, borradores y acceso a ámbitos, tokens CSS y copy `UX-WRITING.md`) + `vitest` (`start-dashboard`, `welcome-home`, `dashboard-next`: 31/31) + `tsc` + `depcruise` + 8 capturas inspeccionadas en `docs/ui/evidence/fase-3-after/` (390 y 1440 px, sin desborde horizontal).
 - **`/semana` y `?vista=rutina`** (A · Fase 1) — `SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `SessionEditor`, `ActionRecordSheet`, `WeekLivedView`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 1A) + `vitest` (`semana-identity`, `life-overlay`, `week-review-screen`: 26/26) + Playwright Chromium y WebKit (`e2e/week/semana-journey.spec.ts`) + capturas en `docs/ui/evidence/fase-1a/` (incluye `m-390-tres-dias.png`) y `docs/ui/evidence/fase-1a-cierre/d-1440-week-plan-panel-error.png`.
 - **`/semana/revision`** (A · Fase 1) — `WeekReviewScreen`, `WeekScreenShell`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 1A) + `vitest` (`week-review-screen.test.tsx`) + Playwright Chromium (`e2e/week/week-review-apply.spec.ts`) + capturas en `docs/ui/evidence/fase-1a-cierre/{m-390-revision.png,d-1440-revision.png}`.
 - **`/semana/acciones`** (C · Fase 2/6) — `CalendarScreen`. Estado: `Auditada`. Pendiente: unificar destino principal desde Planes y verificar cobertura antes de retirar.
@@ -114,8 +114,8 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - **Paquete 1A · Cierre reducido de Semana**: `Cerrada` (código + `vitest` 26/26 + `tsc` + `depcruise` + Playwright Chromium y WebKit + capturas en `docs/ui/evidence/fase-1a-cierre/` y `docs/ui/evidence/fase-1a/m-390-tres-dias.png`). Queda para Fase 7: integración final multi-recorrido y hardware físico.
 - **Paquete 2A · Planes: dominio D9 y contratos de ficha**: `Cerrada` (guardas D9 en `addAction`/`patchAction`, migración/cierre de `PlanActionActivityLink` en `closeWeek`, linaje `replacesActionId` en `PlanDetailScreen`, redirección de `/mantener`).
 - **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Cerrada` (capturas antes/después 390 y 1440 px en `docs/ui/evidence/fase-2-{before,after}/`, CTA primario único en ficha, puente unificado `/semana?planId=`, copy limpio, recorrido completo E2E crear -> activar -> registrar -> bloquear mutación in-place -> ajustar versionado D9).
-- **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Lista para ejecutar` (siguiente paquete).
-- **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Pendiente`.
+- **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Cerrada` (DEC-07 aplicado: `LifeHome` unificado con continuidad, retorno, borrador pendiente y tarjeta compacta de Autoconocimiento; copy natural; tokens CSS; 8 capturas 390/1440 inspeccionadas en `docs/ui/evidence/fase-3-after/`).
+- **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `En implementación`.
 - **Paquete 5A · Perfil Maestro y Mi recorrido**: `Pendiente`.
 - **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Pendiente`.
 - **Paquete 7A · Validación final integrada y cierre documental**: `Pendiente`.
@@ -124,3 +124,21 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - Verificación en hardware físico (iPhone Safari, Android Chrome, VoiceOver, TalkBack).
 - Requisitos operativos de lanzamiento público: `RESEND_API_KEY` productivo para correos de recuperación de contraseña, integración real de Mercado Pago y credenciales VAPID/SMTP cuando se apruebe salir de acceso anticipado (DEC-11).
 - Reconciliación final de tabla de tokens en `DESIGN.md` (DEC-12) y actualización final de `docs/ROUTE_MAP.md`.
+
+### Observaciones visuales residuales (ajustes localizados, sin reabrir fases)
+- Semana filtrada por plan (`PlanWeekStrip`): reducir altura del panel de contexto para mantener visible el calendario debajo.
+- Semana filtrada por plan: no ofrecer un nuevo CTA de registro como pendiente cuando la ocurrencia ya quedó registrada.
+- Ficha de plan: diferenciar duración vigente y futura en acciones ajustadas mediante D9.
+- `/planes`: simplificar introducciones redundantes y conservar un único CTA principal claro.
+- `/planes/[planId]`: revisar duplicidad entre «Organizar mis acciones» (cabecera) y «Organizar en Semana» (`PlanLifeBridge`).
+- `/semana/revision`: simplificar títulos filosóficos, numeración decorativa (`01.`, `02.`, etc.), fechas repetidas y opciones aparentemente redundantes.
+- Resolución prevista: paquete transversal (Fase 6) salvo cuando afecten directamente a Inicio.
+
+### Verificaciones técnicas pendientes (Fase 7 o paquete de integración)
+- Vigencia temporal de acciones añadidas a planes activos.
+- Integridad de mutaciones sobre acciones pasadas sin registros.
+- Restricciones de planes pausados (contrato temporal completo en API y UI).
+- Versionado del criterio de resultado (`outcome-contract`).
+- Cobertura real de `PlanOutcomeContractEditor`.
+- WebKit del recorrido completo de Planes y revisión semanal.
+- Verificaciones excepcionales de Semana aún no ejecutadas en navegador.
