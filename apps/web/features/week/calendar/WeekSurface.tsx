@@ -50,12 +50,13 @@ function buildGridDayAria(iso: string, todayIso: string, summary?: DayActivitySu
   const rel = iso === todayIso ? 'Hoy' : iso > todayIso ? 'Fecha futura' : 'Fecha pasada';
   if (!summary) return `${base}, ${rel}`;
   const parts: string[] = [base, rel];
-  if (summary.plannedCount > 0) parts.push(`${summary.plannedCount} previstas`);
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (summary.plannedCount > 0) parts.push(count(summary.plannedCount, 'prevista', 'previstas'));
   if (summary.canRecord) {
-    if (summary.completedCount > 0) parts.push(`${summary.completedCount} realizadas`);
-    if (summary.partialCount > 0) parts.push(`${summary.partialCount} parciales`);
-    if (summary.skippedCount > 0) parts.push(`${summary.skippedCount} no realizadas`);
-    if (summary.notApplicableCount > 0) parts.push(`${summary.notApplicableCount} no correspondía`);
+    if (summary.completedCount > 0) parts.push(count(summary.completedCount, 'realizada', 'realizadas'));
+    if (summary.partialCount > 0) parts.push(count(summary.partialCount, 'parcial', 'parciales'));
+    if (summary.skippedCount > 0) parts.push(count(summary.skippedCount, 'no realizada', 'no realizadas'));
+    if (summary.notApplicableCount > 0) parts.push(count(summary.notApplicableCount, 'no correspondía', 'no correspondían'));
     if (summary.unrecordedCount > 0) parts.push(`${summary.unrecordedCount} sin registro`);
   }
   return parts.join(', ');
@@ -460,11 +461,11 @@ export function WeekSurface({
                 className={`${styles.viewMenuToggle} ${viewMenuOpen || weekMode === 'lived' ? styles.viewMenuToggleOpen : ''}`}
                 aria-expanded={viewMenuOpen}
                 aria-haspopup="dialog"
-                aria-label="Filtrar y opciones de vista"
+                aria-label={weekMode === 'lived' ? 'Mostrar: Registros y reflexiones' : 'Mostrar: Actividades'}
                 onClick={() => setViewMenuOpen(true)}
               >
                 <SlidersHorizontal size={14} aria-hidden="true" />
-                <span>{weekMode === 'lived' ? 'Registros' : 'Filtrar'}</span>
+                <span>Mostrar</span>
               </button>
             </div>
 
@@ -600,8 +601,7 @@ export function WeekSurface({
         <BottomSheet
           open={viewMenuOpen}
           onOpenChange={setViewMenuOpen}
-          title="Filtrar y opciones de vista"
-          description="Elige cómo consultar esta semana sin cambiar tu rutina."
+          title="Qué mostrar"
         >
           <div style={{ display: 'grid', gap: 16 }}>
             {scope === 'dated' ? (
@@ -616,7 +616,7 @@ export function WeekSurface({
                       setViewMenuOpen(false);
                     }}
                   >
-                    Calendario y estados
+                    Actividades
                   </button>
                   <button
                     type="button"
@@ -632,8 +632,8 @@ export function WeekSurface({
               </div>
             ) : null}
             <div style={{ display: 'grid', gap: 8 }}>
-              <span className={styles.viewPopoverLabel}>Presentación avanzada</span>
-              <div className={styles.segGroup} role="group" aria-label="Presentación avanzada" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+              <span className={styles.viewPopoverLabel}>Otras vistas</span>
+              <div className={styles.segGroup} role="group" aria-label="Otras vistas" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
                 <button
                   type="button"
                   aria-pressed={period === 'span'}
@@ -644,7 +644,7 @@ export function WeekSurface({
                     setViewMenuOpen(false);
                   }}
                 >
-                  3 días
+                  Tres días
                 </button>
                 <button
                   type="button"
@@ -656,17 +656,7 @@ export function WeekSurface({
                     setViewMenuOpen(false);
                   }}
                 >
-                  Resumen 168 h
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={calView === 'month'}
-                  onClick={() => {
-                    setCalView((v) => (v === 'month' ? 'week' : 'month'));
-                    setViewMenuOpen(false);
-                  }}
-                >
-                  {calView === 'month' ? 'Ocultar mes' : 'Ver mes'}
+                  Distribución del tiempo
                 </button>
               </div>
             </div>

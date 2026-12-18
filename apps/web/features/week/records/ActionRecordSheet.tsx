@@ -169,7 +169,7 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
           ? [
               target.title,
               target.territoryLabel,
-              isRetrospective ? `${longCivilDay(target.day)}, registro retrospectivo` : longCivilDay(target.day),
+              isRetrospective ? `${longCivilDay(target.day)}, fecha pasada` : longCivilDay(target.day),
             ]
               .filter(Boolean)
               .join(' · ')
@@ -220,8 +220,8 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
                 <Check size={16} />
               </span>
               <span className={styles.optText}>
-                <strong>Lo hice</strong>
-                <span>Realicé lo que había definido.</span>
+                <strong>Realizada</strong>
+                <span>Hice lo que había definido.</span>
               </span>
               <span className={styles.radioDot} aria-hidden="true">
                 {status === 'DONE' ? <Check size={12} strokeWidth={3} /> : null}
@@ -239,8 +239,8 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
                 <Contrast size={16} />
               </span>
               <span className={styles.optText}>
-                <strong>Hice una parte</strong>
-                <span>Avancé de otra manera.</span>
+                <strong>Parcial</strong>
+                <span>Avancé en una parte.</span>
               </span>
               <span className={styles.radioDot} aria-hidden="true">
                 {status === 'PARTIAL' ? <Check size={12} strokeWidth={3} /> : null}
@@ -258,8 +258,8 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
                 <Minus size={16} />
               </span>
               <span className={styles.optText}>
-                <strong>No lo hice</strong>
-                <span>Reconozco lo que ocurrió, sin penalización.</span>
+                <strong>No realizada</strong>
+                <span>No se hizo esa vez.</span>
               </span>
               <span className={styles.radioDot} aria-hidden="true">
                 {status === 'SKIPPED' ? <Check size={12} strokeWidth={3} /> : null}
@@ -297,8 +297,8 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
                   <CircleDashed size={16} />
                 </span>
                 <span className={styles.optText}>
-                  <strong>Dejar sin registro</strong>
-                  <span>Quitar la anotación de esta ocasión.</span>
+                <strong>Sin registro</strong>
+                <span>Quitar el registro de esta ocasión.</span>
                 </span>
                 <span className={styles.radioDot} aria-hidden="true">
                   {status === 'PENDING' ? <Check size={12} strokeWidth={3} /> : null}

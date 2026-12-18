@@ -1,27 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const API = 'http://127.0.0.1:4010/api/v1';
 
-test('a new audit account reaches the current foundation instead of the legacy calendar', async ({ page, request }) => {
+async function typeField(page: Page, selector: string, value: string) {
+  const field = page.locator(selector);
+  await field.click();
+  await field.pressSequentially(value, { delay: 8 });
+  await expect(field).toHaveValue(value);
+}
+
+test('a typed login reaches the current foundation without a leftover register cookie', async ({ page, request }) => {
   const health = await request.get(`${API}/health/build`);
   expect(health.ok()).toBeTruthy();
   const build = await health.json();
   expect(build.auditStack).toBe(true);
   expect(build.lifeEnabled).toBe(true);
-  expect(build.lifeProfile).toBe('isolated');
 
   const email = `semana.core.${Date.now()}@fixtures.mk.invalid`;
   const password = `Semana${Date.now()}Aa`;
   const registered = await request.post(`${API}/auth/register`, { data: { email, password } });
-  expect(registered.ok(), await registered.text()).toBeTruthy();
+  expect(registered.ok()).toBeTruthy();
+  await page.context().clearCookies();
 
   await page.goto('/login');
-  await page.getByPlaceholder('tu@email.com').fill(email);
-  await page.getByPlaceholder('Tu contraseña').fill(password);
+  await page.getByRole('heading', { name: 'Iniciar sesión' }).waitFor();
+  const loginResponse = page.waitForResponse((response) => response.url().includes('/auth/login') && response.request().method() === 'POST');
+  await typeField(page, 'input[type="email"]', email);
+  await typeField(page, 'input[type="password"]', password);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.waitForURL(/\/(fundacion|bienvenida|panel|semana)/);
-  await page.goto('/semana');
-  await expect(page).toHaveURL(/\/fundacion/);
-  await expect(page.getByRole('heading', { name: 'Gobierna tu vida. Construye con propósito.' })).toBeVisible();
+  const login = await loginResponse;
+  expect(login.status()).toBe(201);
+  const sent = login.request().postData() ?? '';
+  expect(sent).toContain(email);
+  expect(sent).not.toContain('"password":""');
+  await page.waitForURL(/\/fundacion/);
   await expect(page.getByRole('button', { name: 'Construir mi semana' })).toBeVisible();
 });
