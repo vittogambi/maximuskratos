@@ -66,7 +66,7 @@ export default function PlanMantenerPage() {
         toStage: 'MAINTENANCE',
         reason: withoutOccasions ? 'MAINTENANCE_NO_OCCASIONS' : 'MAINTENANCE_MINIMUM',
       });
-      router.replace('/panel');
+      router.replace(`/planes/${params.planId}`);
     } catch (err) {
       setMessage(err instanceof JourneyApiError ? err.message : 'No pudimos guardar el mantenimiento. Inténtalo nuevamente.');
     } finally {
@@ -74,7 +74,7 @@ export default function PlanMantenerPage() {
     }
   }
 
-  const back = <Link href={`/planes/${params.planId}`} className="mk-mx__textlink mk-plans-back">← Volver al plan</Link>;
+  const back = <Link href={`/planes/${params.planId}`} className="mk-mx__textlink mk-plans-back">Volver al plan</Link>;
 
   if (blocked) {
     return (

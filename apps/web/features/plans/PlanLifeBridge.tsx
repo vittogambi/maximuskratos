@@ -223,13 +223,13 @@ export function PlanLifeBridge({
             <span className={styles.goldTag}>Ver</span>
           </button>
 
-          <Link href="/semana?vista=reloj" className={styles.lifeActionRow}>
-            <span className={styles.lifeRowIcon} style={{ background: 'rgba(122, 168, 201, 0.16)', color: '#8ab5d6' }}>
+          <Link href={`/semana?planId=${encodeURIComponent(planId)}`} className={styles.lifeActionRow}>
+            <span className={styles.lifeRowIcon} style={{ background: 'rgba(122, 168, 201, 0.16)', color: 'var(--mk-blue)' }}>
               <Calendar size={16} aria-hidden="true" />
             </span>
             <span className={styles.lifeRowText}>
-              <strong>Organizar mis acciones</strong>
-              <span>Fechas concretas o flexibles en tu semana</span>
+              <strong>Organizar en Semana</strong>
+              <span>Fechas concretas o flexibles para este plan</span>
             </span>
             <span className={styles.goldTag}>Abrir</span>
           </Link>
@@ -242,7 +242,7 @@ export function PlanLifeBridge({
               <div key={link.id} className={styles.linkedPill}>
                 <div className={styles.linkedPillText}>
                   <strong>{link.actionTitle}</strong>
-                  <span>Vinculada con {link.lifeActivityTitle} · Sin añadir horas</span>
+                  <span>Vinculada con {link.lifeActivityTitle}, sin añadir horas</span>
                 </div>
                 <button
                   type="button"
@@ -265,7 +265,7 @@ export function PlanLifeBridge({
           </p>
         ) : null}
 
-        <ButtonLink variant="primary" size="lg" block href={`/semana/revision?planId=${encodeURIComponent(planId)}`}>
+        <ButtonLink variant="secondary" size="lg" block href={`/semana/revision?planId=${encodeURIComponent(planId)}`}>
           Revisar cómo estoy avanzando
         </ButtonLink>
       </section>
@@ -276,10 +276,10 @@ export function PlanLifeBridge({
           <p className={styles.bigMetric}>{formatMinutes(designedWeeklyMinutes)}</p>
           <p className={styles.mutedNote}>
             No se suma automáticamente a tu rutina. {actions.length}{' '}
-            {actions.length === 1 ? 'acción definida' : 'acciones definidas'} · {totalSessionsPerWeek}{' '}
+            {actions.length === 1 ? 'acción definida' : 'acciones definidas'}, {totalSessionsPerWeek}{' '}
             {totalSessionsPerWeek === 1 ? 'sesión prevista' : 'sesiones previstas'} por semana.
           </p>
-          <Link href="/semana?vista=reloj" className={styles.inlineLink}>
+          <Link href={`/semana?planId=${encodeURIComponent(planId)}`} className={styles.inlineLink}>
             <span>Comprender mi tiempo en Semana</span>
             <ChevronRight size={15} aria-hidden="true" />
           </Link>
@@ -326,7 +326,7 @@ export function PlanLifeBridge({
             </>
           ) : choice === 'calendar' ? (
             <>
-              <ButtonLink variant="primary" size="lg" block href={`/semana/acciones?planId=${encodeURIComponent(planId)}`}>
+              <ButtonLink variant="primary" size="lg" block href={`/semana?planId=${encodeURIComponent(planId)}`}>
                 Organizar solo esta semana
               </ButtonLink>
               <Button variant="ghost" block onClick={() => setSheetOpen(false)}>

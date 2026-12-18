@@ -227,7 +227,7 @@ export function PlansIndex() {
                 block
                 href={territoryFilter ? `/disenar?territorio=${encodeURIComponent(territoryFilter)}` : '/disenar'}
               >
-                Diseñar un cambio →
+                Diseñar un cambio
               </ButtonLink>
               <Link href="/semana" className={styles.weekBridgeCompact}>
                 <Calendar size={16} aria-hidden="true" />

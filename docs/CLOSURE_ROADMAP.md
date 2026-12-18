@@ -59,10 +59,10 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 
 ### Miembros: Planes y DesignStudio
 
-- **`/planes`** (A · Fase 2) — `PlansIndex`, `PlanLibrarySection`. Estado: `Lista para ejecutar`. Evidencia: código.
-- **`/disenar`, `/disenar/[planId]`** (A · Fase 2) — `DesignStudio`, `PlanDesignFlow` (pasos 1–5). Estado: `Lista para ejecutar`. Evidencia: código.
-- **`/planes/[planId]`** (A · Fase 2) — `PlanDetailScreen`, `PlanOutcomeContractEditor`, `PlanLifeBridge`. Estado: `Lista para ejecutar`. Evidencia: código.
-- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** (B · Fase 2) — páginas y `MenA1PrioritiesWorkspace`. Estado: `Lista para ejecutar`. Evidencia: código.
+- **`/planes`** (A · Fase 2) — `PlansIndex`, `PlanLibrarySection`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 2A/2B) + `vitest` (`plans-screens`, `plans-cache-isolation`) + Playwright (`e2e/plans/design-intervention-activation.spec.ts`) + capturas antes/después en `docs/ui/evidence/fase-2-{before,after}/`.
+- **`/disenar`, `/disenar/[planId]`** (A · Fase 2) — `DesignStudio`, `PlanDesignFlow` (pasos 1–5). Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código + `vitest` (`design-steps`) + Playwright 5 pasos + activación + capturas en `docs/ui/evidence/fase-2-before/m-390-disenar-p{1..5}.png` y `m-390-activado.png`.
+- **`/planes/[planId]`** (A · Fase 2) — `PlanDetailScreen`, `PlanOutcomeContractEditor`, `PlanLifeBridge`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (D9 guard + linaje `replacesActionId` + CTA único + puente unificado a `/semana?planId=`) + `vitest` + Playwright + capturas antes/después 390/1440 en `docs/ui/evidence/fase-2-{before,after}/`.
+- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** (B · Fase 2) — páginas y `MenA1PrioritiesWorkspace`. Estado: `Verificada` (redirección y copy de `/mantener` corregidos; verificación E2E de logro/preparar pendiente en Fase 7). Evidencia: código + captura `docs/ui/evidence/fase-2-before/m-390-mantener.png`.
 
 ### Miembros: Autoconocimiento, Diagnóstico, Propósito e IKIGAI
 
@@ -112,9 +112,9 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 
 - **Fase 0 · Inventario y fuente de verdad**: `Completada` (este documento enlazado desde `docs/README.md`).
 - **Paquete 1A · Cierre reducido de Semana**: `Cerrada` (código + `vitest` 26/26 + `tsc` + `depcruise` + Playwright Chromium y WebKit + capturas en `docs/ui/evidence/fase-1a-cierre/` y `docs/ui/evidence/fase-1a/m-390-tres-dias.png`). Queda para Fase 7: integración final multi-recorrido y hardware físico.
-- **Paquete 2A · Planes: dominio D9 y contratos de ficha**: `En implementación`.
-- **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Pendiente`.
-- **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Pendiente`.
+- **Paquete 2A · Planes: dominio D9 y contratos de ficha**: `Cerrada` (guardas D9 en `addAction`/`patchAction`, migración/cierre de `PlanActionActivityLink` en `closeWeek`, linaje `replacesActionId` en `PlanDetailScreen`, redirección de `/mantener`).
+- **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Cerrada` (capturas antes/después 390 y 1440 px en `docs/ui/evidence/fase-2-{before,after}/`, CTA primario único en ficha, puente unificado `/semana?planId=`, copy limpio, recorrido completo E2E crear -> activar -> registrar -> bloquear mutación in-place -> ajustar versionado D9).
+- **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Lista para ejecutar` (siguiente paquete).
 - **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Pendiente`.
 - **Paquete 5A · Perfil Maestro y Mi recorrido**: `Pendiente`.
 - **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Pendiente`.

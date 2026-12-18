@@ -1322,6 +1322,13 @@ export class JourneyService {
       throw new BadRequestException('Una acción con día fijo no lleva frecuencia flexible.');
     }
     const plan = await this.ownPlan(userId, planId);
+    const planStage = plan.stage ?? fromLegacy(plan.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED');
+    if (planStage === 'CLOSED') {
+      throw new ConflictException({
+        message: 'Este plan ya está cerrado. No se pueden agregar acciones.',
+        code: 'PLAN_CLOSED',
+      });
+    }
     await this.assertGuide(userId, input.guideId);
     const conversationOutcome = await this.assertContent(userId, tags, {
       healthLimit: input.healthLimit,
@@ -1550,6 +1557,28 @@ export class JourneyService {
   ) {
     const action = await this.prisma.planAction.findUnique({ where: { id: actionId }, include: { plan: true } });
     if (!action || action.plan.userId !== userId) throw new NotFoundException('Acción no encontrada.');
+    const planStage = action.plan.stage ?? fromLegacy(action.plan.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED');
+    if (planStage === 'CLOSED') {
+      throw new ConflictException({
+        message: 'Este plan ya está cerrado. Sus acciones no se pueden modificar.',
+        code: 'PLAN_CLOSED',
+      });
+    }
+    if (planStage === 'ACTIVE' || planStage === 'MAINTENANCE') {
+      const [recordCount, interventionProposal] = await Promise.all([
+        this.prisma.actionRecord.count({ where: { actionId: action.id } }),
+        this.prisma.planProposal.findFirst({
+          where: { planId: action.planId, kind: 'INTERVENTION_PLAN', status: 'ACCEPTED' },
+          select: { id: true },
+        }),
+      ]);
+      if (recordCount > 0 || interventionProposal) {
+        throw new ConflictException({
+          message: 'Esta acción ya está en marcha. Los cambios se hacen desde la revisión semanal para no alterar tus registros anteriores.',
+          code: 'ACTION_IMMUTABLE_USE_REVIEW',
+        });
+      }
+    }
     const incoming = input.contentTags === undefined ? parseContentTags(action.contentTags) : parseContentTags(input.contentTags);
     if (!incoming) throw new BadRequestException('Marca de contenido desconocida.');
     const template = Array.isArray(action.templateTags) ? action.templateTags.filter((tag): tag is string => typeof tag === 'string') : [];
@@ -2354,6 +2383,30 @@ export class JourneyService {
             },
           });
           if (once) await this.createOnceWindow(tx, created.id, once);
+          const priorLinks = await tx.planActionActivityLink.findMany({
+            where: { userId, planActionId: effect.actionId, unlinkedAt: null },
+          });
+          if (priorLinks.length > 0) {
+            const now = new Date();
+            await tx.planActionActivityLink.updateMany({
+              where: { id: { in: priorLinks.map((row) => row.id) } },
+              data: { unlinkedAt: now },
+            });
+            if (effect.decision !== 'SUBSTITUTE') {
+              await tx.planActionActivityLink.createMany({
+                data: priorLinks.map((row) => ({
+                  userId,
+                  planActionId: created.id,
+                  lifeActivityId: row.lifeActivityId,
+                })),
+              });
+            }
+          }
+        } else if (!effect.next.active) {
+          await tx.planActionActivityLink.updateMany({
+            where: { userId, planActionId: effect.actionId, unlinkedAt: null },
+            data: { unlinkedAt: new Date() },
+          });
         }
       }
       for (const addition of additions) {

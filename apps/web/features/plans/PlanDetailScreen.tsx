@@ -57,8 +57,8 @@ function pendingFieldMessages(fields: string[] | undefined): string[] {
 
 function dedicationLine(load: { weeklyMinutes: number; occasionsPerWeek?: number | null }): string {
   const n = load.occasionsPerWeek ?? 1;
-  const activities = n === 1 ? '1 acción programada' : `${n} acciones programadas`;
-  return `Tiempo estimado: ${load.weeklyMinutes} min por semana, ${activities}.`;
+  const sessions = n === 1 ? '1 sesión prevista' : `${n} sesiones previstas`;
+  return `Tiempo estimado: ${load.weeklyMinutes} min por semana, ${sessions}.`;
 }
 
 function RowChevron() {
@@ -233,10 +233,26 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const weekEnd = addIsoDays(weekStart, 6);
   const isFuturePreview = selectedDate > todayIso;
   const isPastWeek = weekStart < currentWeekStart;
-  const weekRecordsFor = (actionId: string) =>
-    (calendar?.records ?? [])
-      .filter((r) => r.actionId === actionId && r.day >= weekStart && r.day <= weekEnd && r.status !== 'PENDING')
+  const calendarPlanActions =
+    (calendar?.plans ?? []).find((p) => p.id === planId)?.actions ?? [];
+  const lineageIdsFor = (actionId: string) => {
+    const ids = new Set<string>([actionId]);
+    let cursor: string | null | undefined = actionId;
+    while (cursor) {
+      const node = calendarPlanActions.find((a) => a.id === cursor) as { replacesActionId?: string | null } | undefined;
+      const prev = node?.replacesActionId ?? null;
+      if (!prev || ids.has(prev)) break;
+      ids.add(prev);
+      cursor = prev;
+    }
+    return ids;
+  };
+  const weekRecordsFor = (actionId: string) => {
+    const ids = lineageIdsFor(actionId);
+    return (calendar?.records ?? [])
+      .filter((r) => ids.has(r.actionId) && r.day >= weekStart && r.day <= weekEnd && r.status !== 'PENDING')
       .sort((a, b) => a.day.localeCompare(b.day));
+  };
   const leadRecurringAction =
     [...designedActions].sort((a, b) => (b.occasionsPerWeek ?? 1) - (a.occasionsPerWeek ?? 1))[0] ?? null;
   const secondaryWeekActions = leadRecurringAction
@@ -551,9 +567,9 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                       <span className={styles.secondaryTitle}>{`También: ${act.title}`}</span>
                       <span className={styles.secondaryState}>
                         {latestRec?.status === 'DONE'
-                          ? 'Registrada como hecha'
+                          ? 'Realizada'
                           : latestRec?.status === 'PARTIAL'
-                            ? 'Hice una parte'
+                            ? 'Parcial'
                             : latestRec?.status === 'SKIPPED'
                               ? 'No realizada'
                               : 'Sin registro esta semana'}
@@ -878,7 +894,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             </p>
             {summary.origin.sourceAccessible && summary.origin.href ? (
               <Link href={summary.origin.href} className={styles.originLink}>
-                Abrir origen actual →
+                Abrir origen actual
               </Link>
             ) : (
               <p className={styles.originHelp}>
