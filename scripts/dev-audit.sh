@@ -21,6 +21,13 @@ if ! PGPASSWORD=mk_local_dev psql -h 127.0.0.1 -p 5433 -U mk -d postgres -tAc "S
 fi
 DATABASE_URL="$DB_URL" npx prisma migrate deploy --schema packages/database/prisma/schema.prisma
 
+LIVE_DB="$(PGPASSWORD=mk_local_dev psql -h 127.0.0.1 -p 5433 -U mk -d "$DB_NAME" -tAc 'SELECT current_database()')"
+LIVE_DB="$(printf '%s' "$LIVE_DB" | tr -d '[:space:]')"
+if [ "$LIVE_DB" != "$DB_NAME" ]; then
+  echo "Refusing audit: the connected database is not ${DB_NAME}." >&2
+  exit 1
+fi
+
 # nest --watch can leave its child listening after a stop. Only node processes on the audit ports are stopped.
 for port in 4010 3010; do
   for pid in $(lsof -ti ":$port" -sTCP:LISTEN 2>/dev/null); do
@@ -32,6 +39,12 @@ for port in 4010 3010; do
 done
 
 export DATABASE_URL="$DB_URL"
+export MK_LIFE_SLICE=1
+export MK_LIFE_DATABASE="$DB_NAME"
+export MK_LIFE_PROFILE=isolated
+unset MK_APP_ENV
+unset RAILWAY_ENVIRONMENT
+unset RAILWAY_PROJECT_ID
 exec npx concurrently -k -n api-audit,web-audit -c cyan,magenta \
   "PORT=4010 npm run dev:audit -w @mk/api" \
   "NEXT_DIST_DIR=.next-audit NEXT_PUBLIC_API_URL=http://127.0.0.1:4010 npm run dev:audit -w @mk/web"

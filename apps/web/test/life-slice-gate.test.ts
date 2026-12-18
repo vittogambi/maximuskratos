@@ -69,6 +69,21 @@ describe('web life slice release gate (V11.4 A2)', () => {
     });
   });
 
+  it('opens the local audit database only when the name and the URL match', () => {
+    const audit = {
+      MK_LIFE_SLICE: '1',
+      MK_LIFE_PROFILE: 'isolated',
+      MK_LIFE_DATABASE: 'mk_browser_audit',
+      DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_browser_audit',
+    };
+    expect(lifeSliceEnabled(audit)).toBe(true);
+    expect(lifeSliceEnabled({ ...audit, DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3' })).toBe(false);
+    expect(lifeSliceEnabled({ ...audit, MK_LIFE_DATABASE: 'mk_life_phase3' })).toBe(false);
+    expect(lifeSliceEnabled({ ...audit, NODE_ENV: 'production' })).toBe(false);
+    expect(lifeSliceEnabled({ ...audit, RAILWAY_ENVIRONMENT: 'staging' })).toBe(false);
+    expect(lifeSliceEnabled({ MK_LIFE_SLICE: '1', MK_LIFE_DATABASE: 'mk_browser_audit' })).toBe(false);
+  });
+
   it('denies unknown profile and always denies production by default', () => {
     expect(lifeSliceEnabled({ ...validStaging, MK_LIFE_PROFILE: 'beta' })).toBe(false);
     expect(

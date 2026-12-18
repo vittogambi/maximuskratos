@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { payloadHash } from '../src/journey/life/command';
 import { distributeActivity, distributeTemplate, overlapUnion, templateTotals } from '../src/journey/life/distribution';
-import { lifeLabEnabled, lifeSliceEnabled, parseDatabaseTarget } from '../src/journey/life/life-slice-gate';
+import { isDeclaredAuditDatabase, lifeLabEnabled, lifeSliceEnabled, parseDatabaseTarget } from '../src/journey/life/life-slice-gate';
 import type { OccurrenceRow } from '../src/journey/life/model';
 import { hadExecutionToday, policyStartsOn, type PolicyRow } from '../src/journey/life/policy';
 import { isImmutable, occupiesHabitualSlot, reconcileActivityWeek, virtualWeekItems } from '../src/journey/life/reconcile';
@@ -513,6 +513,21 @@ describe('life slice gate', () => {
         DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3',
       }),
     ).toBe(false);
+    const audit = {
+      MK_LIFE_SLICE: '1',
+      MK_LIFE_PROFILE: 'isolated',
+      MK_LIFE_DATABASE: 'mk_browser_audit',
+      DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_browser_audit',
+    };
+    expect(lifeSliceEnabled(audit)).toBe(true);
+    expect(lifeSliceEnabled({ ...audit, DATABASE_URL: 'postgresql://mk:secret@127.0.0.1:5433/mk_life_phase3' })).toBe(false);
+    expect(lifeSliceEnabled({ ...audit, MK_LIFE_DATABASE: 'mk_life_phase3' })).toBe(false);
+    expect(lifeSliceEnabled({ ...audit, NODE_ENV: 'production' })).toBe(false);
+    expect(lifeSliceEnabled({ ...audit, RAILWAY_ENVIRONMENT: 'staging' })).toBe(false);
+    expect(lifeSliceEnabled({ MK_LIFE_SLICE: '1', MK_LIFE_DATABASE: 'mk_browser_audit' })).toBe(false);
+    expect(isDeclaredAuditDatabase(audit)).toBe(true);
+    expect(isDeclaredAuditDatabase({ ...audit, MK_LIFE_DATABASE: 'mk_life_phase3' })).toBe(false);
+    expect(isDeclaredAuditDatabase({ MK_AUDIT_STACK: '1' })).toBe(false);
   });
 
   it('resolves all 1440 wall-clock minutes accurately across normal, spring-forward and fall-back DST days in America/Santiago', () => {

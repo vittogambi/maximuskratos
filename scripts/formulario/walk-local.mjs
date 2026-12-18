@@ -1,12 +1,41 @@
-const API = 'http://127.0.0.1:4000/api/v1';
+const api = process.env.MK_WALK_API?.trim();
+const password = process.env.MK_WALK_PASSWORD;
+if (!api || !password) {
+  console.error('walk-local: faltan MK_WALK_API o MK_WALK_PASSWORD.');
+  process.exit(1);
+}
+let apiUrl;
+try {
+  apiUrl = new URL(api);
+} catch {
+  console.error('walk-local: MK_WALK_API no es una URL.');
+  process.exit(1);
+}
+if (apiUrl.hostname !== '127.0.0.1' && apiUrl.hostname !== 'localhost') {
+  console.error('walk-local: MK_WALK_API tiene que apuntar a este equipo.');
+  process.exit(1);
+}
+if (apiUrl.port === '4000') {
+  console.error('walk-local: el puerto 4000 es la API diaria. No se ejecuta.');
+  process.exit(1);
+}
+
 const email = `formulario.local.${Date.now()}@fixtures.mk.invalid`;
-const password = 'LocalWalk123';
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const healthResponse = await fetch(`${api}/health/build`);
+const healthText = await healthResponse.text();
+let health = null;
+try { health = healthText ? JSON.parse(healthText) : null; } catch { health = null; }
+if (!healthResponse.ok || health?.auditStack !== true || health?.lifeEnabled !== true) {
+  console.error('walk-local: la API no es el entorno de auditoría autorizado. No se ejecuta.');
+  process.exit(1);
+}
+
 async function call(path, token, options = {}) {
-  let last;
+  let lastStatus = 0;
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const response = await fetch(`${API}${path}`, {
+    const response = await fetch(`${api}${path}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -17,19 +46,20 @@ async function call(path, token, options = {}) {
     let body = null;
     try { body = text ? JSON.parse(text) : null; } catch { body = text; }
     if (response.status === 429) {
-      last = body;
+      lastStatus = 429;
       await pause(15000);
       continue;
     }
     if (!response.ok) {
-      const error = new Error(`${response.status} ${path} ${typeof body === 'string' ? body : JSON.stringify(body)}`);
+      const detail = path.startsWith('/auth/') ? '' : ` ${typeof body === 'string' ? body : JSON.stringify(body)}`;
+      const error = new Error(`${response.status} ${path}${detail}`);
       error.status = response.status;
       throw error;
     }
     await pause(800);
     return body;
   }
-  throw new Error(`429 ${path} ${JSON.stringify(last)}`);
+  throw new Error(`429 ${path} ${lastStatus}`);
 }
 
 function answerBody(question) {
@@ -120,7 +150,7 @@ const action = await call(`/journey/plans/${plan.id}/actions`, token, {
 const calendar = await call('/journey/calendar', token);
 await call('/journey/records', token, {
   method: 'POST',
-  body: JSON.stringify({ actionId: action.id, day: calendar.weekStart, status: 'DONE', note: 'Hecho en local' }),
+    body: JSON.stringify({ actionId: action.id, day: calendar.weekStart, status: 'DONE', note: 'Hecho en local', expectedRevision: null }),
 });
 await call('/journey/weeks/close', token, {
   method: 'POST',

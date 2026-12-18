@@ -14,6 +14,8 @@ const ALLOWED_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
 const AUTHORIZED_LOCAL_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c', 'mk_life_phase3']);
 /** Disposable persistence suite. Opens only when the test process sets MK_LIFE_SUITE=1. */
 export const LIFE_SUITE_DATABASE = 'mk_life_test';
+/** Local browser-audit database. Authorized only when the URL and MK_LIFE_DATABASE name the same database. */
+export const AUDIT_DATABASE = 'mk_browser_audit';
 const ROLLBACK_DATABASES = new Set([
   'mk_life_phase1_rollback',
   'mk_life_phase2c_rollback',
@@ -104,7 +106,14 @@ export function evaluateLifeGate(
     }
     const named = env.MK_LIFE_DATABASE?.trim();
     const suiteAllowed = named === LIFE_SUITE_DATABASE && env.MK_LIFE_SUITE === '1';
-    if (!named || (!AUTHORIZED_LOCAL_DATABASES.has(named) && !suiteAllowed)) {
+    const auditNamed = named === AUDIT_DATABASE;
+    if (
+      auditNamed &&
+      (env.RAILWAY_ENVIRONMENT || env.RAILWAY_PROJECT_ID || env.NODE_ENV === 'production')
+    ) {
+      return { enabled: false, labEnabled: false, profile, reason: 'AUDIT_DB_IN_RELEASE' };
+    }
+    if (!named || (!AUTHORIZED_LOCAL_DATABASES.has(named) && !suiteAllowed && !auditNamed)) {
       return { enabled: false, labEnabled: false, profile, reason: 'UNAUTHORIZED_LOCAL_DB' };
     }
     if (!target.host || !ALLOWED_LOCAL_HOSTS.has(target.host)) {
@@ -160,6 +169,30 @@ export function evaluateLifeGate(
     profile,
     reason: 'STAGING_AUTHORIZED',
   };
+}
+
+/**
+ * Declared identity of the local audit stack.
+ * True only when the existing isolated gate is open and both MK_LIFE_DATABASE
+ * and the database name inside DATABASE_URL are exactly the audit database
+ * on the local Postgres port. One variable by itself is not enough.
+ * The live database name is checked separately before any write.
+ */
+export function isDeclaredAuditDatabase(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (env.RAILWAY_ENVIRONMENT || env.RAILWAY_PROJECT_ID || env.NODE_ENV === 'production') return false;
+  if (env.MK_APP_ENV === 'staging' || env.MK_APP_ENV === 'production') return false;
+  const gate = evaluateLifeGate(env);
+  if (!gate.enabled || gate.profile !== 'isolated') return false;
+  const named = env.MK_LIFE_DATABASE?.trim();
+  const target = parseDatabaseTarget(env.DATABASE_URL);
+  return (
+    named === AUDIT_DATABASE &&
+    target.name === AUDIT_DATABASE &&
+    target.port === '5433' &&
+    Boolean(target.host && ALLOWED_LOCAL_HOSTS.has(target.host))
+  );
 }
 
 export function lifeSliceEnabled(

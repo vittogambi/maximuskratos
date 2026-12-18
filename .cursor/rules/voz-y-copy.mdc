@@ -19,6 +19,8 @@ En copy en español que ve la persona (UI, CTA, badges, FAQ, descripciones de me
 
 No aplica a código, identificadores, rutas, URLs, CSS ni sintaxis Markdown. Tampoco a IDs de producto, al glifo `—` de una celda vacía, ni a una ceja de marca que ya usa punto medio (`MK · SECCIÓN`), salvo que el encargo sea cambiar ese patrón.
 
+Excepciones en copy visible: el guion corto sin espacios entre los extremos de un rango de fechas u horas, y `·` entre datos relacionados que no forman frase. La guía editorial activa de las interfaces de miembros es `docs/design/UX-WRITING.md`.
+
 Las preguntas, escalas y textos de ítem del cuestionario no son copy de interfaz. No los reescribas con esta regla.
 
 En `docs/phase-2/meetings/`, el léxico de esos documentos es `docs/phase-2/LENGUAJE.md`. Ese léxico no manda en el ciclo de miembros. Ahí se dice Mentalidad, Finanzas, Relaciones y Salud física, y Descubre, Diseña y Actúa.

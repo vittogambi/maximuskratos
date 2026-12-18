@@ -12,6 +12,7 @@
  */
 const ALLOWED_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
 const AUTHORIZED_LOCAL_DATABASES = new Set(['mk_life_phase1', 'mk_life_phase2c', 'mk_life_phase3']);
+const AUDIT_DATABASE = 'mk_browser_audit';
 
 export type WebLifeGateProfile = 'isolated' | 'staging' | 'production' | 'unknown';
 
@@ -63,6 +64,9 @@ function readEnv(env?: Record<string, string | undefined>) {
     MK_LIFE_API_ORIGIN: source['MK_LIFE_API_ORIGIN'],
     NEXT_PUBLIC_API_URL: source['NEXT_PUBLIC_API_URL'],
     DATABASE_URL: source['DATABASE_URL'],
+    NODE_ENV: source['NODE_ENV'],
+    RAILWAY_ENVIRONMENT: source['RAILWAY_ENVIRONMENT'],
+    RAILWAY_PROJECT_ID: source['RAILWAY_PROJECT_ID'],
   };
 }
 
@@ -95,7 +99,14 @@ export function evaluateWebLifeGate(env?: Record<string, string | undefined>): W
       return { enabled: false, labEnabled: false, profile, reason: 'ISOLATED_PROFILE_IN_RELEASE_ENV' };
     }
     const named = resolved.MK_LIFE_DATABASE?.trim();
-    if (!named || !AUTHORIZED_LOCAL_DATABASES.has(named)) {
+    const auditNamed = named === AUDIT_DATABASE;
+    if (
+      auditNamed &&
+      (resolved.NODE_ENV === 'production' || resolved.RAILWAY_ENVIRONMENT || resolved.RAILWAY_PROJECT_ID)
+    ) {
+      return { enabled: false, labEnabled: false, profile, reason: 'AUDIT_DB_IN_RELEASE' };
+    }
+    if (!named || (!AUTHORIZED_LOCAL_DATABASES.has(named) && !auditNamed)) {
       return { enabled: false, labEnabled: false, profile, reason: 'UNAUTHORIZED_LOCAL_DB' };
     }
     const target = parseDatabaseTarget(resolved.DATABASE_URL);

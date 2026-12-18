@@ -2,8 +2,8 @@ import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { API_BUILD_META } from './build-meta';
-import { evaluateLifeGate } from '../journey/life/life-slice-gate';
-import { civilDateInSantiago, isTestClockAllowed } from '../journey/journey-clock';
+import { AUDIT_DATABASE, evaluateLifeGate, isDeclaredAuditDatabase } from '../journey/life/life-slice-gate';
+import { civilDateInSantiago, isReleaseRuntime, isTestClockAllowed } from '../journey/journey-clock';
 
 @ApiTags('health')
 @Controller('health')
@@ -24,9 +24,19 @@ export class HealthController {
 
   /** Local/acceptance build identity (compile-time stamped, zero secrets). */
   @Get('build')
-  buildInfo() {
+  async buildInfo() {
     const gate = evaluateLifeGate(process.env);
     const deterministicClock = Boolean(process.env.MK_CLOCK_DAY && isTestClockAllowed(process.env));
+    const declaredAudit = isDeclaredAuditDatabase(process.env) && !isReleaseRuntime(process.env);
+    let liveAudit = false;
+    if (declaredAudit) {
+      try {
+        const rows = await this.prisma.$queryRaw<Array<{ name: string }>>`SELECT current_database() AS name`;
+        liveAudit = rows[0]?.name === AUDIT_DATABASE;
+      } catch {
+        liveAudit = false;
+      }
+    }
     return {
       service: 'maximus-kratos-api',
       commit: API_BUILD_META.commit,
@@ -37,6 +47,7 @@ export class HealthController {
       lifeEnabled: gate.enabled,
       clockMode: deterministicClock ? 'deterministic' : 'real-santiago',
       civilToday: deterministicClock ? process.env.MK_CLOCK_DAY : civilDateInSantiago(new Date()),
+      auditStack: declaredAudit && liveAudit && gate.enabled,
     };
   }
 

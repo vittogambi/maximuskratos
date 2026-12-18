@@ -35,7 +35,7 @@ El detalle de rutas está en `docs/ROUTE_MAP.md`. La separación de módulos est
 - Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`.
 - Reglas de dominio que no se tocan desde una pantalla: `packages/matrix-engine` y `apps/api/src/journey/life/schedule.ts`.
 
-`docs/phase-1/`, `docs/phase-2/`, los markdown `MK_*` de la raíz y los worktrees `maximuskratos-life-*` no son instrucciones activas. `docs/design/MOTION.md` y `docs/design/WIDGETS.md` acompañan a `DESIGN.md`. `ICONOGRAPHY.md`, `UX-WRITING.md` y `VOICE-AND-COPY.md` no mandan el léxico del ciclo de miembros.
+`docs/phase-1/`, `docs/phase-2/`, los markdown `MK_*` de la raíz y los worktrees `maximuskratos-life-*` no son instrucciones activas. `docs/design/MOTION.md` y `docs/design/WIDGETS.md` acompañan a `DESIGN.md`. `docs/design/UX-WRITING.md` es la guía editorial activa. `ICONOGRAPHY.md` y los documentos de `docs/design-history/` no mandan el léxico del ciclo de miembros.
 
 ## Qué no contradice esto
 
