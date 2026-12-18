@@ -8,6 +8,7 @@ import { DAY_SHORT, type ActivityType } from '@/lib/life/model';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { formatMinutes, WEEK_MINUTES, type TimeReport } from '@/lib/life/time';
 import { lineHeadline } from '@/lib/life/present';
+import { presentNameByRaw } from '@/lib/life/experience-model';
 import { HabitualWeek } from '@/features/week/routine/HabitualWeek';
 import styles from './HabitualLibrary.module.css';
 
@@ -82,7 +83,6 @@ export function HabitualLibrary({
   const hasUnquantified = incorporated.some(
     (row) => (row.policy?.schedule.lines.length ?? 0) > 0 && row.policy!.schedule.lines.every((l) => l.kind === 'UNQUANTIFIED'),
   );
-  const unblockedMinutes = Math.max(0, WEEK_MINUTES - clockedUnion);
   const fillPct = Math.min(100, (clockedUnion / WEEK_MINUTES) * 100);
 
   const restLines = rest?.policy?.schedule.lines ?? [];
@@ -109,28 +109,29 @@ export function HabitualLibrary({
       </header>
 
       <div className={styles.summaryCard} data-testid="habitual-summary-card">
-        <p className={styles.summaryHint}>Con horario fijo, sin duplicar coincidencias</p>
+        <p className={styles.summaryHint}>Horas con horario fijo, sin contar dos veces el mismo minuto</p>
         <p className={styles.bigMetric}>
           <strong data-testid="habitual-clocked-total">{formatMinutes(clockedUnion)}</strong>
-          <span>de 168 h</span>
+          <span>con horario fijo</span>
         </p>
         <div
           className={styles.barTrack}
           role="img"
-          aria-label={`${formatMinutes(clockedUnion)} con horario fijo de 168 horas`}
+          aria-label={`${formatMinutes(clockedUnion)} con horario fijo. La semana tiene 168 h. No es una meta.`}
         >
           <i className={styles.barFill} style={{ width: `${fillPct}%` }} />
         </div>
         <div className={styles.metaSplit}>
           <span>
             {flexibleMinutes > 0
-              ? `${formatMinutes(flexibleMinutes)} flexibles`
+              ? `${formatMinutes(flexibleMinutes)} sin hora fija`
               : hasUnquantified
-                ? 'Sin duración flexible indicada'
-                : 'Sin tiempo flexible'}
+                ? 'Sin duración indicada'
+                : 'Sin duración flexible'}
           </span>
-          <span>{`${formatMinutes(unblockedMinutes)} sin bloques fijos`}</span>
+          <span>{`${formatMinutes(Math.max(0, WEEK_MINUTES - clockedUnion - flexibleMinutes))} sin información`}</span>
         </div>
+        <p className={styles.summaryHint}>La semana tiene 168 h. No es una meta ni tiempo libre.</p>
         {report.conflicts.length > 0 ? (
           <p className={styles.conflictNote} role="status">
             {report.conflicts.length === 1
@@ -165,7 +166,7 @@ export function HabitualLibrary({
                   <Moon size={18} />
                 </span>
                 <div className={styles.rowCopy}>
-                  <strong>{rest.policy?.title || 'Descanso'}</strong>
+                  <strong>{presentNameByRaw(rest.policy?.title || 'Descanso', rest.catalogKey)}</strong>
                   <small>
                     {restClockLines.length > 0
                       ? `${formatMinutes(rest.figures.totalMinutes)} · ${restClockLines.length === 1 ? '1 tramo' : `${restClockLines.length} tramos`}`
@@ -217,7 +218,7 @@ export function HabitualLibrary({
                   <TypeMark type={typeKey} catalogKey={row.catalogKey} size={18} />
                 </span>
                 <span className={styles.rowCopy}>
-                  <strong>{row.policy?.title ?? 'Actividad'}</strong>
+                  <strong>{presentNameByRaw(row.policy?.title ?? 'Actividad', row.catalogKey)}</strong>
                   <small>{activitySummaryText(row)}</small>
                 </span>
                 <span className={styles.editLink} aria-hidden="true">
@@ -253,7 +254,7 @@ export function HabitualLibrary({
                   <TypeMark type={typeKey} catalogKey={row.catalogKey} size={18} />
                 </span>
                 <span className={styles.rowCopy}>
-                  <strong>{row.policy?.title ?? 'Deseo'}</strong>
+                  <strong>{presentNameByRaw(row.policy?.title ?? 'Deseo', row.catalogKey)}</strong>
                   <small>Deseo por incorporar</small>
                 </span>
                 <span className={styles.editLink} aria-hidden="true">

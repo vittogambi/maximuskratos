@@ -87,7 +87,7 @@ export function AddActivitySheet({
         if (!next) handleClose();
       }}
       title="Añadir actividad"
-      description="Elige una del catálogo o crea una propia. Cancelar no crea ningún registro."
+      description="Elige una del catálogo o crea una propia."
       actions={
         <Button variant="secondary" block onClick={handleClose} disabled={busy}>
           Cancelar

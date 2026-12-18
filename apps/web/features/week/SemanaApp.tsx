@@ -25,7 +25,7 @@ import styles from '@/components/time/Fundacion.module.css';
 import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
 import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
-import { analyzeWeek, formatMinutes, type ConflictPair } from '@/lib/life/time';
+import { analyzeWeek, formatMinutes, formatSpanRange, overlapRanges, type ConflictPair } from '@/lib/life/time';
 import { LineSheet, type Draft } from '@/features/week/editor/LineSheet';
 import { RowScopeSheet } from '@/features/week/editor/RowScopeSheet';
 import { rowEditScope, type RowScope } from '@/features/week/editor/row-scope';
@@ -55,6 +55,17 @@ type CommitResult = {
 };
 
 type Surface = 'habitual' | 'dated' | 'analysis' | 'inventory';
+
+function groupFreeSessions(sessions: WeekSession[]): WeekSession[][] {
+  const groups = new Map<string, WeekSession[]>();
+  for (const session of sessions) {
+    const key = `${session.activityId}|${session.minutes}|${session.name}`;
+    const list = groups.get(key) ?? [];
+    list.push(session);
+    groups.set(key, list);
+  }
+  return [...groups.values()];
+}
 
 async function api(path: string, token: string, init?: RequestInit) {
   const method = (init?.method ?? 'GET').toUpperCase();
@@ -128,6 +139,9 @@ export function SemanaApp() {
     vista === 'habitual' ? 'habitual' : 'dated',
   );
   const [addSheetOpen, setAddSheetOpen] = useState<boolean>(searchParams.get('anadir') === '1');
+  const [addChooserOpen, setAddChooserOpen] = useState(false);
+  const [schedulePickerOpen, setSchedulePickerOpen] = useState(false);
+  const [sessionChoices, setSessionChoices] = useState<WeekSession[] | null>(null);
   const [period, setPeriod] = useState<Period>('week');
   const [presentation, setPresentation] = useState<Presentation>('grid');
   const desktopInitRef = useRef(false);
@@ -471,13 +485,14 @@ export function SemanaApp() {
 
   const incorporated = inventory.filter((row) => row.incorporation === 'INCORPORATED');
   const shown = surface === 'dated' ? overlayWeek(incorporated, liveSnapshot) : incorporated;
-  const projection = projectAgenda(shown);
+  const repeatingWeek = surface !== 'dated' || !liveSnapshot || liveSnapshot.mode === 'ABSENT';
+  const projection = projectAgenda(shown, analyzeWeek(shown), { includeCarried: repeatingWeek });
   const sessions = weekSessions(incorporated, surface === 'dated' ? liveSnapshot : null);
   const openSession = sessions.find((row) => row.id === sessionId) ?? null;
   const freeSessions = sessions.filter((row) => row.day === null && row.status !== 'CANCELLED');
 
   function dayPreview(source: typeof shown, day: number) {
-    const slice = projectAgenda(source).days[day - 1];
+    const slice = projectAgenda(source, analyzeWeek(source), { includeCarried: repeatingWeek }).days[day - 1];
     if (!slice) return null;
     return { clocked: slice.clockedMinutes, open: slice.openMinutes, undescribed: slice.undescribedMinutes };
   }
@@ -686,6 +701,14 @@ export function SemanaApp() {
     setScopeTarget({ activityId: row.activityId, name: row.name, dayIso });
   }
 
+  function openUndatedSession(session: WeekSession) {
+    const todayNumber = template?.today ? weekdayFromIso(template.today) : focusDay;
+    const seedDay = viewingCurrent && focusDay < todayNumber ? todayNumber : focusDay;
+    setSessionConflict(false);
+    setSessionSeed(session.day == null ? { day: seedDay } : null);
+    setSessionId(session.id);
+  }
+
   async function applyFromScope() {
     const target = scopeTarget;
     const saved = await prepareWeek();
@@ -824,7 +847,7 @@ export function SemanaApp() {
             onProposeMove={surface === 'dated' && !readOnly && liveSnapshot?.mode !== 'ABSENT' ? handleProposeMove : undefined}
             onAdd={() => {
               setError(null);
-              setAddSheetOpen(true);
+              setAddChooserOpen(true);
             }}
             onGap={(day, minute, gapMinutes) => {
               const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
@@ -937,18 +960,9 @@ export function SemanaApp() {
           overlapFor={(day, start) => {
             if (!openSession || !start) return null;
             const [sh, sm] = start.split(':').map(Number);
+            if (!Number.isFinite(sh) || !Number.isFinite(sm)) return null;
             const startMin = sh * 60 + sm;
-            const endMin = startMin + openSession.minutes;
-            const endClock = clockAfter(start, openSession.minutes);
-            const dayRow = projection.days.find((d) => d.day === day);
-            if (!dayRow) return null;
-            const hits = dayRow.clock.filter((r) => {
-              if (r.sourceId === openSession.id) return false;
-              const rStart = r.order;
-              const rEnd = r.order + r.minutes;
-              return rStart < endMin && rEnd > startMin;
-            });
-            if (hits.length === 0) return null;
+            const sessionEnd = startMin + openSession.minutes;
             const cleanMap: Record<string, string> = {
               Dormir: 'Descanso',
               Trabajar: 'Trabajo',
@@ -959,22 +973,32 @@ export function SemanaApp() {
               'Tiempo en familia': 'Familia',
               Ocio: 'Tiempo personal',
             };
-            const names = Array.from(new Set(hits.map((h) => cleanMap[h.name] ?? h.name)));
+            const rows = [
+              ...(projection.days.find((item) => item.day === day)?.clock ?? []),
+              ...(day < 7 ? projection.days.find((item) => item.day === day + 1)?.clock ?? [] : []),
+            ];
+            const blocks = rows.flatMap((row) => {
+              if (row.sourceId === openSession.id) return [];
+              const onNextDay = row.day !== day;
+              const origin = onNextDay ? 1440 + row.order : row.order;
+              return [{
+                start: origin,
+                end: origin + row.minutes,
+                name: cleanMap[row.name] ?? row.name,
+                activityId: row.activityId,
+              }];
+            });
+            const hits = blocks.filter((block) => block.start < sessionEnd && block.end > startMin);
+            const ranges = overlapRanges(startMin, openSession.minutes, hits);
+            if (hits.length === 0 || ranges.length === 0) return null;
+            const names = Array.from(new Set(hits.map((hit) => hit.name)));
             const conflictHits = hits.filter(
-              (h) => resolveOverlapKind(openSession.activityId, h.activityId, compatMap) === 'conflict',
+              (hit) => resolveOverlapKind(openSession.activityId, hit.activityId, compatMap) === 'conflict',
             );
-            if (conflictHits.length === 0) {
-              return {
-                kind: 'allowed' as const,
-                names,
-                rangeLabel: `${start} a ${endClock?.end ?? start}`,
-              };
-            }
-            const conflictNames = Array.from(new Set(conflictHits.map((h) => cleanMap[h.name] ?? h.name)));
             return {
-              kind: 'conflict' as const,
-              names: conflictNames,
-              rangeLabel: `${start} a ${endClock?.end ?? start}`,
+              kind: conflictHits.length > 0 ? 'conflict' as const : 'allowed' as const,
+              names: conflictHits.length > 0 ? Array.from(new Set(conflictHits.map((hit) => hit.name))) : names,
+              rangeLabel: ranges.map(formatSpanRange).join(' y '),
             };
           }}
           onDismiss={() => {
@@ -1029,6 +1053,105 @@ export function SemanaApp() {
             onFocusDay={setFocusDay}
           />
         ) : null}
+        <BottomSheet
+          open={addChooserOpen}
+          onOpenChange={(open) => {
+            if (!open) setAddChooserOpen(false);
+          }}
+          title="Añadir"
+          description="Elige si programas una sesión que ya existe o añades una actividad a tu rutina."
+        >
+          <div style={{ display: 'grid', gap: 8 }}>
+            <Button
+              variant="primary"
+              block
+              onClick={() => {
+                setAddChooserOpen(false);
+                setSchedulePickerOpen(true);
+              }}
+            >
+              Programar una sesión
+            </Button>
+            <Button
+              variant="secondary"
+              block
+              onClick={() => {
+                setAddChooserOpen(false);
+                setAddSheetOpen(true);
+              }}
+            >
+              Añadir a mi rutina
+            </Button>
+          </div>
+        </BottomSheet>
+        <BottomSheet
+          open={schedulePickerOpen}
+          onOpenChange={(open) => {
+            if (!open) setSchedulePickerOpen(false);
+          }}
+          title="Programar una sesión"
+          description="Estas sesiones ya existen. Elegir una les pone fecha en esta semana."
+          actions={
+            <Button variant="ghost" block onClick={() => setSchedulePickerOpen(false)}>
+              Cancelar
+            </Button>
+          }
+        >
+          {freeSessions.length === 0 ? (
+            <p className={styles.muted}>
+              No hay sesiones pendientes de programar. Las actividades con horario fijo ya tienen fecha. Las que solo indican un total de la semana no se colocan en un día.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {groupFreeSessions(freeSessions).map((group) => (
+                <Button
+                  key={group[0].id}
+                  variant="secondary"
+                  block
+                  onClick={() => {
+                    setSchedulePickerOpen(false);
+                    if (group.length === 1) {
+                      openUndatedSession(group[0]);
+                      return;
+                    }
+                    setSessionChoices(group);
+                  }}
+                >
+                  {`${group[0].name}, ${formatMinutes(group[0].minutes)} por sesión, ${group.length === 1 ? '1 pendiente' : `${group.length} pendientes`}`}
+                </Button>
+              ))}
+            </div>
+          )}
+        </BottomSheet>
+        <BottomSheet
+          open={sessionChoices !== null}
+          onOpenChange={(open) => {
+            if (!open) setSessionChoices(null);
+          }}
+          title={sessionChoices?.[0]?.name ?? 'Elige la sesión'}
+          description="Cada fila es una sesión distinta, aunque duren lo mismo."
+          actions={
+            <Button variant="ghost" block onClick={() => setSessionChoices(null)}>
+              Cancelar
+            </Button>
+          }
+        >
+          <div style={{ display: 'grid', gap: 8 }}>
+            {(sessionChoices ?? []).map((session, index) => (
+              <Button
+                key={session.id}
+                variant="secondary"
+                block
+                onClick={() => {
+                  setSessionChoices(null);
+                  openUndatedSession(session);
+                }}
+              >
+                {`Sesión ${index + 1} de ${sessionChoices?.length ?? 0}, ${formatMinutes(session.minutes)}`}
+              </Button>
+            ))}
+          </div>
+        </BottomSheet>
         <AddActivitySheet
           open={addSheetOpen}
           busy={pendingControl !== null}

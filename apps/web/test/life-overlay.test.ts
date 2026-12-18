@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { activityFromSuggestion, suggestionByKey } from '@/lib/life/catalog';
 import type { Activity } from '@/lib/life/model';
 import { projectAgenda } from '@/lib/life/agenda';
-import { analyzeWeek } from '@/lib/life/time';
+import { analyzeWeek, clockPieces, formatSpanRange, overlapRanges } from '@/lib/life/time';
 import type { OccurrenceView, SnapshotResponse } from '@/lib/life/life-types';
 import { draftSnapshot, occurrenceApplied, overlayWeek } from '../lib/life/life-overlay';
 import { isoFromWeekday, longCivilDay, shortWeekRange } from '../lib/life/life-week';
@@ -209,5 +209,34 @@ describe('realized week projection', () => {
     expect(occurrenceApplied(base, 'gym-mon', { day: WEEK, start: null })).toBe(true);
     expect(occurrenceApplied(preview, 'gym-mon', { day: WEEK, start: '19:00' })).toBe(true);
     expect(occurrenceApplied(base, 'gym-mon', { day: WEEK, start: '19:00' })).toBe(false);
+  });
+});
+
+describe('midnight and overlap', () => {
+  it('marks the Sunday morning piece as next week', () => {
+    const pieces = clockPieces(7, 23 * 60, 7 * 60, true, 'sleep');
+    expect(pieces[1]?.carriedFromPreviousWeek).toBe(true);
+    const sleep = {
+      ...fromCatalog('sleep'),
+      configured: true,
+      schedule: {
+        kind: 'clock' as const,
+        ranges: [{ id: 'night', days: ALL, start: '23:00', end: '07:00', spansNextDay: true }],
+      },
+    };
+    const dated = projectAgenda([sleep], analyzeWeek([sleep]), { includeCarried: false });
+    expect(dated.days[0]?.clock.some((row) => row.order === 0)).toBe(false);
+    expect(dated.days[5]?.clock.some((row) => row.order === 0)).toBe(true);
+    const repeating = projectAgenda([sleep]);
+    expect(repeating.days[0]?.clock.some((row) => row.order === 0)).toBe(true);
+  });
+
+  it('names only the real overlap of an overnight session', () => {
+    const ranges = overlapRanges(18 * 60, 8 * 60, [
+      { start: 23 * 60, end: 24 * 60 },
+      { start: 24 * 60, end: 31 * 60 },
+    ]);
+    expect(ranges).toEqual([{ start: 23 * 60, end: 26 * 60 }]);
+    expect(formatSpanRange(ranges[0])).toBe('23:00 a 02:00');
   });
 });

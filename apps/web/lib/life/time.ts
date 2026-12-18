@@ -4,7 +4,14 @@ import { inspectSchedule } from '@/lib/life/schedule-contract';
 export const DAY_MINUTES = 1440;
 export const WEEK_MINUTES = 7 * DAY_MINUTES;
 
-export type Span = { day: number; start: number; end: number; activityId: string };
+export type Span = {
+  day: number;
+  start: number;
+  end: number;
+  activityId: string;
+  /** Morning piece of a Sunday session. It belongs to next Monday, not to this week's Monday. */
+  carriedFromPreviousWeek?: boolean;
+};
 
 export type Slice = {
   reserved: number;
@@ -82,8 +89,51 @@ export function clockPieces(day: number, start: number, end: number, spansNextDa
   if (length <= 0) return [];
   if (!spansNextDay) return [{ day, start, end, activityId }];
   const pieces: Span[] = [{ day, start, end: DAY_MINUTES, activityId }];
-  if (end > 0) pieces.push({ day: nextDay(day), start: 0, end, activityId });
+  if (end > 0) {
+    pieces.push({
+      day: nextDay(day),
+      start: 0,
+      end,
+      activityId,
+      ...(day === 7 ? { carriedFromPreviousWeek: true } : {}),
+    });
+  }
   return pieces;
+}
+
+export function minutesClock(total: number): string {
+  const mins = ((total % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  const hour = Math.floor(mins / 60);
+  const minute = mins % 60;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+export function overlapRanges(
+  start: number,
+  minutes: number,
+  blocks: { start: number; end: number }[],
+): { start: number; end: number }[] {
+  const sessionEnd = start + minutes;
+  const hits = blocks
+    .map((block) => {
+      const from = Math.max(start, block.start);
+      const to = Math.min(sessionEnd, block.end);
+      return to > from ? { start: from, end: to } : null;
+    })
+    .filter((row): row is { start: number; end: number } => row !== null)
+    .sort((a, b) => a.start - b.start);
+  const merged: { start: number; end: number }[] = [];
+  for (const hit of hits) {
+    const last = merged[merged.length - 1];
+    if (last && hit.start <= last.end) last.end = Math.max(last.end, hit.end);
+    else merged.push({ ...hit });
+  }
+  return merged;
+}
+
+export function formatSpanRange(span: { start: number; end: number }): string {
+  const endLabel = span.end % DAY_MINUTES === 0 ? '24:00' : minutesClock(span.end);
+  return `${minutesClock(span.start)} a ${endLabel}`;
 }
 
 function rangeSpans(range: ClockRange, activityId: string): { spans: Span[]; minutes: number } {

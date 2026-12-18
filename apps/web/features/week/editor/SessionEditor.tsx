@@ -86,6 +86,7 @@ export function SessionEditor({
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [confirmOmit, setConfirmOmit] = useState(false);
+  const [acceptConflict, setAcceptConflict] = useState(false);
 
   useEffect(() => {
     if (!session) return;
@@ -97,7 +98,12 @@ export function SessionEditor({
     setMoreActionsOpen(false);
     setConfirmReplace(false);
     setConfirmOmit(false);
+    setAcceptConflict(false);
   }, [session?.id, session?.revision, session?.day, session?.start, session?.iso, initialDay, initialStart]);
+
+  useEffect(() => {
+    setAcceptConflict(false);
+  }, [start, day]);
 
   const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
   const end = withHour ? clockAfter(start, session?.minutes ?? 0) : null;
@@ -139,7 +145,7 @@ export function SessionEditor({
       }}
       title={titleNode}
       description={
-        session ? `${longCivilDay(iso)}, ${formatMinutes(session.minutes)}. Solo esta semana.` : undefined
+        session ? `${longCivilDay(iso)}. Solo cambia esta fecha. La rutina habitual sigue igual.` : undefined
       }
       actions={
         session ? (
@@ -151,13 +157,21 @@ export function SessionEditor({
               disabled={Boolean(session.shield) || (busy && pending !== 'save')}
               onClick={() => {
                 if (session.shield) return;
+                if (overlapInfo?.kind === 'conflict' && !acceptConflict) {
+                  setAcceptConflict(true);
+                  return;
+                }
                 onSave({ day, start: withHour ? start : null });
               }}
             >
-              Guardar horario
+              {overlapInfo?.kind === 'conflict' && !acceptConflict
+                ? 'Aceptar esta coincidencia'
+                : overlapInfo?.kind === 'conflict'
+                  ? 'Guardar de todas formas'
+                  : 'Guardar horario'}
             </Button>
             <Button variant="ghost" block disabled={busy} onClick={onDismiss}>
-              Cerrar sin guardar
+              Cancelar
             </Button>
           </>
         ) : null
@@ -174,8 +188,9 @@ export function SessionEditor({
                   {end ? <span className={styles.clockArrow}>→</span> : null}
                   {end ? <span>{end.end}</span> : null}
                 </div>
-                {end?.spansNextDay ? <p className={styles.sub}>Continúa al día siguiente.</p> : null}
-                <p className={styles.sub}>Este cambio es solo para esta fecha. La rutina habitual no se modifica.</p>
+                {end?.spansNextDay ? (
+                  <p className={styles.sub}>{`Termina el ${DAY_LABEL[day === 7 ? 1 : day + 1].toLowerCase()} a las ${end.end}.`}</p>
+                ) : null}
               </div>
               <span className={styles.durationBadge}>{formatMinutes(session.minutes)}</span>
             </div>
@@ -224,7 +239,7 @@ export function SessionEditor({
                   </div>
                   {withHour ? (
                     <label className={styles.scrubberWrap}>
-                      <span className={styles.scrubberLabel}>Explora el horario de inicio</span>
+                      <span className={styles.scrubberLabel}>Elige la hora de inicio</span>
                       <input
                         type="range"
                         min={0}
@@ -232,7 +247,7 @@ export function SessionEditor({
                         step={15}
                         value={proposedStart ?? 19 * 60}
                         disabled={busy}
-                        aria-label="Explorar horario de inicio en el día"
+                        aria-label="Elige la hora de inicio"
                         className={styles.scrubberInput}
                         onChange={(e) => {
                           const totalMin = Number(e.target.value);
@@ -266,8 +281,8 @@ export function SessionEditor({
               </div>
               <p className={styles.overlapBody}>
                 {overlapInfo.kind === 'conflict'
-                  ? `Ya tienes ${overlapInfo.names.join(', ')} en el intervalo ${overlapInfo.rangeLabel}. Ambas actividades ocuparían el mismo horario.`
-                  : `Coincide con ${overlapInfo.names.join(', ')} (${overlapInfo.rangeLabel}). El reloj ocupado cuenta esos minutos una sola vez.`}
+                  ? `Coincide con ${overlapInfo.names.join(' y ')} de ${overlapInfo.rangeLabel}. Esa coincidencia no está autorizada en tu rutina.`
+                  : `Coincide con ${overlapInfo.names.join(' y ')} de ${overlapInfo.rangeLabel}. El horario ocupado cuenta esos minutos una sola vez.`}
               </p>
               {!hourPickerOpen ? (
                 <button

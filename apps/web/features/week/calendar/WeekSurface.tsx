@@ -709,6 +709,7 @@ export function WeekSurface({
                 todayIso={today}
                 focusDay={focusDay}
                 activities={activities}
+                includeCarried={absent}
                 projection={projection}
                 summaries={scope === 'dated' ? calSummaries : undefined}
                 now={showNow ? now : null}
@@ -724,31 +725,8 @@ export function WeekSurface({
                     todayIso={today}
                     focusDay={focusDay}
                     activities={activities}
-                    freeSessions={freeSessions}
+                    includeCarried={absent}
                     onPickDay={onFocusDay}
-                    onOpenSession={(id) => {
-                      const placed = projection.days.flatMap((day) => [...day.clock, ...day.open]).find((item) => item.sourceId === id);
-                      if (placed) {
-                        onRow(placed);
-                        return;
-                      }
-                      const free = freeSessions.find((item) => item.id === id);
-                      if (!free) return;
-                      onRow({
-                        key: free.id,
-                        activityId: free.id,
-                        name: free.name,
-                        sourceId: free.id,
-                        bucket: 'week-count',
-                        minutes: free.minutes,
-                        label: formatMinutes(free.minutes),
-                        detail: 'Sin día',
-                        day: null,
-                        piece: 'whole',
-                        order: 0,
-                        canSetClock: true,
-                      });
-                    }}
                   />
                   <DayList
                     day={focusDay}
@@ -771,6 +749,31 @@ export function WeekSurface({
                   >
                     Ver por horas
                   </Button>
+                  <FreeSessionList
+                    sessions={freeSessions}
+                    onOpen={(id) => {
+                      const free = freeSessions.find((item) => item.id === id);
+                      if (!free) return;
+                      onRow({
+                        key: free.id,
+                        activityId: free.id,
+                        name: free.name,
+                        sourceId: free.id,
+                        bucket: 'week-count',
+                        minutes: free.minutes,
+                        label: formatMinutes(free.minutes),
+                        detail: 'Sin día',
+                        day: null,
+                        piece: 'whole',
+                        order: 0,
+                        canSetClock: true,
+                      });
+                    }}
+                  />
+                  <Link href={`/semana/revision?semana=${encodeURIComponent(weekStart)}`} className={styles.mobileReviewLink}>
+                    <span>Revisar la semana</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
                 </div>
               ) : null}
             </>
@@ -849,7 +852,7 @@ function DayList({
     today && dayIso && dayIso > today
       ? `Sin bloques con horario fijo previstos para el ${DAY_LABEL[day].toLowerCase()}.`
       : today && dayIso && dayIso < today
-        ? `No hubo bloques con horario fijo el ${DAY_LABEL[day].toLowerCase()}.`
+        ? 'Este día es anterior a la confirmación de tu rutina. No hay planificación guardada.'
         : `Sin bloques con horario fijo para hoy (${DAY_LABEL[day].toLowerCase()}).`;
   let marked = false;
 
@@ -990,6 +993,7 @@ function TimeGrid({
   todayIso,
   focusDay,
   activities,
+  includeCarried = true,
   projection,
   summaries,
   now,
@@ -1003,6 +1007,7 @@ function TimeGrid({
   todayIso: string;
   focusDay: number;
   activities: Activity[];
+  includeCarried?: boolean;
   projection: AgendaProjection;
   summaries?: Record<string, DayActivitySummaryDto>;
   now: number | null;
@@ -1309,7 +1314,7 @@ function TimeGrid({
 
           {days.map((day) => {
             const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
-            const dayBlocks = blocksOnDay(activities, day);
+            const dayBlocks = blocksOnDay(activities, day, { includeCarried });
             const laidOut: { block: (typeof dayBlocks)[number]; lane: number; lanes: number }[] = [];
             for (const block of dayBlocks) {
               const overlapping = laidOut.filter(
@@ -1513,7 +1518,15 @@ function TimeGrid({
                       <span className={styles.block24Label} data-block-label="">
                         <span className={styles.block24Name}>{labelOf(match?.name ?? block.activity.name)}</span>
                         <span className={styles.block24Time}>
-                          {clockText(block.span.start)}–{block.span.end >= 1440 ? '24:00' : clockText(block.span.end)}
+                          {block.span.end - block.span.start >= 120 ? (
+                            <>
+                              {clockText(block.span.start)}
+                              <br />
+                              {block.span.end >= 1440 ? '24:00' : clockText(block.span.end)}
+                            </>
+                          ) : (
+                            `${clockText(block.span.start)}–${block.span.end >= 1440 ? '24:00' : clockText(block.span.end)}`
+                          )}
                         </span>
                       </span>
                     </button>
@@ -1608,7 +1621,7 @@ function WeekSummaryView({
     <section className={styles.widget} aria-label="Resumen de distribución">
       <p className={styles.kicker}>{scope === 'habitual' ? 'Plantilla habitual' : 'Planificación de esta semana'}</p>
       <p className={styles.sub} style={{ marginTop: 0 }}>
-        Distribución declarada por actividad. {formatMinutes(projection.clockedMinutes)} con horario, {formatMinutes(projection.unscheduledMinutes)} flexibles y {formatMinutes(projection.undescribedMinutes)} sin describir.
+        {formatMinutes(projection.clockedMinutes)} con horario fijo, {formatMinutes(projection.unscheduledMinutes)} sin hora fija y {formatMinutes(projection.undescribedMinutes)} sin información.
       </p>
       <ul className={styles.summaryBars}>
         {rows.map(({ item, total }) => (
@@ -1647,14 +1660,13 @@ export function WeekFigures({ projection }: { projection: AgendaProjection }) {
   const circ = 2 * Math.PI * r;
   const clockedLen = (Math.min(clocked, base) / base) * circ;
   const openLen = (Math.min(open, Math.max(0, base - clocked)) / base) * circ;
-  const labelText = formatMinutes(described);
 
   return (
     <section className={styles.widget} aria-label="Distribución de la semana">
       <h2 className={styles.widgetHead}>Esta semana</h2>
       <div className={styles.donutRow}>
         <div className={styles.donutSmall}>
-          <svg viewBox="0 0 156 156" role="img" aria-label={`${labelText} de 168 horas descritas`}>
+          <svg viewBox="0 0 156 156" role="img" aria-label={`${formatMinutes(clocked)} con horario fijo. ${formatMinutes(open)} sin hora fija. ${formatMinutes(quiet)} sin información.`}>
             <circle cx="78" cy="78" r={r} fill="none" stroke="#2c313b" strokeWidth="14" />
             {clockedLen > 0 ? (
               <circle
@@ -1683,23 +1695,23 @@ export function WeekFigures({ projection }: { projection: AgendaProjection }) {
             ) : null}
           </svg>
           <div className={styles.donutSmallCenter}>
-            <strong data-compact={labelText.length > 6 ? '1' : undefined}>{labelText}</strong>
-            <span>de 168 h</span>
+            <strong data-compact={formatMinutes(clocked).length > 6 ? '1' : undefined}>{formatMinutes(clocked)}</strong>
+            <span>con horario fijo</span>
           </div>
         </div>
       </div>
 
       <div className={styles.legend}>
         <div>
-          <span><i className={styles.dot} style={{ background: '#ebe6dc' }} />Con horario</span>
+          <span><i className={styles.dot} style={{ background: '#ebe6dc' }} />Con horario fijo</span>
           <b data-minutes={clocked}>{formatMinutes(clocked)}</b>
         </div>
         <div>
-          <span><i className={styles.dot} style={{ background: '#ddb878' }} />Flexible</span>
+          <span><i className={styles.dot} style={{ background: '#ddb878' }} />Sin hora fija</span>
           <b data-minutes={open}>{formatMinutes(open)}</b>
         </div>
         <div>
-          <span><i className={styles.dot} style={{ background: '#3a404d' }} />Sin describir</span>
+          <span><i className={styles.dot} style={{ background: '#3a404d' }} />Sin información</span>
           <b data-minutes={quiet}>{formatMinutes(quiet)}</b>
         </div>
       </div>
@@ -1869,24 +1881,26 @@ function MobileWeekMap({
   todayIso,
   focusDay,
   activities,
-  freeSessions,
+  includeCarried,
   onPickDay,
-  onOpenSession,
 }: {
   weekStart: string;
   todayIso: string;
   focusDay: number;
   activities: Activity[];
-  freeSessions: { id: string; name: string; minutes: number; type: ActivityType }[];
+  includeCarried: boolean;
   onPickDay: (day: number) => void;
-  onOpenSession: (id: string) => void;
 }) {
   const legendTypes = new Map<ActivityType, string>();
   for (const day of WEEKDAYS) {
-    for (const block of blocksOnDay(activities, day)) {
+    for (const block of blocksOnDay(activities, day, { includeCarried })) {
       if (!legendTypes.has(block.activity.type)) legendTypes.set(block.activity.type, TYPE_LABEL[block.activity.type]);
     }
   }
+  const hasPastEmpty = WEEKDAYS.some((day) => {
+    const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
+    return Boolean(iso && todayIso && iso < todayIso && blocksOnDay(activities, day, { includeCarried }).length === 0);
+  });
   return (
     <section className={styles.mobileWeekMap} aria-label="Mapa compacto de la semana" data-testid="mobile-week-map">
       <div className={styles.mobileMapCard}>
@@ -1899,22 +1913,25 @@ function MobileWeekMap({
             <span className={styles.mobileMapDow}>L</span>
             <span className={styles.mobileMapNum}>00</span>
             <span className={styles.mobileMapRailTrack}>
+              <i style={{ top: '0%' }}>00</i>
               <i style={{ top: '25%' }}>06</i>
               <i style={{ top: '50%' }}>12</i>
               <i style={{ top: '75%' }}>18</i>
+              <i style={{ top: '100%' }}>24</i>
             </span>
           </div>
           {WEEKDAYS.map((day) => {
             const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
-            const dayBlocks = blocksOnDay(activities, day);
+            const dayBlocks = blocksOnDay(activities, day, { includeCarried });
             const isSelected = day === focusDay;
             const isToday = Boolean(iso && iso === todayIso);
+            const pastEmpty = Boolean(iso && todayIso && iso < todayIso && dayBlocks.length === 0);
             return (
               <button
                 key={day}
                 type="button"
                 className={`${styles.mobileMapColBtn} ${isToday ? styles.mobileMapColToday : ''} ${isSelected ? styles.mobileMapColSelected : ''}`}
-                aria-label={iso ? `${longCivilDay(iso)}, ver detalle` : `${DAY_LABEL[day]}, ver detalle`}
+                aria-label={iso ? `${longCivilDay(iso)}${pastEmpty ? ', sin planificación guardada' : ''}, ver detalle` : `${DAY_LABEL[day]}, ver detalle`}
                 aria-current={isToday ? 'date' : undefined}
                 onClick={() => onPickDay(day)}
               >
@@ -1937,6 +1954,11 @@ function MobileWeekMap({
           })}
         </div>
         <p className={styles.mobileMapHint}>Toca un día para ver su detalle.</p>
+        {hasPastEmpty ? (
+          <p className={styles.mobileMapHint}>
+            Los días anteriores a hoy no muestran la rutina anterior. No hay planificación guardada antes de confirmarla.
+          </p>
+        ) : null}
         {legendTypes.size > 0 ? (
           <ul className={styles.gridLegend} aria-label="Categorías del mapa">
             {[...legendTypes.entries()].map(([type, label]) => (
@@ -1949,28 +1971,86 @@ function MobileWeekMap({
         ) : null}
       </div>
 
-      {freeSessions.length > 0 ? (
-        <div className={styles.mobileMapCard}>
-          <div className={styles.mobileMapHead}>
-            <strong>Sesiones sin programar ({freeSessions.length})</strong>
-          </div>
-          <ul className={styles.mobileMapFreeList}>
-            {freeSessions.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => onOpenSession(item.id)}>
-                  {labelOf(item.name)}, {formatMinutes(item.minutes)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <Link href={`/semana/revision?semana=${encodeURIComponent(weekStart)}`} className={styles.mobileReviewLink}>
-        <span>Revisar la semana</span>
-        <ChevronRight size={16} aria-hidden="true" />
-      </Link>
     </section>
+  );
+}
+
+function FreeSessionList({
+  sessions,
+  onOpen,
+}: {
+  sessions: { id: string; name: string; minutes: number; type: ActivityType }[];
+  onOpen: (id: string) => void;
+}) {
+  const [choices, setChoices] = useState<{ id: string; name: string; minutes: number }[] | null>(null);
+  const groups = new Map<string, { id: string; name: string; minutes: number; type: ActivityType }[]>();
+  for (const session of sessions) {
+    const key = `${session.name}|${session.minutes}|${session.type}`;
+    const list = groups.get(key) ?? [];
+    list.push(session);
+    groups.set(key, list);
+  }
+  if (sessions.length === 0) return null;
+  return (
+    <div className={styles.mobileMapCard}>
+      <div className={styles.mobileMapHead}>
+        <strong>{sessions.length === 1 ? '1 sesión sin programar' : `${sessions.length} sesiones sin programar`}</strong>
+      </div>
+      <ul className={styles.mobileMapFreeList}>
+        {[...groups.values()].map((group) => {
+          const first = group[0];
+          const pending = group.length === 1 ? '1 pendiente' : `${group.length} pendientes`;
+          return (
+            <li key={first.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (group.length === 1) onOpen(first.id);
+                  else setChoices(group);
+                }}
+              >
+                <span className={styles.name}>
+                  {labelOf(first.name)}
+                  <small style={{ display: 'block', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                    {`${formatMinutes(first.minutes)} por sesión · ${pending}`}
+                  </small>
+                </span>
+                <span className={styles.meta} style={{ color: 'var(--mk-gold)' }}>Organizar</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <BottomSheet
+        open={choices !== null}
+        onOpenChange={(open) => {
+          if (!open) setChoices(null);
+        }}
+        title={choices ? labelOf(choices[0].name) : 'Elige la sesión'}
+        description="Cada fila es una sesión distinta."
+        actions={
+          <Button variant="ghost" block onClick={() => setChoices(null)}>
+            Cancelar
+          </Button>
+        }
+      >
+        <div style={{ display: 'grid', gap: 8 }}>
+          {(choices ?? []).map((session, index) => (
+            <Button
+              key={session.id}
+              variant="secondary"
+              block
+              onClick={() => {
+                setChoices(null);
+                onOpen(session.id);
+              }}
+            >
+              {`Sesión ${index + 1}, ${formatMinutes(session.minutes)}`}
+            </Button>
+          ))}
+        </div>
+      </BottomSheet>
+    </div>
   );
 }
 

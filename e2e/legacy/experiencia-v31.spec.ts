@@ -303,7 +303,7 @@ test('Inicio compacto, Semana móvil/escritorio (nombre+hora, Sin hora en grid, 
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Elegir hora' }).click();
     await shot(page, '22-editor-desktop-1440', false);
-    await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
   }
 });
 

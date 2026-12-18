@@ -185,46 +185,58 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
   await shot(page, 'm-390-mostrar');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 09:00/ }).click();
-  const editor = page.getByRole('dialog');
-  await expect(editor.getByText('La rutina habitual no se modifica.')).toBeVisible();
-  await editor.getByRole('button', { name: '18:00', exact: true }).click();
-  await shot(page, 'm-390-editor');
-  await editor.getByRole('button', { name: 'Guardar horario' }).click();
-  await expect(editor).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 18:00/ })).toBeVisible();
-  await shot(page, 'm-390-semana-editada');
+  await expect(page.getByText('No hay planificación guardada antes de confirmarla.')).toBeVisible();
 
-  await page.reload();
-  await expect(page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 18:00/ })).toBeVisible();
-  const afterEdit = await routineSignature(page);
-  expect(afterEdit).toEqual(before);
+  await page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 09:00/ }).click();
+  const conflict = page.getByRole('dialog');
+  await expect(conflict.getByText('La rutina habitual sigue igual.')).toBeVisible();
+  await conflict.getByRole('button', { name: '18:00', exact: true }).click();
+  await expect(conflict.getByText('Coincide con Descanso de 23:00 a 02:00.')).toBeVisible();
+  await shot(page, 'm-390-editor-coincidencia');
+  await conflict.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(conflict).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 09:00/ })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Rutina habitual' }).click();
   await expect(page.getByRole('heading', { name: 'Rutina habitual' })).toBeVisible();
   await expect(page.getByText('Lo que se repite cada semana.')).toBeVisible();
+  await expect(page.getByText('con horario fijo', { exact: true })).toBeVisible();
   await shot(page, 'm-390-rutina-habitual');
   await page.getByRole('tab', { name: 'Calendario' }).click();
 
   await page.getByRole('button', { name: 'Añadir', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  const add = page.getByRole('dialog');
+  await expect(add.getByRole('button', { name: 'Programar una sesión' })).toBeInViewport();
+  await expect(add.getByRole('button', { name: 'Añadir a mi rutina' })).toBeInViewport();
   await shot(page, 'm-390-anadir');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Caminar, 30 min' }).first().click();
+  await page.getByRole('button', { name: /Caminar/ }).first().click();
+  const choices = page.getByRole('dialog');
+  await choices.getByRole('button', { name: /Sesión 1/ }).click();
   const session = page.getByRole('dialog');
   await session.getByRole('button', { name: 'Elegir hora' }).click();
   await session.getByRole('button', { name: '07:00', exact: true }).click();
+  await expect(session.getByText('Sin coincidencias registradas')).toBeVisible();
+  await shot(page, 'm-390-editor');
   await shot(page, 'm-390-programar-sesion');
   await session.getByRole('button', { name: 'Guardar horario' }).click();
   await expect(session).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toBeVisible();
+  await shot(page, 'm-390-semana-editada');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Trabajo, 09:00/ })).toBeVisible();
+  const afterEdit = await routineSignature(page);
+  expect(afterEdit).toEqual(before);
 
   await page.getByRole('button', { name: 'Semana siguiente' }).first().click();
-  await expect(page.getByRole('button', { name: /Trabajo, 18:00/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Trabajo, 09:00/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Semana anterior' }).first().click();
-  await expect(page.getByRole('button', { name: /Trabajo, 18:00/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 700 });
   await shot(page, 'm-320-semana');

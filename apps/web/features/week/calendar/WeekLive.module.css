@@ -1396,10 +1396,23 @@
     display: none;
   }
 
-  .inlineNavGroup {
-    display: flex;
+  .switchers {
+    flex-wrap: nowrap;
     width: 100%;
     justify-content: space-between;
+  }
+
+  .inlineNavGroup {
+    display: flex;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+
+  .viewMenuToggle {
+    min-width: 44px;
+    flex: 0 0 auto;
   }
 
   .compactNavBtn,
@@ -1803,7 +1816,7 @@
   right: 0;
   height: 2px;
   background: var(--color-action, #be202d);
-  z-index: 4;
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -1857,7 +1870,8 @@
   font-weight: 500;
   color: var(--color-text-secondary, #b8bac0);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .gridFooter {
@@ -2094,6 +2108,16 @@
 @media (max-width: 767px) {
   .panelToggleBtn {
     display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .switchers {
+    flex-wrap: wrap;
+  }
+
+  .inlineNavGroup {
+    width: 100%;
   }
 }
 

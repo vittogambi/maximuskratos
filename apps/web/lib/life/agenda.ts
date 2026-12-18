@@ -145,18 +145,20 @@ function pushClock(
   start: string,
   end: string,
   spansNextDay: boolean,
-  rangeLabel?: string,
+  rangeLabel: string | undefined,
+  includeCarried: boolean,
 ) {
   const from = parseClock(start);
   const to = parseClock(end);
   if (from === null || to === null) return;
   if (clockLength(from, to, spansNextDay) <= 0) return;
   for (const piece of clockPieces(day, from, to, spansNextDay, activity.id)) {
+    if (!includeCarried && piece.carriedFromPreviousWeek) continue;
     rows.push(clockRow(activity, sourceId, piece.day, piece.start, piece.end, spansNextDay, rangeLabel));
   }
 }
 
-function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; pending: AgendaRow[]; weekly: AgendaRow[] } {
+function rowsFor(activity: Activity, includeCarried: boolean): { clock: AgendaRow[]; open: AgendaRow[]; pending: AgendaRow[]; weekly: AgendaRow[] } {
   const clock: AgendaRow[] = [];
   const open: AgendaRow[] = [];
   const pending: AgendaRow[] = [];
@@ -164,7 +166,7 @@ function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; p
   const schedule = activity.schedule;
   if (schedule.kind === 'clock') {
     for (const range of schedule.ranges) {
-      for (const day of range.days) pushClock(clock, activity, range.id, day, range.start, range.end, range.spansNextDay, range.label);
+      for (const day of range.days) pushClock(clock, activity, range.id, day, range.start, range.end, range.spansNextDay, range.label, includeCarried);
     }
   } else if (schedule.kind === 'duration') {
     for (const day of schedule.days) {
@@ -201,7 +203,7 @@ function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; p
   } else if (schedule.kind === 'weekly_count') {
     for (const anchor of schedule.anchors) {
       if (isTimedAnchor(anchor)) {
-        pushClock(clock, activity, anchor.id, anchor.day, anchor.start, anchor.end, anchor.spansNextDay, anchor.label);
+        pushClock(clock, activity, anchor.id, anchor.day, anchor.start, anchor.end, anchor.spansNextDay, anchor.label, includeCarried);
       } else {
         open.push({
           key: `${activity.id}:${anchor.id}`,
@@ -241,7 +243,7 @@ function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; p
     }
   } else if (schedule.kind === 'window') {
     if (schedule.anchor && isTimedAnchor(schedule.anchor)) {
-      pushClock(clock, activity, schedule.anchor.id, schedule.anchor.day, schedule.anchor.start, schedule.anchor.end, schedule.anchor.spansNextDay);
+      pushClock(clock, activity, schedule.anchor.id, schedule.anchor.day, schedule.anchor.start, schedule.anchor.end, schedule.anchor.spansNextDay, undefined, includeCarried);
     }
     for (const day of schedule.days) {
       if (schedule.anchor?.day === day && isTimedAnchor(schedule.anchor)) continue;
@@ -264,14 +266,19 @@ function rowsFor(activity: Activity): { clock: AgendaRow[]; open: AgendaRow[]; p
   return { clock, open, pending, weekly };
 }
 
-export function projectAgenda(activities: Activity[], report: TimeReport = analyzeWeek(activities)): AgendaProjection {
+export function projectAgenda(
+  activities: Activity[],
+  report: TimeReport = analyzeWeek(activities),
+  options?: { includeCarried?: boolean },
+): AgendaProjection {
+  const includeCarried = options?.includeCarried !== false;
   const clock: AgendaRow[] = [];
   const open: AgendaRow[] = [];
   const pendingCounts: AgendaRow[] = [];
   const weeklyHours: AgendaRow[] = [];
   for (const activity of activities) {
     if (!live(activity)) continue;
-    const part = rowsFor(activity);
+    const part = rowsFor(activity, includeCarried);
     clock.push(...part.clock);
     open.push(...part.open);
     pendingCounts.push(...part.pending);

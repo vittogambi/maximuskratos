@@ -15,12 +15,17 @@ export function firstBusyDay(activities: Activity[], fallback = 1): number {
   return fallback;
 }
 
-export function blocksOnDay(activities: Activity[], day: number): PlacedBlock[] {
+export function blocksOnDay(
+  activities: Activity[],
+  day: number,
+  options?: { includeCarried?: boolean },
+): PlacedBlock[] {
+  const includeCarried = options?.includeCarried !== false;
   return activities
     .filter((activity) => activity.incorporation === 'INCORPORATED')
     .flatMap((activity) =>
       scheduleContribution(activity)
-        .spans.filter((span) => span.day === day)
+        .spans.filter((span) => span.day === day && (includeCarried || !span.carriedFromPreviousWeek))
         .map((span) => ({
           activity,
           span,

@@ -299,7 +299,7 @@ test('Inicio en domingo y lunes, preparación de semana, Editor contextual y Sem
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Elegir hora' }).click();
     await shot(page, '22-editor-desktop-1440', false);
-    await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
   }
 });
 
