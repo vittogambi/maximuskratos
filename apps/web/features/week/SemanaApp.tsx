@@ -712,7 +712,7 @@ export function SemanaApp() {
         <main className={styles.main}>
           <p className={styles.muted} role="status">
             {gate === 'blocked'
-              ? 'Primero completa tu configuración inicial en Fundación. Redirigiendo…'
+              ? 'Configura tu rutina para empezar. Te llevamos ahí.'
               : 'Comprobando tu sesión…'}
           </p>
         </main>
@@ -723,8 +723,8 @@ export function SemanaApp() {
   if (gate === 'mismatch') {
     return (
       <MemberError
-        title="Esta copia no coincide con la API"
-        message="El candidato web está encendido y el acceso de fundación no responde. No se abre el producto anterior."
+        title="No pudimos abrir Semana"
+        message="Recarga la página. Si sigue igual, inténtalo más tarde."
         onRetry={() => token && void refresh(token)}
       />
     );
@@ -733,8 +733,8 @@ export function SemanaApp() {
   if (gate === 'error' && !template) {
     return (
       <MemberError
-        title="No se pudo abrir Semana"
-        message={error ?? 'Fallo de red o de configuración.'}
+        title="No pudimos abrir Semana"
+        message={typeof navigator !== 'undefined' && navigator.onLine === false ? 'No tienes conexión. Inténtalo cuando vuelvas a tenerla.' : 'Inténtalo de nuevo.'}
         onRetry={() => token && void refresh(token)}
       />
     );
@@ -746,10 +746,10 @@ export function SemanaApp() {
         {surface === 'dated' && !viewingCurrent && datedMode ? (
           <p className={styles.muted}>
             {datedMode === 'VIRTUAL'
-              ? 'Esta semana pasada no se preparó. Puedes mirarla, no cambiarla.'
+              ? 'Esta semana ya pasó. Ves tu rutina habitual como referencia. No se puede modificar.'
               : datedMode === 'FORECAST'
-                ? 'Esta semana todavía no llega. Puedes consultar previsiones sin alterar tu rutina.'
-                : 'Semana guardada.'}
+                ? 'Esta semana todavía no empieza. Ves tu rutina habitual como referencia.'
+                : 'Esta semana ya pasó. Los horarios ya no se pueden cambiar.'}
           </p>
         ) : null}
         {surface === 'habitual' && template ? (
@@ -873,8 +873,8 @@ export function SemanaApp() {
         ) : null}
         {surface === 'dated' && datedStatus === 'error' && !dated ? (
           <MemberError
-            title="No se pudo leer esa semana"
-            message={error ?? 'Fallo de red o de configuración.'}
+            title="No pudimos leer esa semana"
+            message={typeof navigator !== 'undefined' && navigator.onLine === false ? 'No tienes conexión. Inténtalo cuando vuelvas a tenerla.' : 'Inténtalo de nuevo.'}
             onRetry={() => setDatedTick((tick) => tick + 1)}
           />
         ) : null}
