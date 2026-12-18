@@ -163,7 +163,7 @@ export function SemanaApp() {
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
-  const [sessionSeed, setSessionSeed] = useState<{ day: number; start: string } | null>(null);
+  const [sessionSeed, setSessionSeed] = useState<{ day: number; start?: string | null } | null>(null);
   const [gapChoice, setGapChoice] = useState<{ day: number; start: string; options: { id: string; name: string; minutes: number }[] } | null>(null);
   const [scopeTarget, setScopeTarget] = useState<{ activityId: string; name: string; dayIso: string | null } | null>(null);
   const [scopeKind, setScopeKind] = useState<Exclude<RowScope, { kind: 'session' }> | null>(null);
@@ -667,7 +667,7 @@ export function SemanaApp() {
     const dayIso = selectedMonday ? isoFromWeekday(selectedMonday, dayNumber) : null;
     const session = sessions.find((item) => item.id === row.sourceId);
     const scope = rowEditScope({
-      mode: datedMode,
+      mode: (viewingCurrent ? liveSnapshot?.mode : datedMode) ?? null,
       viewingCurrent,
       dayIso,
       today: template?.today ?? '',
@@ -676,6 +676,9 @@ export function SemanaApp() {
     });
     if (scope.kind === 'session' && session) {
       setSessionConflict(false);
+      const todayNumber = template?.today ? weekdayFromIso(template.today) : focusDay;
+      const seedDay = viewingCurrent && focusDay < todayNumber ? todayNumber : focusDay;
+      setSessionSeed(session.day == null ? { day: seedDay } : null);
       setSessionId(session.id);
       return;
     }
@@ -976,6 +979,7 @@ export function SemanaApp() {
           }}
           onDismiss={() => {
             setSessionId(null);
+            setSessionSeed(null);
             setSessionConflict(false);
             setError(null);
           }}

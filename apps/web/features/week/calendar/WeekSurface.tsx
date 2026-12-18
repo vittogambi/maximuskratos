@@ -727,8 +727,27 @@ export function WeekSurface({
                     freeSessions={freeSessions}
                     onPickDay={onFocusDay}
                     onOpenSession={(id) => {
-                      const row = projection.days.flatMap((day) => [...day.clock, ...day.open]).find((item) => item.sourceId === id);
-                      if (row) onRow(row);
+                      const placed = projection.days.flatMap((day) => [...day.clock, ...day.open]).find((item) => item.sourceId === id);
+                      if (placed) {
+                        onRow(placed);
+                        return;
+                      }
+                      const free = freeSessions.find((item) => item.id === id);
+                      if (!free) return;
+                      onRow({
+                        key: free.id,
+                        activityId: free.id,
+                        name: free.name,
+                        sourceId: free.id,
+                        bucket: 'week-count',
+                        minutes: free.minutes,
+                        label: formatMinutes(free.minutes),
+                        detail: 'Sin día',
+                        day: null,
+                        piece: 'whole',
+                        order: 0,
+                        canSetClock: true,
+                      });
                     }}
                   />
                   <DayList
@@ -851,15 +870,36 @@ function DayList({
         const hasActiveNow = activeKeys.size > 0;
         const gaps = freeGaps(clock);
         const dayOpen = !today || !dayIso || dayIso >= today;
+        const ordered = [...clock].sort((a, b) => a.order - b.order || a.minutes - b.minutes);
+        const timeline: Array<
+          | { at: number; kind: 'row'; row: (typeof ordered)[number] }
+          | { at: number; kind: 'gap'; start: number; minutes: number }
+        > = [
+          ...ordered.map((row) => ({ at: row.order, kind: 'row' as const, row })),
+          ...gaps.map((gap) => ({ at: gap.start, kind: 'gap' as const, start: gap.start, minutes: gap.minutes })),
+        ];
+        timeline.sort((a, b) => a.at - b.at || (a.kind === 'row' ? -1 : 1));
         return (
           <ul className={styles.list}>
-            {clock.map((row, index) => {
+            {timeline.map((entry) => {
+              if (entry.kind === 'gap') {
+                if (!onGap || !dayOpen) return null;
+                return (
+                  <li key={`gap-${entry.start}`}>
+                    <div className={styles.gap}>
+                      <button type="button" onClick={() => onGap(day, entry.start, entry.minutes)}>
+                        <span>{clockText(entry.start)}</span>
+                        <span>Programar una sesión aquí</span>
+                      </button>
+                    </div>
+                  </li>
+                );
+              }
+              const row = entry.row;
               const text = rowText(row);
               const owner = activityOwner(activities, row.activityId);
               const type = owner?.type ?? 'other';
               const color = typeColor(type);
-              const rowEnd = row.piece === 'until' ? row.minutes : row.piece === 'from' ? 1440 : row.order + row.minutes;
-              const gap = gaps.find((item) => item.start === rowEnd);
               const isInProgress = activeKeys.has(row.key);
               const showNowLine = !hasActiveNow && now !== null && !marked && now < row.order && row.order > 0;
               if (showNowLine) marked = true;
@@ -894,14 +934,6 @@ function DayList({
                       </span>
                     </button>
                   </div>
-                  {onGap && dayOpen && gap ? (
-                    <div className={styles.gap}>
-                      <button type="button" onClick={() => onGap(day, gap.start, gap.minutes)}>
-                        <span>{clockText(gap.start)}</span>
-                        <span>Programar una sesión aquí</span>
-                      </button>
-                    </div>
-                  ) : null}
                 </li>
               );
             })}

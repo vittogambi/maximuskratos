@@ -1364,12 +1364,12 @@
   }
 
   .controlsRow {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: stretch;
   }
 
   .leftControls {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     min-width: 0;
   }
 

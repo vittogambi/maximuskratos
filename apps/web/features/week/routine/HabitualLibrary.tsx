@@ -93,8 +93,8 @@ export function HabitualLibrary({
       <header className={styles.header}>
         <div className={styles.titleRow}>
           <div>
-            <h1 className={styles.title}>Semana</h1>
-            <p className={styles.sub}>Tu organización habitual</p>
+            <h1 className={styles.title}>Rutina habitual</h1>
+            <p className={styles.sub}>Lo que se repite cada semana.</p>
           </div>
         </div>
 
@@ -233,7 +233,7 @@ export function HabitualLibrary({
         <div className={styles.list}>
           <div className={styles.sectionHead}>
             <h2>Deseos</h2>
-            <span className={styles.sectionCount}>No ocupan tu plantilla</span>
+            <span className={styles.sectionCount}>No ocupan horas</span>
           </div>
           {wishes.map((row) => {
             const typeKey = (row.policy?.typeKey ?? 'other') as ActivityType;
@@ -279,7 +279,7 @@ export function HabitualLibrary({
           aria-expanded={showSchedulePreview}
           onClick={() => setShowSchedulePreview((v) => !v)}
         >
-          {showSchedulePreview ? 'Ocultar vista de horarios de la plantilla' : 'Ver vista de horarios de la plantilla'}
+          {showSchedulePreview ? 'Ocultar la rutina por horas' : 'Ver la rutina por horas'}
         </button>
       ) : null}
 

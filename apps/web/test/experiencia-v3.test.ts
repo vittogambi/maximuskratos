@@ -136,6 +136,18 @@ describe('V3 smart activity configuration and UX writing invariants', () => {
       ranges: [{ id: 'range', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', spansNextDay: false }],
     });
   });
+
+  it('shows the meal catalog proposal without enabling save until it is accepted', () => {
+    const eat = activityFromSuggestion(suggestionByKey('eat')!, 'eat', 'INCORPORATED');
+    const ask = initialAsk(eat);
+    expect(ask).toEqual({ kind: 'daily', days: [], minutes: 0, suggestion: true });
+    expect(scheduleFromAsk(ask)).toBeNull();
+    expect(scheduleFromAsk({ kind: 'daily', days: [1, 2, 3, 4, 5, 6, 7], minutes: 60, suggestion: false })).toMatchObject({
+      kind: 'duration',
+      days: [1, 2, 3, 4, 5, 6, 7],
+      minutes: 60,
+    });
+  });
 });
 
 describe('V3 168-hour boundary cases and routine profiles', () => {
