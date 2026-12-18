@@ -124,8 +124,11 @@ export function ModuleOutro() {
       ) : isAuditClose && auditClose ? (
         <AuditCloseScreen close={auditClose} />
       ) : !isAuditClose ? (
-        <div className="auth-loading">
+        <div className="auth-loading" role="status" aria-live="polite" style={{ flexDirection: 'column', gap: 12 }}>
           <span className="auth-spinner" aria-hidden />
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-secondary)' }}>
+            Guardamos este módulo. Continuando…
+          </p>
         </div>
       ) : (
         <div className="auth-loading">

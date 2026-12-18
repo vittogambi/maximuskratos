@@ -1,8 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { getAccessToken } from '@/lib/auth/auth-storage';
+import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
 import { canUseMemberProduct } from '@/lib/member-access';
 
 /**
@@ -11,8 +13,10 @@ import { canUseMemberProduct } from '@/lib/member-access';
  */
 export function DiagnosticAccessGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname() || '/diagnostico';
   const { status, user } = useAuthSession();
-  const allowed = status === 'authenticated' && canUseMemberProduct(user);
+  const [foundationOk, setFoundationOk] = useState<boolean>(false);
+  const memberAllowed = status === 'authenticated' && canUseMemberProduct(user);
 
   useEffect(() => {
     if (status === 'guest') {
@@ -22,7 +26,29 @@ export function DiagnosticAccessGate({ children }: { children: ReactNode }) {
     }
   }, [status, user, router]);
 
-  if (!allowed) {
+  useEffect(() => {
+    if (!memberAllowed) {
+      setFoundationOk(false);
+      return;
+    }
+    const token = getAccessToken();
+    if (!token) return;
+    let cancelled = false;
+    void readFoundationAccess(token).then((access) => {
+      if (cancelled) return;
+      if (access.status === 'blocked') {
+        const search = typeof window !== 'undefined' ? window.location.search : '';
+        router.replace(foundationPath(`${pathname}${search}`));
+        return;
+      }
+      setFoundationOk(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [memberAllowed, pathname, router]);
+
+  if (!memberAllowed || !foundationOk) {
     return (
       <main style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <div className="auth-loading">

@@ -58,6 +58,16 @@ export function PurposeAnswersScreen() {
       {!overview && !error ? <MemberLoading label="Cargando tus respuestas" lines={2} /> : null}
       {overview && hasAnswers ? <PurposeEvidence sections={overview.evidence} /> : null}
       {ikigai && ikigai.answered > 0 ? <PurposeIkigaiCross /> : null}
+      {overview ? (
+        <div style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <ButtonLink variant="secondary" href="/disenar">
+            Diseñar un cambio
+          </ButtonLink>
+          <ButtonLink variant="ghost" href="/proposito">
+            Ir a mi dirección
+          </ButtonLink>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Check, ChevronRight, Compass, Eye, Minus, Plus } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Compass, Eye, Minus, Plus, Target } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   apiDiagnosticDeclaredResponses,
@@ -14,10 +14,10 @@ import { ButtonLink } from '@/components/ui/Button';
 import styles from './DiagnosticStoredScreen.module.css';
 
 const TERRITORY_COLORS: Record<string, string> = {
-  MENTALIDAD: '#9c9ee6',
-  RELACIONES: '#d592a9',
-  FINANZAS: '#ddb878',
-  SALUD_FISICA: '#7ac99c',
+  MENTALIDAD: 'var(--mk-lavender)',
+  RELACIONES: 'var(--mk-rose)',
+  FINANZAS: 'var(--mk-gold)',
+  SALUD_FISICA: 'var(--color-success)',
 };
 
 const EXCEPTION_LABELS: Record<string, string> = {
@@ -276,7 +276,7 @@ export function DiagnosticStoredScreen() {
               <>
                 <p className={styles.cardHeadline}>Alineación general: {Math.round(alignmentVal)} de 100</p>
                 <p className={styles.cardSub}>
-                  Emitida con tus respuestas registradas en Matriz v2. No es un diagnóstico clínico ni una etiqueta permanente.
+                  Emitida con tus respuestas registradas en tu lectura general. No es un diagnóstico clínico ni una etiqueta permanente.
                 </p>
               </>
             ) : (
@@ -293,37 +293,51 @@ export function DiagnosticStoredScreen() {
           <div className={styles.linksBox}>
             {answeredTerritories[0] ? (
               <Link href={`/ambito/${answeredTerritories[0].territory}`} className={styles.linkRow}>
-                <span className={styles.linkIcon} style={{ background: 'rgba(156, 158, 230, 0.14)', color: '#9c9ee6' }}>
+                <span className={styles.linkIcon} style={{ background: 'rgba(171, 165, 228, 0.14)', color: 'var(--mk-lavender)' }}>
                   <BookOpen size={18} aria-hidden="true" />
                 </span>
                 <span>
                   <strong className={styles.linkTitle}>Volver a {answeredTerritories[0].label}</strong>
                   <small className={styles.linkHint}>Ver este ámbito con tus respuestas y planes.</small>
                 </span>
-                <ChevronRight size={16} color="#a6a9b2" aria-hidden="true" />
+                <ChevronRight size={16} color="var(--color-text-secondary)" aria-hidden="true" />
               </Link>
             ) : null}
 
             <Link href="/perfil" className={`${styles.linkRow} ${answeredTerritories[0] ? styles.linkRowBorder : ''}`}>
-              <span className={styles.linkIcon} style={{ background: 'rgba(156, 158, 230, 0.14)', color: '#9c9ee6' }}>
+              <span className={styles.linkIcon} style={{ background: 'rgba(171, 165, 228, 0.14)', color: 'var(--mk-lavender)' }}>
                 <Eye size={18} aria-hidden="true" />
               </span>
               <span>
                 <strong className={styles.linkTitle}>Ir a mi Perfil Maestro</strong>
                 <small className={styles.linkHint}>Reúne lo que conoces sobre ti en un solo lugar.</small>
               </span>
-              <ChevronRight size={16} color="#a6a9b2" aria-hidden="true" />
+              <ChevronRight size={16} color="var(--color-text-secondary)" aria-hidden="true" />
             </Link>
 
             <Link href="/proposito" className={`${styles.linkRow} ${styles.linkRowBorder}`}>
-              <span className={styles.linkIcon} style={{ background: 'rgba(221, 184, 120, 0.14)', color: '#ddb878' }}>
+              <span className={styles.linkIcon} style={{ background: 'rgba(217, 184, 123, 0.14)', color: 'var(--mk-gold)' }}>
                 <Compass size={18} aria-hidden="true" />
               </span>
               <span>
                 <strong className={styles.linkTitle}>Mi dirección</strong>
                 <small className={styles.linkHint}>Escribe hacia dónde orientas tus decisiones.</small>
               </span>
-              <ChevronRight size={16} color="#a6a9b2" aria-hidden="true" />
+              <ChevronRight size={16} color="var(--color-text-secondary)" aria-hidden="true" />
+            </Link>
+
+            <Link
+              href={answeredTerritories.length === 1 ? `/disenar?territorio=${answeredTerritories[0].territory}` : '/disenar'}
+              className={`${styles.linkRow} ${styles.linkRowBorder}`}
+            >
+              <span className={styles.linkIcon} style={{ background: 'rgba(128, 197, 165, 0.14)', color: 'var(--color-success)' }}>
+                <Target size={18} aria-hidden="true" />
+              </span>
+              <span>
+                <strong className={styles.linkTitle}>Diseñar un cambio</strong>
+                <small className={styles.linkHint}>Si ya sabes qué quieres trabajar, arma un plan concreto.</small>
+              </span>
+              <ChevronRight size={16} color="var(--color-text-secondary)" aria-hidden="true" />
             </Link>
           </div>
 

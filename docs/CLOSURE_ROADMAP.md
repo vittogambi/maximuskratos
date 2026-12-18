@@ -66,10 +66,10 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 
 ### Miembros: Autoconocimiento, Diagnóstico, Propósito e IKIGAI
 
-- **`/explorar`, `/ambito/[territory]`** (A · Fase 4) — `ExplorarClient`, `TerritoryScreen`. Estado: `Auditada`.
-- **`/diagnostico/**`** (A · Fase 4) — `DiagnosticEntry`, `DiagnosticWelcome`, `DiagnosticPlayer`, `ModuleOutro`, `DiagnosticStoredScreen`. Estado: `Auditada` (DEC-03 pendiente de método, no bloquea UI/copy).
-- **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** (A · Fase 4) — `DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen` (`PurposeIkigaiCross`). Estado: `Auditada` (DEC-02 pendiente).
-- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** (A · Fase 4) — `IkigaiContent`, `StartView`, `IkigaiPlayer`, `ResultPage`. Estado: `Auditada` (DEC-01 y DEC-04 pendientes).
+- **`/explorar`, `/ambito/[territory]`** (A · Fase 4) — `ExplorarClient`, `TerritoryScreen`. Estado: `Verificada` (capturas 390/1440 en `docs/ui/evidence/fase-4/`, sin desborde; integración final en Fase 7).
+- **`/diagnostico/**`** (A · Fase 4) — `DiagnosticEntry`, `DiagnosticWelcome`, `DiagnosticPlayer`, `ModuleOutro`, `DiagnosticStoredScreen`, `DiagnosticAccessGate`. Estado: `Verificada` (gate a `/fundacion`, puente a `/disenar`, tokens CSS, copy sin mención técnica «Matriz v2» y estado visible en `ModuleOutro`; DEC-03 pendiente de método).
+- **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** (A · Fase 4) — `DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen` (`PurposeIkigaiCross`). Estado: `Verificada` (puente a `/disenar` en `/proposito/respuestas`; capturas en `docs/ui/evidence/fase-4/`; DEC-02 pendiente).
+- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** (A · Fase 4) — `IkigaiContent`, `StartView`, `IkigaiPlayer`, `ResultPage`. Estado: `Auditada` (protegido sin cambios hasta DEC-01 y DEC-04).
 
 ### Miembros: Perfil Maestro y Mi recorrido
 
@@ -115,8 +115,8 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - **Paquete 2A · Planes: dominio D9 y contratos de ficha**: `Cerrada` (guardas D9 en `addAction`/`patchAction`, migración/cierre de `PlanActionActivityLink` en `closeWeek`, linaje `replacesActionId` en `PlanDetailScreen`, redirección de `/mantener`).
 - **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Cerrada` (capturas antes/después 390 y 1440 px en `docs/ui/evidence/fase-2-{before,after}/`, CTA primario único en ficha, puente unificado `/semana?planId=`, copy limpio, recorrido completo E2E crear -> activar -> registrar -> bloquear mutación in-place -> ajustar versionado D9).
 - **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Cerrada` (DEC-07 aplicado: `LifeHome` unificado con continuidad, retorno, borrador pendiente y tarjeta compacta de Autoconocimiento; copy natural; tokens CSS; 8 capturas 390/1440 inspeccionadas en `docs/ui/evidence/fase-3-after/`).
-- **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `En implementación`.
-- **Paquete 5A · Perfil Maestro y Mi recorrido**: `Pendiente`.
+- **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Cerrada` en alcance independiente de decisiones metodológicas (DEC-01 a DEC-04 respetadas, contenido metodológico y semántica de opciones intactos; gate de Fundación en `/diagnostico`, puentes opcionales a `/disenar` en `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`, estado de transición en `ModuleOutro`; capturas en `docs/ui/evidence/fase-4/`).
+- **Paquete 5A · Perfil Maestro y Mi recorrido**: `Lista para ejecutar` (siguiente paquete).
 - **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Pendiente`.
 - **Paquete 7A · Validación final integrada y cierre documental**: `Pendiente`.
 
