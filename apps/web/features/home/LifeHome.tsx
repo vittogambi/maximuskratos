@@ -1337,33 +1337,36 @@ export function LifeHome({
                       const linkInfo = linkByActionId.get(action.id);
                       const minsPerOccasion = (action as { minutesPerOccasion?: number | null }).minutesPerOccasion ?? null;
                       const planOrigin = activeCalendarPlans.length > 1 ? `, ${action.planTitle}` : '';
+                      const shownInHero =
+                        Boolean(leadPlan && isToday && leadMultiAction && leadPlannedSessions === 1 && otherLeadActions.length === 0 && action.id === leadMultiAction.id);
+                      if (shownInHero) return null;
                       const actionBusy = quickBusyId === `${action.id}|default`;
                       return (
                         <li key={action.id}>
                           <div className={styles.timeRow}>
                             <span className={styles.timeCol}>
-                              <strong>Sin</strong>
-                              <span>hora</span>
+                              <strong>Sin día</strong>
+                              <span>semana</span>
                             </span>
                             <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''} ${isPartial ? styles.timeCardPartial : ''}`}>
                               <span
                                 className={styles.rail}
                                 style={{
                                   background: isDone
-                                    ? '#7ac99c'
+                                    ? 'var(--color-success)'
                                     : isPartial
-                                      ? '#ddb878'
+                                      ? 'var(--mk-gold)'
                                       : isSkipped || isNA
-                                        ? '#6d717c'
-                                        : 'var(--mk-gold, #d7b26d)',
+                                        ? 'var(--color-text-muted)'
+                                        : 'var(--mk-gold)',
                                 }}
                                 aria-hidden="true"
                               />
                               <span
                                 className={styles.iconPill}
                                 style={{
-                                  background: isDone ? 'rgba(122, 201, 156, 0.16)' : 'rgba(215, 178, 109, 0.14)',
-                                  color: isDone ? '#7ac99c' : 'var(--mk-gold, #d7b26d)',
+                                  background: isDone ? 'rgba(128, 197, 165, 0.16)' : 'rgba(217, 184, 123, 0.14)',
+                                  color: isDone ? 'var(--color-success)' : 'var(--mk-gold)',
                                   width: 32,
                                   height: 32,
                                 }}
@@ -1373,7 +1376,7 @@ export function LifeHome({
                               {isFuture ? (
                                 <div style={{ minWidth: 0 }}>
                                   <span className={styles.rowTitle}>{action.title}</span>
-                                  <span className={styles.rowMeta}>{`Acción prevista de tu plan${planOrigin}`}</span>
+                                  <span className={styles.rowMeta}>{`Sin día asignado, acción de esta semana${planOrigin}`}</span>
                                 </div>
                               ) : (
                                 <button
@@ -1384,9 +1387,9 @@ export function LifeHome({
                                   <span className={styles.rowTitle}>{action.title}</span>
                                   <span className={styles.rowMeta}>
                                     {isDone
-                                      ? `Registrada como hecha${planOrigin}`
+                                      ? `Realizada${planOrigin}`
                                       : isPartial
-                                        ? `Hice una parte${planOrigin}`
+                                        ? `Parcial${planOrigin}`
                                         : isSkipped
                                           ? `No realizada${planOrigin}`
                                           : isNA
@@ -1394,8 +1397,8 @@ export function LifeHome({
                                             : linkInfo
                                               ? `Vinculada con ${linkInfo.lifeActivityTitle}${planOrigin}`
                                               : minsPerOccasion
-                                                ? `${formatMinutes(minsPerOccasion)}, acción de tu plan${planOrigin}`
-                                                : `Acción flexible de tu plan${planOrigin}`}
+                                                ? `${formatMinutes(minsPerOccasion)}, sin día asignado${planOrigin}`
+                                                : `Sin día asignado esta semana${planOrigin}`}
                                   </span>
                                 </button>
                               )}

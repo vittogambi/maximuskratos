@@ -6,6 +6,7 @@ export type MemoryPlan = {
   stage: string | null;
   closedReason: string | null;
   achievedAt: string | null;
+  closedAt?: string | null;
   learningNote: string | null;
   directionStatement: string | null;
 };
@@ -34,6 +35,7 @@ export type MemberMemory = {
   signedContract: Record<string, unknown> | null;
   draftPurpose: MemoryPurposeRevision | null;
   directionHistory: DirectionHistoryRow[];
+  directionTotalCount?: number;
   plans: MemoryPlan[];
 };
 
@@ -41,12 +43,14 @@ export function buildMemory(input: {
   signed: MemoryPurposeRevision | null;
   draft: MemoryPurposeRevision | null;
   directionHistory: DirectionHistoryRow[];
+  directionTotalCount?: number;
   plans: MemoryPlan[];
 }): MemberMemory {
   return {
     signedContract: input.signed?.contractFrozen ? { revisionId: input.signed.id, statement: input.signed.statement } : null,
     draftPurpose: input.draft,
     directionHistory: input.directionHistory,
+    ...(typeof input.directionTotalCount === 'number' ? { directionTotalCount: input.directionTotalCount } : {}),
     plans: input.plans,
   };
 }

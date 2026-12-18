@@ -3841,14 +3841,24 @@ export class JourneyService {
   }
 
   async memory(userId: string) {
-    const [purpose, plans, learningNotes] = await Promise.all([
+    const [purpose, directionTotalCount, plans, learningNotes, closeTransitions] = await Promise.all([
       this.prisma.purposeRevision.findMany({ where: { userId }, orderBy: { revision: 'desc' }, take: 25 }),
+      this.prisma.purposeRevision.count({ where: { userId } }),
       this.prisma.personalPlan.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } }),
       this.prisma.planEvidence.findMany({
         where: { userId, kind: 'NOTE', status: 'LEARNING' },
         orderBy: { createdAt: 'desc' },
       }),
+      this.prisma.planTransition.findMany({
+        where: { userId, toStage: 'CLOSED' },
+        orderBy: { createdAt: 'desc' },
+        select: { planId: true, createdAt: true },
+      }),
     ]);
+    const closedAtByPlan = new Map<string, string>();
+    for (const row of closeTransitions) {
+      if (!closedAtByPlan.has(row.planId)) closedAtByPlan.set(row.planId, row.createdAt.toISOString());
+    }
     const noteByPlan = new Map<string, string>();
     for (const row of learningNotes) {
       if (!noteByPlan.has(row.planId) && row.text?.trim()) noteByPlan.set(row.planId, row.text.trim());
@@ -3871,6 +3881,7 @@ export class JourneyService {
     return buildMemory({
       signed: readPurpose(signed),
       draft: draft && draft.id !== signed?.id ? readPurpose(draft) : null,
+      directionTotalCount,
       directionHistory: purpose.map((row) => {
         const fields = readDirectionFields(row.content);
         const content = row.content && typeof row.content === 'object' && !Array.isArray(row.content)
@@ -3897,7 +3908,7 @@ export class JourneyService {
           stage: plan.stage,
           closedReason: plan.closedReason,
           achievedAt: plan.achievedAt?.toISOString() ?? null,
-          updatedAt: plan.updatedAt.toISOString(),
+          closedAt: closedAtByPlan.get(plan.id) ?? null,
           learningNote: noteByPlan.get(plan.id) ?? null,
           directionStatement: dir?.statement ?? null,
         };

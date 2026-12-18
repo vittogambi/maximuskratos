@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Check, ChevronRight, Compass, Eye, Minus, Plus, Target } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Compass, Minus, Plus, Target } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   apiDiagnosticDeclaredResponses,
@@ -304,18 +304,7 @@ export function DiagnosticStoredScreen() {
               </Link>
             ) : null}
 
-            <Link href="/perfil" className={`${styles.linkRow} ${answeredTerritories[0] ? styles.linkRowBorder : ''}`}>
-              <span className={styles.linkIcon} style={{ background: 'rgba(171, 165, 228, 0.14)', color: 'var(--mk-lavender)' }}>
-                <Eye size={18} aria-hidden="true" />
-              </span>
-              <span>
-                <strong className={styles.linkTitle}>Ir a mi Perfil Maestro</strong>
-                <small className={styles.linkHint}>Reúne lo que conoces sobre ti en un solo lugar.</small>
-              </span>
-              <ChevronRight size={16} color="var(--color-text-secondary)" aria-hidden="true" />
-            </Link>
-
-            <Link href="/proposito" className={`${styles.linkRow} ${styles.linkRowBorder}`}>
+            <Link href="/proposito" className={`${styles.linkRow} ${answeredTerritories[0] ? styles.linkRowBorder : ''}`}>
               <span className={styles.linkIcon} style={{ background: 'rgba(217, 184, 123, 0.14)', color: 'var(--mk-gold)' }}>
                 <Compass size={18} aria-hidden="true" />
               </span>

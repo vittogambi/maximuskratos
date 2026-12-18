@@ -147,28 +147,45 @@ export function NotificationPreferencesScreen() {
               disabled={!prefs.enabled}
               onChange={(v) => setPrefs({ ...prefs, inAppEnabled: v })}
             />
-            <SwitchRow
-              label="Web Push en este dispositivo"
-              hint={sandboxMode
-                ? 'Canal apagado. No hay envío externo y este control no lo activa.'
-                : !prefs.enabled
-                  ? 'Disponible cuando los avisos de la cuenta están activos.'
-                  : `Permiso del navegador: ${permission}. Concederlo no envía datos personales.`}
-              checked={prefs.webPushEnabled}
-              disabled={!prefs.enabled || sandboxMode}
-              onChange={(v) => setPrefs({ ...prefs, webPushEnabled: v })}
-            />
-            <SwitchRow
-              label="Recordatorios por correo"
-              hint={sandboxMode
-                ? 'Canal apagado. No hay envío externo y este control no lo activa.'
-                : !prefs.enabled
-                  ? 'Disponible cuando los avisos de la cuenta están activos.'
-                  : 'Correos breves sin datos personales ni metas.'}
-              checked={prefs.emailEnabled}
-              disabled={!prefs.enabled || sandboxMode}
-              onChange={(v) => setPrefs({ ...prefs, emailEnabled: v })}
-            />
+            {sandboxMode ? (
+              <>
+                <div className={styles.row} aria-label="Avisos en el dispositivo: no disponible en acceso anticipado">
+                  <div className={styles.rowText}>
+                    <span className={styles.rowLabel}>Avisos en este dispositivo</span>
+                    <span className={styles.rowHint}>No disponible en acceso anticipado.</span>
+                  </div>
+                  <span className={styles.rowHint}>Próximamente</span>
+                </div>
+                <div className={styles.row} aria-label="Recordatorios por correo: no disponible en acceso anticipado">
+                  <div className={styles.rowText}>
+                    <span className={styles.rowLabel}>Recordatorios por correo</span>
+                    <span className={styles.rowHint}>No disponible en acceso anticipado.</span>
+                  </div>
+                  <span className={styles.rowHint}>Próximamente</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <SwitchRow
+                  label="Avisos en este dispositivo"
+                  hint={!prefs.enabled
+                    ? 'Disponible cuando los avisos de la cuenta están activos.'
+                    : `Permiso del navegador: ${permission}. Concederlo no envía datos personales.`}
+                  checked={prefs.webPushEnabled}
+                  disabled={!prefs.enabled}
+                  onChange={(v) => setPrefs({ ...prefs, webPushEnabled: v })}
+                />
+                <SwitchRow
+                  label="Recordatorios por correo"
+                  hint={!prefs.enabled
+                    ? 'Disponible cuando los avisos de la cuenta están activos.'
+                    : 'Correos breves sin datos personales ni metas.'}
+                  checked={prefs.emailEnabled}
+                  disabled={!prefs.enabled}
+                  onChange={(v) => setPrefs({ ...prefs, emailEnabled: v })}
+                />
+              </>
+            )}
           </div>
         </section>
 

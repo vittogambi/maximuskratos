@@ -46,42 +46,23 @@ Los tokens productivos viven en `apps/web/styles/human-mastery.css` bajo el scop
 
 ### Paleta semántica (contraste de tokens y auditoría automatizada `@axe-core/playwright` WCAG 2.2 AA en 11 rutas; pendiente auditoría manual con lectores de pantalla en hardware físico)
 
-| Rol semántico | Token | Valor | Uso |
+| Rol semántico | Token | Valor productivo | Uso |
 | --- | --- | --- | --- |
-| Cromo de navegación | `--mk-chrome` | `#090A0D` | Sidebar y barra inferior (más discreto que el lienzo). |
-| Lienzo | `--mk-canvas` | `#0C0D10` | Fondo principal con iluminación radial superior tenue. |
-| Superficie | `--mk-surface` | `#14161A` | Widgets, filas agrupadas, controles segmentados y campos. |
-| Superficie elevada | `--mk-elevated` | `#1C1F25` | Botones secundarios, hojas contextuales, toasts y estado activo. |
-| Tinta principal | `--color-text` | `#F3F1ED` | Títulos y texto principal (`>15:1` sobre `#0C0D10`). |
-| Tinta secundaria | `--color-text-secondary` | `#A6A9B2` | Contexto, subtítulos y metadatos (`>7:1` sobre `#14161A`). |
-| Tinta muted AA | `--color-text-muted` | `#8B909C` | Denominadores, etiquetas auxiliares e iconos secundarios (`≥5,7:1` sobre `#14161A`). |
-| Progreso y selección | `--mk-gold` | `#DDB878` | Progreso en curso, selección, día de hoy, indicador activo y foco (`--color-focus: #E8CC98`). |
-| Acción principal | `--color-action` | `#C4252E` | Único CTA dominante con tinta `#FFFFFF` (`>5,4:1`). Sin halo rojo neón. |
-| Éxito confirmado | `--color-success` | `#62C48C` | Exclusivo para ocasiones completadas o cobertura 100 % confirmada. |
-| Atención | `--color-warning` | `#D3A45E` | Avisos recuperables y estados en curso. |
-| Error semántico | `--color-error` | `#E87979` | Distinto del rojo de marca; siempre con texto reparable. |
-| Tinte editorial | `--mk-editorial-ink` | `#EFE7DA` | Citas propias, criterios escritos y síntesis en `Noto Serif`. |
+| Cromo de navegación | `--mk-chrome` | `#0b0c0e` | Sidebar y barra inferior (más discreto que el lienzo). |
+| Lienzo | `--mk-canvas` | `#101113` | Fondo principal con iluminación radial superior tenue. |
+| Superficie | `--mk-surface` | `#17191c` | Widgets, filas agrupadas, controles segmentados y campos. |
+| Superficie elevada | `--mk-elevated` | `#1d2024` | Botones secundarios, hojas contextuales, toasts y estado activo. |
+| Tinta principal | `--color-text` | `#f3f0ea` | Títulos y texto principal (`>15:1` sobre `#101113`). |
+| Tinta secundaria | `--color-text-secondary` | `#b8bac0` | Contexto, subtítulos y metadatos (`>7:1` sobre `#17191c`). |
+| Tinta muted AA | `--color-text-muted` | `#92959d` | Denominadores, etiquetas auxiliares e iconos secundarios (`≥5,8:1` sobre `#17191c`). |
+| Progreso y selección | `--mk-gold` | `#d9b87b` | Progreso en curso, selección, día de hoy, indicador activo y foco (`--color-focus: #e8cc98`). |
+| Acción principal | `--color-action` | `#be202d` | Único CTA dominante con tinta `#ffffff` (`>5,4:1`). Sin halo rojo neón. |
+| Éxito confirmado | `--color-success` | `#80c5a5` | Exclusivo para ocasiones completadas o cobertura 100 % confirmada. |
+| Atención | `--color-warning` | `#d9b87b` | Avisos recuperables y estados en curso. |
+| Error semántico | `--color-error` | `#e87979` | Distinto del rojo de marca; siempre con texto reparable. |
+| Tinte editorial | `--mk-editorial-ink` | `#f1eadf` | Citas propias, criterios escritos y síntesis en `Noto Serif`. |
 
-La tabla de arriba es la especificación escrita. La interfaz pinta hoy los valores de `apps/web/styles/human-mastery.css`. No se recolorea en este cierre. Las diferencias son:
-
-| Token | DESIGN.md | CSS que pinta |
-| --- | --- | --- |
-| `--mk-chrome` | `#090A0D` | `#0b0c0e` |
-| `--mk-canvas` | `#0C0D10` | `#101113` |
-| `--mk-surface` | `#14161A` | `#17191c` |
-| `--mk-elevated` | `#1C1F25` | `#1d2024` |
-| `--color-text` | `#F3F1ED` | `#f3f0ea` |
-| `--color-text-secondary` | `#A6A9B2` | `#b8bac0` |
-| `--color-text-muted` | `#8B909C` | `#92959d` |
-| `--mk-gold` | `#DDB878` | `#d9b87b` |
-| `--color-focus` | `#E8CC98` | `#e8cc98` |
-| `--color-action` | `#C4252E` | `#be202d` |
-| `--color-success` | `#62C48C` | `#80c5a5` |
-| `--color-warning` | `#D3A45E` | `#d9b87b` |
-| `--color-error` | `#E87979` | `#e87979` |
-| `--mk-editorial-ink` | `#EFE7DA` | `#f1eadf` |
-
-`--color-focus` y `--color-error` coinciden. El resto queda pendiente de una decisión de diseño. Hasta entonces manda el CSS montado.
+Tabla reconciliada con `apps/web/styles/human-mastery.css` (DEC-12). Los valores productivos del CSS y esta especificación coinciden.
 
 ### Tipografía por rol (3 familias, sin duplicidad sans-serif en miembros)
 

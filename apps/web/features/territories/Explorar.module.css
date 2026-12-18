@@ -46,9 +46,9 @@
 
 .mandalaCard {
   display: grid;
-  gap: 14px;
-  padding: 20px;
-  border-radius: 20px;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.085);
   background: radial-gradient(120% 90% at 50% 0%, rgba(156, 158, 230, 0.09) 0%, rgba(20, 22, 26, 0.96) 66%);
 }

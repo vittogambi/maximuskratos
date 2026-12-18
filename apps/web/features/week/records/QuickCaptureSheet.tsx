@@ -220,16 +220,11 @@ export function QuickCaptureSheet({
                 <Compass size={18} />
               </span>
               <span className={styles.menuCopy}>
-                <strong>Anotar algo que quiero cambiar</strong>
-                <span>Una intención que puedo desarrollar.</span>
+                <strong>Diseñar un cambio</strong>
+                <span>Crea un plan concreto cuando quieras.</span>
               </span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
-          </div>
-
-          <div className={styles.noObligations}>
-            <span className={styles.noObligationsEyebrow}>Sin obligaciones</span>
-            <p>No necesitas crear un plan, indicar una duración ni modificar tu rutina para reconocer algo que pasó.</p>
           </div>
         </div>
       ) : (

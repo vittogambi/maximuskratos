@@ -1044,7 +1044,7 @@ export type MemoryPlanRow = {
   stage: string | null;
   closedReason: string | null;
   achievedAt: string | null;
-  updatedAt?: string | null;
+  closedAt?: string | null;
   learningNote: string | null;
   directionStatement: string | null;
 };
@@ -1068,6 +1068,7 @@ export type MemoryView = {
   signedContract: MemorySignedContract | null;
   draftPurpose: MemoryDraftPurpose | null;
   directionHistory?: MemoryDirectionHistoryRow[];
+  directionTotalCount?: number;
 };
 
 export const fetchDashboard = (token: string) =>

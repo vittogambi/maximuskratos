@@ -377,6 +377,12 @@ export function MemoryScreen() {
           </p>
         ) : null}
 
+        {data.directionTotalCount && data.directionTotalCount > history.length ? (
+          <p className="mk-m-callout" role="status">
+            {`Mostrando las últimas ${history.length} versiones de tu dirección de ${data.directionTotalCount} guardadas.`}
+          </p>
+        ) : null}
+
         {partialFailureCount > 0 ? (
           <div className="mk-m-callout" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <span>Algunas fuentes de Mi recorrido no se pudieron cargar ahora. Mostramos la información disponible.</span>

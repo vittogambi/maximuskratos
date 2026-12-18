@@ -60,9 +60,15 @@ export function PurposeAnswersScreen() {
       {ikigai && ikigai.answered > 0 ? <PurposeIkigaiCross /> : null}
       {overview ? (
         <div style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <ButtonLink variant="secondary" href="/disenar">
-            Diseñar un cambio
-          </ButtonLink>
+          {!hasAnswers ? (
+            <ButtonLink variant="primary" href="/diagnostico">
+              Responder en el cuestionario
+            </ButtonLink>
+          ) : (
+            <ButtonLink variant="secondary" href="/disenar">
+              Diseñar un cambio
+            </ButtonLink>
+          )}
           <ButtonLink variant="ghost" href="/proposito">
             Ir a mi dirección
           </ButtonLink>

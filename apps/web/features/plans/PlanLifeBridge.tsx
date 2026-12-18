@@ -222,17 +222,6 @@ export function PlanLifeBridge({
             </span>
             <span className={styles.goldTag}>Ver</span>
           </button>
-
-          <Link href={`/semana?planId=${encodeURIComponent(planId)}`} className={styles.lifeActionRow}>
-            <span className={styles.lifeRowIcon} style={{ background: 'rgba(122, 168, 201, 0.16)', color: 'var(--mk-blue)' }}>
-              <Calendar size={16} aria-hidden="true" />
-            </span>
-            <span className={styles.lifeRowText}>
-              <strong>Organizar en Semana</strong>
-              <span>Fechas concretas o flexibles para este plan</span>
-            </span>
-            <span className={styles.goldTag}>Abrir</span>
-          </Link>
         </div>
 
         {planLinks.length > 0 ? (

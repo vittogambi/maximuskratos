@@ -318,7 +318,7 @@ export function PlanWeekStrip({
                     <Plus size={14} aria-hidden="true" />
                     {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
                   </Button>
-                  {canRecordToday ? (
+                  {canRecordToday && actionRecs.length < action.occasionsPerWeek ? (
                     <Button
                       variant="ghost"
                       loading={busyId === action.actionId}
@@ -327,6 +327,10 @@ export function PlanWeekStrip({
                       <Check size={14} aria-hidden="true" />
                       Marcar como realizada hoy
                     </Button>
+                  ) : actionRecs.length >= action.occasionsPerWeek ? (
+                    <span className={styles.meta} style={{ color: 'var(--color-success)', fontWeight: 600 }}>
+                      Realizada esta semana
+                    </span>
                   ) : null}
                 </div>
                 ) : null}
@@ -334,10 +338,6 @@ export function PlanWeekStrip({
             );
           })}
         </ul>
-
-        <p className={styles.contextNote}>
-          Debajo ves tu rutina habitual como contexto para encontrar un momento real sin ocultar coincidencias.
-        </p>
       </div>
 
       <BottomSheet

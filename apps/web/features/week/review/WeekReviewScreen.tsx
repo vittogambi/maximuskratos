@@ -361,18 +361,16 @@ export function WeekReviewScreen() {
       <header className={styles.intro}>
         <p className={styles.kicker}>Revisión semanal</p>
         <h1 className={styles.introTitle}>
-          {interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Mira atrás para seguir adelante.'}
+          {interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Tu revisión semanal'}
         </h1>
         {viewedWeek && weekEnd ? (
-          <>
-            <p className={styles.meta}>
-              {formatWeekRange(viewedWeek, weekEnd)}
-              {isCurrentWeek ? ', semana en curso' : isFutureWeek ? ', semana futura' : ''}
-            </p>
-            <p className={styles.meta}>
-              Los registros son un punto de partida, no una nota sobre tu vida.
-            </p>
-          </>
+          <p className={styles.meta}>
+            {isCurrentWeek
+              ? 'Semana en curso. Los registros son un punto de partida, no una nota sobre tu vida.'
+              : isFutureWeek
+                ? 'Semana futura. Podrás registrar cuando lleguen estas fechas.'
+                : 'Los registros son un punto de partida, no una nota sobre tu vida.'}
+          </p>
         ) : null}
         {organizationHref ? (
           <ButtonLink variant="ghost" className={styles.alignStart} href={organizationHref}>
@@ -484,7 +482,7 @@ export function WeekReviewScreen() {
           }}
         >
           <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: 'var(--mk-gold)' }}>
-            01. Lo que ocurrió
+            Lo que ocurrió
           </span>
 
           {generalLogCounts.total > 0 ? (
@@ -748,7 +746,7 @@ export function WeekReviewScreen() {
           {/* 02 · Lo que aprendiste */}
           <div style={{ display: 'grid', gap: 10 }}>
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
-              02. Lo que aprendiste
+              Lo que aprendiste
             </span>
             {weekReflections.length > 0 ? (
               <div style={{ display: 'grid', gap: 8 }}>
@@ -805,7 +803,7 @@ export function WeekReviewScreen() {
           {/* 03 · Cómo quieres seguir */}
           <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Cómo quieres seguir">
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
-              03. Cómo quieres seguir
+              Cómo quieres seguir
             </span>
             {(
               [
@@ -855,7 +853,7 @@ export function WeekReviewScreen() {
           {(reviewDecision === 'ADJUST_NEXT_WEEK' || showAdjustPanel) ? (
             <div style={{ display: 'grid', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(243, 240, 234, 0.08)' }}>
               <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
-                04. Ajuste opcional
+                Ajuste opcional
               </span>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
                 Mover una sesión puntual solo modifica la próxima semana. Tu plantilla habitual y tu historial no cambian.

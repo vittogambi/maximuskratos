@@ -177,7 +177,6 @@ export function TerritoryReevaluation() {
       <div className={styles.stack}>
         <section className={styles.card} aria-labelledby="reeval-choose">
           <div className={styles.cardHead}>
-            <p className={styles.eyebrow}>Actualizar mi lectura personal</p>
             <h2 id="reeval-choose" className={styles.sectionTitle}>Selecciona un ámbito</h2>
             <p className={styles.body}>
               Actualiza solo las preguntas de un ámbito sin repetir todo el cuestionario. Puedes guardar un borrador y retomarlo después.

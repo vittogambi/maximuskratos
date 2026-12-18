@@ -170,7 +170,7 @@ describe('MemoryScreen', () => {
             stage: 'CLOSED',
             closedReason: 'CHANGED_APPROACH',
             achievedAt: null,
-            updatedAt: '2026-12-10T15:00:00.000Z',
+            closedAt: '2026-12-10T15:00:00.000Z',
             learningNote: 'Mejor en la mañana',
             directionStatement: null,
           },
@@ -196,5 +196,31 @@ describe('MemoryScreen', () => {
     });
     expect(events.some((e) => e.kind === 'TERRITORY_CUT' && e.title === 'Actualizaste Mentalidad')).toBe(true);
     expect(events.some((e) => e.kind === 'PLAN_CLOSED' && e.badge === 'Plan cerrado' && e.title === 'Enfoque descartado')).toBe(true);
+  });
+
+  it('offers Comparar versiones only when at least two routine snapshots exist', () => {
+    const emptyMem: MemoryView = { signedContract: null, draftPurpose: null, directionHistory: [], plans: [] };
+    const one = buildMemoryTimeline({
+      memory: emptyMem,
+      intelligence: null,
+      reflections: [],
+      weekReviews: [],
+      routineSnapshots: [
+        { id: 's1', source: 'FOUNDATION_CONFIRMED', capturedAt: '2026-12-01T12:00:00.000Z', activityCount: 3, describedMinutes: 600 },
+      ] as unknown as import('@/lib/life/life-records-api').RoutineSnapshotDto[],
+    });
+    expect(one[0]?.hrefLabel).toBe('Consultar rutina');
+
+    const two = buildMemoryTimeline({
+      memory: emptyMem,
+      intelligence: null,
+      reflections: [],
+      weekReviews: [],
+      routineSnapshots: [
+        { id: 's1', source: 'FOUNDATION_CONFIRMED', capturedAt: '2026-12-01T12:00:00.000Z', activityCount: 3, describedMinutes: 600 },
+        { id: 's2', source: 'ROUTINE_UPDATED', capturedAt: '2026-12-10T12:00:00.000Z', activityCount: 4, describedMinutes: 700 },
+      ] as unknown as import('@/lib/life/life-records-api').RoutineSnapshotDto[],
+    });
+    expect(two[0]?.hrefLabel).toBe('Comparar versiones');
   });
 });

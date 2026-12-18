@@ -118,32 +118,16 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Cerrada` en alcance independiente de decisiones metodológicas (DEC-01 a DEC-04 respetadas, contenido metodológico y semántica de opciones intactos; gate de Fundación en `/diagnostico`, puentes opcionales a `/disenar` en `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`, estado de transición en `ModuleOutro`; capturas en `docs/ui/evidence/fase-4/`).
 - **Paquete 5A · Perfil Maestro y Mi recorrido**: `Cerrada` (P0-06 y P1-06 resueltos: `comparableSnapshot`, `ProfileEvolution`, rutina habitual, `TERRITORY_CUT` y planes cerrados sin logro en timeline, `take: 25` en `memory()`, manejo de fallo parcial sin vacío falso, copy «Mi recorrido» y enlace `/explorar`; 13/13 vitest + capturas 390/1440 en `docs/ui/evidence/fase-5-after/`).
 - **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Verificada` en alcance central (`error.tsx`, `global-error.tsx`, `member-nav.ts`, Cuenta/Membresía/Notificaciones, Login/Forgot/404; capturas en `docs/ui/evidence/fase-6/`). Quedan los ajustes visuales residuales listados abajo y validación integrada para Fase 7.
-- **Paquete 7A · Validación final integrada y cierre documental**: `Lista para ejecutar` (siguiente paquete).
+- **Paquete 7A · Experiencia final de producto (resolución de observaciones residuales y DEC-12)**: `Cerrada` (ajustes transversales de Inicio, Semana filtrada, Revisión semanal, Planes, Mi vida, Diagnóstico, Propósito/respuestas, Reevaluación, Mi recorrido con fecha real de cierre `PlanTransition` y `directionTotalCount`, Notificaciones informativas en acceso anticipado y reconciliación de `DESIGN.md`; 39/39 vitest + `tsc` + `depcruise` + 10 capturas en `docs/ui/evidence/fase-7a/`).
+- **Paquete 7B · Validación integrada completa y cierre final**: `Lista para ejecutar` (siguiente paquete).
 
-### Pendientes explícitos para Fase 7 / preparación de lanzamiento público
+### Pendientes explícitos para Paquete 7B y preparación de lanzamiento público
+- Suite integrada completa: `npm run test:life` (`mk_life_test`), suite HTTP `mk_journey_it`, `e2e/mobile-ui-standard.spec.ts` en Chromium y WebKit, y recorrido WebKit de Planes y Revisión semanal.
+- Verificaciones técnicas pendientes: vigencia temporal de acciones añadidas a planes activos, mutaciones sobre acciones pasadas sin registros, contrato temporal de planes pausados, versionado de `outcome-contract` y `PlanOutcomeContractEditor`, y casos excepcionales de Semana no ejecutados.
+- Verificación funcional/visual de IKIGAI y continuidad de `?next=` tras completar Fundación.
 - Verificación en hardware físico (iPhone Safari, Android Chrome, VoiceOver, TalkBack).
-- Requisitos operativos de lanzamiento público: `RESEND_API_KEY` productivo para correos de recuperación de contraseña, integración real de Mercado Pago y credenciales VAPID/SMTP cuando se apruebe salir de acceso anticipado (DEC-11).
-- Reconciliación final de tabla de tokens en `DESIGN.md` (DEC-12) y actualización final de `docs/ROUTE_MAP.md`.
+- Requisitos operativos de lanzamiento público: `RESEND_API_KEY` productivo para recuperación de contraseña, integración real de Mercado Pago y credenciales VAPID/SMTP cuando se apruebe salir de acceso anticipado (DEC-11).
+- Decisiones metodológicas abiertas para Vitto y Rafa: DEC-01 a DEC-06.
 
-### Observaciones visuales residuales (ajustes localizados, sin reabrir fases)
-- Semana filtrada por plan (`PlanWeekStrip`): reducir altura del panel de contexto para mantener visible el calendario debajo.
-- Semana filtrada por plan: no ofrecer un nuevo CTA de registro como pendiente cuando la ocurrencia ya quedó registrada.
-- Ficha de plan: diferenciar duración vigente y futura en acciones ajustadas mediante D9.
-- `/planes`: simplificar introducciones redundantes y conservar un único CTA principal claro.
-- `/planes/[planId]`: revisar duplicidad entre «Organizar mis acciones» (cabecera) y «Organizar en Semana» (`PlanLifeBridge`).
-- `/semana/revision`: simplificar títulos filosóficos, numeración decorativa (`01.`, `02.`, etc.), fechas repetidas y opciones aparentemente redundantes.
-- Inicio (`/panel`): evitar duplicidad entre la acción destacada de plan y su representación en agenda; distinguir acciones semanales sin día asignado de acciones previstas para hoy; eliminar accesos equivalentes y explicaciones redundantes; simplificar copy de `QuickCaptureSheet`; verificar que «Deshacer» revierte el registro y actualiza todas sus representaciones.
-- Mi vida (`/explorar`) y Ámbitos (`/ambito/[territory]`): reducir altura introductoria del diagrama en móvil (o volverlo navegación funcional sin cambiar su significado metodológico) y reducir textos redundantes o protagonismo decorativo excesivo.
-- Diagnóstico (`/diagnostico/resultado`): no duplicar el CTA de Perfil Maestro; diferenciar respuestas guardadas, ámbitos explorados y lectura general disponible; verificar continuidad del parámetro `next` tras completar Fundación.
-- Mi dirección (`/proposito`) y `/proposito/respuestas`: reducir altura inicial y copy repetido; ofrecer una siguiente acción coherente cuando aún no existen respuestas sin presentar «Diseñar un cambio» como sustituto obligatorio.
-- IKIGAI: conservar pendiente de evidencia visual y funcional lo no probado.
-- Resolución prevista: paquete transversal (Fase 6) salvo cuando afecten directamente a la fase en curso.
-
-### Verificaciones técnicas pendientes (Fase 7 o paquete de integración)
-- Vigencia temporal de acciones añadidas a planes activos.
-- Integridad de mutaciones sobre acciones pasadas sin registros.
-- Restricciones de planes pausados (contrato temporal completo en API y UI).
-- Versionado del criterio de resultado (`outcome-contract`).
-- Cobertura real de `PlanOutcomeContractEditor`.
-- WebKit del recorrido completo de Planes y revisión semanal.
-- Verificaciones excepcionales de Semana aún no ejecutadas en navegador.
+### Observaciones visuales residuales resueltas en Paquete 7A
+- Resueltas: altura y estado completado de `PlanWeekStrip`; no duplicación de acción héroe en `LifeHome` y distinción de acciones semanales sin día; simplificación de `QuickCaptureSheet`; jerarquía y eliminación de fechas repetidas y numeración decorativa en `WeekReviewScreen`; eliminación de fila duplicada de organización en `PlanLifeBridge`; compactación de `Explorar.module.css`; eliminación de CTA duplicado en `DiagnosticStoredScreen`; acción primaria coherente al cuestionario en `PurposeAnswersScreen` vacío; eliminación de eyebrow duplicado en `TerritoryReevaluation`; «Consultar rutina» vs «Comparar versiones» según número real de snapshots, `closedAt` desde `PlanTransition` y `directionTotalCount` en `MemoryScreen`; canales informativos sin jerga en `NotificationPreferencesScreen`; reconciliación de tabla de tokens en `DESIGN.md` (DEC-12).

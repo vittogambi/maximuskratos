@@ -139,6 +139,7 @@ export function buildMemoryTimeline(input: {
   }
 
   const orderedSnaps = [...input.routineSnapshots].sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+  const canCompareRoutine = orderedSnaps.length >= 2;
   orderedSnaps.forEach((snap, idx) => {
     const isFoundation = snap.source === 'FOUNDATION_CONFIRMED';
     const versionNum = idx + 1;
@@ -153,8 +154,8 @@ export function buildMemoryTimeline(input: {
       title: isFoundation ? 'Reconociste tu rutina habitual' : 'Actualizaste tu rutina habitual',
       excerpt: null,
       meta: `${snap.activityCount} ${snap.activityCount === 1 ? 'actividad reconocida' : 'actividades reconocidas'}`,
-      href: '/memoria?vista=evolucion',
-      hrefLabel: 'Comparar versiones',
+      href: canCompareRoutine ? '/memoria?vista=evolucion' : '/semana?vista=habitual',
+      hrefLabel: canCompareRoutine ? 'Comparar versiones' : 'Consultar rutina',
     });
   });
 
@@ -220,7 +221,7 @@ export function buildMemoryTimeline(input: {
 
   for (const plan of input.memory.plans) {
     if (plan.stage !== 'CLOSED') continue;
-    const ts = plan.achievedAt ?? plan.updatedAt ?? null;
+    const ts = plan.closedAt ?? plan.achievedAt ?? null;
     if (!ts) continue;
     events.push({
       key: `plan:${plan.id}`,
