@@ -16,7 +16,7 @@ import {
   type DayActivitySummaryDto,
 } from '@/lib/calendar-summary-api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';
+import { freeGaps, type AgendaProjection, type AgendaRow } from '@/lib/life/agenda';
 import { blocksOnDay } from '@/lib/life/blocks';
 import { TYPE_LABEL } from '@/lib/life/catalog';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from '@/lib/life/model';
@@ -214,7 +214,7 @@ export function WeekSurface({
   onRow: (row: AgendaRow) => void;
   onProposeMove?: (proposal: DragMoveProposal) => void;
   onAdd: () => void;
-  onGap?: (day: number, minute: number) => void;
+  onGap?: (day: number, minute: number, gapMinutes: number) => void;
   onShiftWeek?: (delta: number) => void;
   freeSessions: { id: string; name: string; minutes: number; type: ActivityType }[];
 }) {
@@ -736,7 +736,10 @@ export function WeekSurface({
                     activities={activities}
                     freeSessions={freeSessions}
                     onPickDay={onFocusDay}
-                    onOpenFree={() => onGap?.(focusDay, 9 * 60)}
+                    onOpenSession={(id) => {
+                      const row = projection.days.flatMap((day) => [...day.clock, ...day.open]).find((item) => item.sourceId === id);
+                      if (row) onRow(row);
+                    }}
                   />
                   <DayList
                     day={focusDay}
@@ -826,7 +829,7 @@ function DayList({
   now: number | null;
   showHeading?: boolean;
   onRow: (row: AgendaRow) => void;
-  onGap?: (day: number, minute: number) => void;
+  onGap?: (day: number, minute: number, gapMinutes: number) => void;
 }) {
   const slice = projection.days[day - 1];
   if (!slice) return null;
@@ -856,6 +859,8 @@ function DayList({
             : [],
         );
         const hasActiveNow = activeKeys.size > 0;
+        const gaps = freeGaps(clock);
+        const dayOpen = !today || !dayIso || dayIso >= today;
         return (
           <ul className={styles.list}>
             {clock.map((row, index) => {
@@ -863,8 +868,8 @@ function DayList({
               const owner = activityOwner(activities, row.activityId);
               const type = owner?.type ?? 'other';
               const color = typeColor(type);
-              const next = clock[index + 1];
-              const gap = next && row.piece === 'whole' && next.piece === 'whole' ? next.order - (row.order + row.minutes) : 0;
+              const rowEnd = row.piece === 'until' ? row.minutes : row.piece === 'from' ? 1440 : row.order + row.minutes;
+              const gap = gaps.find((item) => item.start === rowEnd);
               const isInProgress = activeKeys.has(row.key);
               const showNowLine = !hasActiveNow && now !== null && !marked && now < row.order && row.order > 0;
               if (showNowLine) marked = true;
@@ -899,11 +904,11 @@ function DayList({
                       </span>
                     </button>
                   </div>
-                  {onGap && gap >= 60 ? (
+                  {onGap && dayOpen && gap ? (
                     <div className={styles.gap}>
-                      <button type="button" onClick={() => onGap(day, row.order + row.minutes)}>
-                        <span>{clockText(row.order + row.minutes)}</span>
-                        <span>Ubicar sesión en esta franja</span>
+                      <button type="button" onClick={() => onGap(day, gap.start, gap.minutes)}>
+                        <span>{clockText(gap.start)}</span>
+                        <span>Programar una sesión aquí</span>
                       </button>
                     </div>
                   ) : null}
@@ -1844,7 +1849,7 @@ function MobileWeekMap({
   activities,
   freeSessions,
   onPickDay,
-  onOpenFree,
+  onOpenSession,
 }: {
   weekStart: string;
   todayIso: string;
@@ -1852,7 +1857,7 @@ function MobileWeekMap({
   activities: Activity[];
   freeSessions: { id: string; name: string; minutes: number; type: ActivityType }[];
   onPickDay: (day: number) => void;
-  onOpenFree: () => void;
+  onOpenSession: (id: string) => void;
 }) {
   const legendTypes = new Map<ActivityType, string>();
   for (const day of WEEKDAYS) {
@@ -1925,16 +1930,14 @@ function MobileWeekMap({
       {freeSessions.length > 0 ? (
         <div className={styles.mobileMapCard}>
           <div className={styles.mobileMapHead}>
-            <strong>Por organizar ({freeSessions.length})</strong>
-            <button type="button" className={styles.mobileMapAction} onClick={onOpenFree}>
-              Elegir día y hora
-            </button>
+            <strong>Sesiones sin programar ({freeSessions.length})</strong>
           </div>
           <ul className={styles.mobileMapFreeList}>
-            {freeSessions.slice(0, 6).map((item) => (
+            {freeSessions.map((item) => (
               <li key={item.id}>
-                <span>{labelOf(item.name)}</span>
-                <small>{formatMinutes(item.minutes)}</small>
+                <button type="button" onClick={() => onOpenSession(item.id)}>
+                  {labelOf(item.name)}, {formatMinutes(item.minutes)}
+                </button>
               </li>
             ))}
           </ul>

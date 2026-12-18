@@ -44,6 +44,8 @@ export function SessionEditor({
   previewTitle,
   figureLabels,
   previewNote,
+  initialDay,
+  initialStart,
   onDismiss,
   onSave,
   onClearHour,
@@ -65,6 +67,8 @@ export function SessionEditor({
   previewTitle?: string;
   figureLabels?: [string, string, string];
   previewNote?: string | null;
+  initialDay?: number;
+  initialStart?: string | null;
   onDismiss: () => void;
   onSave: (draft: { day: number; start: string | null }) => void;
   onClearHour: (day: number) => void;
@@ -81,17 +85,19 @@ export function SessionEditor({
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
+  const [confirmOmit, setConfirmOmit] = useState(false);
 
   useEffect(() => {
     if (!session) return;
-    setDay(session.day ?? 1);
-    setStart(session.start ?? '19:00');
-    setWithHour(Boolean(session.start));
+    setDay(initialDay ?? session.day ?? 1);
+    setStart(initialStart ?? session.start ?? '19:00');
+    setWithHour(initialStart ? true : Boolean(session.start));
     setHourPickerOpen(false);
     setDayPickerOpen(false);
     setMoreActionsOpen(false);
     setConfirmReplace(false);
-  }, [session?.id, session?.revision, session?.day, session?.start, session?.iso]);
+    setConfirmOmit(false);
+  }, [session?.id, session?.revision, session?.day, session?.start, session?.iso, initialDay, initialStart]);
 
   const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
   const end = withHour ? clockAfter(start, session?.minutes ?? 0) : null;
@@ -473,9 +479,20 @@ export function SessionEditor({
                           Quitar día
                         </button>
                       ) : null}
-                      <button type="button" disabled={busy} onClick={onOmit}>
-                        Omitir esta sesión
-                      </button>
+                      {confirmOmit ? (
+                        <div>
+                          <p className={styles.sub}>¿Omitir esta sesión?</p>
+                          <p className={styles.sub}>
+                            La sesión del {longCivilDay(iso)} dejará de aparecer esta semana. Tu rutina habitual no cambia. No se registra como no realizada y no podrás recuperarla desde aquí.
+                          </p>
+                          <button type="button" disabled={busy} onClick={() => setConfirmOmit(false)}>Cancelar</button>
+                          <button type="button" disabled={busy} onClick={onOmit}>Omitir sesión</button>
+                        </div>
+                      ) : (
+                        <button type="button" disabled={busy} onClick={() => setConfirmOmit(true)}>
+                          Omitir sesión
+                        </button>
+                      )}
                     </>
                   )}
                   {onEditRoutine && !busy && day === (session.day ?? 1) && (withHour ? start : null) === session.start ? (

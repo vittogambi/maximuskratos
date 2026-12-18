@@ -36,6 +36,34 @@ export type AgendaRow = {
   daysAllowed?: number[];
 };
 
+export function freeGaps(
+  rows: { order: number; minutes: number; piece: 'whole' | 'until' | 'from' }[],
+  minMinutes = 60,
+): { start: number; end: number; minutes: number }[] {
+  const occupied = rows
+    .filter((row) => row.minutes > 0)
+    .map((row) => {
+      if (row.piece === 'until') return { start: 0, end: Math.min(1440, row.minutes) };
+      if (row.piece === 'from') return { start: Math.max(0, row.order), end: 1440 };
+      return { start: Math.max(0, row.order), end: Math.min(1440, row.order + row.minutes) };
+    })
+    .filter((row) => row.end > row.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: { start: number; end: number }[] = [];
+  for (const interval of occupied) {
+    const last = merged[merged.length - 1];
+    if (!last || interval.start > last.end) merged.push({ ...interval });
+    else last.end = Math.max(last.end, interval.end);
+  }
+  const gaps: { start: number; end: number; minutes: number }[] = [];
+  for (let index = 0; index < merged.length - 1; index += 1) {
+    const start = merged[index].end;
+    const end = merged[index + 1].start;
+    if (end - start >= minMinutes) gaps.push({ start, end, minutes: end - start });
+  }
+  return gaps;
+}
+
 export type DayAgenda = {
   day: number;
   clock: AgendaRow[];

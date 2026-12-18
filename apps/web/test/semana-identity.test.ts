@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { freeGaps } from '../lib/life/agenda';
 import { actionsForDay, historicalPlanningReliable } from '../features/week/calendar/plan-day';
 import { rowEditScope } from '../features/week/editor/row-scope';
 import { creationOccurrenceKey, expectedRevisionOf, occurrenceKeyOf } from '../features/week/records/record-identity';
 import { civilMonday, civilRangeLabel, exactWeekOffset, santiagoNowMinutes } from '../lib/life/life-week';
+
+describe('free gaps', () => {
+  it('does not treat an overlap as free time', () => {
+    expect(freeGaps([
+      { order: 9 * 60, minutes: 8 * 60, piece: 'whole' },
+      { order: 13 * 60, minutes: 60, piece: 'whole' },
+    ])).toEqual([]);
+    expect(freeGaps([
+      { order: 9 * 60, minutes: 3 * 60, piece: 'whole' },
+      { order: 14 * 60, minutes: 3 * 60, piece: 'whole' },
+    ])).toEqual([{ start: 12 * 60, end: 14 * 60, minutes: 120 }]);
+  });
+});
 
 describe('record identity', () => {
   it('keeps an existing key and uses default only when it is free', () => {

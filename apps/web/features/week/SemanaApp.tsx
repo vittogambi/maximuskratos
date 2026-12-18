@@ -163,6 +163,8 @@ export function SemanaApp() {
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
+  const [sessionSeed, setSessionSeed] = useState<{ day: number; start: string } | null>(null);
+  const [gapChoice, setGapChoice] = useState<{ day: number; start: string; options: { id: string; name: string; minutes: number }[] } | null>(null);
   const [scopeTarget, setScopeTarget] = useState<{ activityId: string; name: string; dayIso: string | null } | null>(null);
   const [scopeKind, setScopeKind] = useState<Exclude<RowScope, { kind: 'session' }> | null>(null);
   const [routineFromCalendar, setRoutineFromCalendar] = useState(false);
@@ -821,13 +823,21 @@ export function SemanaApp() {
               setError(null);
               setAddSheetOpen(true);
             }}
-            onGap={(day, minute) => {
-              const free = freeSessions[0];
-              if (!free) {
-                setAddSheetOpen(true);
+            onGap={(day, minute, gapMinutes) => {
+              const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+              const eligible = freeSessions.filter((row) => row.minutes <= gapMinutes);
+              if (eligible.length === 0) return;
+              if (eligible.length === 1) {
+                setSessionSeed({ day, start });
+                setSessionConflict(false);
+                setSessionId(eligible[0].id);
                 return;
               }
-              setSessionId(free.id);
+              setGapChoice({
+                day,
+                start,
+                options: eligible.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes })),
+              });
             }}
             freeSessions={freeSessions.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes, type: row.type }))}
           />
@@ -871,6 +881,8 @@ export function SemanaApp() {
         <SessionEditor
           session={openSession}
           weekStart={liveSnapshot?.weekStart ?? template?.weekStart ?? ''}
+          initialDay={sessionSeed?.day}
+          initialStart={sessionSeed?.start}
           pending={pendingControl}
           error={sessionConflict ? null : error}
           conflict={sessionConflict}
@@ -1047,6 +1059,37 @@ export function SemanaApp() {
           />
         ) : null}
       </main>
+      <BottomSheet
+        open={gapChoice !== null}
+        onOpenChange={(open) => {
+          if (!open) setGapChoice(null);
+        }}
+        title="Programar una sesión"
+        description={gapChoice ? `${longCivilDay(isoFromWeekday(selectedMonday ?? template?.weekStart ?? '', gapChoice.day))}, desde las ${gapChoice.start}` : undefined}
+        actions={
+          <Button variant="ghost" block onClick={() => setGapChoice(null)}>
+            Cancelar
+          </Button>
+        }
+      >
+        <div style={{ display: 'grid', gap: 8 }}>
+          {gapChoice?.options.map((option) => (
+            <Button
+              key={option.id}
+              variant="secondary"
+              block
+              onClick={() => {
+                setSessionSeed({ day: gapChoice.day, start: gapChoice.start });
+                setSessionConflict(false);
+                setSessionId(option.id);
+                setGapChoice(null);
+              }}
+            >
+              {`${option.name}, ${formatMinutes(option.minutes)}`}
+            </Button>
+          ))}
+        </div>
+      </BottomSheet>
       <RowScopeSheet
         open={scopeTarget !== null && scopeKind !== null}
         title={scopeTarget?.name ?? ''}
