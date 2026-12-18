@@ -72,19 +72,31 @@ function recentChangeCopy(data: MemberIntelligenceView): { body: string; href: s
     };
   }
   if (newestSnap) {
-    const previous = snaps.find((snap) => snap.id !== newestSnap.id && snap.territoryScope === newestSnap.territoryScope);
-    if (previous && newestSnap.general != null && previous.general != null) {
-      const sameCoverage =
-        previous.completionPct === newestSnap.completionPct &&
-        previous.general === newestSnap.general &&
-        previous.eligible === newestSnap.eligible;
-      if (!sameCoverage) {
-        return {
-          body: `Alineación ${Math.round(previous.general)} de 100 el ${formatNaturalDate(previous.createdAt)} y ${Math.round(newestSnap.general)} de 100 el ${formatNaturalDate(newestSnap.createdAt)}.`,
-          href: '/memoria',
-          label: 'Ver la comparación',
-          changed: true,
-        };
+    const isComparable = (snap: typeof newestSnap) =>
+      snap.alignmentVersion === data.alignment.methodVersion &&
+      snap.definitionSha === data.reevaluation.definitionSha &&
+      snap.catalogVersion != null &&
+      snap.catalogVersion === data.reevaluation.catalogVersion &&
+      snap.territoryScope === 'ALL' &&
+      snap.eligible != null &&
+      snap.required != null &&
+      snap.eligible === snap.required &&
+      snap.general != null;
+    if (isComparable(newestSnap)) {
+      const previous = snaps.find((snap) => snap.id !== newestSnap.id && isComparable(snap));
+      if (previous && newestSnap.general != null && previous.general != null) {
+        const sameCoverage =
+          previous.completionPct === newestSnap.completionPct &&
+          previous.general === newestSnap.general &&
+          previous.eligible === newestSnap.eligible;
+        if (!sameCoverage) {
+          return {
+            body: `Alineación ${Math.round(previous.general)} de 100 el ${formatNaturalDate(previous.createdAt)} y ${Math.round(newestSnap.general)} de 100 el ${formatNaturalDate(newestSnap.createdAt)}.`,
+            href: '/memoria',
+            label: 'Ver la comparación',
+            changed: true,
+          };
+        }
       }
     }
   }
@@ -163,12 +175,12 @@ export function MasterProfileScreen() {
         const incorporated = activeActivities
           .map(toInventoryActivity)
           .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (activeActivities.length > 0) {
+        if (incorporated.length > 0) {
           const proj = projectAgenda(incorporated);
           setHabitualWeek({
-            activityCount: activeActivities.length,
-            sampleNames: activeActivities
-              .map((a) => a.policy?.title)
+            activityCount: incorporated.length,
+            sampleNames: incorporated
+              .map((a) => a.name)
               .filter((t): t is string => Boolean(t))
               .slice(0, 3),
             described: proj.describedMinutes,
@@ -227,7 +239,7 @@ export function MasterProfileScreen() {
 
   const headline = notableRecent?.body ?? composed.headline;
   const headlineVariant = notableRecent ? 'personal' : composed.headlineVariant;
-  const support = notableRecent ? 'La lectura anterior sigue guardada en Memoria.' : composed.support;
+  const support = notableRecent ? 'La lectura anterior sigue en Mi recorrido.' : composed.support;
   const primary: ComposedAction = notableRecent
     ? { label: notableRecent.label, href: notableRecent.href, kind: 'navigate' }
     : composed.primary;
@@ -438,7 +450,7 @@ export function MasterProfileScreen() {
                   </>
                 ) : null}
                 <Link href="/semana?vista=habitual" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
-                  Ver rutina habitual →
+                  Ver rutina habitual
                 </Link>
               </RevealBlock>
             ) : null}
@@ -465,7 +477,7 @@ export function MasterProfileScreen() {
                   Vuelve a lo que has vivido, aprendido y decidido.
                 </p>
                 <Link href="/memoria" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
-                  Abrir Mi recorrido →
+                  Abrir Mi recorrido
                 </Link>
               </RevealBlock>
             ) : null}

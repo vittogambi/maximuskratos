@@ -3842,7 +3842,7 @@ export class JourneyService {
 
   async memory(userId: string) {
     const [purpose, plans, learningNotes] = await Promise.all([
-      this.prisma.purposeRevision.findMany({ where: { userId }, orderBy: { revision: 'desc' }, take: 5 }),
+      this.prisma.purposeRevision.findMany({ where: { userId }, orderBy: { revision: 'desc' }, take: 25 }),
       this.prisma.personalPlan.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } }),
       this.prisma.planEvidence.findMany({
         where: { userId, kind: 'NOTE', status: 'LEARNING' },
@@ -3897,6 +3897,7 @@ export class JourneyService {
           stage: plan.stage,
           closedReason: plan.closedReason,
           achievedAt: plan.achievedAt?.toISOString() ?? null,
+          updatedAt: plan.updatedAt.toISOString(),
           learningNote: noteByPlan.get(plan.id) ?? null,
           directionStatement: dir?.statement ?? null,
         };

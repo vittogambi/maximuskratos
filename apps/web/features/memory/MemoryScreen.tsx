@@ -165,37 +165,55 @@ export function MemoryScreen() {
   const [ikigaiSynthesis, setIkigaiSynthesis] = useState<{ sessionId: string; text: string } | null>(null);
   const [filter, setFilter] = useState<MemoryFilter>(() => initialFilterFromParam(searchParams.get('filtro')));
   const [error, setError] = useState<string | null>(null);
+  const [partialFailureCount, setPartialFailureCount] = useState(0);
   const [showAllCuts, setShowAllCuts] = useState(false);
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(10);
 
   const load = useCallback(() => {
     setError(null);
+    setPartialFailureCount(0);
     const token = getAccessToken();
     if (!token) {
-      setError('Inicia sesión para ver tu memoria.');
+      setError('Inicia sesión para ver Mi recorrido.');
       return;
     }
+    const markPartialFailure = () => setPartialFailureCount((n) => n + 1);
     fetchMemory(token)
       .then(setData)
-      .catch(() => setError('No pudimos cargar tu memoria. Inténtalo nuevamente.'));
+      .catch(() => setError('No pudimos cargar Mi recorrido. Inténtalo nuevamente.'));
     journeyWeeks(token)
       .then((rows) => {
         if (Array.isArray(rows)) setClosedWeeks(rows);
       })
-      .catch(() => setClosedWeeks([]));
+      .catch(() => {
+        setClosedWeeks([]);
+        markPartialFailure();
+      });
     fetchMemberIntelligence(token)
       .then(setIntelligence)
-      .catch(() => setIntelligence(null));
+      .catch(() => {
+        setIntelligence(null);
+        markPartialFailure();
+      });
     fetchDailyReflections(token)
       .then(setDailyReflections)
-      .catch(() => setDailyReflections([]));
+      .catch(() => {
+        setDailyReflections([]);
+        markPartialFailure();
+      });
     fetchLifeWeekReviews(token)
       .then(setWeekReviews)
-      .catch(() => setWeekReviews([]));
+      .catch(() => {
+        setWeekReviews([]);
+        markPartialFailure();
+      });
     fetchRoutineSnapshots(token, 25)
       .then(setRoutineSnapshots)
-      .catch(() => setRoutineSnapshots([]));
+      .catch(() => {
+        setRoutineSnapshots([]);
+        markPartialFailure();
+      });
     void ikigaiApi
       .listMine(5)
       .then((res) => {
@@ -209,22 +227,28 @@ export function MemoryScreen() {
       .catch(() => setIkigaiSynthesis(null));
     getLife(token, '/life/template')
       .then((res) => {
-        if (res.unknown || res.status >= 400 || !res.body) return;
+        if (res.unknown || res.status >= 400 || !res.body) {
+          if (res.status !== 403 && res.status !== 404) markPartialFailure();
+          return;
+        }
         const tpl = res.body as unknown as TemplateResponse;
         const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
         const incorporated = activeActivities
           .map(toInventoryActivity)
           .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (activeActivities.length > 0) {
+        if (incorporated.length > 0) {
           const proj = projectAgenda(incorporated);
           setRoutineSummary({
             describedMinutes: proj.describedMinutes,
-            activityCount: activeActivities.length,
+            activityCount: incorporated.length,
             weekStart: tpl.weekStart,
           });
         }
       })
-      .catch(() => setRoutineSummary(null));
+      .catch(() => {
+        setRoutineSummary(null);
+        markPartialFailure();
+      });
   }, []);
 
   useEffect(() => {
@@ -236,7 +260,7 @@ export function MemoryScreen() {
   }
 
   if (!data) {
-    return <MemberLoading label="Cargando tu memoria…" lines={3} />;
+    return <MemberLoading label="Cargando Mi recorrido…" lines={3} />;
   }
 
   const history = data.directionHistory ?? [];
@@ -260,7 +284,9 @@ export function MemoryScreen() {
   const hasWeekReviews = weekReviews.length > 0;
   const hasRoutineSnapshots = routineSnapshots.length > 0;
   const hasRoutine = Boolean(routineSummary && routineSummary.activityCount > 0);
+  const hasTerritoryCuts = Boolean(intelligence?.territoryCuts?.length);
   const isGlobalEmpty =
+    partialFailureCount === 0 &&
     !hasContract &&
     !hasDirectionHistory &&
     !hasLearning &&
@@ -269,6 +295,7 @@ export function MemoryScreen() {
     !hasOrgHistory &&
     !hasOutcomes &&
     !hasCuts &&
+    !hasTerritoryCuts &&
     !hasPurposeWork &&
     !hasDailyReflections &&
     !hasWeekReviews &&
@@ -350,6 +377,15 @@ export function MemoryScreen() {
           </p>
         ) : null}
 
+        {partialFailureCount > 0 ? (
+          <div className="mk-m-callout" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <span>Algunas fuentes de Mi recorrido no se pudieron cargar ahora. Mostramos la información disponible.</span>
+            <Button variant="secondary" onClick={load}>
+              Reintentar
+            </Button>
+          </div>
+        ) : null}
+
         {!isGlobalEmpty ? (
           <div className={styles.perspectiveBar} role="tablist" aria-label="Perspectivas de Mi recorrido">
             <button
@@ -428,7 +464,7 @@ export function MemoryScreen() {
                       {ev.meta ? <p className={styles.meta}>{ev.meta}</p> : null}
                       {ev.href && ev.hrefLabel ? (
                         <Link href={ev.href} className={styles.storyGoldLink}>
-                          {`${ev.hrefLabel} →`}
+                          {ev.hrefLabel}
                         </Link>
                       ) : null}
                     </li>
@@ -514,7 +550,7 @@ export function MemoryScreen() {
                       <p className={styles.nodeTitle}>{ev.planTitle}</p>
                       {ev.text?.trim() ? <p className={styles.editorialQuote}>«{ev.text.trim()}»</p> : null}
                       <Link href={`/planes/${ev.planId}`} className={styles.storyGoldLink}>
-                        Ver este plan →
+                        Ver este plan
                       </Link>
                     </li>
                   ))}
@@ -540,7 +576,7 @@ export function MemoryScreen() {
                       Estado actual, separado de las versiones pasadas.
                     </p>
                     <Link href="/semana" className={styles.storyGoldLink}>
-                      Consultar Semana →
+                      Consultar Semana
                     </Link>
                   </div>
                 </div>
@@ -693,7 +729,7 @@ export function MemoryScreen() {
           <div className={styles.contractCard}>
             <p className={styles.editorialQuote}>«{ikigaiSynthesis.text}»</p>
             <Link href={`/ikigai/s/${ikigaiSynthesis.sessionId}/resultado`} className={styles.storyGoldLink}>
-              Consultar mi IKIGAI →
+              Consultar mi IKIGAI
             </Link>
           </div>
         </section>

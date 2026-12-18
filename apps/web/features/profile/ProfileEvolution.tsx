@@ -32,10 +32,8 @@ export function ProfileEvolution({
   onSaveCut,
 }: ProfileEvolutionProps) {
   const snapshots = intelligence.reevaluation.snapshots ?? [];
-  const totalRecords =
-    snapshots.length ||
-    intelligence.reevaluation.snapshotCount ||
-    intelligence.organizationHistory.length + (intelligence.outcomeHistory?.length ?? 0);
+  const territoryCutCount = intelligence.territoryCuts?.length ?? 0;
+  const totalRecords = (intelligence.reevaluation.snapshotCount || snapshots.length) + territoryCutCount;
 
   const compatible = snapshots.filter(
     (s) =>
@@ -125,7 +123,7 @@ export function ProfileEvolution({
           </div>
         ) : null}
 
-        <p className={styles.footer}>Consulta tus lecturas anteriores en Memoria.</p>
+        <p className={styles.footer}>Consulta tus lecturas anteriores en Mi recorrido.</p>
       </div>
     </section>
   );

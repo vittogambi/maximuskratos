@@ -47,7 +47,7 @@ const PILLARS: readonly PillarDefinition[] = [
     verb: 'Diseña',
     meaning: 'Mente diseña: comprende y da forma a tus decisiones.',
     sheetDescription: 'Claridad, criterio y forma de tomar decisiones en tu vida diaria.',
-    href: '/vida',
+    href: '/explorar',
     hrefLabel: 'Explorar mis ámbitos',
     toneClass: 'mente',
     strokeColor: '#aba5e4',

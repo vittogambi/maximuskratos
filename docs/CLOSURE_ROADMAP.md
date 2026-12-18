@@ -73,8 +73,8 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 
 ### Miembros: Perfil Maestro y Mi recorrido
 
-- **`/perfil`, `/perfil/reevaluar`** (A · Fase 5) — `MasterProfileScreen`, `TerritoryReevaluation`. Estado: `Auditada` (DEC-06 pendiente).
-- **`/memoria`** (A · Fase 5) — `MemoryScreen`, `memory-events.ts`, `RoutineEvolutionDiff`. Estado: `Auditada`.
+- **`/perfil`, `/perfil/reevaluar`** (A · Fase 5) — `MasterProfileScreen`, `ProfileEvolution`, `HumanMasteryPortrait`, `TerritoryReevaluation`. Estado: `Cerrada` (recorrido principal verificado; DEC-06 pendiente de método e integración final en Fase 7). Evidencia: código (comparabilidad `comparableSnapshot` en hero, contador real sin suma heterogénea en `ProfileEvolution`, alineación de conteo y horas de rutina habitual, enlace `/explorar`, copy «Mi recorrido») + `vitest` (`master-profile-compose`: 7/7) + capturas 390/1440 en `docs/ui/evidence/fase-5-after/`.
+- **`/memoria`** (A · Fase 5) — `MemoryScreen`, `memory-events.ts`, `RoutineEvolutionDiff`, `GET /journey/memory`. Estado: `Cerrada` (recorrido principal verificado; integración final en Fase 7). Evidencia: código (`TERRITORY_CUT` y planes cerrados sin logro en timeline, tope de 25 revisiones de dirección, aviso honesto ante fallo parcial sin falsear vacío, copy «Mi recorrido») + `vitest` (`memory-screen`: 6/6) + capturas 390/1440 (incluye fallo parcial) en `docs/ui/evidence/fase-5-after/`.
 
 ### Cuenta, navegación, público y administración
 
@@ -116,8 +116,8 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Cerrada` (capturas antes/después 390 y 1440 px en `docs/ui/evidence/fase-2-{before,after}/`, CTA primario único en ficha, puente unificado `/semana?planId=`, copy limpio, recorrido completo E2E crear -> activar -> registrar -> bloquear mutación in-place -> ajustar versionado D9).
 - **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Cerrada` (DEC-07 aplicado: `LifeHome` unificado con continuidad, retorno, borrador pendiente y tarjeta compacta de Autoconocimiento; copy natural; tokens CSS; 8 capturas 390/1440 inspeccionadas en `docs/ui/evidence/fase-3-after/`).
 - **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Cerrada` en alcance independiente de decisiones metodológicas (DEC-01 a DEC-04 respetadas, contenido metodológico y semántica de opciones intactos; gate de Fundación en `/diagnostico`, puentes opcionales a `/disenar` en `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`, estado de transición en `ModuleOutro`; capturas en `docs/ui/evidence/fase-4/`).
-- **Paquete 5A · Perfil Maestro y Mi recorrido**: `Lista para ejecutar` (siguiente paquete).
-- **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Pendiente`.
+- **Paquete 5A · Perfil Maestro y Mi recorrido**: `Cerrada` (P0-06 y P1-06 resueltos: `comparableSnapshot`, `ProfileEvolution`, rutina habitual, `TERRITORY_CUT` y planes cerrados sin logro en timeline, `take: 25` en `memory()`, manejo de fallo parcial sin vacío falso, copy «Mi recorrido» y enlace `/explorar`; 13/13 vitest + capturas 390/1440 en `docs/ui/evidence/fase-5-after/`).
+- **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `En implementación`.
 - **Paquete 7A · Validación final integrada y cierre documental**: `Pendiente`.
 
 ### Pendientes explícitos para Fase 7 / preparación de lanzamiento público
@@ -132,7 +132,12 @@ Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **códig
 - `/planes`: simplificar introducciones redundantes y conservar un único CTA principal claro.
 - `/planes/[planId]`: revisar duplicidad entre «Organizar mis acciones» (cabecera) y «Organizar en Semana» (`PlanLifeBridge`).
 - `/semana/revision`: simplificar títulos filosóficos, numeración decorativa (`01.`, `02.`, etc.), fechas repetidas y opciones aparentemente redundantes.
-- Resolución prevista: paquete transversal (Fase 6) salvo cuando afecten directamente a Inicio.
+- Inicio (`/panel`): evitar duplicidad entre la acción destacada de plan y su representación en agenda; distinguir acciones semanales sin día asignado de acciones previstas para hoy; eliminar accesos equivalentes y explicaciones redundantes; simplificar copy de `QuickCaptureSheet`; verificar que «Deshacer» revierte el registro y actualiza todas sus representaciones.
+- Mi vida (`/explorar`) y Ámbitos (`/ambito/[territory]`): reducir altura introductoria del diagrama en móvil (o volverlo navegación funcional sin cambiar su significado metodológico) y reducir textos redundantes o protagonismo decorativo excesivo.
+- Diagnóstico (`/diagnostico/resultado`): no duplicar el CTA de Perfil Maestro; diferenciar respuestas guardadas, ámbitos explorados y lectura general disponible; verificar continuidad del parámetro `next` tras completar Fundación.
+- Mi dirección (`/proposito`) y `/proposito/respuestas`: reducir altura inicial y copy repetido; ofrecer una siguiente acción coherente cuando aún no existen respuestas sin presentar «Diseñar un cambio» como sustituto obligatorio.
+- IKIGAI: conservar pendiente de evidencia visual y funcional lo no probado.
+- Resolución prevista: paquete transversal (Fase 6) salvo cuando afecten directamente a la fase en curso.
 
 ### Verificaciones técnicas pendientes (Fase 7 o paquete de integración)
 - Vigencia temporal de acciones añadidas a planes activos.

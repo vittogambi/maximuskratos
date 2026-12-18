@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryScreen } from '@/features/memory/MemoryScreen';
-import type { MemoryView } from '@/lib/journey-api';
+import { buildMemoryTimeline } from '@/features/memory/memory-events';
+import type { MemberIntelligenceView, MemoryView } from '@/lib/journey-api';
 
 const fetchMemoryMock = vi.hoisted(() => vi.fn());
 const searchParamsRef = vi.hoisted(() => ({ current: new URLSearchParams() }));
@@ -24,8 +25,24 @@ vi.mock('@/lib/journey-api', async () => {
   return {
     ...actual,
     fetchMemory: fetchMemoryMock,
+    journeyWeeks: vi.fn().mockResolvedValue([]),
+    fetchMemberIntelligence: vi.fn().mockResolvedValue(null),
   };
 });
+
+vi.mock('@/lib/life/life-records-api', () => ({
+  fetchDailyReflections: vi.fn().mockResolvedValue([]),
+  fetchLifeWeekReviews: vi.fn().mockResolvedValue([]),
+  fetchRoutineSnapshots: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('@/lib/life/life-client', () => ({
+  getLife: vi.fn().mockResolvedValue({ status: 404, body: {}, unknown: false }),
+}));
+
+vi.mock('@/lib/ikigai-api', () => ({
+  ikigaiApi: { listMine: vi.fn().mockResolvedValue({ sessions: [] }) },
+}));
 
 const sample = (): MemoryView => ({
   signedContract: null,
@@ -136,5 +153,48 @@ describe('MemoryScreen', () => {
     render(<MemoryScreen />);
     await screen.findByText('Necesito cerrar pantallas antes');
     expect(screen.getByRole('heading', { name: 'Lo que aprendiste' })).toBeTruthy();
+  });
+
+  it('includes territoryCuts and closed plans without achievedAt in timeline', () => {
+    const events = buildMemoryTimeline({
+      memory: {
+        signedContract: null,
+        draftPurpose: null,
+        directionHistory: [],
+        plans: [
+          {
+            id: 'plan-closed-no-ach',
+            title: 'Enfoque descartado',
+            outcome: 'Probar horario',
+            whyItMatters: null,
+            stage: 'CLOSED',
+            closedReason: 'CHANGED_APPROACH',
+            achievedAt: null,
+            updatedAt: '2026-12-10T15:00:00.000Z',
+            learningNote: 'Mejor en la mañana',
+            directionStatement: null,
+          },
+        ],
+      },
+      intelligence: {
+        territoryCuts: [
+          {
+            id: 'cut-1',
+            territory: 'MENTALIDAD',
+            createdAt: '2026-12-12T10:00:00.000Z',
+            general: null,
+            changes: [
+              { sourceRef: 'r1', from: '2', to: '4' },
+              { sourceRef: 'r2', from: '1', to: '3' },
+            ],
+          },
+        ],
+      } as unknown as MemberIntelligenceView,
+      reflections: [],
+      weekReviews: [],
+      routineSnapshots: [],
+    });
+    expect(events.some((e) => e.kind === 'TERRITORY_CUT' && e.title === 'Actualizaste Mentalidad')).toBe(true);
+    expect(events.some((e) => e.kind === 'PLAN_CLOSED' && e.badge === 'Plan cerrado' && e.title === 'Enfoque descartado')).toBe(true);
   });
 });

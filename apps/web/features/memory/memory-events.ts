@@ -10,6 +10,7 @@ export type MemoryEventKind =
   | 'ADJUSTMENT_APPLIED'
   | 'ROUTINE_SNAPSHOT'
   | 'DIRECTION_VERSION'
+  | 'TERRITORY_CUT'
   | 'OUTCOME_CHECK'
   | 'PLAN_CLOSED';
 
@@ -195,9 +196,31 @@ export function buildMemoryTimeline(input: {
     });
   }
 
+  for (const cut of input.intelligence?.territoryCuts ?? []) {
+    const scope = TERRITORY_NAME[cut.territory] ?? cut.territory;
+    const changed = cut.changes?.length ?? 0;
+    events.push({
+      key: `tcut:${cut.id}`,
+      kind: 'TERRITORY_CUT',
+      category: 'self',
+      civilDay: isoToCivilDay(cut.createdAt),
+      timestamp: cut.createdAt,
+      badge: 'Actualización de ámbito',
+      badgeTone: changed > 0 ? 'gold' : 'muted',
+      title: `Actualizaste ${scope}`,
+      excerpt:
+        changed > 0
+          ? `${changed} ${changed === 1 ? 'respuesta distinta' : 'respuestas distintas'} respecto a la lectura anterior.`
+          : 'Sin cambios respecto a tus respuestas anteriores.',
+      meta: scope,
+      href: '/perfil',
+      hrefLabel: 'Ver Perfil Maestro',
+    });
+  }
+
   for (const plan of input.memory.plans) {
     if (plan.stage !== 'CLOSED') continue;
-    const ts = plan.achievedAt;
+    const ts = plan.achievedAt ?? plan.updatedAt ?? null;
     if (!ts) continue;
     events.push({
       key: `plan:${plan.id}`,
@@ -205,8 +228,8 @@ export function buildMemoryTimeline(input: {
       category: 'changes',
       civilDay: isoToCivilDay(ts),
       timestamp: ts,
-      badge: 'Plan cerrado',
-      badgeTone: 'muted',
+      badge: plan.achievedAt ? 'Plan cerrado con logro' : 'Plan cerrado',
+      badgeTone: plan.achievedAt ? 'gold' : 'muted',
       title: plan.title,
       excerpt: plan.learningNote?.trim() || null,
       meta: plan.closedReason ?? null,

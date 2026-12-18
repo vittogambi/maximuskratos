@@ -1044,6 +1044,7 @@ export type MemoryPlanRow = {
   stage: string | null;
   closedReason: string | null;
   achievedAt: string | null;
+  updatedAt?: string | null;
   learningNote: string | null;
   directionStatement: string | null;
 };
