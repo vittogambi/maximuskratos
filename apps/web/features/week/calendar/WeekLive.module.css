@@ -8,7 +8,7 @@
     'context';
   gap: 20px;
   width: 100%;
-  max-width: 1180px;
+  max-width: var(--mk-page-max-wide, 1120px);
   margin-inline: auto;
   color: var(--color-text, #f3f1ed);
   padding-bottom: calc(var(--mk-tabbar-h, 72px) + env(safe-area-inset-bottom, 0px) + 24px);

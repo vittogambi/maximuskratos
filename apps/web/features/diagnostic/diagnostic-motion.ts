@@ -1,5 +1,5 @@
 /**
- * Diagnostic player motion — choreography kept, eases/durations from shared tokens.
+ * Diagnostic player motion — directional transitions reusing shared MK tokens.
  */
 import {
   MOTION_DURATION,
@@ -12,35 +12,44 @@ export const DIAGNOSTIC_EASE_OUT = MOTION_EASE.exit;
 export const OPTION_STAGGER_S = MOTION_STAGGER.tight;
 
 export const questionScreenVariants = {
-  initial: { opacity: 0 },
+  initial: (direction: number = 1) => ({
+    opacity: 0,
+    x: direction >= 0 ? 14 : -14,
+  }),
   animate: {
     opacity: 1,
-    transition: { duration: 0.14, ease: DIAGNOSTIC_EASE },
+    x: 0,
+    transition: { duration: 0.16, ease: DIAGNOSTIC_EASE },
   },
-  exit: {
+  exit: (direction: number = 1) => ({
     opacity: 0,
-    transition: { duration: 0.08, ease: DIAGNOSTIC_EASE_OUT },
-  },
+    x: direction >= 0 ? -10 : 10,
+    transition: { duration: 0.1, ease: DIAGNOSTIC_EASE_OUT },
+  }),
 };
 
 export const moduleIntroVariants = {
-  initial: { opacity: 0 },
+  initial: (direction: number = 1) => ({
+    opacity: 0,
+    x: direction >= 0 ? 16 : -16,
+  }),
   animate: {
     opacity: 1,
-    transition: { duration: 0.24, ease: DIAGNOSTIC_EASE },
+    x: 0,
+    transition: { duration: 0.22, ease: DIAGNOSTIC_EASE },
   },
-  exit: {
+  exit: (direction: number = 1) => ({
     opacity: 0,
-    y: -6,
+    x: direction >= 0 ? -12 : 12,
     transition: { duration: 0.12, ease: DIAGNOSTIC_EASE_OUT },
-  },
+  }),
 };
 
 export const introStaggerContainer = {
   hidden: {},
   show: {
     transition: {
-      staggerChildren: 0.04,
+      staggerChildren: 0.035,
       delayChildren: 0.02,
     },
   },
@@ -51,16 +60,16 @@ export const introStaggerItem = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.22, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.2, ease: DIAGNOSTIC_EASE },
   },
 };
 
 export const introIconItem = {
-  hidden: { opacity: 0, scale: 0.9 },
+  hidden: { opacity: 0, scale: 0.92 },
   show: {
     opacity: 1,
     scale: 1,
-    transition: { duration: 0.24, ease: MOTION_EASE.standard },
+    transition: { duration: 0.22, ease: MOTION_EASE.standard },
   },
 };
 
@@ -85,7 +94,7 @@ export const outroBodyVariants = {
   animate: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.4, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.36, ease: DIAGNOSTIC_EASE },
   },
 };
 
@@ -93,7 +102,7 @@ export const outroStaggerContainer = {
   hidden: {},
   show: {
     transition: {
-      staggerChildren: 0.1,
+      staggerChildren: 0.08,
       delayChildren: MOTION_STAGGER.delayChildren,
     },
   },
@@ -104,7 +113,7 @@ export const outroStaggerItem = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.35, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.3, ease: DIAGNOSTIC_EASE },
   },
 };
 

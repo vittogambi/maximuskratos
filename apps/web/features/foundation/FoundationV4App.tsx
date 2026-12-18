@@ -119,6 +119,7 @@ export function FoundationV4App({
 
   const skipSave = useRef(true);
   const confirmKeyRef = useRef<string | null>(null);
+  const confirmLockRef = useRef(false);
   const onConfirmedRef = useRef(onConfirmed);
   onConfirmedRef.current = onConfirmed;
 
@@ -630,34 +631,41 @@ export function FoundationV4App({
   }
 
   async function confirmRoutine() {
-    if (confirming) return;
+    if (confirming || confirmLockRef.current) return;
+    confirmLockRef.current = true;
     setConfirming(true);
     setError(null);
-    const saved = await persist(draft);
-    if (!saved || !saved.ok) {
+    try {
+      const saved = await persist(draft);
+      if (!saved || !saved.ok) {
+        return;
+      }
+      if (!confirmKeyRef.current) {
+        confirmKeyRef.current = `f-v4-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      const res = await foundationFetch('/life/foundation/confirm', {
+        method: 'POST',
+        body: JSON.stringify({
+          commandKey: confirmKeyRef.current,
+          expectedRevision: adapter.saver.revision,
+        }),
+      });
+      if (res.status >= 400 || res.status === 0) {
+        const msg = foundationUserMessage(res.status, String(res.body.message ?? ''));
+        setError(msg.text);
+        setSaveKind(msg.kind);
+        return;
+      }
+      clearLifeFlights();
+      setDirection(1);
+      setDraft((current) => ({ ...current, confirmed: true, scene: 'done' }));
+    } catch {
+      setError('No pudimos confirmar tu rutina. Revisa tu conexión e inténtalo de nuevo.');
+      setSaveKind('error');
+    } finally {
+      confirmLockRef.current = false;
       setConfirming(false);
-      return;
     }
-    if (!confirmKeyRef.current) {
-      confirmKeyRef.current = `f-v4-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    }
-    const res = await foundationFetch('/life/foundation/confirm', {
-      method: 'POST',
-      body: JSON.stringify({
-        commandKey: confirmKeyRef.current,
-        expectedRevision: adapter.saver.revision,
-      }),
-    });
-    setConfirming(false);
-    if (res.status >= 400 || res.status === 0) {
-      const msg = foundationUserMessage(res.status, String(res.body.message ?? ''));
-      setError(msg.text);
-      setSaveKind(msg.kind);
-      return;
-    }
-    clearLifeFlights();
-    setDirection(1);
-    setDraft((current) => ({ ...current, confirmed: true, scene: 'done' }));
   }
 
   const rest = sleepActivity(draft);
@@ -694,8 +702,18 @@ export function FoundationV4App({
 
   if (!ready) {
     return (
-      <main data-ready="0" className={styles.page} style={{ display: 'grid', placeItems: 'center' }}>
-        <p className={styles.note}>Preparando tu fundación…</p>
+      <main
+        data-ready="0"
+        data-mk-surface="member"
+        aria-busy="true"
+        aria-live="polite"
+        className={styles.page}
+        style={{ display: 'grid', placeItems: 'center' }}
+      >
+        <div className={styles.loadingCard}>
+          <span className="auth-spinner" aria-hidden="true" />
+          <p className={styles.note} style={{ margin: 0 }}>Preparando tu rutina…</p>
+        </div>
       </main>
     );
   }
@@ -704,18 +722,26 @@ export function FoundationV4App({
     <MkMotionProvider>
       <div className={styles.page} data-ready="1" data-mk-surface="member" data-save={saveKind}>
         <div className={styles.saveStatusBar}>
-          <span className={styles.savePill} role="status" aria-live="polite">
+          <span className={styles.savePill} role="status" aria-live="polite" data-state={saveKind}>
             <span
               className={styles.saveDot}
-              style={{ background: saveKind === 'error' || saveKind === 'conflict' ? '#c4252e' : '#7ac99c' }}
+              data-saving={saveKind === 'saving' || confirming ? '1' : '0'}
+              style={{
+                background:
+                  saveKind === 'error' || saveKind === 'conflict'
+                    ? 'var(--color-error, #e87979)'
+                    : saveKind === 'saving' || confirming
+                      ? 'var(--mk-gold, #d9b87b)'
+                      : 'var(--color-success, #80c5a5)',
+              }}
               aria-hidden="true"
             />
-            <span>{headerSave}</span>
-            {saveKind === 'error' ? (
+            <span>{confirming ? 'Confirmando tu rutina…' : headerSave}</span>
+            {saveKind === 'error' && !confirming ? (
               <button
                 type="button"
                 className={styles.inlineToggleBtn}
-                style={{ marginLeft: '6px', minHeight: '24px', padding: '0 8px' }}
+                style={{ marginLeft: '6px', minHeight: '28px', padding: '0 8px' }}
                 onClick={() => void persist(draft)}
               >
                 Reintentar
@@ -900,6 +926,8 @@ export function FoundationV4App({
                 <ReviewScene
                   draft={draft}
                   excess={excess}
+                  confirming={confirming}
+                  confirmError={error && !conflictRemote ? error : null}
                   onEdit={(id, rangeId) => {
                     setError(null);
                     editActivity(id, 'review', rangeId);

@@ -1,0 +1,125 @@
+/* Shared responsive stage for DiagnosticPlayer (RC2-A5):
+   - Mobile (<1024px): single focused reading column + sticky mobile rail + keyboard-safe CTA
+   - Desktop (>=1024px): intentional two-column composition (context rail + balanced reading column) */
+
+.stage {
+  height: var(--dk-vv-height, 100dvh);
+  max-height: 100dvh;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.mobileHeader {
+  display: block;
+}
+
+.desktopAside {
+  display: none;
+}
+
+.mainColumn {
+  min-height: 0;
+  min-width: 0;
+  display: contents;
+}
+
+.body {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px max(20px, env(safe-area-inset-right, 0px)) 24px max(20px, env(safe-area-inset-left, 0px));
+}
+
+.bodyInner {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  min-width: 0;
+  padding-inline: 2px;
+  box-sizing: border-box;
+}
+
+.nav {
+  flex-shrink: 0;
+  padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
+  background: rgba(12, 13, 16, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.navInner {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+@media (max-width: 359px) {
+  .body {
+    padding-inline: 14px;
+  }
+
+  .nav {
+    padding-inline: 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stageWithAside {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+
+  .stageWithAside .mobileHeader {
+    display: none;
+  }
+
+  .stageWithAside .desktopAside {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 0;
+    padding: 28px 24px;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(11, 12, 14, 0.68);
+    overflow-y: auto;
+  }
+
+  .stageWithAside .mainColumn {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .stageWithAside .body {
+    padding: 40px 48px 28px;
+  }
+
+  .stageWithAside .bodyInner {
+    max-width: 660px;
+  }
+
+  .stageWithAside .nav {
+    padding: 16px 48px 24px;
+    background: rgba(16, 17, 19, 0.92);
+  }
+
+  .stageWithAside .navInner {
+    max-width: 660px;
+  }
+}

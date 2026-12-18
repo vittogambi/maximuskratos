@@ -48,15 +48,20 @@ export function BottomTabBar({
   tabs = TABS,
   moreLinks = MORE_LINKS,
   activePath,
+  pendingHref,
+  onNavigateStart,
   onSelect,
 }: {
   tabs?: TabSpec[];
   moreLinks?: TabSpec[];
   activePath?: string;
+  pendingHref?: string | null;
+  onNavigateStart?: (href: string) => void;
   onSelect?: (href: string) => boolean;
 } = {}) {
   const pathname = usePathname();
   const currentPath = activePath ?? pathname;
+  const pendingPath = pendingHref ? pendingHref.split('?')[0] : null;
   const reduced = useReducedMotion();
   const container = useSurfaceContainer();
   const panelId = useId();
@@ -164,22 +169,30 @@ export function BottomTabBar({
     >
       {tabs.map((tab) => {
         const active = isMemberNavActive(currentPath, tab.href);
+        const pending = Boolean(pendingPath && isMemberNavActive(pendingPath, tab.href) && !active);
         const TabIcon = tab.icon;
         return (
           <Link
             key={tab.href}
             href={tab.href}
             tabIndex={modalOpen ? -1 : undefined}
-            className={cn(styles.tab, active && styles.active)}
+            className={cn(styles.tab, active && styles.active, pending && styles.pending)}
             aria-current={active ? 'page' : undefined}
+            aria-busy={pending || undefined}
             aria-label={tab.externalNote ? `${tab.label}. ${tab.externalNote}` : undefined}
             onClick={(event) => {
               setOpen(false);
-              if (onSelect?.(tab.href)) event.preventDefault();
+              if (onSelect?.(tab.href)) {
+                event.preventDefault();
+                return;
+              }
+              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                onNavigateStart?.(tab.href);
+              }
             }}
           >
-            {active ? <span className={styles.indicator} aria-hidden="true" /> : null}
-            <TabIcon size={22} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
+            {active || pending ? <span className={styles.indicator} aria-hidden="true" /> : null}
+            <TabIcon size={22} strokeWidth={active || pending ? 2 : 1.5} aria-hidden="true" />
             <span className={styles.label}>{tab.label}</span>
           </Link>
         );
@@ -222,7 +235,13 @@ export function BottomTabBar({
                     aria-label={link.externalNote ? `${link.label}. ${link.externalNote}` : undefined}
                     onClick={(event) => {
                       close(false);
-                      if (onSelect?.(link.href)) event.preventDefault();
+                      if (onSelect?.(link.href)) {
+                        event.preventDefault();
+                        return;
+                      }
+                      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                        onNavigateStart?.(link.href);
+                      }
                     }}
                   >
                     <LinkIcon size={20} aria-hidden="true" />

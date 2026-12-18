@@ -67,9 +67,10 @@ export class DiagnosticController {
     @Query('at') atQuestionId?: string,
     @Query('after') afterQuestionId?: string,
     @Query('introModule') introModule?: string,
+    @Query('module') moduleSlug?: string,
     @Query('territory') territory?: string,
   ) {
-    return this.diagnostic.getState(req.user.sub, { atQuestionId, afterQuestionId, introModule, territory });
+    return this.diagnostic.getState(req.user.sub, { atQuestionId, afterQuestionId, introModule, moduleSlug, territory });
   }
 
   @Post('response')

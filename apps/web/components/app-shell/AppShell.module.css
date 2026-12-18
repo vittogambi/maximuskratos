@@ -1,0 +1,123 @@
+/* Shell structural rail, navigation activity bar, and route transition (RC2-A1) */
+
+.sideRail {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .sideRail {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 236px;
+    width: 236px;
+    align-self: stretch;
+    background: var(--mk-chrome, #0b0c0e);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
+
+.navProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 95;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(217, 184, 123, 0.14);
+}
+
+@media (min-width: 960px) {
+  .navProgress {
+    left: 236px;
+  }
+}
+
+.navProgressBar {
+  width: 38%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--mk-gold, #d9b87b), transparent);
+  animation: mk-nav-activity 950ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes mk-nav-activity {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+.routeFrame {
+  width: 100%;
+  animation: mk-route-enter 140ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes mk-route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sideNavLink {
+  position: relative;
+}
+
+.sideNavIndicator {
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--mk-gold, #d9b87b);
+  pointer-events: none;
+}
+
+.sideNavPending {
+  background: rgba(217, 184, 123, 0.1) !important;
+  color: var(--color-text, #f3f0ea) !important;
+}
+
+.shellSkeletonSide {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .shellSkeletonSide {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 0 0 236px;
+    width: 236px;
+    min-height: 100dvh;
+    padding: 20px 16px;
+    background: var(--mk-chrome, #0b0c0e);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
+
+.shellSkeletonLine {
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navProgressBar {
+    animation: none;
+    width: 100%;
+    background: var(--mk-gold, #d9b87b);
+    opacity: 0.65;
+  }
+
+  .routeFrame {
+    animation: none;
+  }
+}

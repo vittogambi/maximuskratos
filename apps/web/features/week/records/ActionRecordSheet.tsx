@@ -165,7 +165,7 @@ export function ActionRecordSheet({ open, target, todayIso, finalFocus, onClose,
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      title="¿Cómo te fue?"
+      title="Registrar sesión"
       description={
         target
           ? [
@@ -310,12 +310,12 @@ export function ActionRecordSheet({ open, target, todayIso, finalFocus, onClose,
           </div>
 
           <label className={styles.noteField}>
-            <span className={styles.noteLabel}>Algo que quieras recordar (opcional)</span>
+            <span className={styles.noteLabel}>Nota (opcional)</span>
             <textarea
               className={styles.textarea}
               rows={3}
               maxLength={400}
-              placeholder="¿Qué facilitó o dificultó la acción?"
+              placeholder="¿Qué facilitó o dificultó la sesión?"
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />

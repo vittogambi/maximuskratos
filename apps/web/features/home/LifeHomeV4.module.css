@@ -1,10 +1,161 @@
 .wrap {
   display: grid;
-  gap: 16px;
+  gap: 18px;
   max-width: 760px;
   width: 100%;
   margin: 0 auto;
   padding-bottom: 28px;
+}
+
+.compactHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.headerLead {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dateBar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dateIconBtn,
+.datePillBtn,
+.dateWeekLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
+}
+
+.dateIconBtn {
+  padding: 0;
+}
+
+.dateWeekLink {
+  color: var(--mk-gold, #d9b87b);
+  border-color: rgba(217, 184, 123, 0.24);
+  background: rgba(217, 184, 123, 0.08);
+}
+
+.dateIconBtn:active,
+.datePillBtn:active,
+.dateWeekLink:active {
+  transform: scale(0.96);
+}
+
+.quickActionsWrap {
+  display: grid;
+  gap: 10px;
+}
+
+.futureBar {
+  display: grid;
+  gap: 10px;
+}
+
+.quickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .quickGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.routineTag {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.emptyAgenda {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--mk-surface, #17191c);
+  font-size: 13.5px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.planActionSub {
+  margin: 2px 0 4px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.planActionSub strong {
+  color: var(--color-text, #f3f0ea);
+  font-weight: 600;
+}
+
+.otherActionsList {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(243, 240, 234, 0.08);
+}
+
+.otherActionBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 240, 234, 0.08);
+  background: rgba(16, 18, 22, 0.72);
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@keyframes mk-check-pop {
+  0% {
+    transform: scale(0.84);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.checkPop {
+  animation: mk-check-pop 280ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 
 .header {
@@ -790,12 +941,48 @@
 
 @media (min-width: 960px) {
   .wrap {
-    max-width: 1120px;
+    max-width: var(--mk-page-max-wide, 1120px);
   }
 
   .desktopCols {
     grid-template-columns: minmax(0, 1.52fr) minmax(300px, 0.94fr);
     gap: 24px;
     align-items: start;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dateIconBtn:hover,
+  .datePillBtn:hover {
+    border-color: rgba(217, 184, 123, 0.34);
+  }
+
+  .dateWeekLink:hover {
+    background: rgba(217, 184, 123, 0.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dateIconBtn,
+  .datePillBtn,
+  .dateWeekLink,
+  .checkBtn,
+  .sessionChip,
+  .heroSingleRow,
+  .voluntaryBtn {
+    transition: none;
+  }
+
+  .dateIconBtn:active,
+  .datePillBtn:active,
+  .dateWeekLink:active,
+  .checkBtn:active,
+  .heroSingleRow:active,
+  .voluntaryBtn:active {
+    transform: none;
+  }
+
+  .checkPop {
+    animation: none;
   }
 }

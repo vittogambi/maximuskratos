@@ -1046,14 +1046,14 @@ export function ActivityPickScene(props: {
         right={props.count === 0 ? '0 elegidas' : undefined}
       />
 
-      <div>
+      <RevealBlock delay={0}>
         <h1 className={styles.screenTitle}>¿Qué forma parte de tu semana?</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
           Solo lo que ya realizas habitualmente hoy. Descanso configurado: {props.restHours}.
         </p>
-      </div>
+      </RevealBlock>
 
-      <div className={styles.tileGrid}>
+      <RevealBlock delay={0.04} className={styles.tileGrid}>
         {FREQUENT.map((key) => {
           const item = suggestionByKey(key);
           if (!item) return null;
@@ -1081,7 +1081,7 @@ export function ActivityPickScene(props: {
             </button>
           );
         })}
-      </div>
+      </RevealBlock>
 
       <div className={styles.searchWrap}>
         <label className={styles.persistentLabel} htmlFor="foundation-activity-search">
@@ -2377,12 +2377,12 @@ export function InsightScene(props: {
     <section className={`${styles.scene} ${styles.sceneWelcome}`}>
       <FoundationTop back={props.onBack} step="5 de 5 · Comprensión" stage={5} />
 
-      <div>
+      <RevealBlock delay={0}>
         <h1 className={styles.screenTitle}>Así se distribuye tu semana</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
           Según las actividades que has incluido.
         </p>
-      </div>
+      </RevealBlock>
 
       {showDetails ? (
         <div className={styles.tabStrip} role="tablist" aria-label="Perspectivas de distribución">
@@ -2778,6 +2778,8 @@ function reviewEntries(
 export function ReviewScene({
   draft,
   excess,
+  confirming = false,
+  confirmError = null,
   onEdit,
   onAccept,
   onAllowTogether,
@@ -2786,6 +2788,8 @@ export function ReviewScene({
 }: {
   draft: Draft;
   excess: number;
+  confirming?: boolean;
+  confirmError?: string | null;
   onEdit: (id: string, rangeId?: string | null) => void;
   onAccept: (value: boolean) => void;
   onAllowTogether?: (a: string, b: string) => void;
@@ -2801,12 +2805,12 @@ export function ReviewScene({
     <section className={`${styles.scene} ${styles.sceneWide}`}>
       <FoundationTop back={onBack} step="5 de 5 · Comprensión" stage={5} />
 
-      <div>
+      <RevealBlock delay={0}>
         <h1 className={styles.screenTitle}>Revisa tu rutina habitual.</h1>
         <p className={styles.note} style={{ marginTop: '4px' }}>
           Pulsa cualquier actividad para ajustarla y volver aquí antes de confirmar.
         </p>
-      </div>
+      </RevealBlock>
 
       {conflicts.length > 0 ? (
         <div className={styles.infoCallout} role="alert">
@@ -2878,11 +2882,18 @@ export function ReviewScene({
             Marca que mantienes la estimación para confirmar.
           </p>
         ) : null}
+        {confirmError ? (
+          <p className={styles.alertBox} role="alert" style={{ margin: 0 }}>
+            {confirmError}
+          </p>
+        ) : null}
         <Button
           variant="primary"
           size="lg"
           block
-          disabled={blocked}
+          loading={confirming}
+          loadingLabel="Confirmando tu rutina…"
+          disabled={blocked || confirming}
           aria-describedby={blocked && conflicts.length === 0 ? 'foundation-review-missing' : undefined}
           onClick={onNext}
         >
@@ -2890,7 +2901,9 @@ export function ReviewScene({
             ? 'Resuelve los horarios que coinciden'
             : excess > 0 && !draft.overloadAccepted
               ? 'Confirma que mantienes esta estimación'
-              : 'Confirmar esta rutina'}
+              : confirmError
+                ? 'Reintentar confirmación'
+                : 'Confirmar esta rutina'}
         </Button>
       </div>
     </section>

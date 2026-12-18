@@ -4,12 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  BookOpen,
+  Calendar,
+  CalendarPlus,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronUp,
   Circle,
   Contrast,
+  LayoutGrid,
   Minus,
   Plus,
   SlidersHorizontal,
@@ -17,6 +22,9 @@ import {
   Target,
 } from 'lucide-react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
@@ -33,6 +41,9 @@ import {
   type PlanRow,
 } from '@/lib/journey-api';
 import { fetchPlansList } from '@/lib/plans-cache';
+import { postLife } from '@/lib/life/life-client';
+import { commandKey, defaultSchedule } from '@/lib/life/present';
+import type { TemplateActivity } from '@/lib/life/life-types';
 import {
   deleteLifeActivityLog,
   fetchActionLinks,
@@ -42,21 +53,24 @@ import {
   type LifeActivityLogDto,
   type PlanActionActivityLinkDto,
 } from '@/lib/life/life-records-api';
-import { Button, ButtonLink } from '@/components/ui/Button';
-import { Toast } from '@/components/ui/Toast';
 import type { AgendaProjection, AgendaRow } from '@/lib/life/agenda';
 import { formatMinutes } from '@/lib/life/time';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
-import type { ActivityType } from '@/lib/life/model';
+import type { ActivityType, Incorporation } from '@/lib/life/model';
 import { longCivilDay, shortWeekRange } from '@/lib/life/life-week';
 import { CollapseMotion, MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
 import {
   ActionRecordSheet,
   type ActionRecordStatus,
   type RecordTargetAction,
 } from '@/features/week/records/ActionRecordSheet';
 import { DailyReflectionSheet } from '@/features/week/records/DailyReflectionSheet';
-import { QuickCaptureSheet } from '@/features/week/records/QuickCaptureSheet';
+import {
+  QuickCaptureSheet,
+  type QuickPlanOccurrence,
+} from '@/features/week/records/QuickCaptureSheet';
+import { creationOccurrenceKey } from '@/features/week/records/record-identity';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import styles from './LifeHomeV4.module.css';
 
@@ -92,8 +106,6 @@ const TERRITORY_LABELS: Record<string, string> = {
   FINANZAS: 'Finanzas',
   SALUD_FISICA: 'Salud física',
 };
-
-const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 function cleanName(name: string): string {
   if (LABEL_MAP[name]) return LABEL_MAP[name];
@@ -150,6 +162,8 @@ export function LifeHome({
   returnHeadline = null,
   draftPlan = null,
   territorySummary = null,
+  templateActivities = [],
+  onLifeRefresh,
   onCalendarRefresh,
   preparing,
   weekError,
@@ -175,6 +189,8 @@ export function LifeHome({
   returnHeadline?: string | null;
   draftPlan?: { id: string; title: string; href: string } | null;
   territorySummary?: { explored: number; inProgress: number; total: number } | null;
+  templateActivities?: TemplateActivity[];
+  onLifeRefresh?: () => Promise<void> | void;
   onCalendarRefresh?: () => Promise<void> | void;
   preparing: boolean;
   weekError: boolean;
@@ -186,6 +202,7 @@ export function LifeHome({
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     initialFecha && /^\d{4}-\d{2}-\d{2}$/.test(initialFecha) ? initialFecha : today,
   );
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [calView, setCalView] = useState<'week' | 'month'>('week');
   const [calendarSummaries, setCalendarSummaries] = useState<Record<string, DayActivitySummaryDto>>({});
   const [summaryLoading, setSummaryLoading] = useState(false);
@@ -229,12 +246,14 @@ export function LifeHome({
       /* ignore storage errors */
     }
   }, [orientationStorageKey]);
+
   const [activePlans, setActivePlans] = useState<PlanRow[]>([]);
   const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [todayReflection, setTodayReflection] = useState<DailyReflectionDto | null>(null);
   const [reflectionOpen, setReflectionOpen] = useState(false);
   const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
   const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
+  const [recentPulseKey, setRecentPulseKey] = useState<string | null>(null);
   const [recordError, setRecordError] = useState<string | null>(null);
   const [undoState, setUndoState] = useState<{
     actionId: string;
@@ -244,9 +263,12 @@ export function LifeHome({
     previousStatus: ActionRecordStatus;
     revision: number | null;
   } | null>(null);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
   const [todayLogs, setTodayLogs] = useState<LifeActivityLogDto[]>([]);
   const [captureOpen, setCaptureOpen] = useState(false);
-  const [quickActivity, setQuickActivity] = useState<{ id: string; name: string } | null>(null);
+  const [quickActivity, setQuickActivity] = useState<{ id: string; name: string; type?: ActivityType } | null>(null);
+  const [addActivityOpen, setAddActivityOpen] = useState(false);
+  const [addingActivity, setAddingActivity] = useState(false);
   const [localRecords, setLocalRecords] = useState<Map<string, LocalActionRecord>>(new Map());
   const quickLockRef = useRef(false);
 
@@ -276,7 +298,9 @@ export function LifeHome({
     };
   }, [selectedDate, summaryBump]);
 
+  // Fetch calendar summaries only when the user opens the date picker sheet
   useEffect(() => {
+    if (!datePickerOpen) return;
     const token = getAccessToken();
     if (!token) return;
     let cancelled = false;
@@ -302,13 +326,19 @@ export function LifeHome({
     return () => {
       cancelled = true;
     };
-  }, [selectedDate, calView, summaryBump]);
+  }, [datePickerOpen, selectedDate, calView, summaryBump]);
 
-  // Keep local optimistic/confirmed records synced when calendar refreshes
+  // Keep local records synced when calendar refreshes
   useEffect(() => {
     if (!calendar?.records) return;
     setLocalRecords(new Map());
   }, [calendar?.records]);
+
+  useEffect(() => {
+    if (!feedbackToast) return;
+    const id = window.setTimeout(() => setFeedbackToast(null), 4200);
+    return () => window.clearTimeout(id);
+  }, [feedbackToast]);
 
   const weekEnd = useMemo(() => addIsoDays(weekStart, 6), [weekStart]);
 
@@ -342,7 +372,6 @@ export function LifeHome({
     [allRecords],
   );
 
-  // Active plans from calendar (with fallback to fetched activePlans so Hero never falsely drops to planless)
   const activeCalendarPlans = useMemo(() => {
     const isActivePlan = (p: { status?: string | null; stage?: string | null }) => {
       if (p.status === 'PAUSED' || p.status === 'ARCHIVED' || p.stage === 'PAUSED' || p.stage === 'CLOSED') {
@@ -373,19 +402,18 @@ export function LifeHome({
 
   const leadPlan = useMemo(() => {
     if (activeCalendarPlans.length === 0) return null;
-    // Deterministic stable criterion: plan with an active action today first, then explicit focus, then existing order
     const withTodayAction = activeCalendarPlans.find((p) =>
-      (p.actions ?? []).some((a) => a.active !== false && (a.weekday == null || a.weekday === weekday(today))),
+      (p.actions ?? []).some((a) => a.active !== false && a.weekday === weekday(today)),
     );
     const focused = activeCalendarPlans.find((p) => (p as { isFocus?: boolean }).isFocus);
     return withTodayAction ?? focused ?? activeCalendarPlans[0] ?? null;
   }, [activeCalendarPlans, today]);
+
   const leadPlanActions = useMemo(() => {
     if (!leadPlan) return [];
     return allActivePlanActions.filter((a) => a.planId === leadPlan.id);
   }, [allActivePlanActions, leadPlan]);
 
-  // Primary multi-session action for session chips widget
   const leadMultiAction = useMemo(() => {
     if (!leadPlanActions.length) return null;
     return (
@@ -395,7 +423,6 @@ export function LifeHome({
     );
   }, [leadPlanActions]);
 
-  // Real weekly records for the lead multi-session action (all explicit non-pending states, ordered by day & occurrence)
   const leadMultiWeekRecords = useMemo(() => {
     if (!leadMultiAction) return [] as LocalActionRecord[];
     const rows: LocalActionRecord[] = [];
@@ -435,7 +462,6 @@ export function LifeHome({
     return { done, partial, skipped };
   }, [allRecords, leadPlanActions, weekStart, weekEnd]);
 
-  // Linked maps: lifeActivityId -> PlanActionActivityLinkDto and planActionId -> PlanActionActivityLinkDto
   const linkByActivityId = useMemo(() => {
     const map = new Map<string, PlanActionActivityLinkDto>();
     for (const link of links) map.set(link.lifeActivityId, link);
@@ -466,7 +492,6 @@ export function LifeHome({
   const upcomingRows = isToday ? selectedAgenda.filter((row) => row.order + row.minutes > nowMin) : selectedAgenda;
   const earlierMinutes = earlierRows.reduce((sum, row) => sum + row.minutes, 0);
 
-  // Deduplicate: which planActionIds are ALREADY represented by a linked habitual row in selected day's clocked agenda?
   const representedActionIds = useMemo(() => {
     const set = new Set<string>();
     for (const row of selectedAgenda) {
@@ -478,22 +503,109 @@ export function LifeHome({
 
   const [expandLeadSessions, setExpandLeadSessions] = useState(false);
 
-  const unlinkedTodayPlanActions = useMemo(
+  // Only include plan actions actually dated for this day (or explicitly recorded on a past day).
+  // Never present undated weekly actions as obligations of today in the daily agenda.
+  const scheduledTodayPlanActions = useMemo(
     () =>
       allActivePlanActions.filter((action) => {
         if (representedActionIds.has(action.id)) return false;
+        const rec = recordFor(action.id, selectedDate, 'default');
         if (isPast && !hasVerifiableHistoricalPlan) {
-          // On historical dates without verified planning, show only actions with an explicit saved record on that date
-          const rec = recordFor(action.id, selectedDate, 'default');
           return Boolean(rec && rec.status !== 'PENDING');
         }
-        if (action.weekday != null && action.weekday !== selectedDayNum) return false;
-        return true;
+        if (action.weekday != null) {
+          return action.weekday === selectedDayNum;
+        }
+        // Flexible action: only appears in the daily agenda if explicitly recorded on this exact day.
+        return Boolean(rec && rec.status !== 'PENDING');
       }),
     [allActivePlanActions, representedActionIds, selectedDayNum, isPast, hasVerifiableHistoricalPlan, recordFor, selectedDate],
   );
 
-  // Group pending sessions by activity name
+  // Unambiguous occurrence resolver for QuickCaptureSheet (Precision #2)
+  const resolvePlanActionOccurrences = useCallback(
+    (actionId: string, dayIso: string): QuickPlanOccurrence[] => {
+      const dayNum = weekday(dayIso);
+      const dayRows =
+        dayIso === today
+          ? agenda
+          : (projection.days.find((d) => d.day === dayNum)?.clock ?? []);
+      const linkedRows = dayRows.filter(
+        (row) => linkByActivityId.get(row.activityId)?.planActionId === actionId,
+      );
+
+      const existingRecords = Array.from(allRecords.values()).filter(
+        (r) => r.actionId === actionId && r.day === dayIso,
+      );
+
+      if (linkedRows.length > 1) {
+        return linkedRows.map((row, idx) => {
+          const key = row.sourceId || row.key;
+          const rec = recordFor(actionId, dayIso, key);
+          return {
+            occurrenceKey: key,
+            label: `${cleanName(row.name)} (${row.label || `Sesión ${idx + 1}`})`,
+            currentStatus: rec?.status,
+            currentRevision: typeof rec?.revision === 'number' ? rec.revision : null,
+            currentNote: rec?.note ?? null,
+          };
+        });
+      }
+
+      if (existingRecords.length > 1) {
+        return existingRecords.map((rec, idx) => ({
+          occurrenceKey: rec.occurrenceKey,
+          label: `Sesión ${idx + 1} (${rec.occurrenceKey})`,
+          currentStatus: rec.status,
+          currentRevision: typeof rec.revision === 'number' ? rec.revision : null,
+          currentNote: rec.note ?? null,
+        }));
+      }
+
+      if (linkedRows.length === 1) {
+        const onlyRow = linkedRows[0]!;
+        const keyCandidate = onlyRow.sourceId || onlyRow.key;
+        const matched =
+          recordFor(actionId, dayIso, keyCandidate) ??
+          recordFor(actionId, dayIso, 'default');
+        const occKey = matched ? matched.occurrenceKey : 'default';
+        return [
+          {
+            occurrenceKey: occKey,
+            label: `${cleanName(onlyRow.name)} (${onlyRow.label})`,
+            currentStatus: matched?.status,
+            currentRevision: typeof matched?.revision === 'number' ? matched.revision : null,
+            currentNote: matched?.note ?? null,
+          },
+        ];
+      }
+
+      if (existingRecords.length === 1) {
+        const rec = existingRecords[0]!;
+        return [
+          {
+            occurrenceKey: rec.occurrenceKey,
+            label: 'Sesión registrada hoy',
+            currentStatus: rec.status,
+            currentRevision: typeof rec.revision === 'number' ? rec.revision : null,
+            currentNote: rec.note ?? null,
+          },
+        ];
+      }
+
+      return [
+        {
+          occurrenceKey: creationOccurrenceKey(dayIso, []),
+          label: 'Sesión del día',
+          currentStatus: 'PENDING',
+          currentRevision: null,
+          currentNote: null,
+        },
+      ];
+    },
+    [today, agenda, projection.days, linkByActivityId, allRecords, recordFor],
+  );
+
   const pendingGrouped = useMemo(
     () =>
       Array.from(
@@ -509,6 +621,47 @@ export function LifeHome({
       ),
     [pending],
   );
+
+  function pulseRecorded(key: string) {
+    setRecentPulseKey(key);
+    window.setTimeout(() => {
+      setRecentPulseKey((cur) => (cur === key ? null : cur));
+    }, 520);
+  }
+
+  async function handleCreateActivityFromHome(
+    title: string,
+    typeKey: string,
+    incorporation: Incorporation,
+    catalogKey: string | null,
+  ) {
+    const token = getAccessToken();
+    if (!token || addingActivity) return;
+    setAddingActivity(true);
+    setRecordError(null);
+    try {
+      const res = await postLife(token, '/life/activities', {
+        commandKey: commandKey('create'),
+        catalogKey,
+        title,
+        typeKey,
+        commitment: typeKey === 'sleep' ? 'NON_NEGOTIABLE' : typeKey === 'work' ? 'REQUIRED' : 'DESIRED',
+        tracking: catalogKey === 'gym' ? 'OPTIONAL' : 'NONE',
+        incorporation,
+        schedule: defaultSchedule(typeKey, catalogKey, incorporation),
+      });
+      if (res.unknown || res.status >= 400) {
+        setRecordError('No pudimos añadir la actividad. Inténtalo de nuevo.');
+        return;
+      }
+      setAddActivityOpen(false);
+      await onLifeRefresh?.();
+      setSummaryBump((n) => n + 1);
+      setFeedbackToast(`Añadida a tu rutina: ${title}`);
+    } finally {
+      setAddingActivity(false);
+    }
+  }
 
   async function handleQuickToggleDone(
     actionId: string,
@@ -546,7 +699,9 @@ export function LifeHome({
         });
         return next;
       });
+      pulseRecorded(busyToken);
       if (nextStatus === 'DONE') {
+        setFeedbackToast(null);
         setUndoState({
           actionId,
           day: dayIso,
@@ -564,7 +719,7 @@ export function LifeHome({
       if (err instanceof JourneyApiError && err.status === 409) {
         setRecordError('Este registro cambió en otra ventana. Actualizamos tu jornada.');
         setSummaryBump((n) => n + 1);
-      await onCalendarRefresh?.();
+        await onCalendarRefresh?.();
       } else {
         setRecordError('No se pudo actualizar el registro. Inténtalo de nuevo.');
       }
@@ -628,16 +783,6 @@ export function LifeHome({
     });
   }
 
-  const weekDays = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => {
-        const iso = addIsoDays(weekStart, i);
-        const dayNum = Number(iso.slice(8, 10));
-        return { iso, letter: DAY_LETTERS[i], dayNum, isToday: iso === today };
-      }),
-    [weekStart, today],
-  );
-
   const renderTimelineRow = (row: AgendaRow) => {
     const rowType = guessTypeFromName(row.name);
     const color = typeColor(rowType);
@@ -671,9 +816,9 @@ export function LifeHome({
     const isLinkedSkipped = linkedRecord?.status === 'SKIPPED';
     const isLinkedNA = linkedRecord?.status === 'NOT_APPLICABLE';
     const linkedBusy = linked ? quickBusyId === `${linked.planActionId}|${occKey}` : false;
+    const isPulsing = linked ? recentPulseKey === `${linked.planActionId}|${occKey}` : false;
 
     if (linked) {
-      // Unified single row per occurrence: habitual activity linked explicitly to a PlanAction
       return (
         <li key={row.key}>
           <div className={styles.timeRow}>
@@ -686,12 +831,12 @@ export function LifeHome({
             >
               <span
                 className={styles.rail}
-                style={{ background: isLinkedPartial ? '#ddb878' : isLinkedSkipped || isLinkedNA ? '#6d717c' : '#7ac99c' }}
+                style={{ background: isLinkedPartial ? 'var(--mk-gold)' : isLinkedSkipped || isLinkedNA ? 'var(--color-text-muted)' : 'var(--color-success)' }}
                 aria-hidden="true"
               />
               <span
                 className={styles.iconPill}
-                style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c', width: 32, height: 32 }}
+                style={{ background: 'rgba(128, 197, 165, 0.16)', color: 'var(--color-success)', width: 32, height: 32 }}
               >
                 <TypeMark type={rowType} size={15} />
               </span>
@@ -709,14 +854,14 @@ export function LifeHome({
                   <span className={styles.rowTitle}>{linked.actionTitle}</span>
                   <span className={styles.rowMeta}>
                     {isLinkedDone
-                      ? `Registrada como hecha, ${cleanName(row.name)}`
+                      ? `Realizada, ${cleanName(row.name)}`
                       : isLinkedPartial
-                        ? `Hice una parte, ${cleanName(row.name)}`
+                        ? `Parcial, ${cleanName(row.name)}`
                         : isLinkedSkipped
                           ? `No realizada, ${cleanName(row.name)}`
                           : isLinkedNA
                             ? `No correspondía, ${cleanName(row.name)}`
-                            : `Vinculada con ${cleanName(row.name)}, acción de tu plan`}
+                            : `Vinculada con ${cleanName(row.name)}`}
                   </span>
                 </button>
               )}
@@ -727,7 +872,7 @@ export function LifeHome({
               ) : (
                 <button
                   type="button"
-                  className={`${styles.checkBtn} ${isLinkedDone ? styles.checkBtnDone : ''} ${isLinkedPartial ? styles.checkBtnPartial : ''} ${isLinkedSkipped || isLinkedNA ? styles.checkBtnMuted : ''}`}
+                  className={`${styles.checkBtn} ${isLinkedDone ? styles.checkBtnDone : ''} ${isLinkedPartial ? styles.checkBtnPartial : ''} ${isLinkedSkipped || isLinkedNA ? styles.checkBtnMuted : ''} ${isPulsing ? styles.checkPop : ''}`}
                   aria-label={
                     isLinkedDone
                       ? `Desmarcar ${linked.actionTitle}`
@@ -760,7 +905,6 @@ export function LifeHome({
       );
     }
 
-    // Pure habitual activity: NO mandatory checkbox!
     return (
       <li key={row.key}>
         <Link href={`/semana?vista=reloj&lifeDia=${row.day ?? selectedDayNum}&sesion=${row.sourceId}`} className={styles.timeRow}>
@@ -786,7 +930,7 @@ export function LifeHome({
                     : `Actividad habitual · ${formatMinutes(row.minutes)}`}
               </span>
             </span>
-            <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+            <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
           </span>
         </Link>
       </li>
@@ -794,13 +938,10 @@ export function LifeHome({
   };
 
   const primaryUnrecordedAction = useMemo(() => {
-    const firstOpen = allActivePlanActions.find((a) => recordFor(a.id, today)?.status !== 'DONE');
+    const firstOpen = allActivePlanActions.find((a) => recordFor(a.id, selectedDate)?.status !== 'DONE');
     return firstOpen ?? allActivePlanActions[0] ?? null;
-  }, [allActivePlanActions, recordFor, today]);
+  }, [allActivePlanActions, recordFor, selectedDate]);
 
-  // G0.1: Presentation-only deduplication when an unquantified habitual activity has a single
-  // HABITUAL log today — show it once inside "Lo que forma parte de tu vida" with its real state
-  // while keeping spontaneous logs and multiple distinct occurrences untouched.
   const singleUnquantifiedLogByActivity = useMemo(() => {
     const map = new Map<string, LifeActivityLogDto>();
     for (const act of unquantifiedActivities) {
@@ -827,47 +968,96 @@ export function LifeHome({
     [todayLogs, representedLogIds],
   );
 
+  const quickActivitiesList = useMemo(
+    () =>
+      Array.from(
+        new Map([
+          ...selectedAgenda.map((row) => [
+            row.activityId,
+            { id: row.activityId, name: cleanName(row.name), type: guessTypeFromName(row.name) },
+          ] as const),
+          ...unquantifiedActivities.map((act) => [
+            act.id,
+            { id: act.id, name: cleanName(act.name), type: act.type },
+          ] as const),
+        ]).values(),
+      ),
+    [selectedAgenda, unquantifiedActivities],
+  );
+
+  const quickPlanActionsList = useMemo(
+    () =>
+      allActivePlanActions.map((action) => ({
+        actionId: action.id,
+        planId: action.planId,
+        title: action.title,
+        planTitle: action.planTitle,
+        doneWhen: action.doneWhen,
+        flexible: action.weekday == null,
+      })),
+    [allActivePlanActions],
+  );
+
+  const showFirstRunOrientation = !leadPlan && !draftPlan && isToday && !orientationDismissed && agenda.length === 0;
+
   return (
     <MkMotionProvider>
-      <section className={styles.wrap} aria-label="Tu día">
-        <RevealBlock delay={0}>
-          <header className={styles.header}>
+      <section className={styles.wrap} aria-label="Inicio">
+        {/* 1. Compact Header & Current Day Switcher (no permanent large calendar or legend) */}
+        <header className={styles.compactHeader}>
+          <div className={styles.headerLead}>
             <p className={styles.kicker}>{longCivilDay(selectedDate)}</p>
             <h2 className={styles.title}>
-              {isFuture
-                ? 'Lo que viene'
-                : isPast
-                  ? 'Lo que ocurrió'
-                  : 'Tu día'}
+              {isFuture ? 'Lo que viene' : isPast ? 'Lo que ocurrió' : 'Hoy'}
             </h2>
-            <p className={styles.sub}>
-              {isFuture
-                ? 'Sesiones previstas para esta fecha.'
-                : isPast
-                  ? 'Tus registros y notas de este día.'
-                  : returnHeadline
-                    ? returnHeadline
-                    : absent
-                      ? 'Tu rutina está lista. Aplica esta semana para ajustar fechas concretas.'
-                      : leadPlan
-                        ? 'Tu agenda de hoy y tu cambio en marcha.'
-                        : 'Tu agenda y lo que quieras registrar hoy.'}
-            </p>
-          </header>
-        </RevealBlock>
+            {returnHeadline && isToday ? (
+              <p className={styles.sub}>{returnHeadline}</p>
+            ) : null}
+          </div>
 
-        <LivingDateStrip
-          todayIso={today}
-          selectedDate={selectedDate}
-          onSelectDate={handleSelectDate}
-          summaries={calendarSummaries}
-          loading={summaryLoading}
-          error={summaryError}
-          onRetry={() => setSummaryBump((n) => n + 1)}
-          layoutContext="life-home"
-          viewMode={calView}
-          onViewModeChange={setCalView}
-        />
+          <div className={styles.dateBar} aria-label="Cambiar fecha">
+            <button
+              type="button"
+              className={styles.dateIconBtn}
+              aria-label="Día anterior"
+              onClick={() => handleSelectDate(addIsoDays(selectedDate, -1))}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            {!isToday ? (
+              <button
+                type="button"
+                className={styles.datePillBtn}
+                onClick={() => handleSelectDate(today)}
+              >
+                Hoy
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={styles.dateIconBtn}
+              aria-label="Día siguiente"
+              onClick={() => handleSelectDate(addIsoDays(selectedDate, 1))}
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.datePillBtn}
+              aria-label="Elegir otra fecha"
+              onClick={() => setDatePickerOpen(true)}
+            >
+              <Calendar size={14} aria-hidden="true" />
+              <span>Fechas</span>
+            </button>
+            <Link
+              href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}
+              className={styles.dateWeekLink}
+            >
+              Semana
+            </Link>
+          </div>
+        </header>
 
         {weekError ? (
           <p className={styles.errorNote} role="alert">
@@ -881,141 +1071,188 @@ export function LifeHome({
           </p>
         ) : null}
 
+        {/* 2. Quick Actions Bar — direct actions reducing real steps */}
+        <section className={styles.quickActionsWrap} aria-label="Acciones rápidas">
+          {isFuture ? (
+            <div className={styles.futureBar}>
+              <div className={styles.quickGrid}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  block
+                  onClick={() => setAddActivityOpen(true)}
+                >
+                  <CalendarPlus size={17} aria-hidden="true" />
+                  <span>Añadir actividad</span>
+                </Button>
+                <ButtonLink
+                  variant="secondary"
+                  size="lg"
+                  block
+                  href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}
+                >
+                  <Calendar size={17} aria-hidden="true" />
+                  <span>Organizar día</span>
+                </ButtonLink>
+                <ButtonLink
+                  variant="secondary"
+                  size="lg"
+                  block
+                  href="/semana?vista=habitual"
+                >
+                  <SlidersHorizontal size={17} aria-hidden="true" />
+                  <span>Mi rutina</span>
+                </ButtonLink>
+                <ButtonLink
+                  variant="secondary"
+                  size="lg"
+                  block
+                  href="/planes"
+                >
+                  <LayoutGrid size={17} aria-hidden="true" />
+                  <span>Planes</span>
+                </ButtonLink>
+              </div>
+              <p className={styles.futureNotice} role="status">
+                Podrás registrar lo ocurrido cuando llegue este día.
+              </p>
+            </div>
+          ) : (
+            <div className={styles.quickGrid}>
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                onClick={() => {
+                  setQuickActivity(null);
+                  setCaptureOpen(true);
+                }}
+              >
+                <Plus size={17} aria-hidden="true" />
+                <span>Registrar actividad</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                block
+                onClick={() => setAddActivityOpen(true)}
+              >
+                <CalendarPlus size={17} aria-hidden="true" />
+                <span>Añadir actividad</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                block
+                onClick={() => setReflectionOpen(true)}
+              >
+                <BookOpen size={17} aria-hidden="true" />
+                <span>Escribir reflexión</span>
+              </Button>
+              <ButtonLink
+                variant="secondary"
+                size="lg"
+                block
+                href="/planes"
+              >
+                <LayoutGrid size={17} aria-hidden="true" />
+                <span>Planes</span>
+              </ButtonLink>
+            </div>
+          )}
+        </section>
+
         <div className={styles.desktopCols}>
-          {/* LEFT COLUMN: Quick Capture + Active Change + Mi día + Unquantified + Por organizar hoy */}
+          {/* LEFT COLUMN: 3. Upcoming relevant user actions (when real) + 4. Today's Agenda */}
           <div className={styles.colStack}>
-            {/* 1. Quick Capture Bar (Today & Past) OR Future Planning Bar (NEVER recording on future dates) */}
-            <RevealBlock delay={0.03}>
-              {isFuture ? (
-                <div style={{ display: 'grid', gap: 10 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                    <ButtonLink variant="primary" size="lg" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
-                      Organizar día
-                    </ButtonLink>
-                    <ButtonLink variant="secondary" size="lg" block href="/semana?vista=habitual">
-                      Mi rutina
-                    </ButtonLink>
-                  </div>
-                  <p className={styles.futureNotice} role="status">
-                    Podrás registrar lo ocurrido cuando llegue este día.
-                  </p>
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <Button variant="primary" size="lg" block onClick={() => setCaptureOpen(true)}>
-                    <Plus size={16} aria-hidden="true" />
-                    Registrar algo
-                  </Button>
-                  <Button variant="secondary" size="lg" block onClick={() => setReflectionOpen(true)}>
-                    Reflexionar
-                  </Button>
-                </div>
-              )}
-            </RevealBlock>
-
             {continuityNotice && isToday ? (
-              <RevealBlock delay={0.035}>
-                <section className={styles.continuityCard} aria-label="Continuidad">
-                  <p className={styles.kicker}>Para retomar</p>
-                  <h3 className={styles.orientTitle}>{continuityNotice.headline}</h3>
-                  {continuityNotice.summary ? (
-                    <p className={styles.sub}>{continuityNotice.summary}</p>
+              <section className={styles.continuityCard} aria-label="Para retomar">
+                <p className={styles.kicker}>Para retomar</p>
+                <h3 className={styles.orientTitle}>{continuityNotice.headline}</h3>
+                {continuityNotice.summary ? (
+                  <p className={styles.sub}>{continuityNotice.summary}</p>
+                ) : null}
+                <div className={styles.continuityActions}>
+                  {continuityNotice.action ? (
+                    <ButtonLink variant="secondary" href={continuityNotice.action.href}>
+                      {continuityNotice.action.label}
+                    </ButtonLink>
                   ) : null}
-                  <div className={styles.continuityActions}>
-                    {continuityNotice.action ? (
-                      <ButtonLink variant="secondary" href={continuityNotice.action.href}>
-                        {continuityNotice.action.label}
-                      </ButtonLink>
-                    ) : null}
-                    {onDismissContinuity ? (
-                      <button
-                        type="button"
-                        className={styles.dismissBtn}
-                        onClick={onDismissContinuity}
-                      >
-                        Ocultar
-                      </button>
-                    ) : null}
-                  </div>
-                </section>
-              </RevealBlock>
-            ) : null}
-
-            {/* 1b. Contextual, dismissible first-run orientation: full card only when member has neither active plans nor sessions today; compact bar when member already has sessions */}
-            {!leadPlan && isToday && !orientationDismissed && agenda.length === 0 ? (
-              <RevealBlock delay={0.04}>
-                <section aria-label="Por dónde empezar" className={styles.orientCard}>
-                  <div className={styles.orientHead}>
-                    <div style={{ display: 'grid', gap: 2 }}>
-                      <span className={styles.kicker}>Tu rutina ya está confirmada</span>
-                      <h2 className={styles.orientTitle}>¿Por dónde quieres empezar hoy?</h2>
-                    </div>
+                  {onDismissContinuity ? (
                     <button
                       type="button"
-                      onClick={dismissOrientation}
-                      aria-label="Ocultar orientación inicial"
                       className={styles.dismissBtn}
+                      onClick={onDismissContinuity}
                     >
                       Ocultar
                     </button>
-                  </div>
-                  <div className={styles.orientList}>
-                    <Link href="/semana" className={styles.orientRow}>
-                      <span className={styles.orientRowText}>
-                        <strong>Ver semana</strong>
-                        <span>Ajusta horarios o aplica tus próximos días.</span>
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </Link>
-                    <Link href={draftPlan ? draftPlan.href : '/disenar'} className={styles.orientRow}>
-                      <span className={styles.orientRowText}>
-                        <strong>{draftPlan ? `Continuar: ${draftPlan.title}` : 'Diseñar un cambio'}</strong>
-                        <span>{draftPlan ? 'Retoma tu borrador de plan.' : 'Crea un plan propio o adapta una plantilla.'}</span>
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </Link>
-                    <Link href="/explorar" className={styles.orientRow}>
-                      <span className={styles.orientRowText}>
-                        <strong>Explorar ámbitos</strong>
-                        <span>Recorre Mentalidad, Finanzas, Relaciones y Salud física.</span>
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </section>
-              </RevealBlock>
-            ) : !leadPlan && isToday && !orientationDismissed && agenda.length > 0 ? (
-              <section aria-label="Siguientes opciones" className={styles.orientBar}>
-                <div className={styles.orientLinks}>
-                  <Link href={draftPlan ? draftPlan.href : '/disenar'} className={styles.orientPrimaryLink}>
-                    {draftPlan ? 'Continuar borrador' : 'Diseñar un cambio'}
-                  </Link>
-                  <Link href="/explorar" className={styles.orientSecondaryLink}>
-                    Explorar ámbitos
-                  </Link>
+                  ) : null}
                 </div>
-                <button
-                  type="button"
-                  onClick={dismissOrientation}
-                  aria-label="Ocultar orientación inicial"
-                  className={styles.dismissBtn}
-                >
-                  Ocultar
-                </button>
               </section>
             ) : null}
 
-            {/* 2. Primary Hero Card: Active Change (compact single row for 1 session; max 4 chips + expand for multi) */}
+            {draftPlan && isToday ? (
+              <section className={styles.continuityCard} aria-label="Borrador de plan">
+                <div className={styles.sectionHead}>
+                  <div>
+                    <p className={styles.kicker}>Plan en diseño</p>
+                    <h3 className={styles.orientTitle}>{draftPlan.title}</h3>
+                  </div>
+                  <ButtonLink variant="secondary" href={draftPlan.href}>
+                    Continuar borrador
+                  </ButtonLink>
+                </div>
+              </section>
+            ) : null}
+
+            {showFirstRunOrientation ? (
+              <section aria-label="Por dónde empezar" className={styles.orientCard}>
+                <div className={styles.orientHead}>
+                  <div style={{ display: 'grid', gap: 2 }}>
+                    <span className={styles.kicker}>Tu rutina está confirmada</span>
+                    <h3 className={styles.orientTitle}>¿Por dónde quieres empezar?</h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={dismissOrientation}
+                    aria-label="Ocultar orientación inicial"
+                    className={styles.dismissBtn}
+                  >
+                    Ocultar
+                  </button>
+                </div>
+                <div className={styles.orientList}>
+                  <Link href="/disenar" className={styles.orientRow}>
+                    <span className={styles.orientRowText}>
+                      <strong>Diseñar un cambio</strong>
+                      <span>Crea un plan propio o adapta una plantilla.</span>
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
+                  <Link href="/explorar" className={styles.orientRow}>
+                    <span className={styles.orientRowText}>
+                      <strong>Explorar ámbitos</strong>
+                      <span>Mentalidad, Finanzas, Relaciones y Salud física.</span>
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
+                </div>
+              </section>
+            ) : null}
+
+            {/* 3. Real Active Plan Card (clearly distinguished as weekly/plan actions, never fake today obligations) */}
             {leadPlan && isToday ? (
-              <RevealBlock delay={0.05}>
+              <RevealBlock delay={0.02}>
                 <div className={styles.heroCard}>
                   <div className={styles.heroTop}>
                     <span className={styles.heroEyebrow}>
-                      {activeCalendarPlans.length > 1 ? 'Tu cambio esta semana' : 'Tu cambio en marcha'}
+                      {activeCalendarPlans.length > 1 ? 'Tu plan esta semana' : 'Tu cambio en marcha'}
                     </span>
                     <span className={styles.heroTerritory}>
-                      {leadPlan.territory ? TERRITORY_LABELS[leadPlan.territory] ?? leadPlan.territory : (
-                        <Target size={15} color="#80c5a5" aria-hidden="true" />
+                      {leadPlan.territory ? (
+                        TERRITORY_LABELS[leadPlan.territory] ?? leadPlan.territory
+                      ) : (
+                        <Target size={15} color="var(--color-success)" aria-hidden="true" />
                       )}
                     </span>
                   </div>
@@ -1069,12 +1306,10 @@ export function LifeHome({
                         const remaining = Math.max(0, leadPlannedSessions - visibleCount);
                         return (
                           <>
-                            {leadPlanActions.length > 1 ? (
-                              <p style={{ margin: '2px 0 6px', fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-                                <strong style={{ color: '#f3f1ed', fontWeight: 600 }}>{leadMultiAction.title}</strong>
-                                {` · ${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'vez' : 'veces'} por semana`}
-                              </p>
-                            ) : null}
+                            <p className={styles.planActionSub}>
+                              <strong>{leadMultiAction.title}</strong>
+                              {` · ${leadPlannedSessions} ${leadPlannedSessions === 1 ? 'vez' : 'veces'} esta semana`}
+                            </p>
                             <div className={styles.sessionChips} role="group" aria-label={`Sesiones de ${leadMultiAction.title}`}>
                               {Array.from({ length: visibleCount }, (_, idx) => {
                                 const rec = leadMultiWeekRecords[idx];
@@ -1099,7 +1334,7 @@ export function LifeHome({
                                     className={`${styles.sessionChip} ${completed ? styles.sessionChipDone : ''}`}
                                     style={
                                       partial
-                                        ? { borderColor: 'rgba(217, 184, 123, 0.5)', color: '#d9b87b' }
+                                        ? { borderColor: 'rgba(217, 184, 123, 0.5)', color: 'var(--mk-gold)' }
                                         : skipped || notApplicable
                                           ? { opacity: 0.78 }
                                           : undefined
@@ -1133,7 +1368,7 @@ export function LifeHome({
                               </button>
                             ) : null}
                             {otherLeadActions.length > 0 ? (
-                              <div style={{ display: 'grid', gap: 6, marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(244, 240, 232, 0.08)' }}>
+                              <div className={styles.otherActionsList}>
                                 {otherLeadActions.map((act) => {
                                   const actRecs = Array.from(allRecords.values()).filter(
                                     (r) => r.actionId === act.id && r.status !== 'PENDING' && r.day >= weekStart && r.day <= weekEnd,
@@ -1152,27 +1387,13 @@ export function LifeHome({
                                     <button
                                       key={act.id}
                                       type="button"
+                                      className={styles.otherActionBtn}
                                       onClick={() => openRecordSheetFor(act.id, firstRec?.occurrenceKey ?? 'default', firstRec?.day ?? today)}
-                                      style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        gap: 10,
-                                        minHeight: 44,
-                                        padding: '8px 10px',
-                                        borderRadius: 10,
-                                        border: '1px solid rgba(244, 240, 232, 0.08)',
-                                        background: 'rgba(16, 18, 22, 0.72)',
-                                        color: '#f3f1ed',
-                                        font: 'inherit',
-                                        textAlign: 'left',
-                                        cursor: 'pointer',
-                                      }}
                                     >
                                       <span style={{ display: 'grid', gap: 1, minWidth: 0 }}>
                                         <strong style={{ fontSize: 13.5 }}>{act.title}</strong>
                                         <small style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                                          {`${actTimes} ${actTimes === 1 ? 'vez' : 'veces'} por semana · ${statusWord}`}
+                                          {`${actTimes} ${actTimes === 1 ? 'vez' : 'veces'} esta semana · ${statusWord}`}
                                         </small>
                                       </span>
                                       <ChevronRight size={15} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--color-text-secondary)' }} />
@@ -1206,322 +1427,309 @@ export function LifeHome({
               </RevealBlock>
             ) : null}
 
-            {/* 3. Mi día / Lo que ocurrió / Lo que viene */}
-            {selectedAgenda.length > 0 || unlinkedTodayPlanActions.length > 0 || (!isFuture && visibleAgendaLogs.length > 0) || isPast ? (
-              <RevealBlock delay={0.08} className={styles.openSection}>
-                <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>
-                    {isFuture ? 'Lo que viene' : isPast ? 'Lo que ocurrió' : absent ? 'Tu agenda habitual' : 'Tu agenda'}
-                  </h3>
-                  <Link href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`} className={styles.goldLink}>
-                    Ver semana
-                  </Link>
-                </div>
+            {/* 4. Agenda de hoy */}
+            <section className={styles.openSection} aria-label="Agenda del día">
+              <div className={styles.sectionHead}>
+                <h3 className={styles.sectionTitle}>
+                  {isFuture ? 'Previsto para este día' : isPast ? 'Registros del día' : 'Agenda de hoy'}
+                </h3>
                 {absent && isToday && agenda.length > 0 ? (
-                  <p className={styles.rowMeta} style={{ marginTop: -4 }}>
-                    Vista previa, esta semana aún no se ha aplicado.
-                  </p>
+                  <span className={styles.routineTag}>Estás viendo tu rutina habitual</span>
                 ) : null}
+              </div>
 
-                {/* On past dates, render recorded facts FIRST before any historical planning */}
-                {isPast && visibleAgendaLogs.length > 0 ? (
-                  <ul className={styles.timeline} aria-label="Hechos registrados en esta fecha">
-                    {visibleAgendaLogs.map((log) => (
-                      <li key={`log-${log.id}`}>
-                        <div className={styles.timeRow}>
-                          <span className={styles.timeCol}>
-                            <strong>{log.source === 'HABITUAL' ? 'Rutina' : 'Hecho'}</strong>
-                            <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Registrado'}</span>
+              {isPast && visibleAgendaLogs.length > 0 ? (
+                <ul className={styles.timeline} aria-label="Actividades registradas en esta fecha">
+                  {visibleAgendaLogs.map((log) => (
+                    <li key={`log-${log.id}`}>
+                      <div className={styles.timeRow}>
+                        <span className={styles.timeCol}>
+                          <strong>{log.source === 'HABITUAL' ? 'Rutina' : 'Registro'}</strong>
+                          <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Guardado'}</span>
+                        </span>
+                        <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
+                          <span
+                            className={styles.rail}
+                            style={{ background: log.status === 'PARTIAL' ? 'var(--mk-gold)' : 'var(--color-success)' }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={styles.iconPill}
+                            style={{ background: 'rgba(128, 197, 165, 0.16)', color: 'var(--color-success)', width: 32, height: 32 }}
+                          >
+                            <Check size={15} aria-hidden="true" />
                           </span>
-                          <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
-                            <span
-                              className={styles.rail}
-                              style={{ background: log.status === 'PARTIAL' ? '#d9b87b' : '#80c5a5' }}
-                              aria-hidden="true"
-                            />
-                            <span
-                              className={styles.iconPill}
-                              style={{ background: 'rgba(128, 197, 165, 0.16)', color: '#80c5a5', width: 32, height: 32 }}
-                            >
-                              <Check size={15} aria-hidden="true" />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <span className={styles.rowTitle}>{log.title}</span>
+                            <span className={styles.rowMeta}>
+                              {log.status === 'PARTIAL'
+                                ? 'Parcial'
+                                : log.status === 'SKIPPED'
+                                  ? 'No realizada'
+                                  : 'Realizada'}
+                              {log.note ? `, ${log.note}` : ''}
                             </span>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                              <span className={styles.rowTitle}>{log.title}</span>
-                              <span className={styles.rowMeta}>
-                                {log.status === 'PARTIAL'
-                                  ? 'Parcial'
-                                  : log.status === 'SKIPPED'
-                                    ? 'No realizada'
-                                    : 'Realizada'}
-                                {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
-                                {log.note ? `, ${log.note}` : ''}
-                              </span>
-                            </div>
-                            <ActionMenu
-                              label={`Opciones de ${log.title}`}
-                              items={[
-                                {
-                                  label: 'Retirar este registro',
-                                  destructive: true,
-                                  onSelect: () => {
-                                    const token = getAccessToken();
-                                    if (!token) return;
-                                    void deleteLifeActivityLog(token, log.id).then((res) => {
-                                      if (res.ok) {
-                                        setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
-                                        setSummaryBump((n) => n + 1);
-                                      }
-                                    });
-                                  },
-                                },
-                              ]}
-                            />
                           </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-
-                {isPast && !hasVerifiableHistoricalPlan ? (
-                  <div className={styles.historicalNotice}>
-                    <p className={styles.historicalNoticeText}>
-                      No tenemos una planificación guardada para este día. Puedes registrar lo que recuerdes.
-                    </p>
-                    <button
-                      type="button"
-                      className={styles.voluntaryBtn}
-                      onClick={() => setCaptureOpen(true)}
-                    >
-                      Registrar otra actividad
-                    </button>
-                  </div>
-                ) : null}
-
-                {earlierRows.length > 0 ? (
-                  <div>
-                    <button
-                      type="button"
-                      className={styles.earlierToggle}
-                      aria-expanded={showEarlier}
-                      onClick={() => setShowEarlier((open) => !open)}
-                    >
-                      <span>
-                        {earlierRows.length === 1
-                          ? `1 actividad anterior · ${formatMinutes(earlierMinutes)} planificadas`
-                          : `${earlierRows.length} actividades anteriores · ${formatMinutes(earlierMinutes)} planificadas`}
-                      </span>
-                      {showEarlier ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-                    </button>
-                    <CollapseMotion open={showEarlier}>
-                      <ul className={styles.timeline} style={{ paddingTop: '8px', paddingBottom: '8px', opacity: 0.85 }}>
-                        {earlierRows.map(renderTimelineRow)}
-                      </ul>
-                    </CollapseMotion>
-                  </div>
-                ) : null}
-
-                {upcomingRows.length > 0 ? (
-                  <ul className={styles.timeline}>{upcomingRows.map(renderTimelineRow)}</ul>
-                ) : null}
-
-                {unlinkedTodayPlanActions.length > 0 ? (
-                  <ul className={styles.timeline}>
-                    {unlinkedTodayPlanActions.map((action) => {
-                      const rec = isFuture ? undefined : recordFor(action.id, selectedDate, 'default');
-                      const isDone = rec?.status === 'DONE';
-                      const isPartial = rec?.status === 'PARTIAL';
-                      const isSkipped = rec?.status === 'SKIPPED';
-                      const isNA = rec?.status === 'NOT_APPLICABLE';
-                      const actionType = guessTypeFromName(action.title);
-                      const linkInfo = linkByActionId.get(action.id);
-                      const minsPerOccasion = (action as { minutesPerOccasion?: number | null }).minutesPerOccasion ?? null;
-                      const planOrigin = activeCalendarPlans.length > 1 ? `, ${action.planTitle}` : '';
-                      const shownInHero =
-                        Boolean(leadPlan && isToday && leadMultiAction && leadPlannedSessions === 1 && otherLeadActions.length === 0 && action.id === leadMultiAction.id);
-                      if (shownInHero) return null;
-                      const actionBusy = quickBusyId === `${action.id}|default`;
-                      return (
-                        <li key={action.id}>
-                          <div className={styles.timeRow}>
-                            <span className={styles.timeCol}>
-                              <strong>Sin día</strong>
-                              <span>semana</span>
-                            </span>
-                            <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''} ${isPartial ? styles.timeCardPartial : ''}`}>
-                              <span
-                                className={styles.rail}
-                                style={{
-                                  background: isDone
-                                    ? 'var(--color-success)'
-                                    : isPartial
-                                      ? 'var(--mk-gold)'
-                                      : isSkipped || isNA
-                                        ? 'var(--color-text-muted)'
-                                        : 'var(--mk-gold)',
-                                }}
-                                aria-hidden="true"
-                              />
-                              <span
-                                className={styles.iconPill}
-                                style={{
-                                  background: isDone ? 'rgba(128, 197, 165, 0.16)' : 'rgba(217, 184, 123, 0.14)',
-                                  color: isDone ? 'var(--color-success)' : 'var(--mk-gold)',
-                                  width: 32,
-                                  height: 32,
-                                }}
-                              >
-                                <TypeMark type={actionType} size={15} />
-                              </span>
-                              {isFuture ? (
-                                <div style={{ minWidth: 0 }}>
-                                  <span className={styles.rowTitle}>{action.title}</span>
-                                  <span className={styles.rowMeta}>{`Sin día asignado, acción de esta semana${planOrigin}`}</span>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className={styles.rowTextBtn}
-                                  onClick={() => openRecordSheetFor(action.id, 'default', selectedDate)}
-                                >
-                                  <span className={styles.rowTitle}>{action.title}</span>
-                                  <span className={styles.rowMeta}>
-                                    {isDone
-                                      ? `Realizada${planOrigin}`
-                                      : isPartial
-                                        ? `Parcial${planOrigin}`
-                                        : isSkipped
-                                          ? `No realizada${planOrigin}`
-                                          : isNA
-                                            ? `No correspondía${planOrigin}`
-                                            : linkInfo
-                                              ? `Vinculada con ${linkInfo.lifeActivityTitle}${planOrigin}`
-                                              : minsPerOccasion
-                                                ? `${formatMinutes(minsPerOccasion)}, sin día asignado${planOrigin}`
-                                                : `Sin día asignado esta semana${planOrigin}`}
-                                  </span>
-                                </button>
-                              )}
-                              {isFuture ? (
-                                <Link href={`/planes/${action.planId}`} className={styles.pillAction}>
-                                  Ver plan
-                                </Link>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className={`${styles.checkBtn} ${isDone ? styles.checkBtnDone : ''} ${isPartial ? styles.checkBtnPartial : ''} ${isSkipped || isNA ? styles.checkBtnMuted : ''}`}
-                                  aria-label={
-                                    isDone
-                                      ? `Desmarcar ${action.title}`
-                                      : isPartial
-                                        ? `Revisar registro parcial de ${action.title}`
-                                        : `Marcar ${action.title} como hecha`
-                                  }
-                                  aria-pressed={isDone}
-                                  disabled={actionBusy}
-                                  onClick={() => {
-                                    if (isPartial || isSkipped || isNA) {
-                                      openRecordSheetFor(action.id, 'default', selectedDate);
-                                    } else {
-                                      void handleQuickToggleDone(action.id, action.title, selectedDate, 'default');
+                          <ActionMenu
+                            label={`Opciones de ${log.title}`}
+                            items={[
+                              {
+                                label: 'Retirar este registro',
+                                destructive: true,
+                                onSelect: () => {
+                                  const token = getAccessToken();
+                                  if (!token) return;
+                                  void deleteLifeActivityLog(token, log.id).then((res) => {
+                                    if (res.ok) {
+                                      setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
+                                      setSummaryBump((n) => n + 1);
                                     }
-                                  }}
-                                >
-                                  {isDone ? (
-                                    <Check size={15} strokeWidth={2.75} aria-hidden="true" />
-                                  ) : isPartial ? (
-                                    <Contrast size={15} aria-hidden="true" />
-                                  ) : isSkipped || isNA ? (
-                                    <Minus size={14} aria-hidden="true" />
-                                  ) : null}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
-
-                {!isPast && visibleAgendaLogs.length > 0 ? (
-                  <ul className={styles.timeline} aria-label="Actividades registradas hoy">
-                    {visibleAgendaLogs.map((log) => (
-                      <li key={`log-${log.id}`}>
-                        <div className={styles.timeRow}>
-                          <span className={styles.timeCol}>
-                            <strong>{log.source === 'HABITUAL' ? 'Rutina' : isPast ? 'Hecho' : 'Hoy'}</strong>
-                            <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Registrado'}</span>
-                          </span>
-                          <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
-                            <span
-                              className={styles.rail}
-                              style={{ background: log.status === 'PARTIAL' ? '#ddb878' : '#8ec8aa' }}
-                              aria-hidden="true"
-                            />
-                            <span
-                              className={styles.iconPill}
-                              style={{ background: 'rgba(142, 200, 170, 0.16)', color: '#8ec8aa', width: 32, height: 32 }}
-                            >
-                              <Check size={15} aria-hidden="true" />
-                            </span>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                              <span className={styles.rowTitle}>{log.title}</span>
-                              <span className={styles.rowMeta}>
-                                {log.status === 'PARTIAL'
-                                  ? 'Parcial'
-                                  : log.status === 'SKIPPED'
-                                    ? 'No realizada'
-                                    : isPast
-                                      ? 'Realizada'
-                                      : 'Realizada hoy'}
-                                {log.source === 'SPONTANEOUS' ? ', espontánea' : ', actividad habitual'}
-                                {log.note ? `, ${log.note}` : ''}
-                              </span>
-                            </div>
-                            <ActionMenu
-                              label={`Opciones de ${log.title}`}
-                              items={[
-                                {
-                                  label: 'Retirar este registro',
-                                  destructive: true,
-                                  onSelect: () => {
-                                    const token = getAccessToken();
-                                    if (!token) return;
-                                    void deleteLifeActivityLog(token, log.id).then((res) => {
-                                      if (res.ok) {
-                                        setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
-                                      }
-                                    });
-                                  },
+                                  });
                                 },
-                              ]}
-                            />
-                          </div>
+                              },
+                            ]}
+                          />
                         </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
 
-                {!isFuture && primaryUnrecordedAction ? (
+              {isPast && !hasVerifiableHistoricalPlan ? (
+                <div className={styles.historicalNotice}>
+                  <p className={styles.historicalNoticeText}>
+                    No hay una planificación guardada para este día. Puedes registrar lo que ocurrió si quieres conservarlo.
+                  </p>
+                </div>
+              ) : null}
+
+              {earlierRows.length > 0 ? (
+                <div>
                   <button
                     type="button"
-                    className={styles.altRecordBtn}
-                    onClick={() => openRecordSheetFor(primaryUnrecordedAction.id, 'default', selectedDate)}
+                    className={styles.earlierToggle}
+                    aria-expanded={showEarlier}
+                    onClick={() => setShowEarlier((open) => !open)}
                   >
-                    <SlidersHorizontal size={14} aria-hidden="true" />
-                    <span>Registrar de otra manera</span>
+                    <span>
+                      {earlierRows.length === 1
+                        ? `1 actividad anterior · ${formatMinutes(earlierMinutes)}`
+                        : `${earlierRows.length} actividades anteriores · ${formatMinutes(earlierMinutes)}`}
+                    </span>
+                    {showEarlier ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
                   </button>
-                ) : null}
-              </RevealBlock>
-            ) : null}
+                  <CollapseMotion open={showEarlier}>
+                    <ul className={styles.timeline} style={{ paddingTop: '8px', paddingBottom: '8px', opacity: 0.85 }}>
+                      {earlierRows.map(renderTimelineRow)}
+                    </ul>
+                  </CollapseMotion>
+                </div>
+              ) : null}
 
-            {/* 3. Por organizar hoy — ONLY when relevant open activities exist today */}
+              {upcomingRows.length > 0 ? (
+                <ul className={styles.timeline}>{upcomingRows.map(renderTimelineRow)}</ul>
+              ) : null}
+
+              {scheduledTodayPlanActions.length > 0 ? (
+                <ul className={styles.timeline}>
+                  {scheduledTodayPlanActions.map((action) => {
+                    const rec = isFuture ? undefined : recordFor(action.id, selectedDate, 'default');
+                    const isDone = rec?.status === 'DONE';
+                    const isPartial = rec?.status === 'PARTIAL';
+                    const isSkipped = rec?.status === 'SKIPPED';
+                    const isNA = rec?.status === 'NOT_APPLICABLE';
+                    const actionType = guessTypeFromName(action.title);
+                    const linkInfo = linkByActionId.get(action.id);
+                    const planOrigin = activeCalendarPlans.length > 1 ? `, ${action.planTitle}` : '';
+                    const actionBusy = quickBusyId === `${action.id}|default`;
+                    const isPulsing = recentPulseKey === `${action.id}|default`;
+                    return (
+                      <li key={action.id}>
+                        <div className={styles.timeRow}>
+                          <span className={styles.timeCol}>
+                            <strong>Plan</strong>
+                            <span>{action.weekday != null ? 'Hoy' : 'Registro'}</span>
+                          </span>
+                          <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''} ${isPartial ? styles.timeCardPartial : ''}`}>
+                            <span
+                              className={styles.rail}
+                              style={{
+                                background: isDone
+                                  ? 'var(--color-success)'
+                                  : isPartial
+                                    ? 'var(--mk-gold)'
+                                    : isSkipped || isNA
+                                      ? 'var(--color-text-muted)'
+                                      : 'var(--mk-gold)',
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={styles.iconPill}
+                              style={{
+                                background: isDone ? 'rgba(128, 197, 165, 0.16)' : 'rgba(217, 184, 123, 0.14)',
+                                color: isDone ? 'var(--color-success)' : 'var(--mk-gold)',
+                                width: 32,
+                                height: 32,
+                              }}
+                            >
+                              <TypeMark type={actionType} size={15} />
+                            </span>
+                            {isFuture ? (
+                              <div style={{ minWidth: 0 }}>
+                                <span className={styles.rowTitle}>{action.title}</span>
+                                <span className={styles.rowMeta}>{`Acción prevista${planOrigin}`}</span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className={styles.rowTextBtn}
+                                onClick={() => openRecordSheetFor(action.id, 'default', selectedDate)}
+                              >
+                                <span className={styles.rowTitle}>{action.title}</span>
+                                <span className={styles.rowMeta}>
+                                  {isDone
+                                    ? `Realizada${planOrigin}`
+                                    : isPartial
+                                      ? `Parcial${planOrigin}`
+                                      : isSkipped
+                                        ? `No realizada${planOrigin}`
+                                        : isNA
+                                          ? `No correspondía${planOrigin}`
+                                          : linkInfo
+                                            ? `Vinculada con ${linkInfo.lifeActivityTitle}${planOrigin}`
+                                            : `Prevista para hoy${planOrigin}`}
+                                </span>
+                              </button>
+                            )}
+                            {isFuture ? (
+                              <Link href={`/planes/${action.planId}`} className={styles.pillAction}>
+                                Ver plan
+                              </Link>
+                            ) : (
+                              <button
+                                type="button"
+                                className={`${styles.checkBtn} ${isDone ? styles.checkBtnDone : ''} ${isPartial ? styles.checkBtnPartial : ''} ${isSkipped || isNA ? styles.checkBtnMuted : ''} ${isPulsing ? styles.checkPop : ''}`}
+                                aria-label={
+                                  isDone
+                                    ? `Desmarcar ${action.title}`
+                                    : isPartial
+                                      ? `Revisar registro parcial de ${action.title}`
+                                      : `Marcar ${action.title} como hecha`
+                                }
+                                aria-pressed={isDone}
+                                disabled={actionBusy}
+                                onClick={() => {
+                                  if (isPartial || isSkipped || isNA) {
+                                    openRecordSheetFor(action.id, 'default', selectedDate);
+                                  } else {
+                                    void handleQuickToggleDone(action.id, action.title, selectedDate, 'default');
+                                  }
+                                }}
+                              >
+                                {isDone ? (
+                                  <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                                ) : isPartial ? (
+                                  <Contrast size={15} aria-hidden="true" />
+                                ) : isSkipped || isNA ? (
+                                  <Minus size={14} aria-hidden="true" />
+                                ) : null}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+
+              {!isPast && visibleAgendaLogs.length > 0 ? (
+                <ul className={styles.timeline} aria-label="Actividades registradas hoy">
+                  {visibleAgendaLogs.map((log) => (
+                    <li key={`log-${log.id}`}>
+                      <div className={styles.timeRow}>
+                        <span className={styles.timeCol}>
+                          <strong>{log.source === 'HABITUAL' ? 'Rutina' : 'Registro'}</strong>
+                          <span>{log.actualMinutes ? `${log.actualMinutes} min` : 'Hoy'}</span>
+                        </span>
+                        <div className={`${styles.timeCard} ${log.status === 'DONE' ? styles.timeCardDone : ''}`}>
+                          <span
+                            className={styles.rail}
+                            style={{ background: log.status === 'PARTIAL' ? 'var(--mk-gold)' : 'var(--color-success)' }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={styles.iconPill}
+                            style={{ background: 'rgba(128, 197, 165, 0.16)', color: 'var(--color-success)', width: 32, height: 32 }}
+                          >
+                            <Check size={15} aria-hidden="true" />
+                          </span>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <span className={styles.rowTitle}>{log.title}</span>
+                            <span className={styles.rowMeta}>
+                              {log.status === 'PARTIAL'
+                                ? 'Parcial'
+                                : log.status === 'SKIPPED'
+                                  ? 'No realizada'
+                                  : 'Realizada'}
+                              {log.note ? `, ${log.note}` : ''}
+                            </span>
+                          </div>
+                          <ActionMenu
+                            label={`Opciones de ${log.title}`}
+                            items={[
+                              {
+                                label: 'Retirar este registro',
+                                destructive: true,
+                                onSelect: () => {
+                                  const token = getAccessToken();
+                                  if (!token) return;
+                                  void deleteLifeActivityLog(token, log.id).then((res) => {
+                                    if (res.ok) {
+                                      setTodayLogs((prev) => prev.filter((item) => item.id !== log.id));
+                                    }
+                                  });
+                                },
+                              },
+                            ]}
+                          />
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {selectedAgenda.length === 0 &&
+              scheduledTodayPlanActions.length === 0 &&
+              visibleAgendaLogs.length === 0 &&
+              !(isPast && !hasVerifiableHistoricalPlan) ? (
+                <p className={styles.emptyAgenda}>
+                  {isFuture
+                    ? 'No hay actividades con horario fijo en esta fecha.'
+                    : 'Sin actividades con horario fijo en este día.'}
+                </p>
+              ) : null}
+
+              {!isFuture && primaryUnrecordedAction ? (
+                <button
+                  type="button"
+                  className={styles.altRecordBtn}
+                  onClick={() => openRecordSheetFor(primaryUnrecordedAction.id, 'default', selectedDate)}
+                >
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <span>Registrar una sesión prevista</span>
+                </button>
+              ) : null}
+            </section>
+
+            {/* Open activities for today (only when real) */}
             {openTodayRows.length > 0 ? (
-              <RevealBlock delay={0.13} className={styles.card}>
+              <section className={styles.card} aria-label="Sin horario fijo hoy">
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>Por organizar hoy</h3>
+                  <h3 className={styles.sectionTitle}>Por ubicar hoy</h3>
                   <span className={styles.sectionCount}>
                     {openTodayRows.length === 1 ? '1 actividad' : `${openTodayRows.length} actividades`}
                   </span>
@@ -1556,13 +1764,14 @@ export function LifeHome({
                     );
                   })}
                 </ul>
-              </RevealBlock>
+              </section>
             ) : null}
-            {/* 3b. También forma parte de tu vida (Unquantified recognized activities — today only, or past dates with confirmed week) */}
+
+            {/* Unquantified habitual activities */}
             {!isFuture && (!isPast || hasVerifiableHistoricalPlan) && unquantifiedActivities.length > 0 ? (
-              <RevealBlock delay={0.14} className={styles.card}>
+              <section className={styles.card} aria-label="Otras actividades habituales">
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.sectionTitle}>Lo que forma parte de tu vida</h3>
+                  <h3 className={styles.sectionTitle}>Actividades sin horario fijo</h3>
                   <Link href="/semana?vista=habitual" className={styles.goldLink}>
                     Mi rutina
                   </Link>
@@ -1573,15 +1782,14 @@ export function LifeHome({
                     const actTitle = cleanName(act.name);
                     const linked = linkByActivityId.get(act.id);
                     const singleLog = singleUnquantifiedLogByActivity.get(act.id);
-                    const loggedToday = Boolean(singleLog);
                     const rowStateCopy = linked
                       ? `Vinculada con ${linked.actionTitle}`
                       : singleLog?.status === 'PARTIAL'
-                        ? 'Hice una parte'
+                        ? 'Parcial'
                         : singleLog?.status === 'SKIPPED'
-                          ? 'Hoy no la hice'
+                          ? 'No realizada'
                           : singleLog
-                            ? 'Registrada hoy'
+                            ? 'Registrada'
                             : 'Actividad habitual';
                     return (
                       <li key={act.id}>
@@ -1605,9 +1813,9 @@ export function LifeHome({
                                   label={`Opciones de ${actTitle}`}
                                   items={[
                                     {
-                                      label: 'Registrar otra experiencia',
+                                      label: 'Añadir otro registro',
                                       onSelect: () => {
-                                        setQuickActivity({ id: act.id, name: actTitle });
+                                        setQuickActivity({ id: act.id, name: actTitle, type: act.type });
                                         setCaptureOpen(true);
                                       },
                                     },
@@ -1631,7 +1839,7 @@ export function LifeHome({
                                   className={`${styles.checkBtn} ${singleLog.status === 'DONE' ? styles.checkBtnDone : ''} ${singleLog.status === 'PARTIAL' ? styles.checkBtnPartial : ''} ${singleLog.status === 'SKIPPED' ? styles.checkBtnMuted : ''}`}
                                   aria-label={`Estado registrado de ${actTitle}`}
                                   onClick={() => {
-                                    setQuickActivity({ id: act.id, name: actTitle });
+                                    setQuickActivity({ id: act.id, name: actTitle, type: act.type });
                                     setCaptureOpen(true);
                                   }}
                                 >
@@ -1653,7 +1861,7 @@ export function LifeHome({
                                   if (linked) {
                                     openRecordSheetFor(linked.planActionId);
                                   } else {
-                                    setQuickActivity({ id: act.id, name: actTitle });
+                                    setQuickActivity({ id: act.id, name: actTitle, type: act.type });
                                     setCaptureOpen(true);
                                   }
                                 }}
@@ -1667,17 +1875,14 @@ export function LifeHome({
                     );
                   })}
                 </ul>
-                <p className={styles.rowMeta} style={{ margin: 0 }}>
-                  Registra cuando tenga sentido para ti. Sin obligaciones diarias.
-                </p>
-              </RevealBlock>
+              </section>
             ) : null}
           </div>
 
-          {/* RIGHT COLUMN: Saved Reflection (only when present) + Esta semana strip + Tu dirección */}
+          {/* RIGHT COLUMN: 5. Contextual info (Week, Plans, Direction, Self-knowledge — zero duplicates) */}
           <div className={styles.colStack}>
             {!isFuture && todayReflection ? (
-              <RevealBlock delay={0.14} className={`${styles.card} ${styles.reflectionCard}`}>
+              <section className={`${styles.card} ${styles.reflectionCard}`} aria-label="Reflexión guardada">
                 <div className={styles.reflectionTop}>
                   <span className={styles.reflectionIcon} aria-hidden="true">
                     <Sun size={18} />
@@ -1693,13 +1898,12 @@ export function LifeHome({
                   <p className={styles.reflectionPreview}>«{todayReflection.note}»</p>
                 ) : null}
                 <Button variant="secondary" block onClick={() => setReflectionOpen(true)}>
-                  Revisar mi reflexión
+                  Editar reflexión
                 </Button>
-              </RevealBlock>
+              </section>
             ) : null}
 
-            {/* 5. Esta semana (contextual link to Week & Review, NO duplicate day strip or 168h bar) */}
-            <RevealBlock delay={0.18} className={styles.card}>
+            <section className={styles.card} aria-label="Tu semana">
               <div className={styles.sectionHead}>
                 <h3 className={styles.sectionTitle}>Tu semana</h3>
                 <Link href="/semana/revision" className={styles.goldLink}>
@@ -1708,33 +1912,27 @@ export function LifeHome({
               </div>
               <p className={styles.sub}>
                 {pendingGrouped.length > 0
-                  ? `${pendingGrouped.reduce((s, g) => s + g.count, 0)} sesiones pendientes de organizar. Ajusta lo que cambie.`
+                  ? `${pendingGrouped.reduce((s, g) => s + g.count, 0)} sesiones pendientes de ubicar.`
                   : absent
-                    ? 'Tu rutina está disponible. Puedes organizar fechas concretas cuando quieras.'
-                    : 'Consulta lo organizado y ajusta lo que cambie.'}
+                    ? 'Tu rutina habitual está lista. Los cambios se aplican solo a esta semana.'
+                    : 'Consulta tus fechas y ajusta lo que cambie.'}
               </p>
               {absent && onPrepare && !isPast ? (
-                <div style={{ display: 'grid', gap: 8 }}>
-                  <ButtonLink variant="secondary" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
-                    Consultar semana
-                  </ButtonLink>
-                  <Button variant="ghost" block loading={preparing} onClick={onPrepare}>
-                    {`Preparar semana (${shortWeekRange(weekStart)})`}
-                  </Button>
-                </div>
+                <Button variant="secondary" block loading={preparing} loadingLabel="Preparando…" onClick={onPrepare}>
+                  {`Preparar semana (${shortWeekRange(weekStart)})`}
+                </Button>
               ) : (
                 <ButtonLink variant="secondary" block href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}>
-                  {isPast ? 'Consultar semana' : 'Abrir semana'}
+                  Abrir semana
                 </ButtonLink>
               )}
-            </RevealBlock>
+            </section>
 
-            {/* 6. Other plans (compact, showing real stage clearly; PREPARING != ACTIVE) */}
             {activePlans.filter((p) => p.id !== leadPlan?.id).length > 0 ? (
-              <RevealBlock delay={0.2} className={styles.card}>
+              <section className={styles.card} aria-label="Otros planes">
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>
-                    {`Otros cambios (${activePlans.filter((p) => p.id !== leadPlan?.id).length})`}
+                    {`Otros planes (${activePlans.filter((p) => p.id !== leadPlan?.id).length})`}
                   </h3>
                   <Link href="/planes" className={styles.goldLink}>
                     Ver todos
@@ -1759,60 +1957,110 @@ export function LifeHome({
                               <span className={styles.rowTitle}>{plan.title}</span>
                               <span className={styles.rowMeta}>{stageLabel}</span>
                             </div>
-                            <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                            <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
                           </Link>
                         </li>
                       );
                     })}
                 </ul>
-              </RevealBlock>
+              </section>
             ) : null}
 
-            {/* 7. Tu dirección (ONLY when real persisted direction exists) */}
             {directionStatement ? (
-              <RevealBlock delay={0.22} className={styles.card}>
+              <section className={styles.card} aria-label="Tu dirección">
                 <p className={styles.kicker}>Tu dirección</p>
                 <p className={styles.directionQuote}>{directionStatement}</p>
                 <Link href="/proposito" className={styles.goldLink}>
                   Revisar mi dirección
                 </Link>
-              </RevealBlock>
+              </section>
             ) : null}
 
-            {/* 8. Autoconocimiento y ámbitos (compacto, sin duplicar matriz 4x3) */}
             {territorySummary ? (
-              <RevealBlock delay={0.24} className={styles.card}>
+              <section className={styles.card} aria-label="Autoconocimiento">
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Autoconocimiento</h3>
-                  <Link href="/explorar" className={styles.goldLink}>
-                    Ver ámbitos
+                  <Link href="/diagnostico?alcance=general" className={styles.goldLink}>
+                    Cuestionario
                   </Link>
                 </div>
                 <p className={styles.sub}>
                   {territorySummary.explored === territorySummary.total
-                    ? 'Tus cuatro ámbitos están explorados.'
+                    ? 'Tus cuatro ámbitos tienen respuestas registradas.'
                     : territorySummary.explored > 0 || territorySummary.inProgress > 0
                       ? `${territorySummary.explored} de ${territorySummary.total} ámbitos explorados.`
                       : 'Explora Mentalidad, Finanzas, Relaciones y Salud física a tu ritmo.'}
                 </p>
-                <div className={styles.inlineActionRow}>
-                  <ButtonLink variant="secondary" href="/explorar">
-                    Explorar ámbitos
-                  </ButtonLink>
-                  <Link href="/diagnostico?alcance=general" className={styles.orientSecondaryLink}>
-                    Cuestionario
-                  </Link>
-                </div>
-              </RevealBlock>
+                <ButtonLink variant="secondary" block href="/explorar">
+                  Explorar ámbitos
+                </ButtonLink>
+              </section>
             ) : null}
           </div>
         </div>
+
+        {/* On-demand Date Picker Sheet (replaces permanent weekly calendar & legend on Inicio) */}
+        <BottomSheet
+          open={datePickerOpen}
+          onOpenChange={setDatePickerOpen}
+          title="Elegir fecha"
+          description="Consulta otro día o abre tu semana completa."
+          actions={
+            <ButtonLink
+              variant="secondary"
+              block
+              href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}
+              onClick={() => setDatePickerOpen(false)}
+            >
+              Ir a Semana
+            </ButtonLink>
+          }
+        >
+          <LivingDateStrip
+            todayIso={today}
+            selectedDate={selectedDate}
+            onSelectDate={(iso) => {
+              handleSelectDate(iso);
+              setDatePickerOpen(false);
+            }}
+            summaries={calendarSummaries}
+            loading={summaryLoading}
+            error={summaryError}
+            onRetry={() => setSummaryBump((n) => n + 1)}
+            layoutContext="life-home-sheet"
+            viewMode={calView}
+            onViewModeChange={setCalView}
+            showLegend={false}
+          />
+        </BottomSheet>
+
+        {/* Direct Add Activity Sheet from Inicio (Precision #1) */}
+        <AddActivitySheet
+          open={addActivityOpen}
+          busy={addingActivity}
+          existingActivities={templateActivities}
+          onClose={() => setAddActivityOpen(false)}
+          onPickCatalog={(catalogKey, title, typeKey, incorporation) => {
+            void handleCreateActivityFromHome(title, typeKey, incorporation, catalogKey);
+          }}
+          onCreateCustom={(title, typeKey, incorporation) => {
+            void handleCreateActivityFromHome(title, typeKey, incorporation, null);
+          }}
+          onEditExisting={(id) => {
+            setAddActivityOpen(false);
+            router.push(`/semana?vista=habitual&actividad=${encodeURIComponent(id)}`);
+          }}
+        />
 
         <ActionRecordSheet
           open={Boolean(recordTarget)}
           target={recordTarget}
           todayIso={today}
           onClose={() => setRecordTarget(null)}
+          onConflict={() => {
+            setSummaryBump((n) => n + 1);
+            void onCalendarRefresh?.();
+          }}
           onSaved={(saved) => {
             const occ = saved.occurrenceKey?.trim() || 'default';
             setLocalRecords((prev) => {
@@ -1827,6 +2075,7 @@ export function LifeHome({
               });
               return next;
             });
+            pulseRecorded(`${saved.actionId}|${occ}`);
             setSummaryBump((n) => n + 1);
             void onCalendarRefresh?.();
           }}
@@ -1846,6 +2095,7 @@ export function LifeHome({
           onSaved={(saved) => {
             setTodayReflection(saved);
             setSummaryBump((n) => n + 1);
+            setFeedbackToast('Reflexión guardada');
           }}
         />
 
@@ -1854,31 +2104,65 @@ export function LifeHome({
           initialActivity={quickActivity}
           todayIso={today}
           selectedDate={selectedDate}
-          activities={Array.from(
-            new Map([
-              ...selectedAgenda.map((row) => [row.activityId, { id: row.activityId, name: cleanName(row.name) }] as const),
-              ...unquantifiedActivities.map((act) => [act.id, { id: act.id, name: cleanName(act.name) }] as const),
-            ]).values(),
-          )}
+          activities={quickActivitiesList}
+          planActions={quickPlanActionsList}
+          resolvePlanActionOccurrences={resolvePlanActionOccurrences}
           plans={activePlans.map((p) => ({ id: p.id, title: p.title }))}
           onClose={() => {
             setCaptureOpen(false);
             setQuickActivity(null);
           }}
-          onOpenReflection={() => setReflectionOpen(true)}
+          onConflict={() => {
+            setSummaryBump((n) => n + 1);
+            void onCalendarRefresh?.();
+          }}
           onLogged={(savedLog) => {
             if (savedLog.day === selectedDate) {
               setTodayLogs((prev) => [savedLog, ...prev]);
             }
             setSummaryBump((n) => n + 1);
+            setUndoState(null);
+            setFeedbackToast(`Registro guardado: ${savedLog.title}`);
+          }}
+          onPlanActionSaved={(saved) => {
+            setLocalRecords((prev) => {
+              const next = new Map(prev);
+              next.set(`${saved.actionId}|${saved.day}|${saved.occurrenceKey}`, {
+                actionId: saved.actionId,
+                day: saved.day,
+                occurrenceKey: saved.occurrenceKey,
+                status: saved.status,
+                note: saved.note,
+                revision: saved.revision ?? 0,
+              });
+              return next;
+            });
+            pulseRecorded(`${saved.actionId}|${saved.occurrenceKey}`);
+            setFeedbackToast(null);
+            setUndoState({
+              actionId: saved.actionId,
+              day: saved.day,
+              occurrenceKey: saved.occurrenceKey,
+              title: saved.title,
+              previousStatus: saved.previousStatus,
+              revision: saved.revision,
+            });
+            setSummaryBump((n) => n + 1);
+            void onCalendarRefresh?.();
           }}
         />
 
         {undoState ? (
           <Toast
-            message={`Registrada: ${undoState.title}`}
+            message={`Registro guardado: ${undoState.title}`}
             actionLabel="Deshacer"
             onAction={() => void handleUndoQuick()}
+          />
+        ) : feedbackToast ? (
+          <Toast
+            message={feedbackToast}
+            actionLabel="Cerrar"
+            onAction={() => setFeedbackToast(null)}
           />
         ) : null}
       </section>

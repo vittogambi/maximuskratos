@@ -143,26 +143,28 @@
 
 [data-mk-surface='questionnaire'] .dk-stage {
   background: transparent;
-}
-
-[data-mk-surface='questionnaire'] .dk-stage__body {
-  padding-inline: max(20px, env(safe-area-inset-left, 0px));
-}
-
-[data-mk-surface='questionnaire'] .dk-stage__nav {
-  background: rgba(12, 13, 16, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  padding-top: 14px;
-  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  max-width: none;
 }
 
 [data-mk-surface='questionnaire'] .dk-read,
 [data-mk-surface='questionnaire'] .dk-welcome,
 [data-mk-surface='questionnaire'] .dk-outro-body {
-  max-width: 600px;
+  max-width: 660px;
+  width: 100%;
   margin-inline: auto;
+  min-width: 0;
+}
+
+[data-mk-surface='questionnaire'] .dk-question {
+  width: 100%;
+  min-width: 0;
+}
+
+[data-mk-surface='questionnaire'] .dk-question__answers {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 2px;
 }
 
 [data-mk-surface='questionnaire'] .dk-read {
@@ -312,16 +314,41 @@
     var(--mk-canvas);
 }
 
+/* Restore native viewport scrolling on member surfaces so sticky side rail never cuts off */
+html:has([data-mk-surface='member']),
+html:has([data-mk-surface='member']) body {
+  overflow-x: visible;
+}
+
 /* Linear "Calmer Interface": chrome recedes behind working content */
 [data-mk-surface='member'] .mk-side-nav {
   background: var(--mk-chrome);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 0;
+  width: 100%;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
 }
 
 [data-mk-surface='member'] .mk-side-nav a {
   border-radius: 10px;
+  border-left: 0;
   color: var(--color-text-secondary);
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-mk-surface='member'] .mk-side-nav a:hover:not(.is-active) {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--color-text);
+  }
+}
+
+[data-mk-surface='member'] .mk-side-nav a:active {
+  transform: scale(0.98);
 }
 
 [data-mk-surface='member'] .mk-side-nav a.is-active {
@@ -1104,5 +1131,8 @@
 @media (prefers-reduced-motion: reduce) {
   [data-mk-surface='member'] .mk-side-nav a {
     transition: none;
+  }
+  [data-mk-surface='member'] .mk-side-nav a:active {
+    transform: none;
   }
 }

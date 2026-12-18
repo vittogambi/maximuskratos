@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowLeft, X } from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import {
   apiDiagnosticState,
@@ -14,6 +15,7 @@ import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeySynthesis, saveSynthesis } from '@/lib/journey-api';
 import { ambitoPathForTerritory, continuePastModule } from '@/lib/diagnostic-continue';
 import { AppIcon } from '@/components/app-icon';
+import { Logo } from '@/components/logo';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
 import { Button } from '@/components/ui/Button';
 import styles from './DiagnosticPlayer.module.css';
@@ -28,9 +30,8 @@ import {
 } from './QuestionCard';
 import { DiagnosticCross, type CrossActivity, type CrossDraft } from './DiagnosticCross';
 import { moduleIntroIcon } from './module-intro-icon';
-import { ProgressRail, questionnaireStageLabel } from './ProgressRail';
+import { presentProgress, ProgressRail, questionnaireStageLabel } from './ProgressRail';
 import { PlayerStage } from './PlayerStage';
-import { AreaSectionsRail } from './AreaSectionsRail';
 import { consumePlayerNav, playerBackTarget, playerNavEpoch, rememberPlayerNav } from './player-back';
 import { moduleDisplayTitle, moduleSectionIntro } from './section-copy';
 import { activityAnswer, activityCounts, activityDraftReady, activityField, activityLens, isIkigaiClose, type ActivityFieldName } from '@/features/diagnostic/activity-map';
@@ -211,13 +212,28 @@ function crossActivities(
   return [...byRef.values()];
 }
 
-export function DiagnosticPlayer() {
+function useIsDesktopPlayer(): boolean {
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  return isDesktop;
+}
+
+export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?: string } = {}) {
   const router = useRouter();
   const { status, refresh } = useAuthSession();
   const reduced = useReducedMotion();
+  const isDesktop = useIsDesktopPlayer();
   const [playerStatus, setPlayerStatus] = useState<PlayerStatus>('loading');
   const [state, setState] = useState<DiagnosticState | null>(null);
   const [selection, setSelection] = useState<ReturnType<typeof buildInitialSelection> | null>(null);
+  const [navDirection, setNavDirection] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
@@ -266,7 +282,7 @@ export function DiagnosticPlayer() {
     let cancelled = false;
     const epoch = playerNavEpoch();
 
-    apiDiagnosticState(token)
+    apiDiagnosticState(token, routeModuleSlug ? { module: routeModuleSlug } : undefined)
       .then((s) => {
         if (cancelled || epoch !== playerNavEpoch()) return;
         hydratedRef.current = true;
@@ -316,6 +332,11 @@ export function DiagnosticPlayer() {
     }
     setState(s);
     if (s.nextStep.type === 'question') {
+      const nextSlug = s.sessionState.currentModuleSlug;
+      if (routeModuleSlug && nextSlug && nextSlug !== routeModuleSlug) {
+        rememberPlayerNav(s, skipIntro);
+        router.replace(`/diagnostico/modulo/${nextSlug}/pregunta`);
+      }
       if (s.sessionState.isModuleStart && !skipIntro) {
         setPlayerStatus('module_intro');
       } else {
@@ -361,6 +382,7 @@ export function DiagnosticPlayer() {
   async function navigateAtQuestion(questionId: string) {
     const token = getAccessToken();
     if (!token) return;
+    setNavDirection(-1);
     setIsSubmitting(true);
     setError(null);
     try {
@@ -377,6 +399,7 @@ export function DiagnosticPlayer() {
   async function navigateIntroModule(moduleSlug: string) {
     const token = getAccessToken();
     if (!token) return;
+    setNavDirection(-1);
     setIsSubmitting(true);
     setError(null);
     try {
@@ -396,6 +419,7 @@ export function DiagnosticPlayer() {
 
   function handleGoBack() {
     if (isSubmitting || isExiting) return;
+    setNavDirection(-1);
     if (reveal?.kind === 'cross' && crossStep > 0) {
       setCrossStep(0);
       return;
@@ -454,6 +478,7 @@ export function DiagnosticPlayer() {
     const submittedId = state.nextStep.data.id;
     const wasRevisit = Boolean(state.nextStep.data.savedAnswer);
     const submittedSelection = selection;
+    setNavDirection(1);
     setIsSubmitting(true);
     setError(null);
     setLeaveUnsaved(false);
@@ -634,6 +659,7 @@ export function DiagnosticPlayer() {
 
   function handleStartModule() {
     if (!state || state.nextStep.type !== 'question') return;
+    setNavDirection(1);
     setSelection(buildInitialSelection(state.nextStep.data));
     setPlayerStatus('question');
     shownAtRef.current = Date.now();
@@ -731,11 +757,108 @@ export function DiagnosticPlayer() {
       ? 'Guardando…'
       : 'Continuar';
 
+  const answeredCount =
+    playerStatus === 'question'
+      ? (ss.areaSections?.find((section) => section.current)?.answered ?? null)
+      : null;
+  const globalProgress = presentProgress(ss.completionPct);
+  const questionTotal = ss.moduleQuestionCount;
+  const questionIndex = ss.currentQuestionIndex;
+  const hasCounter = playerStatus === 'question' && questionIndex != null && questionTotal != null && questionTotal > 0;
+  const asideBarPct =
+    hasCounter && answeredCount != null
+      ? Math.min(100, Math.max(0, Math.round((answeredCount / questionTotal!) * 100)))
+      : hasCounter
+        ? Math.min(100, Math.max(0, Math.round(((questionIndex! - 1) / questionTotal!) * 100)))
+        : globalProgress.width;
+  const asideIcon = moduleIntroIcon(ss.currentModuleSlug, ss.currentModuleIcon);
+
+  const desktopAside = isDesktop ? (
+    <>
+      <div className={styles.asideTop}>
+        <div className={styles.asideBrand}>
+          <Logo href="/panel" size="sm" mark="brand" markOnly />
+          <p className={styles.asideStage}>{questionnaireStageLabel(ss.currentModuleSlug)}</p>
+        </div>
+
+        <div className={styles.asideModuleCard}>
+          <div className={styles.asideModuleHead}>
+            {asideIcon ? (
+              <span className={styles.asideModuleIcon} aria-hidden="true">
+                <AppIcon name={asideIcon} size={18} />
+              </span>
+            ) : null}
+            <div>
+              {ss.currentModuleOrder != null && ss.totalModules > 0 ? (
+                <p className={styles.asideModuleOrder}>
+                  Módulo {ss.currentModuleOrder} de {ss.totalModules}
+                </p>
+              ) : null}
+              <p className={styles.asideModuleTitle}>
+                {moduleDisplayTitle(ss.currentModuleSlug, ss.currentModuleTitle)}
+              </p>
+            </div>
+          </div>
+
+          <div className={styles.asideProgressBlock}>
+            <div className={styles.asideMeterRow}>
+              <span>{hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}` : 'Introducción'}</span>
+              <span>
+                {hasCounter && answeredCount != null
+                  ? `${answeredCount} de ${questionTotal} respondidas`
+                  : globalProgress.amount}
+              </span>
+            </div>
+            <div
+              className={styles.asideTrack}
+              role="progressbar"
+              aria-valuenow={asideBarPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}. ${globalProgress.text}` : globalProgress.text}
+            >
+              <div className={styles.asideFill} style={{ width: `${asideBarPct}%` }} />
+            </div>
+            <p className={styles.asideGlobalNote}>
+              {hasCounter ? `Exploración total: ${globalProgress.amount}` : introMinutes ? `Tiempo estimado: ${introMinutes}` : globalProgress.text}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.asideActions}>
+        {reveal || canGoBack ? (
+          <Button
+            variant="secondary"
+            block
+            onClick={handleGoBack}
+            disabled={isSubmitting || isExiting || (!reveal && !canGoBack)}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Anterior</span>
+          </Button>
+        ) : null}
+        {playerStatus === 'question' || playerStatus === 'module_intro' ? (
+          <Button
+            variant="ghost"
+            block
+            onClick={() => void handleSaveAndExit()}
+            disabled={isSubmitting || isExiting}
+          >
+            <X size={16} aria-hidden="true" />
+            <span>Guardar y salir</span>
+          </Button>
+        ) : null}
+      </div>
+    </>
+  ) : null;
+
   return (
     <>
       <PlayerStage
         bodyRef={scrollRef}
         sectionsRail={null}
+        desktopAside={desktopAside}
         describedBy={asking && !reveal && !isValid ? 'dk-continue-hint' : undefined}
         note={
           reveal?.kind === 'cross'
@@ -757,16 +880,12 @@ export function DiagnosticPlayer() {
             : reveal ? handleRevealContinue : onIntro ? handleStartModule : handleSubmit,
           disabled: reveal?.kind === 'cross' ? !crossDraft?.ready || isSubmitting : reveal ? isSubmitting : onIntro ? false : !isValid || isSubmitting,
         }}
-        header={(
+        header={isDesktop ? null : (
           <ProgressRail
             pct={ss.completionPct}
             questionIndex={playerStatus === 'question' ? ss.currentQuestionIndex : undefined}
             questionTotal={playerStatus === 'question' ? ss.moduleQuestionCount : undefined}
-            answeredCount={
-              playerStatus === 'question'
-                ? (ss.areaSections?.find((section) => section.current)?.answered ?? null)
-                : undefined
-            }
+            answeredCount={answeredCount}
             contextLabel={questionnaireStageLabel(ss.currentModuleSlug)}
             exitLabel={playerStatus === 'question' || playerStatus === 'module_intro' ? 'Guardar y salir' : null}
             exitDisabled={isSubmitting || isExiting}
@@ -779,10 +898,11 @@ export function DiagnosticPlayer() {
         )}
       >
         <div className="dk-stage__frame">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" custom={navDirection}>
           {playerStatus === 'module_intro' && !reveal && (
             <motion.div
               key={`intro-${introKey}`}
+              custom={navDirection}
               className="dk-read dk-intro-body"
               variants={reduced ? undefined : moduleIntroVariants}
               initial={reduced ? false : 'initial'}
@@ -876,6 +996,7 @@ export function DiagnosticPlayer() {
           {asking && !reveal && (
             <motion.div
               key={currentQuestion.capture?.kind === 'activity' ? 'ikigai-activities' : currentQuestion.id}
+              custom={navDirection}
               variants={reduced ? undefined : questionScreenVariants}
               initial={reduced ? false : 'initial'}
               animate={reduced ? undefined : 'animate'}

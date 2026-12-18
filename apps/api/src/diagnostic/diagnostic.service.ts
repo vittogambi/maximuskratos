@@ -271,7 +271,7 @@ export class DiagnosticService {
 
   async getState(
     userId: string,
-    nav?: { atQuestionId?: string; afterQuestionId?: string; introModule?: string; territory?: string },
+    nav?: { atQuestionId?: string; afterQuestionId?: string; introModule?: string; moduleSlug?: string; territory?: string },
   ): Promise<{ sessionState: SessionStateDto; nextStep: NextStep }> {
     const session = await this.findActiveSession(userId);
     if (!session) {
@@ -624,7 +624,7 @@ export class DiagnosticService {
     sessionId: string,
     userId: string,
     completionPct?: number,
-    nav?: { atQuestionId?: string; afterQuestionId?: string; introModule?: string; territory?: string },
+    nav?: { atQuestionId?: string; afterQuestionId?: string; introModule?: string; moduleSlug?: string; territory?: string },
   ): Promise<{ sessionState: SessionStateDto; nextStep: NextStep }> {
     const session = await this.prisma.diagnosticSession.findUnique({
       where: { id: sessionId },
@@ -682,7 +682,11 @@ export class DiagnosticService {
       session.responses.filter((response) => isSettled(response)).map((response) => response.questionId),
     );
     const responseByQuestion = new Map(session.responses.map((response) => [response.questionId, response]));
-    const trail = visibleQuestionTrail(session.moduleProgress, responseByQuestion);
+    const navigableProgress = scopedProgress.filter((entry) => entry.status !== 'LOCKED');
+    const trail = visibleQuestionTrail(
+      navigableProgress.length > 0 ? navigableProgress : scopedProgress,
+      responseByQuestion,
+    );
     const navModes = [nav?.atQuestionId, nav?.afterQuestionId, nav?.introModule].filter(Boolean).length;
     if (navModes > 1) {
       throw new BadRequestException('Usa solo uno de at, after o introModule.');
@@ -706,6 +710,51 @@ export class DiagnosticService {
         responseByQuestion,
         nav,
       );
+    }
+    // Read-only resolution for direct /diagnostico/modulo/[moduleSlug]/pregunta access:
+    // strictly respects permissions, locked modules, and active scope without mutating DB.
+    if (nav?.moduleSlug) {
+      const requested = scopedProgress.find((entry) => entry.module.slug === nav.moduleSlug);
+      if (requested && requested.status !== 'LOCKED') {
+        const visibleInRequested = visibleModuleQuestions(requested.module.questions, responseByQuestion);
+        const firstUnanswered = visibleInRequested.find((q) => !settledIds.has(q.id));
+        const target = firstUnanswered ?? [...visibleInRequested].reverse().find((q) => settledIds.has(q.id)) ?? null;
+        if (target && !firstUnanswered) {
+          return this.buildNavigationState(
+            session,
+            completionPct,
+            settledIds,
+            trail,
+            responseByQuestion,
+            { atQuestionId: target.id },
+          );
+        }
+        if (firstUnanswered) {
+          const answeredInRequested = visibleInRequested.filter((q) => settledIds.has(q.id)).length;
+          if (answeredInRequested === 0) {
+            return this.buildIntroModuleState(
+              session,
+              completionPct,
+              settledIds,
+              trail,
+              responseByQuestion,
+              requested.module.slug,
+            );
+          }
+          const idx = visibleInRequested.findIndex((q) => q.id === firstUnanswered.id);
+          const prevSettled = idx > 0 ? visibleInRequested[idx - 1] : null;
+          if (prevSettled && settledIds.has(prevSettled.id)) {
+            return this.buildNavigationState(
+              session,
+              completionPct,
+              settledIds,
+              trail,
+              responseByQuestion,
+              { afterQuestionId: prevSettled.id },
+            );
+          }
+        }
+      }
     }
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -937,7 +986,7 @@ export class DiagnosticService {
       question.filledActivities = notes.map((note) => note.sourceRef);
     }
 
-    const navMeta = questionNavMeta(trail, nextQuestion.id);
+    const navMeta = questionNavMeta(trail, nextQuestion.id, settledIds);
     question.previousQuestionId = navMeta.previousQuestionId;
     question.isFirstInModule = navMeta.isFirstInModule;
 
@@ -1081,7 +1130,7 @@ export class DiagnosticService {
       response?.revision ?? 0,
     );
     question.savedAnswer = savedAnswerFromResponse(response);
-    const navMeta = questionNavMeta(trail, targetQuestion.id);
+    const navMeta = questionNavMeta(trail, targetQuestion.id, settledIds);
     question.previousQuestionId = navMeta.previousQuestionId;
     question.isFirstInModule = navMeta.isFirstInModule;
 
@@ -1212,7 +1261,7 @@ export class DiagnosticService {
       response?.revision ?? 0,
     );
     question.savedAnswer = savedAnswerFromResponse(response);
-    const navMeta = questionNavMeta(trail, target.id);
+    const navMeta = questionNavMeta(trail, target.id, settledIds);
     question.previousQuestionId = navMeta.previousQuestionId;
     question.isFirstInModule = navMeta.isFirstInModule;
     const enteringFreshModule = Boolean(nav.afterQuestionId && navMeta.isFirstInModule && !question.savedAnswer);

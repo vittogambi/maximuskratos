@@ -1,7 +1,7 @@
 .page {
   display: grid;
   gap: 24px;
-  max-width: 1080px;
+  max-width: var(--mk-page-max-wide, 1120px);
   margin: 0 auto;
   padding-bottom: 32px;
 }

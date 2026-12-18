@@ -118,14 +118,26 @@ export function visibleQuestionTrail(
 export function questionNavMeta(
   trail: { id: string; moduleSlug?: string }[],
   questionId: string,
+  settledIds?: Set<string>,
 ): { previousQuestionId: string | null; isFirstInModule: boolean } {
   const index = trail.findIndex((item) => item.id === questionId);
   if (index < 0) return { previousQuestionId: null, isFirstInModule: false };
-  const previous = index > 0 ? trail[index - 1] : null;
+  const immediatePrevious = index > 0 ? trail[index - 1] : null;
   const current = trail[index]!;
+  let previousNavigable: { id: string; moduleSlug?: string } | null = immediatePrevious;
+  if (settledIds) {
+    previousNavigable = null;
+    for (let i = index - 1; i >= 0; i -= 1) {
+      const candidate = trail[i];
+      if (candidate && settledIds.has(candidate.id)) {
+        previousNavigable = candidate;
+        break;
+      }
+    }
+  }
   return {
-    previousQuestionId: previous?.id ?? null,
-    isFirstInModule: !previous || previous.moduleSlug !== current.moduleSlug,
+    previousQuestionId: previousNavigable?.id ?? null,
+    isFirstInModule: !immediatePrevious || immediatePrevious.moduleSlug !== current.moduleSlug,
   };
 }
 

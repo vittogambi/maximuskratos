@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useLayoutEffect, useState, type ReactNode, Suspense } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, Suspense } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { AppTopBar } from './AppTopBar';
 import { BottomTabBar } from './BottomTabBar';
@@ -9,6 +9,7 @@ import { MemberSideNav } from './MemberSideNav';
 import { ScrollMemory } from './ScrollMemory';
 import { LeaveGuardProvider } from './LeaveGuard';
 import { MkMotionProvider } from '@/components/motion/MkMotion';
+import { MemberLoading } from '@/components/member/MemberState';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
 import { refreshAccessOnce } from '@/lib/api';
@@ -16,16 +17,76 @@ import { getAccessToken } from '@/lib/auth/auth-storage';
 import { foundationSkipsCinematicWelcome, readFoundationAccess } from '@/lib/foundation-access';
 import { shouldHoldWelcomeOnHome, shouldOpenWelcome } from '@/lib/welcome';
 import '@/styles/human-mastery.css';
+import styles from './AppShell.module.css';
+
+function normalizeNavTarget(href: string): string {
+  try {
+    const url = new URL(href, 'http://local');
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return href;
+  }
+}
 
 function AppShellInner({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchString = searchParams.toString();
+  const currentLocationKey = `${pathname}${searchString ? `?${searchString}` : ''}`;
   const { status, user } = useAuthSession();
   const member = canUseMemberProduct(user);
   const stage = pathname === '/panel';
   const flow = pathname.startsWith('/semana/organizar');
   const [foundationCheck, setFoundationCheck] = useState<'pending' | 'confirmed' | 'open'>('pending');
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const pendingTimerRef = useRef<number | null>(null);
+
+  const clearPendingNav = useCallback(() => {
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+    setPendingHref(null);
+  }, []);
+
+  const beginNav = useCallback(
+    (href: string) => {
+      const target = normalizeNavTarget(href);
+      if (target === currentLocationKey) {
+        clearPendingNav();
+        return;
+      }
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+      setPendingHref(target);
+      // Safety net so cancelled/errored navigations can never strand an indicator.
+      pendingTimerRef.current = window.setTimeout(() => {
+        pendingTimerRef.current = null;
+        setPendingHref(null);
+      }, 8000);
+    },
+    [currentLocationKey, clearPendingNav],
+  );
+
+  // Clear pending navigation state whenever route or query params settle, or on history/tab recovery.
+  useEffect(() => {
+    clearPendingNav();
+  }, [currentLocationKey, clearPendingNav]);
+
+  useEffect(() => {
+    const onRecover = () => clearPendingNav();
+    window.addEventListener('popstate', onRecover);
+    document.addEventListener('visibilitychange', onRecover);
+    return () => {
+      window.removeEventListener('popstate', onRecover);
+      document.removeEventListener('visibilitychange', onRecover);
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+    };
+  }, [clearPendingNav]);
 
   useLayoutEffect(() => {
     if (status !== 'guest') return;
@@ -146,9 +207,18 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
   if (status === 'loading' || holdWelcome || waitWelcomeDecision) {
     return (
-      <div className="mk-app-shell">
-        <div className="mk-app-loading">
-          <span className="auth-spinner" aria-hidden />
+      <div data-mk-surface="member" className="mk-app-shell mk-app-shell--flat">
+        <div className={styles.shellSkeletonSide} aria-hidden="true">
+          <span className={styles.shellSkeletonLine} style={{ width: '48px', height: '32px' }} />
+          <span className={styles.shellSkeletonLine} />
+          <span className={styles.shellSkeletonLine} />
+          <span className={styles.shellSkeletonLine} />
+          <span className={styles.shellSkeletonLine} />
+        </div>
+        <div className="mk-app-main">
+          <main className="mk-app-content">
+            <MemberLoading label="Cargando tu espacio" lines={3} />
+          </main>
         </div>
       </div>
     );
@@ -165,6 +235,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
         ? 'immersive'
         : 'operational';
 
+  const routeSegmentKey = `/${pathname.split('/').filter(Boolean)[0] ?? 'panel'}`;
+
   return (
     <MkMotionProvider>
       <LeaveGuardProvider>
@@ -174,13 +246,22 @@ function AppShellInner({ children }: { children: ReactNode }) {
           data-mk-family={surfaceFamily}
           className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
         >
-          <MemberSideNav />
+          {pendingHref ? (
+            <div className={styles.navProgress} role="status" aria-live="polite" aria-label="Cargando sección">
+              <div className={styles.navProgressBar} />
+            </div>
+          ) : null}
+          <div className={styles.sideRail}>
+            <MemberSideNav pendingHref={pendingHref} onNavigateStart={beginNav} />
+          </div>
           <div className="mk-app-main">
             <AppTopBar />
             <main className="mk-app-content">
-              {children}
+              <div key={routeSegmentKey} className={styles.routeFrame}>
+                {children}
+              </div>
             </main>
-            <BottomTabBar />
+            <BottomTabBar pendingHref={pendingHref} onNavigateStart={beginNav} />
           </div>
         </div>
       </LeaveGuardProvider>

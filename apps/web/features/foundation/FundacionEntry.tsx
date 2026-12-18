@@ -94,23 +94,84 @@ export function FundacionEntry() {
 
   if (mode === 'mismatch' || mode === 'error') {
     return (
-      <main data-ready="0" style={{ minHeight: '100dvh', padding: 24 }}>
-        <h1>{mode === 'mismatch' ? 'Esta copia no coincide con la API' : 'No se pudo comprobar el acceso'}</h1>
-        <p>
-          {mode === 'mismatch'
-            ? 'El candidato web está encendido y el acceso de fundación no responde. No se abre el producto anterior.'
-            : 'Fallo de red o de configuración. Vuelve a intentar.'}
-        </p>
+      <main
+        data-ready="0"
+        data-mk-surface="member"
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          padding: 24,
+          background: 'var(--mk-canvas, #101113)',
+          color: 'var(--color-text, #f3f0ea)',
+        }}
+      >
+        <section
+          role="alert"
+          style={{
+            width: 'min(440px, 100%)',
+            display: 'grid',
+            gap: 12,
+            padding: 24,
+            borderRadius: 18,
+            background: 'var(--mk-surface, #17191c)',
+            boxShadow: 'var(--mk-elev-1)',
+          }}
+        >
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650 }}>
+            {mode === 'mismatch' ? 'Esta copia no coincide con la API' : 'No pudimos comprobar tu acceso'}
+          </h1>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--color-text-secondary, #b8bac0)' }}>
+            {mode === 'mismatch'
+              ? 'El servidor local de Fundación no coincide con esta copia web.'
+              : 'Hubo un problema de conexión al preparar tu rutina. Inténtalo de nuevo.'}
+          </p>
+          {mode === 'error' ? (
+            <button
+              type="button"
+              onClick={() => setMode('loading')}
+              style={{
+                minHeight: 46,
+                padding: '10px 16px',
+                borderRadius: 12,
+                border: 0,
+                background: 'var(--color-action, #be202d)',
+                color: '#fff',
+                font: 'inherit',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Reintentar
+            </button>
+          ) : null}
+        </section>
       </main>
     );
   }
 
   if (mode !== 'wizard' || !token) {
     return (
-      <main data-ready="0" style={{ minHeight: '100dvh' }}>
-        <p className="auth-loading" style={{ padding: 24 }}>
-          Preparando tu fundación
-        </p>
+      <main
+        data-ready="0"
+        data-mk-surface="member"
+        aria-busy="true"
+        aria-live="polite"
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          padding: 24,
+          background: 'var(--mk-canvas, #101113)',
+          color: 'var(--color-text, #f3f0ea)',
+        }}
+      >
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
+          <span className="auth-spinner" aria-hidden="true" />
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-secondary, #b8bac0)' }}>
+            {mode === 'leaving' ? 'Abriendo tu semana…' : 'Preparando tu rutina…'}
+          </p>
+        </div>
       </main>
     );
   }

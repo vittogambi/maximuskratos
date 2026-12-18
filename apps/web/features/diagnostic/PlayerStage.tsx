@@ -1,8 +1,10 @@
 'use client';
 
-import type { ReactNode, Ref } from 'react';
+import { useEffect, type ReactNode, type Ref } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/utils/cn';
+import styles from './PlayerStage.module.css';
 
 type Action = {
   label: string;
@@ -12,6 +14,7 @@ type Action = {
 
 type Props = {
   header: ReactNode;
+  desktopAside?: ReactNode;
   children: ReactNode;
   primary: Action;
   /** Section progress row above the primary button. */
@@ -23,28 +26,65 @@ type Props = {
   bodyRef?: Ref<HTMLDivElement>;
 };
 
-/** Header, scrolling body, stable bottom bar. Screens do not place their own button. */
-export function PlayerStage({ header, children, primary, sectionsRail, describedBy, note, bodyRef }: Props) {
+/** Header, scrolling body, stable bottom bar. Adapts to intentional 2-col layout on desktop (>=1024px). */
+export function PlayerStage({
+  header,
+  desktopAside,
+  children,
+  primary,
+  sectionsRail,
+  describedBy,
+  note,
+  bodyRef,
+}: Props) {
+  // Keep CTA reachable above mobile virtual keyboard without breaking desktop height.
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!vv) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const keyboardOpen = vv.height < window.innerHeight - 90;
+      if (keyboardOpen) {
+        root.style.setProperty('--dk-vv-height', `${Math.round(vv.height)}px`);
+      } else {
+        root.style.removeProperty('--dk-vv-height');
+      }
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+      root.style.removeProperty('--dk-vv-height');
+    };
+  }, []);
+
   return (
-    <main className="dk-stage">
-      <div className="dk-stage__header">{header}</div>
-      <div className="dk-stage__body" ref={bodyRef}>
-        {children}
-      </div>
-      <div className="dk-stage__nav">
-        {sectionsRail}
-        <Button
-          variant="primary"
-          size="lg"
-          block
-          onClick={primary.onClick}
-          disabled={primary.disabled}
-          aria-describedby={describedBy}
-        >
-          {primary.label}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Button>
-        <p className="dk-stage__note">{note ?? ''}</p>
+    <main className={cn('dk-stage', styles.stage, desktopAside && styles.stageWithAside)}>
+      {desktopAside ? <aside className={styles.desktopAside} aria-label="Contexto del cuestionario">{desktopAside}</aside> : null}
+      <div className={cn('dk-stage__header', styles.mobileHeader)}>{header}</div>
+      <div className={styles.mainColumn}>
+        <div className={cn('dk-stage__body', styles.body)} ref={bodyRef}>
+          <div className={styles.bodyInner}>{children}</div>
+        </div>
+        <div className={cn('dk-stage__nav', styles.nav)}>
+          <div className={styles.navInner}>
+            {sectionsRail}
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              onClick={primary.onClick}
+              disabled={primary.disabled}
+              aria-describedby={describedBy}
+            >
+              {primary.label}
+              <ArrowRight size={18} aria-hidden="true" />
+            </Button>
+            <p className="dk-stage__note">{note ?? ''}</p>
+          </div>
+        </div>
       </div>
     </main>
   );

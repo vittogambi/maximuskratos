@@ -86,6 +86,15 @@
   background: rgba(221, 184, 120, 0.09);
 }
 
+.pending {
+  color: var(--mk-gold, #d9b87b);
+  background: rgba(221, 184, 120, 0.06);
+}
+
+.tab:active {
+  transform: scale(0.96);
+}
+
 .indicator {
   position: absolute;
   top: 4px;
@@ -199,6 +208,10 @@
   .dock,
   .tab {
     transition: none;
+  }
+
+  .tab:active {
+    transform: none;
   }
 
   .dockCompact {

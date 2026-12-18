@@ -10,6 +10,7 @@ import {
   withFocusTerritory,
   withoutFocusTerritory,
 } from '../src/diagnostic/diagnostic-territory';
+import { questionNavMeta } from '../src/diagnostic/player-navigation';
 
 describe('diagnostic-territory', () => {
   it('parses known territories', () => {
@@ -90,5 +91,29 @@ describe('diagnostic-territory', () => {
     const general = withoutFocusTerritory(focused);
     expect(readFocusTerritory(general)).toBeNull();
     expect(general.source).toBe('panel');
+  });
+
+  it('only points previousQuestionId to settled navigable questions (direct e-aud-s3 access and exceptions)', () => {
+    const trail = [
+      { id: 's1-q1', moduleSlug: 'e-aud-s1' },
+      { id: 's2-q1', moduleSlug: 'e-aud-s2' },
+      { id: 's3-q1', moduleSlug: 'e-aud-s3' },
+      { id: 's3-q2', moduleSlug: 'e-aud-s3' },
+    ];
+    // Entering e-aud-s3 directly with s1/s2 unanswered: previousQuestionId must be null (no 400 on Back)
+    expect(questionNavMeta(trail, 's3-q1', new Set())).toEqual({
+      previousQuestionId: null,
+      isFirstInModule: true,
+    });
+    // After answering or settling an exception on s3-q1, Back from s3-q2 returns s3-q1
+    expect(questionNavMeta(trail, 's3-q2', new Set(['s3-q1']))).toEqual({
+      previousQuestionId: 's3-q1',
+      isFirstInModule: false,
+    });
+    // When s1-q1 was settled (e.g. exception) but s2-q1 was not, Back from s3-q1 skips unsettled s2-q1
+    expect(questionNavMeta(trail, 's3-q1', new Set(['s1-q1']))).toEqual({
+      previousQuestionId: 's1-q1',
+      isFirstInModule: true,
+    });
   });
 });

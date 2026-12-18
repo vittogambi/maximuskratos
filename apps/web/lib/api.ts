@@ -696,6 +696,7 @@ export type DiagnosticStateQuery = {
   at?: string;
   after?: string;
   introModule?: string;
+  module?: string;
 };
 
 export async function apiDiagnosticState(
@@ -706,6 +707,7 @@ export async function apiDiagnosticState(
   if (query?.at) params.set('at', query.at);
   if (query?.after) params.set('after', query.after);
   if (query?.introModule) params.set('introModule', query.introModule);
+  if (query?.module) params.set('module', query.module);
   const suffix = params.toString() ? `?${params.toString()}` : '';
   const res = await fetchAuthed(accessToken, `/api/v1/diagnostic/state${suffix}`);
   if (!res.ok) throw new Error(await parseError(res));

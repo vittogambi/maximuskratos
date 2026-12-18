@@ -700,6 +700,26 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     setPreparingWeek(false);
   }
 
+  async function refreshLifeFromHome() {
+    const access = getAccessToken();
+    if (!access) return;
+    const [tplRes, snapRes] = await Promise.all([
+      fetchAuthed(access, '/api/v1/life/template').catch(() => null),
+      fetchAuthed(access, '/api/v1/life/snapshot').catch(() => null),
+    ]);
+    if (tplRes?.ok) {
+      const tpl = (await tplRes.json()) as TemplateResponse;
+      setLifeTemplate(tpl);
+      setHabit(habitualHomeSummary(tpl));
+      setHabitError(false);
+    }
+    if (snapRes?.ok) {
+      const snap = (await snapRes.json()) as SnapshotResponse;
+      setLifeSnapshot(snap);
+      setLifeWeekError(false);
+    }
+  }
+
   // V7-A: Unify Inicio — whenever the member has their real Life template & projection,
   // ALWAYS render the single living LifeHome (with or without active plans, direction, or diagnostics),
   // so activating a plan NEVER drops Mi día / agenda or swaps to the legacy matrix board.
@@ -772,6 +792,8 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
               inProgress: inProgressCount,
               total: data.matrix.length || 4,
             }}
+            templateActivities={lifeTemplate.activities}
+            onLifeRefresh={refreshLifeFromHome}
             onCalendarRefresh={() => {
               const token = getAccessToken();
               if (token) return refreshWeek(token);

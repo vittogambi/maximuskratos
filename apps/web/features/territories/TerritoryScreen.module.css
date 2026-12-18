@@ -3,7 +3,7 @@
 .territoryPage {
   display: grid;
   gap: 22px;
-  max-width: 960px;
+  max-width: var(--mk-page-max-wide, 1120px);
   margin: 0 auto;
   padding-bottom: 36px;
 }
