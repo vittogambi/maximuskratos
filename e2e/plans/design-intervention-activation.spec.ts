@@ -10,6 +10,7 @@ const SHOTS = join(process.cwd(), 'docs/ui/evidence/fase-2-after');
 test.skip(!configured, 'Set MK_BROWSER_WEB to the local audit web (default 127.0.0.1:3010)');
 
 test('diseña y D9: crear plan, activar, registrar en Semana, bloquear mutación in-place y ajustar versionado en revisión', async ({ page, request }) => {
+  test.setTimeout(240_000);
   mkdirSync(SHOTS, { recursive: true });
   const email = `planes.d9.${Date.now()}@fixtures.mk.invalid`;
   const password = 'Recorrido2026';
@@ -103,6 +104,15 @@ test('diseña y D9: crear plan, activar, registrar en Semana, bloquear mutación
   await expect(page.getByText('1 de 1')).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: join(SHOTS, 'm-390-semana-plan-registrado.png'), fullPage: false });
 
+  // Preparación MEN-A1 mientras la semana sigue abierta: guardar, recargar y conservar el texto.
+  await page.goto(`${BASE}/planes/${planId}/preparar`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Prepara tus prioridades' })).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel('¿Qué quieres dejar avanzado?').first().fill('Dejar escrita la prioridad de esta semana');
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.getByText('Borrador guardado.')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('¿Qué quieres dejar avanzado?').first()).toHaveValue('Dejar escrita la prioridad de esta semana');
+
   // 4. Verify D9 API guard: PATCH /journey/actions/:id on active intervention plan MUST return 409
   const calRes = await request.get(`${API}/api/v1/journey/calendar`, { headers });
   const cal = (await calRes.json()) as {
@@ -154,4 +164,21 @@ test('diseña y D9: crear plan, activar, registrar en Semana, bloquear mutación
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, 'd-1440-ficha.png'), fullPage: false });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/planes/${planId}/preparar`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Prepara tus prioridades' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Esta semana ya cerró. Lo acordado queda como referencia.')).toBeVisible();
+  await expect(page.getByText('Dejar escrita la prioridad de esta semana')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guardar borrador' })).toHaveCount(0);
+
+  await page.goto(`${BASE}/planes/${planId}/logro`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Registrar un logro' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Qué tipo de evidencia tienes')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar el logro y cerrar el plan' })).toHaveCount(0);
+
+  await page.goto(`${BASE}/planes/${planId}/mantener`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Pasar a mantenimiento' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('checkbox', { name: 'Mantener sin acciones programadas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pasar a mantenimiento' })).toBeEnabled();
 });

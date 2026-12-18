@@ -10,9 +10,9 @@ async function shot(page: Page, name: string) {
 
 async function startFresh(page: Page) {
   await page.goto('/ikigai/empezar', { waitUntil: 'networkidle' });
-  const anew = page.getByRole('button', { name: 'Empezar de nuevo' });
-  if (await anew.isVisible()) {
-    await anew.click();
+  const anew = page.getByRole('button', { name: /Empezar de nuevo|Empezar otra exploración|Empezar una exploración nueva/ });
+  if (await anew.first().isVisible().catch(() => false)) {
+    await anew.first().click();
   } else {
     await page.getByRole('button', { name: 'Empezar', exact: true }).click();
   }
@@ -83,7 +83,7 @@ test('landing CTA opens the player without a false purpose claim', async ({ page
   await expect(page.getByText('Versión en revisión').first()).toBeVisible();
   await page.getByRole('link', { name: 'Empezar mi mapa' }).first().click();
   await page.waitForURL(/\/ikigai\/empezar/i, { timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'Empieza por ordenar las piezas.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Descubre conexiones.' })).toBeVisible();
   await expect(page.getByText('Versión en revisión')).toBeVisible();
   await expect(page.getByText('Mi propósito es')).toHaveCount(0);
 });
@@ -146,8 +146,8 @@ test('happy path builds a direction map', async ({ page }) => {
     await page.getByRole('radio', { name: 'De acuerdo', exact: true }).click();
     await page.getByRole('button', { name: i === 5 ? 'Guardar mi mapa' : 'Continuar' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Esto es lo que construiste.' })).toBeVisible();
-  await expect(page.getByText('Las piezas que la forman')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que empieza a tomar sentido.' })).toBeVisible();
+  await expect(page.getByText('Las ideas que conecta')).toBeVisible();
   await expect(page.getByText('Según tus respuestas')).toBeVisible();
   await expect(page.locator('.ik-rcard--lead .ik-rpieces li')).toHaveCount(4);
   await expect(page.getByText('purpose_score')).toHaveCount(0);
@@ -163,7 +163,7 @@ test('happy path builds a direction map', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar la prueba' }).click();
   await expect(page.getByText('Quedó guardada.')).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Esto es lo que construiste.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que empieza a tomar sentido.' })).toBeVisible();
   await expect(page.locator('#exp-focus')).toHaveValue('Si realmente disfruto enseñar esto de forma sostenida');
 });
 
@@ -284,7 +284,7 @@ test('reopen creates another revision after edit', async ({ page }) => {
     await page.getByRole('radio', { name: 'De acuerdo', exact: true }).click();
     await page.getByRole('button', { name: i === 5 ? 'Guardar mi mapa' : 'Continuar' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Esto es lo que construiste.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que empieza a tomar sentido.' })).toBeVisible();
 });
 
 test('resume incomplete session from the same device', async ({ page }) => {
@@ -297,7 +297,7 @@ test('resume incomplete session from the same device', async ({ page }) => {
   await page.goto('/ikigai/empezar');
   await expect(page.getByText('Ya tienes un mapa empezado')).toBeVisible();
   await shot(page, '00-inicio');
-  const resume = page.getByRole('button', { name: 'Continuar donde quedé' });
+  const resume = page.getByRole('button', { name: 'Continuar mi exploración' });
   const box = await resume.boundingBox();
   expect(box?.width).toBeGreaterThan(300);
   await resume.click();
@@ -323,19 +323,20 @@ test('a simulated complete failure stays recoverable', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Guardar mi mapa' })).toBeEnabled();
   await page.unroute('**/ikigai/sessions/**/complete');
   await page.getByRole('button', { name: 'Guardar mi mapa' }).click();
-  await expect(page.getByRole('heading', { name: 'Esto es lo que construiste.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que empieza a tomar sentido.' })).toBeVisible();
 });
 
 test('exit confirms that progress is saved', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByRole('heading', { name: /actividades te hacen sentir interesado/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Salir' }).click();
+  const leave = page.getByRole('banner').getByRole('button', { name: 'Salir' });
+  await leave.click();
   await expect(page.getByRole('heading', { name: '¿Salir por ahora?' })).toBeVisible();
   await expect(page.getByText('Tu avance queda guardado y puedes continuar después.')).toBeVisible();
   await page.getByRole('button', { name: 'Seguir aquí' }).click();
   await expect(page.getByRole('heading', { name: /actividades te hacen sentir interesado/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Salir' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Salir' }).click({ force: true });
+  await leave.click();
+  await page.getByLabel('¿Salir por ahora?').getByRole('button', { name: 'Salir' }).click();
   await page.waitForURL(/\/ikigai\/empezar/i, { timeout: 20_000 });
   await expect(page.getByText('Ya tienes un mapa empezado')).toBeVisible();
 });

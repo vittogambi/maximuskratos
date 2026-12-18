@@ -175,12 +175,12 @@ describe('Diseña solo con Descubre', () => {
     expect(items[0]!.templateId).toBe('MEN-B1');
     expect(items.map((row) => row.templateId)).toEqual(['MEN-B1', 'MEN-B2']);
     expect(items[0]!.reasons[0]).toContain('lectura que reconociste');
-    expect(items[0]!.reasons[1]).toContain('Avanzar algo que estoy postergando');
+    expect(items[0]!.reasons[1]).toContain('Avanzar en algo pendiente');
 
     const chosen = await patch(owner.token, 'mentalidad', created.planId, { section: 'strategy', strategy: { kind: 'CATALOG', templateId: 'MEN-B2', focusText: 'Cambiar de trabajo', stageDefinition: null } });
     expect(chosen.readiness.missing.map((row) => row.code)).toContain('STAGE');
     const staged = await patch(owner.token, 'mentalidad', created.planId, { section: 'strategy', strategy: { kind: 'CATALOG', templateId: 'MEN-B2', focusText: 'Cambiar de trabajo', stageDefinition: 'Saber si me quedo o me voy' } });
-    expect(staged.actions[0]!.title).toBe('Anota qué información falta, cómo conseguirla y cuándo volver a mirarla.');
+    expect(staged.actions[0]!.title).toBe('Anota qué información te falta, cómo puedes conseguirla y cuándo volverás a revisar la decisión.');
     const minimum = staged.actions.map((row) => ({ ...row, usesMinimum: true, schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 15 } }));
     const done = await finishWeek(owner.token, 'mentalidad', staged, minimum, { protectNote: 'Los domingos con mi familia' });
     expect(done.readiness.ready).toBe(true);

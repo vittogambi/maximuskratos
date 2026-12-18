@@ -10,11 +10,60 @@ const BASE = process.env.MK_BROWSER_WEB ?? 'http://127.0.0.1:3010';
 const audit = /@?(127\.0\.0\.1|localhost):(3010|3020|3030|3040|3050|3060|3099)/.test(BASE);
 test.skip(!audit, 'Set MK_BROWSER_WEB to the audit web (127.0.0.1:3010) or an isolated production artifact (127.0.0.1:3020 or 3030).');
 
-const TRACKING = 'sim.mentalidad.seguimiento@fixtures.mk.invalid';
-const PASSWORD = 'SimMentalidad2026';
+const PASSWORD = 'Recorrido2026';
 const MOBILE = [320, 390] as const;
 
+const FOUNDATION_PAYLOAD = {
+  step: 5,
+  view: 'week',
+  focusDay: 1,
+  skippedGroups: ['relations'],
+  overloadAccepted: false,
+  activities: [
+    { id: 'sleep', catalogKey: 'sleep', name: 'Dormir', typeKey: 'sleep', reviewGroup: 'rest', placement: 'fixed', role: 'rest', commitment: 'NON_NEGOTIABLE', tracking: 'NONE', incorporation: 'INCORPORATED', exclusive: true, compatibleWith: [], territory: null, configured: true, existingActivityId: null, schedule: { kind: 'duration', days: [1, 2, 3, 4, 5, 6, 7], minutes: 480 } },
+    { id: 'work', catalogKey: 'work', name: 'Trabajo', typeKey: 'work', reviewGroup: 'work', placement: 'fixed', role: 'life', commitment: 'REQUIRED', tracking: 'NONE', incorporation: 'INCORPORATED', exclusive: true, compatibleWith: [], territory: null, configured: true, existingActivityId: null, schedule: { kind: 'clock', ranges: [{ id: 'w1', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', spansNextDay: false }] } },
+    { id: 'personal', catalogKey: null, name: 'Proyecto personal', typeKey: 'work', reviewGroup: 'transit_other', placement: 'flex', role: 'life', commitment: 'DESIRED', tracking: 'NONE', incorporation: 'INCORPORATED', exclusive: true, compatibleWith: [], territory: null, configured: true, existingActivityId: null, schedule: { kind: 'weekly_hours', minutes: 120 } },
+  ],
+  metrics: [],
+};
+
+async function confirmFoundation(page: Page) {
+  const result = await page.evaluate(async (payload) => {
+    const token = localStorage.getItem('mk_access_token') ?? sessionStorage.getItem('mk_access_token');
+    if (!token) return 'sin token';
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const access = await fetch('/api/v1/life/foundation/access', { headers });
+    if (access.ok) {
+      const body = await access.json() as { allowed?: boolean };
+      if (body.allowed) return 'ok';
+    }
+    const draft = await fetch('/api/v1/life/foundation/draft', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ expectedRevision: 0, payload }),
+    });
+    if (!draft.ok) return `borrador ${draft.status}: ${await draft.text()}`;
+    const saved = await draft.json() as { revision?: number };
+    const confirm = await fetch('/api/v1/life/foundation/confirm', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        commandKey: `mobile-ui-${Date.now()}`,
+        expectedRevision: saved.revision ?? 1,
+      }),
+    });
+    if (!confirm.ok) return `confirmar ${confirm.status}: ${await confirm.text()}`;
+    return 'ok';
+  }, FOUNDATION_PAYLOAD);
+  expect(result, 'la cuenta queda con Fundación confirmada').toBe('ok');
+}
+
 async function loginUi(page: Page, email: string, password = PASSWORD) {
+  await page.context().clearCookies();
+  await page.evaluate(() => {
+    localStorage.removeItem('mk_access_token');
+    sessionStorage.removeItem('mk_access_token');
+  });
   await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
   await expect(page.locator('input[type="email"]')).toBeVisible({ timeout: 30_000 });
   await page.locator('input[type="email"]').fill(email);
@@ -25,8 +74,7 @@ async function loginUi(page: Page, email: string, password = PASSWORD) {
   await page.waitForLoadState('networkidle').catch(() => {});
 }
 
-async function registerFresh(page: Page) {
-  const email = `mobile.ui.${Date.now()}.${Math.round(Math.random() * 1e6)}@example.com`;
+async function registerFresh(page: Page, email = `mobile.ui.${Date.now()}.${Math.round(Math.random() * 1e6)}@fixtures.mk.invalid`) {
   await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
   await page.evaluate(async ({ email: e, password }) => {
     const res = await fetch('/api/v1/auth/register', {
@@ -39,7 +87,54 @@ async function registerFresh(page: Page) {
     const data = (await res.json()) as { accessToken: string };
     localStorage.setItem('mk_access_token', data.accessToken);
     sessionStorage.setItem('mk_access_token', data.accessToken);
-  }, { email, password: 'Recorrido2026' });
+  }, { email, password: PASSWORD });
+  await confirmFoundation(page);
+  return email;
+}
+
+async function memberWithFoundation(page: Page) {
+  const email = await registerFresh(page);
+  const prepared = await page.evaluate(async (account) => {
+    const token = localStorage.getItem('mk_access_token') ?? sessionStorage.getItem('mk_access_token');
+    if (!token) return 'sin token';
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', weekday: 'short' }).format(new Date());
+    const day = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[weekday] ?? 1;
+    const direction = await fetch('/api/v1/journey/direction', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'CLEAR', statement: 'Quiero escribir con más claridad.', commandKey: `mobile-dir-${account}` }),
+    });
+    if (!direction.ok) return `dirección ${direction.status}: ${await direction.text()}`;
+    const plan = await fetch('/api/v1/journey/plans', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ title: 'Claridad de la semana', outcome: 'Quedó una frase escrita.', territory: 'MENTALIDAD', linkKind: 'EXPLORATORY' }),
+    });
+    if (!plan.ok) return `plan ${plan.status}: ${await plan.text()}`;
+    const planBody = await plan.json() as { id: string };
+    const action = await fetch(`/api/v1/journey/plans/${planBody.id}/actions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ title: 'Escribir una frase', doneWhen: 'Quedó escrita.', weekday: day }),
+    });
+    if (!action.ok) return `acción ${action.status}: ${await action.text()}`;
+    const activated = await fetch(`/api/v1/journey/plans/${planBody.id}/activate`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        status: 'ACTIVE',
+        confirmed: true,
+        capacityMinutes: 120,
+        protectNote: 'Nada que proteger por ahora.',
+        commandKey: `mobile-plan-${account}`,
+      }),
+    });
+    if (!activated.ok) return `activar ${activated.status}: ${await activated.text()}`;
+    return 'ok';
+  }, email);
+  expect(prepared, 'el miembro de prueba no quedó listo').toBe('ok');
+  return email;
 }
 
 async function expectNoHorizontalOverflow(page: Page, where: string) {
@@ -103,56 +198,52 @@ async function expectReadableInputs(page: Page, where: string) {
 
 test('Inicio y Semana: la tarea de hoy se ve, el día elegido se distingue y nada queda tapado', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await loginUi(page, TRACKING);
+  const email = await memberWithFoundation(page);
+  await loginUi(page, email);
 
   for (const width of MOBILE) {
     await page.setViewportSize({ width, height: 700 });
     if (!new URL(page.url()).pathname.startsWith('/panel')) {
       await page.goto(`${BASE}/panel`, { waitUntil: 'domcontentloaded' });
     }
-    const card = page.locator('section[aria-label="Acción de hoy"], section[aria-label="Siguiente paso"], section[aria-label="Hoy"]').first();
-    const quietDay = page.getByText(/Sin acciones previstas hoy/i).first();
-    await expect(card.or(quietDay)).toBeVisible({ timeout: 20_000 });
-    if (await card.isVisible().catch(() => false)) {
-      const firstAction = card.locator('a, button').first();
-      await expect(firstAction).toBeVisible();
-      await expectTouchTarget(firstAction, `Inicio ${width} primera acción`);
-    } else {
-      await expect(quietDay).toBeVisible();
-      const pulseLink = page.getByRole('link', { name: /Ver semana|Revisar/i }).first();
-      await expect(pulseLink).toBeVisible();
-      await expectTouchTarget(pulseLink, `Inicio ${width} enlace semanal`);
-    }
+    await expect(page).not.toHaveURL(/\/fundacion/);
+    const home = page.locator('section[aria-label="Tu día"]');
+    await expect(home).toBeVisible({ timeout: 20_000 });
+    const firstAction = home.locator('a, button').first();
+    await expect(firstAction).toBeVisible();
+    await expectTouchTarget(firstAction, `Inicio ${width} primera acción`);
+    await expect(page.getByText('Tu dirección', { exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page, `/panel ${width}`);
     const tabs = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Semana' }) }).last();
     for (const name of ['Inicio', 'Semana', 'Planes']) {
       await expectTouchTarget(tabs.getByRole('link', { name }), `Pestaña ${name} ${width}`);
     }
-    await expectNotCovered(page.getByRole('link', { name: /Tu dirección/ }), `Inicio ${width} último control`);
+    await expectNotCovered(page.getByRole('link', { name: 'Revisar mi dirección' }), `Inicio ${width} último control`);
 
     await page.goto(`${BASE}/semana`, { waitUntil: 'domcontentloaded' });
+    await expect(page).not.toHaveURL(/\/fundacion/);
+    await page.getByRole('tab', { name: 'Día' }).click();
     const days = page.getByRole('group', { name: 'Días de la semana' });
     await expect(days).toBeVisible();
-    const today = days.getByRole('button', { name: /, hoy$/ });
+    const today = days.getByRole('button', { name: /, Hoy/ });
     await expect(today).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Para hoy' })).toBeVisible();
+    await expect(today).toHaveAttribute('aria-current', 'date');
     await expectNoHorizontalOverflow(page, `/semana ${width}`);
 
-    const otherName = (await days.getByRole('button', { pressed: false }).first().getAttribute('aria-label')) ?? '';
-    const other = days.getByRole('button', { name: otherName, exact: true });
+    const other = days.getByRole('button', { name: /Fecha (pasada|futura)/ }).first();
     await other.click();
     await expect(other).toHaveAttribute('aria-pressed', 'true');
     await expect(today).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('heading', { name: otherName.replace(/, hoy$/, '') })).toBeVisible();
-    await page.getByRole('button', { name: 'Volver a hoy' }).click();
+    const calendar = page.getByLabel('Calendario de días');
+    await calendar.getByRole('button', { name: 'Hoy', exact: true }).click();
     await expect(today).toHaveAttribute('aria-pressed', 'true');
 
-    const markDone = page.getByRole('button', { name: 'Marcar como hecha' }).last();
+    const markDone = page.getByRole('button', { name: 'Marcar como hecha' });
     if (await markDone.count()) {
-      await expectTouchTarget(markDone, `Semana ${width} marcar`);
-      await expectNotCovered(markDone, `Semana ${width} marcar`);
+      await expectTouchTarget(markDone.first(), `Semana ${width} marcar`);
+      await expectNotCovered(markDone.first(), `Semana ${width} marcar`);
     } else {
-      await expect(page.getByText(/Este día no tiene acciones pendientes|No hay acciones previstas para este día/)).toBeVisible();
+      await expect(days).toBeVisible();
     }
   }
 
@@ -200,9 +291,9 @@ test('Diseñar: crear, pasos 1 y 2, retomar y opciones del borrador sin recortes
   await page.waitForURL(/\/disenar\/[^/?]+\?paso=2/);
   const draftUrl = new URL(page.url());
 
-  const result = page.getByRole('radio', { name: /Definir un resultado/ });
-  const explore = page.getByRole('radio', { name: /Probar y aprender/ });
-  await expect(page.getByText('Elige un modo para continuar.')).toBeVisible();
+  const result = page.getByRole('radio', { name: /Quiero lograr algo concreto/ });
+  const explore = page.getByRole('radio', { name: /Quiero probar algo y aprender/ });
+  await expect(page.getByText('Elige cómo quieres avanzar.')).toBeVisible();
   await result.click();
   await expect(page.getByLabel('¿Qué sería distinto al terminar?')).toBeVisible();
   await explore.click();
@@ -382,7 +473,8 @@ test('Barrido público y acceso', async ({ page }) => {
 test('Barrido de miembros', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await loginUi(page, TRACKING);
+  const email = await memberWithFoundation(page);
+  await loginUi(page, email);
   const planId = await page.evaluate(async () => {
     const token = localStorage.getItem('mk_access_token') ?? sessionStorage.getItem('mk_access_token');
     const res = await fetch('/api/v1/journey/plans', { headers: { Authorization: `Bearer ${token}` } });

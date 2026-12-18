@@ -128,9 +128,18 @@ export function PlanWeekStrip({
 
   async function handleAddPlacement(action: PlanPlacementsActionDto) {
     if (!data || weekStart !== mondayOf(todayIso)) return;
-    setBusyId(action.actionId);
     setFeedback(null);
     const current = data.placementsByActionId[action.actionId] ?? [];
+    if (current.length >= action.occasionsPerWeek) {
+      setFeedback('Esta acción ya tiene todas sus sesiones ubicadas.');
+      return;
+    }
+    const sameSlot = current.some((slot) => slot.day === newDay && slot.time.kind === 'AT' && slot.time.start === newStart);
+    if (sameSlot) {
+      setFeedback('Esa sesión ya está ubicada.');
+      return;
+    }
+    setBusyId(action.actionId);
     const next: PlanPlacement[] = [
       ...current,
       {
@@ -265,7 +274,12 @@ export function PlanWeekStrip({
         <ul className={styles.actionList}>
           {actions.map((action) => {
             const slots = data?.placementsByActionId[action.actionId] ?? [];
-            const actionRecs = records.filter((r) => r.actionId === action.actionId && r.status === 'DONE');
+            const weekRecords = records.filter((r) => r.actionId === action.actionId);
+            const done = weekRecords.filter((r) => r.status === 'DONE').length;
+            const partial = weekRecords.filter((r) => r.status === 'PARTIAL').length;
+            const skipped = weekRecords.filter((r) => r.status === 'SKIPPED').length;
+            const weekDone = done >= action.occasionsPerWeek;
+            const canPlace = slots.length < action.occasionsPerWeek;
             const unplaced = Math.max(0, action.occasionsPerWeek - slots.length);
             return (
               <li key={action.actionId} className={styles.actionItem} data-action-id={action.actionId}>
@@ -276,10 +290,12 @@ export function PlanWeekStrip({
                       {`${action.occasionsPerWeek} ${action.occasionsPerWeek === 1 ? 'vez' : 'veces'} por semana`}
                       {action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}
                       {unplaced > 0 ? ` · ${unplaced} sin hora fija` : ''}
+                      {partial > 0 ? ` · ${partial} ${partial === 1 ? 'parcial' : 'parciales'}` : ''}
+                      {skipped > 0 ? ` · ${skipped} ${skipped === 1 ? 'no realizada' : 'no realizadas'}` : ''}
                     </p>
                   </div>
                   <span className={styles.meta} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {`${actionRecs.length}/${action.occasionsPerWeek}`}
+                    {`${done}/${action.occasionsPerWeek}`}
                   </span>
                 </div>
 
@@ -306,36 +322,35 @@ export function PlanWeekStrip({
 
                 {currentWeek ? (
                 <div className={styles.actionBtns}>
-                  {actionRecs.length < action.occasionsPerWeek ? (
-                    <>
-                      <Button
-                        variant="secondary"
-                        disabled={busyId === action.actionId}
-                        onClick={() => {
-                          setEditingAction(action);
-                          setNewDay(1);
-                          setNewStart('18:30');
-                        }}
-                      >
-                        <Plus size={14} aria-hidden="true" />
-                        {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
-                      </Button>
-                      {canRecordToday ? (
-                        <Button
-                          variant="ghost"
-                          loading={busyId === action.actionId}
-                          onClick={() => void handleQuickDone(action)}
-                        >
-                          <Check size={14} aria-hidden="true" />
-                          Marcar como realizada hoy
-                        </Button>
-                      ) : null}
-                    </>
-                  ) : (
+                  {weekDone ? (
                     <span className={styles.meta} style={{ color: 'var(--color-success)', fontWeight: 600 }}>
                       Realizada esta semana
                     </span>
-                  )}
+                  ) : null}
+                  {canPlace ? (
+                    <Button
+                      variant="secondary"
+                      disabled={busyId === action.actionId}
+                      onClick={() => {
+                        setEditingAction(action);
+                        setNewDay(1);
+                        setNewStart('18:30');
+                      }}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
+                    </Button>
+                  ) : null}
+                  {!weekDone && canRecordToday ? (
+                    <Button
+                      variant="ghost"
+                      loading={busyId === action.actionId}
+                      onClick={() => void handleQuickDone(action)}
+                    >
+                      <Check size={14} aria-hidden="true" />
+                      Marcar como realizada hoy
+                    </Button>
+                  ) : null}
                 </div>
                 ) : null}
               </li>

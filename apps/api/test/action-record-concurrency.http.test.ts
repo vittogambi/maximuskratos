@@ -168,7 +168,7 @@ describe('action-record optimistic concurrency (expectedRevision)', () => {
 
     // 8. Final DB truth verification
     const finalRow = await prisma.actionRecord.findUniqueOrThrow({
-      where: { actionId_day: { actionId, day } },
+      where: { actionId_day_occurrenceKey: { actionId, day, occurrenceKey: 'default' } },
     });
     expect(finalRow.revision).toBe(3);
     expect(finalRow.status).toBe('DONE');

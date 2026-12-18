@@ -72,11 +72,25 @@ describe('escenarios persistidos M6', () => {
     expect(action.status, JSON.stringify(action.body)).toBeLessThan(400);
     const activated = await call(token, 'post', `/journey/plans/${plan.body.id}/activate`, { ...activatePlanBody(), commandKey: `m6-act-${userId.slice(0, 8)}` });
     expect(activated.status, JSON.stringify(activated.body)).toBeLessThan(400);
-    const first = await call(token, 'post', '/journey/purpose', { content: { statement: 'Quiero escribir con claridad.' } });
-    const second = await call(token, 'post', '/journey/purpose', { content: { statement: 'Quiero enseñar lo que escribo.' } });
+    const first = await call(token, 'post', '/journey/direction', {
+      mode: 'CLEAR',
+      statement: 'Quiero escribir con claridad.',
+      commandKey: `m6-dir-a-${userId.slice(0, 8)}`,
+    });
+    const second = await call(token, 'post', '/journey/direction', {
+      mode: 'CLEAR',
+      statement: 'Quiero enseñar lo que escribo.',
+      commandKey: `m6-dir-b-${userId.slice(0, 8)}`,
+    });
     expect(first.status, JSON.stringify(first.body)).toBeLessThan(400);
     expect(second.status, JSON.stringify(second.body)).toBeLessThan(400);
     const history = await call(token, 'get', '/journey/purpose/history');
+    expect(history.status, JSON.stringify(history.body)).toBe(200);
+    const statements = (history.body as { content?: { statement?: string } }[]).map((row) => row.content?.statement);
+    expect(statements).toEqual(expect.arrayContaining([
+      'Quiero escribir con claridad.',
+      'Quiero enseñar lo que escribo.',
+    ]));
     expect(history.body.length).toBeGreaterThanOrEqual(2);
     const stored = await prisma.personalPlan.findFirstOrThrow({ where: { id: plan.body.id, userId } });
     expect(stored.stage === 'ACTIVE' || stored.status === 'ACTIVE').toBe(true);

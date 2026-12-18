@@ -2,7 +2,7 @@
 
 Fuente única de verdad del cierre de producto en la rama `life/foundation-progression`, sobre el repositorio canónico `/Users/vittoriogambi/maximuskratos`.
 
-Base de apertura: `4422a93` (18 dic 2026). Estado actual: cierre de **Paquete 7B (Integración final)** — versión candidata para validación humana en modo acceso anticipado.
+Base de apertura: `4422a93` (18 dic 2026). Estado actual: cierre de **Paquete 7C (regresiones y candidata local)**. Los recorridos de miembro que este paquete volvió a ejecutar quedan listos para validación humana. El estándar táctil de 44 px sigue abierto y no se redimensionó la interfaz.
 
 ---
 
@@ -38,15 +38,15 @@ Clasificación definitiva:
 
 ### Recorrido de miembros
 - **`/fundacion`** — **Cerrada y verificada** (`FoundationV4App`, `e2e/week/semana-journey.spec.ts` Chromium + WebKit, `npm run test:life` 74/74, continuidad `?next=` corregida).
-- **`/panel` (Inicio)** — **Cerrada y verificada** (`LifeHome` + `StartDashboard`, `vitest` 31/31, capturas 390/1440 en `docs/ui/evidence/fase-3-after/` y `fase-7a/`, WebKit 390 sin overflow).
-- **`/semana` y `?vista=rutina`** — **Cerrada y verificada** (`SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `PlanWeekStrip`, `SessionEditor`, `ActionRecordSheet`; `semana-journey.spec.ts` Chromium + WebKit, `test:life` 74/74, capturas `fase-1a-cierre/` y `fase-7a/`).
-- **`/semana/revision`** — **Cerrada y verificada** (`WeekReviewScreen`, `WeekScreenShell` con navegación de semanas, `week-review-apply.spec.ts` Chromium, `vitest` 8/8, capturas `fase-1a-cierre/` y `fase-7a/`).
-- **`/planes`, `/disenar`, `/disenar/[planId]`, `/planes/[planId]`** — **Cerrada y verificada** (`PlansIndex`, `DesignStudio`, `PlanDetailScreen`, `PlanLifeBridge`, guardas D9 + linaje `replacesActionId`; `design-intervention-activation.spec.ts` Chromium, `vitest` 10/10, WebKit smoke sin overflow, capturas `fase-2-after/` y `fase-7a/`).
-- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** — **Implementada con verificación pendiente** (redirección y copy de `/mantener` corregidos y contratos HTTP verificados en `test:http`; falta E2E navegador específico de `/logro` y `/preparar` en WebKit).
+- **`/panel` (Inicio)** — **Cerrada y verificada** en recorrido y overflow (`LifeHome` + `StartDashboard`, `vitest` 31/31, capturas 390/1440 en `docs/ui/evidence/fase-3-after/` y `fase-7a/`, WebKit 390 sin overflow). El barrido de 44 px de `mobile-ui-standard.spec.ts` sigue abierto.
+- **`/semana` y `?vista=rutina`** — **Cerrada y verificada** en recorrido (`SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `PlanWeekStrip`, `SessionEditor`, `ActionRecordSheet`; `semana-journey.spec.ts` Chromium + WebKit, `test:life` 74/74, capturas `fase-1a-cierre/` y `fase-7a/`). El mismo barrido de 44 px sigue abierto.
+- **`/semana/revision`** — **Cerrada y verificada** (`WeekReviewScreen`, `WeekScreenShell` con navegación de semanas, `week-review-apply.spec.ts` Chromium y WebKit, `vitest` 8/8, capturas `fase-1a-cierre/` y `fase-7a/`).
+- **`/planes`, `/disenar`, `/disenar/[planId]`, `/planes/[planId]`** — **Cerrada y verificada** (`PlansIndex`, `DesignStudio`, `PlanDetailScreen`, `PlanLifeBridge`, guardas D9 + linaje `replacesActionId`; `design-intervention-activation.spec.ts` Chromium y WebKit, `vitest` 10/10, capturas `fase-2-after/` y `fase-7a/`).
+- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** — **Cerrada y verificada** en el recorrido del plan MEN-A1 (`design-intervention-activation.spec.ts` Chromium y WebKit: borrador de preparación, recarga, texto conservado tras cerrar la semana, formulario de logro sin enviarlo, mantenimiento visible sin confirmarlo).
 - **`/explorar`, `/ambito/[territory]`** — **Cerrada y verificada** (`ExplorarClient`, `TerritoryScreen`, capturas `fase-4/`).
 - **`/diagnostico/**`** — **Cerrada y verificada** en UI y gate (`DiagnosticAccessGate` -> `/fundacion`, `DiagnosticStoredScreen`, `ModuleOutro`, capturas `fase-4/` y `fase-7a/`). Exposición de «Alineación general» queda **Bloqueada por decisión metodológica** (DEC-03).
 - **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** — **Cerrada y verificada** en edición, persistencia y continuidad (`DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen`, `purpose-direction.http.test.ts` 8/8, capturas `fase-4/` y `fase-7a/`). Sello formal de hoja queda **Bloqueada por decisión metodológica** (DEC-02).
-- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** — **Bloqueada por decisión metodológica** (DEC-01 y DEC-04) e **Implementada con verificación pendiente** (rutas HTTP 200 verificadas; `e2e/ikigai/ikigai.spec.ts` requiere alinear selector de titular antiguo `'Empieza por ordenar las piezas.'`).
+- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** — **Bloqueada por decisión metodológica** (DEC-01 y DEC-04). El recorrido de interfaz en Chromium quedó verificado: `e2e/ikigai/ikigai.spec.ts` cubre empezar, guardar, reanudar, persistir y salir. WebKit de IKIGAI no entra en el `testMatch` del proyecto.
 - **`/perfil`, `/perfil/reevaluar`** — **Cerrada y verificada** (`MasterProfileScreen`, `ProfileEvolution`, `HumanMasteryPortrait`, `TerritoryReevaluation`, comparabilidad `comparableSnapshot`, rutina alineada, capturas `fase-5-after/` y `fase-7a/`; DEC-06 pendiente sin bloquear).
 - **`/memoria` (Mi recorrido)** — **Cerrada y verificada** (`MemoryScreen`, `memory-events.ts`, `GET /journey/memory` con `closedAt` desde `PlanTransition` y `directionTotalCount`, fallos parciales honestos, «Consultar rutina» vs «Comparar versiones»; `vitest` 7/7, capturas `fase-5-after/` y `fase-7a/`).
 - **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** — **Cerrada y verificada** en modo acceso anticipado (navegación activa `/cuenta/*`, canales informativos sin promesas falsas, capturas `fase-6/` y `fase-7a/`). Cobro real Mercado Pago y envío push/email productivo quedan **Bloqueadas por dependencia externa** (DEC-11).
@@ -56,21 +56,37 @@ Clasificación definitiva:
 
 ---
 
-## 3. Resultados de validación técnica (Paquete 7B)
+## 3. Resultados de validación técnica (Paquete 7C)
 
-- `tsc --noEmit` (`apps/api` y `apps/web`): **0 errores**.
-- `npm run check:deps` (Node 22): **0 violaciones** (1407 módulos).
-- `npm run test:life` (`mk_life_test`): **5/5 archivos, 74/74 pruebas en verde**.
-- `npm run test:acceptance`:
-  - `test:domain` (API): **42/42 archivos, 358/358 en verde**.
-  - `test:components` (Web): **8/8 archivos, 75/75 en verde**.
-  - `test:http` (`mk_journey_it`): **18/22 archivos, 129/133 en verde**. 4 fallos preexistentes por desfase de pruebas heredadas (sin regresiones de esta serie): `action-record-concurrency.http.test.ts:171` (clave Prisma vieja `actionId_day` en vez de `actionId_day_occurrenceKey`), `action-review.http.test.ts:383` (copy viejo de MEN-C2), `plan-design.http.test.ts:178` (copy viejo de meta), `m6-longitudinal.http.test.ts:80` (`/journey/purpose/history` devolvió 1 revisión).
-- Playwright (`dev:audit`, `mk_browser_audit`):
-  - `e2e/week/semana-journey.spec.ts`: **verde en Chromium y WebKit**.
-  - `e2e/week/week-review-apply.spec.ts`: **verde en Chromium**.
-  - `e2e/plans/design-intervention-activation.spec.ts`: **verde en Chromium**.
-  - Smoke integrado de Recorridos A–F + 11 rutas públicas/legales + WebKit 390 px (0 overflow): **verde**.
-  - Pendientes de alineación de fixtures E2E heredados: `e2e/cross-feature/mobile-ui-standard.spec.ts` (cuentas semilla sin Fundación confirmada bajo `MK_LIFE_SLICE=1`) y `e2e/ikigai/ikigai.spec.ts` (titular heredado en `/ikigai/empezar`).
+No se repitieron `test:life`, `test:domain` ni `test:components`. Siguen los resultados de 7B: vida 74/74, dominio 358/358, componentes 75/75. En 7C, `tsc --noEmit` de API y web y `npm run check:deps` volvieron a quedar en 0 (1407 módulos).
+
+### HTTP (`mk_journey_it`, Node 22)
+
+Los cuatro fallos de 7B eran desfase heredado, no una regresión de este paquete. Quedaron en verde tras alinear el contrato y recompilar `dist-test`:
+
+- Concurrencia: 1/1. La clave única pasó a `actionId_day_occurrenceKey` en `2c08928`. El test seguía pidiendo `actionId_day`.
+- Diseño de plan: 7/7. El copy visible de V12.1 (`9ebe07b`) ya sustituye la etiqueta canónica. La expectativa HTTP usa «Avanzar en algo pendiente» y la acción presentada de MEN-B2. El test de unidad del pack crudo no se tocó.
+- Revisión de acción: 8/8. La pantalla ya mostraba la pregunta visible de MEN-C2 y el error `INDICATOR_COHERENCE` citaba la pregunta canónica. `confirmActionReview` ahora presenta el indicador antes de citarlo.
+- Historial de propósito: 5/5. `POST /journey/purpose` actualiza el borrador no confirmado desde `0e72f69`, así que dos envíos dejan una sola fila. Una dirección nueva es `POST /journey/direction`, que crea otra `PurposeRevision`. El test exige al menos dos filas y conserva los dos enunciados. El plan activo sigue vigente.
+
+### Playwright (`dev:audit`, `mk_browser_audit`, Chromium y WebKit)
+
+- `e2e/ikigai/ikigai.spec.ts`: verde en Chromium, incluido guardar, reanudar, persistir y salir. El titular vigente es «Descubre conexiones.»
+- `e2e/plans/design-intervention-activation.spec.ts`: verde en Chromium y WebKit. Incluye preparación, logro y mantenimiento sin enviar el cierre ni el cambio de etapa.
+- `e2e/week/week-review-apply.spec.ts`: verde en Chromium y WebKit.
+- `e2e/cross-feature/mobile-ui-standard.spec.ts`: la cuenta entra con Fundación confirmada. Diseñar, la referencia visual del menú, el barrido público y el de cuestionario e IKIGAI quedan en verde en los motores que los ejecutan. Inicio y el barrido de miembros fallan en Chromium y WebKit: el primer control de Inicio mide 40 px y el barrido lista controles bajo 44 px en Inicio, Semana, ficha, Propósito, Memoria y Ámbitos. El navegador de días ya declara `min-width` y `min-height` de 40 px en `LivingDateStrip.module.css`. No se redimensionó. La prueba de reloj queda omitida: el stack de `MK_CLOCK_WEB` no estaba levantado.
+- `e2e/week/semana-journey.spec.ts` no se repitió. Sigue el verde de 7B.
+
+### Semántica de cumplimiento
+
+`PlanWeekStrip` cuenta como realizada solo la sesión `DONE`. `PARTIAL` y `SKIPPED` se muestran aparte y no disparan «Realizada esta semana». Programar depende de las ubicaciones frente a `occasionsPerWeek`, no de que existan registros. Una ubicación repetida en el mismo día y hora se rechaza. El recorrido D9 comprobó «1 de 1» tras marcar la sesión de hoy. No hubo un caso de navegador para parcial o no realizada.
+
+### Cobertura que este paquete no cierra
+
+- UI: el estándar de 44 px del barrido de miembros.
+- Funcional de navegador: parcial y no realizada en la franja del plan, y el stack de reloj.
+- HTTP: la suite completa no se repitió. Los cuatro archivos antes rojos sí.
+- Operativa: hardware real, `RESEND_API_KEY`, Mercado Pago, VAPID/SMTP y lanzamiento público siguen fuera.
 
 ---
 
@@ -84,7 +100,7 @@ Clasificación definitiva:
 - Configurar `RESEND_API_KEY` productivo y dominio verificado para correos de recuperación de contraseña y bienvenida.
 - Implementar adaptador productivo de Mercado Pago (hoy `FakeMercadoPagoAdapter`, `NOT_IMPLEMENTED`) y validar ciclo comercial/prueba de 30 días.
 - Configurar credenciales VAPID/SMTP productivas para envío real de notificaciones (hoy `sandboxMode: true`).
-- Alinear los 4 tests HTTP heredados y los fixtures de `mobile-ui-standard.spec.ts` / `ikigai.spec.ts`.
+- Corregir los objetivos táctiles bajo 44 px que mide `mobile-ui-standard.spec.ts` en Inicio, Semana, ficha, Propósito, Memoria y Ámbitos. Este paquete no cambió esas medidas.
 
 ---
 

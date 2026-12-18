@@ -1613,9 +1613,10 @@ export class InterventionService {
         : 'La revisión no tiene un cambio concreto.');
     }
     const templateActionIds = new Set(live.filter((row) => row.origin === 'SYSTEM_TEMPLATE').map((row) => row.id));
-    const resultQuestion = template.group === 'OWN' || template.id.startsWith('OWN-')
+    const resultIndicator = template.group === 'OWN' || template.id.startsWith('OWN-')
       ? null
-      : activeIndicators(template, payload.minimum).find((row) => row.role === 'RESULT')?.question ?? null;
+      : activeIndicators(template, payload.minimum).find((row) => row.role === 'RESULT') ?? null;
+    const resultQuestion = resultIndicator ? presentStoredIndicator(resultIndicator).question : null;
     const asksIndicator = Boolean(resultQuestion && actionChangesResultMeaning(result.changes, templateActionIds));
     const indicatorChoice = asksIndicator && (input.indicatorChoice === 'KEEP' || input.indicatorChoice === 'REVIEW')
       ? input.indicatorChoice
