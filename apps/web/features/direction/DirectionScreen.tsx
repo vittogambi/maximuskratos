@@ -285,7 +285,7 @@ function DirectionSaved({
                 Diseñar un cambio
               </ButtonLink>
             </div>
-            <details className="mk-dir-footnote-fold">
+            <details className={styles.footnote}>
               <summary>Qué pasa si revisas tu dirección</summary>
               <p className="mk-m-muted mk-dir-page__footnote">
                 Se guarda como versión nueva. Las anteriores y tus planes no se modifican automáticamente.

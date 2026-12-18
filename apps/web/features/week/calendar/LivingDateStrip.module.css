@@ -84,8 +84,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 9px;
   border-radius: 10px;
   border: 1px solid transparent;
@@ -369,10 +369,15 @@
 }
 
 .legendToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   margin-left: auto;
   border: 0;
   background: transparent;
-  padding: 2px 4px;
+  padding: 0 8px;
   color: var(--mk-gold, #d9b87b);
   font: inherit;
   font-size: 11.5px;

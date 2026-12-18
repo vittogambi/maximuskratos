@@ -463,7 +463,8 @@
   font-weight: 600;
   color: var(--mk-gold, #d7b26d);
   text-decoration: none;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .actionList {
@@ -563,7 +564,7 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 2px;
   border: 0;
   background: transparent;

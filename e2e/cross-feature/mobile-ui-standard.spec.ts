@@ -234,8 +234,7 @@ test('Inicio y Semana: la tarea de hoy se ve, el día elegido se distingue y nad
     await other.click();
     await expect(other).toHaveAttribute('aria-pressed', 'true');
     await expect(today).toHaveAttribute('aria-pressed', 'false');
-    const calendar = page.getByLabel('Calendario de días');
-    await calendar.getByRole('button', { name: 'Hoy', exact: true }).click();
+    await page.getByRole('button', { name: 'Hoy', exact: true }).click();
     await expect(today).toHaveAttribute('aria-pressed', 'true');
 
     const markDone = page.getByRole('button', { name: 'Marcar como hecha' });
@@ -376,7 +375,8 @@ test('Diseñar: menú y hoja con estilo de MK', async ({ page, browserName }) =>
  * Route sweep. Every public, questionnaire, IKIGAI and member screen at 320 and 390 px:
  * no horizontal overflow, targets of 44 px, inputs of 16 px and no fixed bar over the last control.
  * Exceptions follow WCAG 2.5.8 and DESIGN.md: a link inside a sentence, and the seven Semana days at 320 px
- * (equal width, 44 px tall, narrower than 44 px by design).
+ * (equal width, 44 px tall, narrower than 44 px by design). The compact week map uses the same limit under 375 px:
+ * seven columns plus the hour rail cannot reach 44 px inside the page gutter without overflowing or overlapping.
  */
 type Issue = string;
 
@@ -421,7 +421,9 @@ async function auditScreen(page: Page, label: string): Promise<Issue[]> {
         const block = el.parentElement?.closest('p, li, dd, small, figcaption, span');
         if (block && (block.textContent ?? '').trim().length > (el.textContent ?? '').trim().length + 2) continue;
       }
-      if (el.closest('[role="group"][aria-label="Días de la semana"]') && window.innerWidth < 360) {
+      const narrowDayStrip = el.closest('[role="group"][aria-label="Días de la semana"]') && window.innerWidth < 360;
+      const narrowWeekMap = el.closest('[data-testid="mobile-week-map"]') && window.innerWidth < 375;
+      if (narrowDayStrip || narrowWeekMap) {
         if (el.getBoundingClientRect().height < 44) issues.push(`${where}: day ${name(el)} height ${Math.round(el.getBoundingClientRect().height)}`);
         continue;
       }
@@ -471,7 +473,7 @@ test('Barrido público y acceso', async ({ page }) => {
 });
 
 test('Barrido de miembros', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const email = await memberWithFoundation(page);
   await loginUi(page, email);

@@ -345,6 +345,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             </span>
             <span className={styles.weekRange}>{shortWeekRange(weekStart)}</span>
           </div>
+          <div className={styles.weekStrip}>
           <LivingDateStrip
             todayIso={todayIso}
             selectedDate={selectedDate}
@@ -354,6 +355,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             viewMode={calView}
             onViewModeChange={setCalView}
           />
+          </div>
           {isFuturePreview ? (
             <p className={styles.weekSummaryLine} role="status">
               Puedes organizar fechas futuras, pero podrás registrar lo ocurrido cuando llegue este día.

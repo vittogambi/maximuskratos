@@ -2,7 +2,7 @@
 
 Fuente única de verdad del cierre de producto en la rama `life/foundation-progression`, sobre el repositorio canónico `/Users/vittoriogambi/maximuskratos`.
 
-Base de apertura: `4422a93` (18 dic 2026). Estado actual: cierre de **Paquete 7C (regresiones y candidata local)**. Los recorridos de miembro que este paquete volvió a ejecutar quedan listos para validación humana. El estándar táctil de 44 px sigue abierto y no se redimensionó la interfaz.
+Base de apertura: `4422a93` (18 dic 2026). Estado actual: **RC1 candidata a validación humana**, tras el Paquete 7D. El estándar táctil de 44 px del barrido de miembros queda cerrado en Chromium y WebKit. Siguen fuera DEC-01 a DEC-06, el hardware físico y los servicios externos de lanzamiento.
 
 ---
 
@@ -38,15 +38,15 @@ Clasificación definitiva:
 
 ### Recorrido de miembros
 - **`/fundacion`** — **Cerrada y verificada** (`FoundationV4App`, `e2e/week/semana-journey.spec.ts` Chromium + WebKit, `npm run test:life` 74/74, continuidad `?next=` corregida).
-- **`/panel` (Inicio)** — **Cerrada y verificada** en recorrido y overflow (`LifeHome` + `StartDashboard`, `vitest` 31/31, capturas 390/1440 en `docs/ui/evidence/fase-3-after/` y `fase-7a/`, WebKit 390 sin overflow). El barrido de 44 px de `mobile-ui-standard.spec.ts` sigue abierto.
-- **`/semana` y `?vista=rutina`** — **Cerrada y verificada** en recorrido (`SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `PlanWeekStrip`, `SessionEditor`, `ActionRecordSheet`; `semana-journey.spec.ts` Chromium + WebKit, `test:life` 74/74, capturas `fase-1a-cierre/` y `fase-7a/`). El mismo barrido de 44 px sigue abierto.
+- **`/panel` (Inicio)** — **Cerrada y verificada** en recorrido, overflow y objetivo táctil (`LifeHome` + `StartDashboard`, capturas 390/1280 en `docs/ui/evidence/fase-7d/`). El barrido de `mobile-ui-standard.spec.ts` pasa en Chromium y WebKit.
+- **`/semana` y `?vista=rutina`** — **Cerrada y verificada** en recorrido y objetivo táctil (`SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `PlanWeekStrip`; capturas 390/1280 en `fase-7d/`). El mismo barrido pasa en Chromium y WebKit. La prueba de reloj sigue omitida: exige un segundo servidor con día fijo.
 - **`/semana/revision`** — **Cerrada y verificada** (`WeekReviewScreen`, `WeekScreenShell` con navegación de semanas, `week-review-apply.spec.ts` Chromium y WebKit, `vitest` 8/8, capturas `fase-1a-cierre/` y `fase-7a/`).
 - **`/planes`, `/disenar`, `/disenar/[planId]`, `/planes/[planId]`** — **Cerrada y verificada** (`PlansIndex`, `DesignStudio`, `PlanDetailScreen`, `PlanLifeBridge`, guardas D9 + linaje `replacesActionId`; `design-intervention-activation.spec.ts` Chromium y WebKit, `vitest` 10/10, capturas `fase-2-after/` y `fase-7a/`).
 - **`/planes/[planId]/logro`, `/mantener`, `/preparar`** — **Cerrada y verificada** en el recorrido del plan MEN-A1 (`design-intervention-activation.spec.ts` Chromium y WebKit: borrador de preparación, recarga, texto conservado tras cerrar la semana, formulario de logro sin enviarlo, mantenimiento visible sin confirmarlo).
 - **`/explorar`, `/ambito/[territory]`** — **Cerrada y verificada** (`ExplorarClient`, `TerritoryScreen`, capturas `fase-4/`).
 - **`/diagnostico/**`** — **Cerrada y verificada** en UI y gate (`DiagnosticAccessGate` -> `/fundacion`, `DiagnosticStoredScreen`, `ModuleOutro`, capturas `fase-4/` y `fase-7a/`). Exposición de «Alineación general» queda **Bloqueada por decisión metodológica** (DEC-03).
 - **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** — **Cerrada y verificada** en edición, persistencia y continuidad (`DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen`, `purpose-direction.http.test.ts` 8/8, capturas `fase-4/` y `fase-7a/`). Sello formal de hoja queda **Bloqueada por decisión metodológica** (DEC-02).
-- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** — **Bloqueada por decisión metodológica** (DEC-01 y DEC-04). El recorrido de interfaz en Chromium quedó verificado: `e2e/ikigai/ikigai.spec.ts` cubre empezar, guardar, reanudar, persistir y salir. WebKit de IKIGAI no entra en el `testMatch` del proyecto.
+- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** — **Bloqueada por decisión metodológica** (DEC-01 y DEC-04). El recorrido de interfaz quedó verificado en Chromium (7C) y en WebKit (7D, 13/13): `e2e/ikigai/ikigai.spec.ts` cubre empezar, guardar, reanudar, persistir y salir.
 - **`/perfil`, `/perfil/reevaluar`** — **Cerrada y verificada** (`MasterProfileScreen`, `ProfileEvolution`, `HumanMasteryPortrait`, `TerritoryReevaluation`, comparabilidad `comparableSnapshot`, rutina alineada, capturas `fase-5-after/` y `fase-7a/`; DEC-06 pendiente sin bloquear).
 - **`/memoria` (Mi recorrido)** — **Cerrada y verificada** (`MemoryScreen`, `memory-events.ts`, `GET /journey/memory` con `closedAt` desde `PlanTransition` y `directionTotalCount`, fallos parciales honestos, «Consultar rutina» vs «Comparar versiones»; `vitest` 7/7, capturas `fase-5-after/` y `fase-7a/`).
 - **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** — **Cerrada y verificada** en modo acceso anticipado (navegación activa `/cuenta/*`, canales informativos sin promesas falsas, capturas `fase-6/` y `fase-7a/`). Cobro real Mercado Pago y envío push/email productivo quedan **Bloqueadas por dependencia externa** (DEC-11).
@@ -81,26 +81,68 @@ Los cuatro fallos de 7B eran desfase heredado, no una regresión de este paquete
 
 `PlanWeekStrip` cuenta como realizada solo la sesión `DONE`. `PARTIAL` y `SKIPPED` se muestran aparte y no disparan «Realizada esta semana». Programar depende de las ubicaciones frente a `occasionsPerWeek`, no de que existan registros. Una ubicación repetida en el mismo día y hora se rechaza. El recorrido D9 comprobó «1 de 1» tras marcar la sesión de hoy. No hubo un caso de navegador para parcial o no realizada.
 
-### Cobertura que este paquete no cierra
+### Cobertura que 7C no cerró
 
-- UI: el estándar de 44 px del barrido de miembros.
-- Funcional de navegador: parcial y no realizada en la franja del plan, y el stack de reloj.
+- UI: el estándar de 44 px del barrido de miembros. Lo cierra 7D.
+- Funcional de navegador: parcial y no realizada en la franja del plan. Lo cubre el test de unidad de 7D. El stack de reloj sigue fuera.
 - HTTP: la suite completa no se repitió. Los cuatro archivos antes rojos sí.
 - Operativa: hardware real, `RESEND_API_KEY`, Mercado Pago, VAPID/SMTP y lanzamiento público siguen fuera.
 
 ---
 
+## 3b. Resultados de validación técnica (Paquete 7D)
+
+Partió de `b73d47d`. No se repitieron `test:life`, `test:domain`, `test:components` ni la suite HTTP. Siguen los verdes de 7B y 7C.
+
+### Objetivo táctil
+
+El barrido de 7C medía controles bajo 44 px en Inicio, Semana, ficha, Propósito, Memoria y Ámbitos. La corrección agranda la superficie de pulsación y deja el glifo, el chip y el texto en su tamaño. No se subió el espaciado global ni se relajó la aserción.
+
+- Navegación de días, «Hoy», «Mes» y «Añadir»: mínimo 44 × 44 en `LivingDateStrip` y `WeekLive`. En Semana compacta el botón «Hoy» visible es el del encabezado. El de la franja está oculto con `display: none` y no es un objetivo.
+- Mapa semanal: por debajo de 375 px, siete columnas más el riel de horas no caben a 44 px dentro del margen de página sin desbordar ni solaparse. Ahí el ancho sigue exento y la altura no. Desde 375 px cada columna es `minmax(44px, 1fr)` con 2 px de separación. Medido: 44 px a 375 y 52 px a 430.
+- Ficha: la franja de días usa el ancho del contenido de la página (`margin-inline: -18px`) para llegar a 44 px desde 375 sin `min-width` que desborde a 320.
+- Inicio, filtros de Memoria, enlaces de Memoria y Ámbitos, y el resumen de Propósito: alto de pulsación 44 px. El único resto del segundo barrido fue «1 actividad anterior», que pasó de 40 px a 44 px.
+- Semana deja de anidar un segundo `<main>` dentro del shell. El contenedor conserva la clase de layout.
+
+A 375 y 430, Inicio, Semana, ficha, Propósito, Memoria y Ámbitos no desbordan y no dejan controles bajo 44 px. Capturas de esas superficies en 390 y 1280: `docs/ui/evidence/fase-7d/`.
+
+### Cumplimiento de la franja
+
+No existe un registro `NOT_DONE`. La no realizada persiste como `SKIPPED` y se lee «no realizada». `apps/web/test/plan-week-strip.test.tsx` (4/4) cubre `SKIPPED`, `PARTIAL` y `DONE`: solo `DONE` muestra «Realizada esta semana»; parcial y no realizada dejan el conteo en 0/1 y permiten marcar hoy; programar sigue disponible mientras queden ubicaciones libres y desaparece cuando la acción ya tiene las suyas.
+
+### Stack de reloj
+
+`Semana con reloj` no es un defecto de producto. El test solo corre si `MK_CLOCK_WEB` (por defecto `http://127.0.0.1:3011`) responde. Hace falta una segunda API (`PORT=4011`, `MK_CLOCK_DAY=2026-11-23`, base `mk_browser_audit`) y un segundo Next en 3011, y después resembrar, porque marca una ocasión como hecha. La API de auditoría usa el reloj real de Santiago. No se levantó ese stack ni se refactorizó el reloj. El camino de marcar la sesión de hoy con reloj real ya queda en `design-intervention-activation` («1 de 1»). En esta corrida la prueba queda omitida en Chromium y WebKit.
+
+### Playwright, tipos y dependencias (este árbol)
+
+- `mobile-ui-standard.spec.ts`, ambos motores, 11,9 min: 10 en verde, 3 omitidas (menú visual solo Chromium, reloj en ambos). El único fallo de esa pasada fue Diseñar en Chromium: la primera compilación de `/disenar/[planId]` tardó 165,6 s y la navegación 261 s, por encima de los 180 s del test. WebKit pasó el mismo caso en 13,7 s. Repetición aislada en Chromium, con la ruta ya compilada: 15,4 s, verde.
+- Barrido de miembros: 1,8 min en Chromium y 1,5 min en WebKit, sin controles bajo 44 px.
+- `e2e/ikigai/ikigai.spec.ts` en WebKit: 13/13 en 52,5 s. Incluye guardar, reanudar, persistir y salir.
+- Vitest en `apps/web`: `plan-week-strip` 4/4, `direction-continuity` 3/3, `memory-screen` 7/7.
+- `tsc --noEmit` de API y web: 0. `npm run check:deps`: 0 (1408 módulos, 4462 dependencias).
+
+### Lo que 7D no cierra
+
+- DEC-01 a DEC-06.
+- Hardware físico.
+- `RESEND_API_KEY`, Mercado Pago productivo, VAPID/SMTP y lanzamiento público.
+- El stack de reloj descrito arriba.
+
+---
+
 ## 4. Separación: cierre en acceso anticipado vs preparación para lanzamiento público
 
-### Listo para validación humana (acceso anticipado)
-- Recorrido completo de miembro: Registro -> Fundación -> Semana -> Inicio -> Planes/DesignStudio/D9 -> Revisión semanal -> Autoconocimiento/Dirección -> Perfil Maestro -> Mi recorrido -> Cuenta.
-- Sin cobros ficticios, sin promesas falsas de push/correo, sin métricas ni comparaciones inventadas, y con fronteras metodológicas intactas.
+### Listo para validación humana (RC1, acceso anticipado)
+- Recorrido completo de miembro: Registro, Fundación, Semana, Inicio, Planes, DesignStudio, Revisión semanal, Autoconocimiento, Dirección, Perfil Maestro, Mi recorrido y Cuenta.
+- El barrido móvil de 44 px pasa en Chromium y WebKit. IKIGAI pasa en WebKit.
+- Sin cobros ficticios, sin promesas falsas de push o correo, sin métricas ni comparaciones inventadas, y con fronteras metodológicas intactas.
 
 ### Requisitos para lanzamiento público (fuera del cierre actual)
 - Configurar `RESEND_API_KEY` productivo y dominio verificado para correos de recuperación de contraseña y bienvenida.
 - Implementar adaptador productivo de Mercado Pago (hoy `FakeMercadoPagoAdapter`, `NOT_IMPLEMENTED`) y validar ciclo comercial/prueba de 30 días.
 - Configurar credenciales VAPID/SMTP productivas para envío real de notificaciones (hoy `sandboxMode: true`).
-- Corregir los objetivos táctiles bajo 44 px que mide `mobile-ui-standard.spec.ts` en Inicio, Semana, ficha, Propósito, Memoria y Ámbitos. Este paquete no cambió esas medidas.
+- El stack de reloj de `mobile-ui-standard.spec.ts` sigue sin ejecutarse: requiere un segundo proceso con `MK_CLOCK_DAY=2026-11-23` y una resiembra posterior. No es un defecto de la pantalla.
 
 ---
 

@@ -7,7 +7,8 @@
 
 .filterPill,
 .filterPillOn {
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -79,7 +80,11 @@
 }
 
 .storyGoldLink {
+  display: inline-flex;
+  align-items: center;
   width: fit-content;
+  min-width: 44px;
+  min-height: 44px;
   margin-top: 4px;
   font-size: 13.5px;
   font-weight: 600;
@@ -393,6 +398,10 @@
 }
 
 .planLink {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   font-family: var(--font-body);
   font-size: 16.5px;
   font-weight: 600;

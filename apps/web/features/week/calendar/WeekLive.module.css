@@ -79,8 +79,8 @@
 .navBtn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: var(--mk-surface, #14161a);
@@ -93,8 +93,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 40px;
-  height: 38px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 10px;
   border-radius: 10px;
   border: 0;
@@ -1633,7 +1633,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid rgba(243, 240, 234, 0.12);
@@ -1646,7 +1647,6 @@
 }
 
 .compactNavBtn {
-  min-width: 36px;
   padding: 0;
   color: var(--color-text-secondary, #b8bac0);
 }
@@ -1968,6 +1968,14 @@
   display: grid;
   grid-template-columns: 22px repeat(7, minmax(0, 1fr));
   gap: 6px;
+}
+
+@media (min-width: 375px) {
+  .mobileMapCols {
+    margin-inline: -10px;
+    grid-template-columns: 12px repeat(7, minmax(44px, 1fr));
+    gap: 2px;
+  }
 }
 
 .mobileMapRail {

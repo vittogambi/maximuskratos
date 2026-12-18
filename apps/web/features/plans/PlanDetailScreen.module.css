@@ -96,6 +96,10 @@
   background: radial-gradient(ellipse at top left, rgba(130, 199, 167, 0.1), transparent 76%), var(--mk-surface, #14161a);
 }
 
+.weekStrip {
+  margin-inline: -18px;
+}
+
 .weekHead {
   display: flex;
   align-items: center;

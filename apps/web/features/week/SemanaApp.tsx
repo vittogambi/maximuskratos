@@ -750,13 +750,13 @@ export function SemanaApp() {
   if (gate === 'blocked' || gate === 'guest') {
     return (
       <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate={gate} data-state={gate}>
-        <main className={styles.main}>
+        <div className={styles.main}>
           <p className={styles.muted} role="status">
             {gate === 'blocked'
               ? 'Configura tu rutina para empezar. Te llevamos ahí.'
               : 'Comprobando tu sesión…'}
           </p>
-        </main>
+        </div>
       </div>
     );
   }
@@ -783,7 +783,7 @@ export function SemanaApp() {
 
   return (
     <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={pendingControl ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface} data-sessions={sessions.length}>
-      <main className={styles.main}>
+      <div className={styles.main}>
         {surface === 'dated' && !viewingCurrent && datedMode ? (
           <p className={styles.muted}>
             {datedMode === 'VIRTUAL'
@@ -1202,7 +1202,7 @@ export function SemanaApp() {
             data-dated-mode={datedMode ?? ''}
           />
         ) : null}
-      </main>
+      </div>
       <BottomSheet
         open={gapChoice !== null}
         onOpenChange={(open) => {

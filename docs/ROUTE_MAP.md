@@ -31,7 +31,7 @@ Flag de vida: `lifeSliceEnabled()` en el servidor. Con `MK_LIFE_SLICE=1`, `MK_LI
 
 Layout de miembros: `apps/web/app/(member)/layout.tsx` monta `AppShell` y `FoundationMemberGate`. Si la Fundación no está confirmada, las rutas de miembros vuelven a `/fundacion`.
 
-`e2e/cross-feature/mobile-ui-standard.spec.ts` entra con Fundación confirmada. Diseñar y los barridos público y de cuestionario pasan en Chromium y WebKit. Inicio y el barrido de miembros siguen en rojo por controles bajo 44 px. `e2e/week/week-review-apply.spec.ts` pasa en ambos motores.
+`e2e/cross-feature/mobile-ui-standard.spec.ts` entra con Fundación confirmada. Inicio, Semana, Diseñar y los barridos público, de miembros y de cuestionario pasan en Chromium y WebKit. La prueba de reloj sigue omitida: pide un segundo servidor con `MK_CLOCK_DAY`. `e2e/ikigai/ikigai.spec.ts` pasa también en WebKit.
 
 ## Diagnóstico, IKIGAI, acceso, marketing y admin
 
@@ -39,7 +39,7 @@ Layout de miembros: `apps/web/app/(member)/layout.tsx` monta `AppShell` y `Found
 | --- | --- | --- | --- | --- | --- |
 | Diagnóstico | `/diagnostico`, `/diagnostico/bienvenida`, `/diagnostico/modulo/[moduleSlug]/pregunta`, `/diagnostico/outro/[moduleSlug]`, `/diagnostico/resultado` | `apps/web/app/diagnostico/` | `DiagnosticEntry`, `DiagnosticWelcome`, `DiagnosticPlayer`, `QuestionCard`, `DiagnosticStoredScreen` | `DiagnosticController` `/diagnostic/*` | `DiagnosticSession`, `Response`, `ScoreSnapshot`, `MasterProfile` |
 | IKIGAI público | `/ikigai` | `apps/web/app/(public)/ikigai/page.tsx` | Contenido de marketing | Ninguno de sesión | Ninguno |
-| IKIGAI sesión | `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/ikigai/s/[sessionId]/resultado` | `apps/web/app/ikigai/` | `StartView`, `IkigaiPlayer`, `ResultPage`. Recorrido Chromium en `e2e/ikigai/ikigai.spec.ts`. | `IkigaiController` `/ikigai/*` | `IkigaiSession`, `IkigaiResultSnapshot`, `IkigaiExperiment` |
+| IKIGAI sesión | `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/ikigai/s/[sessionId]/resultado` | `apps/web/app/ikigai/` | `StartView`, `IkigaiPlayer`, `ResultPage`. Recorrido Chromium y WebKit en `e2e/ikigai/ikigai.spec.ts`. | `IkigaiController` `/ikigai/*` | `IkigaiSession`, `IkigaiResultSnapshot`, `IkigaiExperiment` |
 | Acceso | `/login`, `/register`, `/forgot-password`, `/reset-password` | `apps/web/app/login` y hermanos | Formularios con `AuthShell` | `POST /auth/login`, `/auth/register`, `/auth/refresh` | `User`, `RefreshToken` |
 | Marketing | `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos` | `apps/web/app/(public)/` | Contenido en `components/pages` (HTTP 200 verificado en auditoría local; `/contacto` usa `POST /leads`, `/precios` lee `/billing/plans`) | `POST /leads` en contacto | `Lead` |
 | Errores globales | `404` y errores inesperados | `apps/web/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Pantallas recuperables Human Mastery | Ninguno | Ninguno |

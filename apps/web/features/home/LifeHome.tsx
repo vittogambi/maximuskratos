@@ -1198,7 +1198,7 @@ export function LifeHome({
                             .join(', ')
                         : `${leadPlanTotalSessions} ${leadPlanTotalSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana${leadPlanActions.length > 1 ? ` · ${leadPlanActions.length} acciones` : ''}`}
                     </span>
-                    <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink} style={{ minHeight: 'auto' }}>
+                    <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink}>
                       Ver plan
                     </Link>
                   </div>
@@ -1773,7 +1773,7 @@ export function LifeHome({
               <RevealBlock delay={0.22} className={styles.card}>
                 <p className={styles.kicker}>Tu dirección</p>
                 <p className={styles.directionQuote}>{directionStatement}</p>
-                <Link href="/proposito" className={styles.goldLink} style={{ minHeight: 'auto' }}>
+                <Link href="/proposito" className={styles.goldLink}>
                   Revisar mi dirección
                 </Link>
               </RevealBlock>

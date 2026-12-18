@@ -135,6 +135,8 @@
   align-items: center;
   gap: 4px;
   width: fit-content;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--mk-gold, #ddb878);

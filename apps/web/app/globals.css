@@ -28363,16 +28363,6 @@ fieldset.mk-dp-action {
   padding-bottom: 14px;
 }
 
-.mk-dir-footnote-fold {
-  margin: 8px 0 12px;
-  font-size: 0.875rem;
-}
-
-.mk-dir-footnote-fold > summary {
-  cursor: pointer;
-  color: var(--color-text-secondary);
-}
-
 .mk-plans-block--summary {
   border-left: 3px solid var(--mk-role-review-bg);
 }
