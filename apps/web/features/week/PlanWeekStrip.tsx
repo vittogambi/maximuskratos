@@ -306,32 +306,36 @@ export function PlanWeekStrip({
 
                 {currentWeek ? (
                 <div className={styles.actionBtns}>
-                  <Button
-                    variant="secondary"
-                    disabled={busyId === action.actionId}
-                    onClick={() => {
-                      setEditingAction(action);
-                      setNewDay(1);
-                      setNewStart('18:30');
-                    }}
-                  >
-                    <Plus size={14} aria-hidden="true" />
-                    {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
-                  </Button>
-                  {canRecordToday && actionRecs.length < action.occasionsPerWeek ? (
-                    <Button
-                      variant="ghost"
-                      loading={busyId === action.actionId}
-                      onClick={() => void handleQuickDone(action)}
-                    >
-                      <Check size={14} aria-hidden="true" />
-                      Marcar como realizada hoy
-                    </Button>
-                  ) : actionRecs.length >= action.occasionsPerWeek ? (
+                  {actionRecs.length < action.occasionsPerWeek ? (
+                    <>
+                      <Button
+                        variant="secondary"
+                        disabled={busyId === action.actionId}
+                        onClick={() => {
+                          setEditingAction(action);
+                          setNewDay(1);
+                          setNewStart('18:30');
+                        }}
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                        {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
+                      </Button>
+                      {canRecordToday ? (
+                        <Button
+                          variant="ghost"
+                          loading={busyId === action.actionId}
+                          onClick={() => void handleQuickDone(action)}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                          Marcar como realizada hoy
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : (
                     <span className={styles.meta} style={{ color: 'var(--color-success)', fontWeight: 600 }}>
                       Realizada esta semana
                     </span>
-                  ) : null}
+                  )}
                 </div>
                 ) : null}
               </li>

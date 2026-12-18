@@ -2,7 +2,7 @@
 
 Fuente única de verdad del cierre de producto en la rama `life/foundation-progression`, sobre el repositorio canónico `/Users/vittoriogambi/maximuskratos`.
 
-Base de apertura: HEAD `4422a93` (18 dic 2026).
+Base de apertura: `4422a93` (18 dic 2026). Estado actual: cierre de **Paquete 7B (Integración final)** — versión candidata para validación humana en modo acceso anticipado.
 
 ---
 
@@ -10,124 +10,92 @@ Base de apertura: HEAD `4422a93` (18 dic 2026).
 
 ### Aprobadas (18 dic 2026)
 
-- **DEC-07 (Inicio)**: `LifeHome` es la base de `/panel`. Integra continuidad, retornos y acceso a los cuatro ámbitos cuando aportan valor, sin duplicar calendario ni insertar automáticamente la matriz completa de Perfil Maestro.
-- **DEC-08 (Primera entrada)**: se mantiene `Registro -> Fundación -> Semana -> Inicio`. `/bienvenida` queda como experiencia opcional (accesible desde Cuenta), sin reiniciar configuraciones ni añadir pasos obligatorios.
-- **DEC-09 (Evolución controlada de plan activo)**: evolución versionada de acciones, frecuencia y criterios de resultado dentro del mismo plan. Un cambio completo de estrategia puede cerrar el enfoque anterior y crear otro vinculado, preservando objetivos, versiones, registros, resultados e historia. Antes de bloquear edición in-place, verificar alternativa funcional para cada operación legítima.
-- **DEC-10 (Sesiones protegidas `shield`)**: diferir la activación automática de `shield`. Preservar las protecciones actuales en API y frontend sin inventar disparadores automáticos.
-- **DEC-11 (Alcance inicial de acceso anticipado)**: sin implementación productiva de Mercado Pago ni push nativo. No prometer capacidades inexistentes. Separar cierre funcional del producto de preparación para lanzamiento público; verificar recuperación de cuenta y registrar requisitos operativos pendientes.
-- **DEC-12 (Tokens visuales)**: reconciliar `DESIGN.md` con los tokens productivos de `apps/web/styles/human-mastery.css` al cierre de fases, sin cambiar la paleta ahora.
+- **DEC-07 (Inicio)**: `LifeHome` es la base definitiva de `/panel`, integrando continuidad (`continuidad@0.1`), retorno tras ausencia, borrador pendiente y tarjeta compacta de Autoconocimiento sin duplicar calendario ni matriz 4×3.
+- **DEC-08 (Primera entrada)**: `Registro -> Fundación -> Semana -> Inicio`, respetando enlaces profundos `?next=` explícitos al confirmar Fundación. `/bienvenida` queda opcional desde Cuenta.
+- **DEC-09 (Evolución controlada de plan activo)**: evolución versionada de acciones, frecuencia y resultado dentro del mismo plan (`replacesActionId`, `effectiveFrom`, migración/cierre de `PlanActionActivityLink`, guardas 409 en `addAction`/`patchAction`). Un cambio completo de estrategia puede cerrar el enfoque anterior y abrir uno nuevo.
+- **DEC-10 (Sesiones protegidas `shield`)**: activación automática diferida; protecciones actuales en API y frontend preservadas.
+- **DEC-11 (Alcance inicial de acceso anticipado)**: sin cobro real de Mercado Pago ni push/correo productivo; canales externos representados de forma informativa sin prometer envío real.
+- **DEC-12 (Tokens visuales)**: tabla semántica de `DESIGN.md` reconciliada con `apps/web/styles/human-mastery.css`.
 
 ### Pendientes de revisión metodológica (Vitto y Rafa)
-
-No bloquean mejoras funcionales, visuales ni editoriales independientes. Preservar la semántica de las opciones de respuesta de Diagnóstico y Reevaluación; no unificar opciones que representen conceptos distintos.
 
 - **DEC-01**: Etiquetas de cruces y centro en el mapa de IKIGAI standalone (`apps/web/features/ikigai/ikigai-circles.tsx`).
 - **DEC-02**: Firma o sello formal en `/proposito/hoja` frente al estado editable actual.
 - **DEC-03**: Exposición de «Alineación general» en `/diagnostico/resultado`.
 - **DEC-04**: Vínculo entre sesiones IKIGAI standalone y `journey/synthesis` / cuenta.
-- **DEC-05**: Revisión metodológica de las 11 reglas provisionales de Diseñar y Revisión (`DISENA_REDISENO.md` §12).
+- **DEC-05**: Revisión de las 11 reglas provisionales de Diseñar y Revisión (`DISENA_REDISENO.md` §12).
 - **DEC-06**: Confirmación de D01 y D02 en Perfil Maestro (`docs/product/M10-PARA-RAFA.md`).
 
 ---
 
-## 2. Estados de seguimiento
+## 2. Estado final de cierre por superficie
 
-Estados permitidos por superficie: `No revisada`, `Auditada`, `Pendiente de decisión`, `Lista para ejecutar`, `En implementación`, `Implementada`, `Verificada`, `Cerrada`.
+Clasificación definitiva:
+- **Cerrada y verificada**: código en rama, pruebas pertinentes y verificación visual/funcional en `dev:audit`.
+- **Implementada con verificación pendiente**: funcional en rama con cobertura parcial o pruebas heredadas por actualizar.
+- **Bloqueada por decisión metodológica**: depende de firma de Vitto y Rafa (DEC-01 a DEC-06).
+- **Bloqueada por dependencia externa**: depende de credenciales productivas, proveedor externo o hardware físico (DEC-11).
 
-Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **código** (commit en la implementación montada), **funcional** (pruebas pertinentes y persistencia real) y **visual** (capturas inspeccionadas en móvil 390 px y escritorio 1440 px).
-
----
-
-## 3. Inventario maestro de superficies
-
-### Acceso, entrada y onboarding
-
-- **`/login`, `/register`, `/forgot-password`, `/reset-password`** (A · Fase 6) — `AuthShell` y páginas en `apps/web/app/{login,register,forgot-password,reset-password}/`. Estado: `Auditada`. Evidencia: código. Pendiente: verificación real de recuperación de cuenta y requisitos operativos de correo (`RESEND_API_KEY`).
-- **`/bienvenida`** (B · Fase 6) — `WelcomeExperience`. Estado: `Auditada`. Decisión aplicada: DEC-08 (opcional desde Cuenta).
-- **`/fundacion`** (B · Fase 1/7) — `FundacionEntry` -> `FoundationV4App`. Estado: `Verificada`. Evidencia: código + `e2e/week/semana-journey.spec.ts` + capturas V12.1. Pendiente: verificación final integrada en Fase 7.
-- **`/fundacion?legacy=1`** (C · Fase 6/7) — `FoundationApp`. Estado: `Auditada`. Pendiente: retiro tras validar cobertura total.
-- **Redirects** (`/app`, `/bienvenido`, `/vida`, `/calendario`, `/mente`, `/cuerpo`, `/espiritu`, `/asesores`, `/ruta`, marketing legacy) (E · Fase 6) — Estado: `Auditada`. Pendiente: retirar enlaces internos a `/vida`.
-- **`/prototipos/vida`, `/prototipos/experiencia`** (E · fuera de alcance) — Estado: `Cerrada` (404 sin `MK_LIFE_LAB`).
-
-### Miembros: Inicio y Semana
-
-- **`/panel`** (A · Fase 3) — `InicioDashboard` -> `StartDashboard` -> `LifeHome`. Estado: `Cerrada` (recorrido principal verificado; integración multi-recorrido pendiente en Fase 7). Evidencia: código (DEC-07: `LifeHome` base definitiva con continuidad, retorno, borradores y acceso a ámbitos, tokens CSS y copy `UX-WRITING.md`) + `vitest` (`start-dashboard`, `welcome-home`, `dashboard-next`: 31/31) + `tsc` + `depcruise` + 8 capturas inspeccionadas en `docs/ui/evidence/fase-3-after/` (390 y 1440 px, sin desborde horizontal).
-- **`/semana` y `?vista=rutina`** (A · Fase 1) — `SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `SessionEditor`, `ActionRecordSheet`, `WeekLivedView`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 1A) + `vitest` (`semana-identity`, `life-overlay`, `week-review-screen`: 26/26) + Playwright Chromium y WebKit (`e2e/week/semana-journey.spec.ts`) + capturas en `docs/ui/evidence/fase-1a/` (incluye `m-390-tres-dias.png`) y `docs/ui/evidence/fase-1a-cierre/d-1440-week-plan-panel-error.png`.
-- **`/semana/revision`** (A · Fase 1) — `WeekReviewScreen`, `WeekScreenShell`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 1A) + `vitest` (`week-review-screen.test.tsx`) + Playwright Chromium (`e2e/week/week-review-apply.spec.ts`) + capturas en `docs/ui/evidence/fase-1a-cierre/{m-390-revision.png,d-1440-revision.png}`.
-- **`/semana/acciones`** (C · Fase 2/6) — `CalendarScreen`. Estado: `Auditada`. Pendiente: unificar destino principal desde Planes y verificar cobertura antes de retirar.
-- **`/semana/organizar`, `/semana/ajustar`, `/semana/organizacion`** (C · Fase 6) — `WeekOrganizer`, `ConfirmedWeekAdjustScreen`, `OrganizationReviewScreen`. Estado: `Auditada`.
-
-### Miembros: Planes y DesignStudio
-
-- **`/planes`** (A · Fase 2) — `PlansIndex`, `PlanLibrarySection`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 2A/2B) + `vitest` (`plans-screens`, `plans-cache-isolation`) + Playwright (`e2e/plans/design-intervention-activation.spec.ts`) + capturas antes/después en `docs/ui/evidence/fase-2-{before,after}/`.
-- **`/disenar`, `/disenar/[planId]`** (A · Fase 2) — `DesignStudio`, `PlanDesignFlow` (pasos 1–5). Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código + `vitest` (`design-steps`) + Playwright 5 pasos + activación + capturas en `docs/ui/evidence/fase-2-before/m-390-disenar-p{1..5}.png` y `m-390-activado.png`.
-- **`/planes/[planId]`** (A · Fase 2) — `PlanDetailScreen`, `PlanOutcomeContractEditor`, `PlanLifeBridge`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (D9 guard + linaje `replacesActionId` + CTA único + puente unificado a `/semana?planId=`) + `vitest` + Playwright + capturas antes/después 390/1440 en `docs/ui/evidence/fase-2-{before,after}/`.
-- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** (B · Fase 2) — páginas y `MenA1PrioritiesWorkspace`. Estado: `Verificada` (redirección y copy de `/mantener` corregidos; verificación E2E de logro/preparar pendiente en Fase 7). Evidencia: código + captura `docs/ui/evidence/fase-2-before/m-390-mantener.png`.
-
-### Miembros: Autoconocimiento, Diagnóstico, Propósito e IKIGAI
-
-- **`/explorar`, `/ambito/[territory]`** (A · Fase 4) — `ExplorarClient`, `TerritoryScreen`. Estado: `Verificada` (capturas 390/1440 en `docs/ui/evidence/fase-4/`, sin desborde; integración final en Fase 7).
-- **`/diagnostico/**`** (A · Fase 4) — `DiagnosticEntry`, `DiagnosticWelcome`, `DiagnosticPlayer`, `ModuleOutro`, `DiagnosticStoredScreen`, `DiagnosticAccessGate`. Estado: `Verificada` (gate a `/fundacion`, puente a `/disenar`, tokens CSS, copy sin mención técnica «Matriz v2» y estado visible en `ModuleOutro`; DEC-03 pendiente de método).
-- **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** (A · Fase 4) — `DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen` (`PurposeIkigaiCross`). Estado: `Verificada` (puente a `/disenar` en `/proposito/respuestas`; capturas en `docs/ui/evidence/fase-4/`; DEC-02 pendiente).
-- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** (A · Fase 4) — `IkigaiContent`, `StartView`, `IkigaiPlayer`, `ResultPage`. Estado: `Auditada` (protegido sin cambios hasta DEC-01 y DEC-04).
-
-### Miembros: Perfil Maestro y Mi recorrido
-
-- **`/perfil`, `/perfil/reevaluar`** (A · Fase 5) — `MasterProfileScreen`, `ProfileEvolution`, `HumanMasteryPortrait`, `TerritoryReevaluation`. Estado: `Cerrada` (recorrido principal verificado; DEC-06 pendiente de método e integración final en Fase 7). Evidencia: código (comparabilidad `comparableSnapshot` en hero, contador real sin suma heterogénea en `ProfileEvolution`, alineación de conteo y horas de rutina habitual, enlace `/explorar`, copy «Mi recorrido») + `vitest` (`master-profile-compose`: 7/7) + capturas 390/1440 en `docs/ui/evidence/fase-5-after/`.
-- **`/memoria`** (A · Fase 5) — `MemoryScreen`, `memory-events.ts`, `RoutineEvolutionDiff`, `GET /journey/memory`. Estado: `Cerrada` (recorrido principal verificado; integración final en Fase 7). Evidencia: código (`TERRITORY_CUT` y planes cerrados sin logro en timeline, tope de 25 revisiones de dirección, aviso honesto ante fallo parcial sin falsear vacío, copy «Mi recorrido») + `vitest` (`memory-screen`: 6/6) + capturas 390/1440 (incluye fallo parcial) en `docs/ui/evidence/fase-5-after/`.
-
-### Cuenta, navegación, público y administración
-
-- **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** (A · Fase 6) — `CuentaContent`, `MembershipScreen`, `NotificationPreferencesScreen`. Estado: `Verificada` (DEC-11: acceso anticipado honesto sin cobro ni push productivo; navegación activa en subrutas corregida; capturas 390/1440 en `docs/ui/evidence/fase-6/`).
-- **Shell, navegación y errores globales** (D · Fase 6) — `AppShell`, `MemberSideNav`, `BottomTabBar`, `FoundationMemberGate`, `not-found.tsx`, `error.tsx`, `global-error.tsx`. Estado: `Verificada` (boundaries `error.tsx` y `global-error.tsx` creados; `member-nav.ts` corregido para `/cuenta/*` y `/diagnostico/resultado`).
-- **Marketing público `(public)`** (A · Fase 6) — `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos`, `/ikigai`. Estado: `Auditada` (verificación final en Fase 7).
-- **Admin operativo** (`/admin/**`, fuera de recorrido de miembros) (A · Fase 6) — smoke de acceso y lectura para lanzamiento. Estado: `Auditada`.
-- **Admin Lab** (`/admin/lab/**`) (E · fuera de alcance) — redirige a `/admin`. Estado: `Cerrada`.
+### Recorrido de miembros
+- **`/fundacion`** — **Cerrada y verificada** (`FoundationV4App`, `e2e/week/semana-journey.spec.ts` Chromium + WebKit, `npm run test:life` 74/74, continuidad `?next=` corregida).
+- **`/panel` (Inicio)** — **Cerrada y verificada** (`LifeHome` + `StartDashboard`, `vitest` 31/31, capturas 390/1440 en `docs/ui/evidence/fase-3-after/` y `fase-7a/`, WebKit 390 sin overflow).
+- **`/semana` y `?vista=rutina`** — **Cerrada y verificada** (`SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `PlanWeekStrip`, `SessionEditor`, `ActionRecordSheet`; `semana-journey.spec.ts` Chromium + WebKit, `test:life` 74/74, capturas `fase-1a-cierre/` y `fase-7a/`).
+- **`/semana/revision`** — **Cerrada y verificada** (`WeekReviewScreen`, `WeekScreenShell` con navegación de semanas, `week-review-apply.spec.ts` Chromium, `vitest` 8/8, capturas `fase-1a-cierre/` y `fase-7a/`).
+- **`/planes`, `/disenar`, `/disenar/[planId]`, `/planes/[planId]`** — **Cerrada y verificada** (`PlansIndex`, `DesignStudio`, `PlanDetailScreen`, `PlanLifeBridge`, guardas D9 + linaje `replacesActionId`; `design-intervention-activation.spec.ts` Chromium, `vitest` 10/10, WebKit smoke sin overflow, capturas `fase-2-after/` y `fase-7a/`).
+- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** — **Implementada con verificación pendiente** (redirección y copy de `/mantener` corregidos y contratos HTTP verificados en `test:http`; falta E2E navegador específico de `/logro` y `/preparar` en WebKit).
+- **`/explorar`, `/ambito/[territory]`** — **Cerrada y verificada** (`ExplorarClient`, `TerritoryScreen`, capturas `fase-4/`).
+- **`/diagnostico/**`** — **Cerrada y verificada** en UI y gate (`DiagnosticAccessGate` -> `/fundacion`, `DiagnosticStoredScreen`, `ModuleOutro`, capturas `fase-4/` y `fase-7a/`). Exposición de «Alineación general» queda **Bloqueada por decisión metodológica** (DEC-03).
+- **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** — **Cerrada y verificada** en edición, persistencia y continuidad (`DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen`, `purpose-direction.http.test.ts` 8/8, capturas `fase-4/` y `fase-7a/`). Sello formal de hoja queda **Bloqueada por decisión metodológica** (DEC-02).
+- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** — **Bloqueada por decisión metodológica** (DEC-01 y DEC-04) e **Implementada con verificación pendiente** (rutas HTTP 200 verificadas; `e2e/ikigai/ikigai.spec.ts` requiere alinear selector de titular antiguo `'Empieza por ordenar las piezas.'`).
+- **`/perfil`, `/perfil/reevaluar`** — **Cerrada y verificada** (`MasterProfileScreen`, `ProfileEvolution`, `HumanMasteryPortrait`, `TerritoryReevaluation`, comparabilidad `comparableSnapshot`, rutina alineada, capturas `fase-5-after/` y `fase-7a/`; DEC-06 pendiente sin bloquear).
+- **`/memoria` (Mi recorrido)** — **Cerrada y verificada** (`MemoryScreen`, `memory-events.ts`, `GET /journey/memory` con `closedAt` desde `PlanTransition` y `directionTotalCount`, fallos parciales honestos, «Consultar rutina» vs «Comparar versiones»; `vitest` 7/7, capturas `fase-5-after/` y `fase-7a/`).
+- **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** — **Cerrada y verificada** en modo acceso anticipado (navegación activa `/cuenta/*`, canales informativos sin promesas falsas, capturas `fase-6/` y `fase-7a/`). Cobro real Mercado Pago y envío push/email productivo quedan **Bloqueadas por dependencia externa** (DEC-11).
+- **Acceso, errores y rutas públicas** (`/login`, `/register`, `/forgot-password`, `/reset-password`, `not-found.tsx`, `error.tsx`, `global-error.tsx`, `(public)/**`) — **Cerrada y verificada** en existencia y renderizado local (todas las rutas públicas y legales devuelven 200). Envío real de correo de recuperación queda **Bloqueada por dependencia externa** (`RESEND_API_KEY`, DEC-11).
+- **Admin operativo (`/admin/**`)** — **Implementada con verificación pendiente** (fuera del recorrido de miembros; Lab redirige a `/admin`).
+- **Rutas legacy (`/fundacion?legacy=1`, `/semana/{acciones,organizar,ajustar,organizacion}`)** — **Implementada con verificación pendiente** (mantenidas sin retirar hasta cierre de cobertura total en lanzamiento).
 
 ---
 
-## 4. Prioridades activas (P0 y P1)
+## 3. Resultados de validación técnica (Paquete 7B)
 
-### P0
-- **P0-01 (Fase 1)**: Mensaje histórico de días sin planificación en `WeekSurface.tsx` basado en vigencia real de la rutina y datos disponibles (incluida primera semana aplicada confirmada a mitad de semana).
-- **P0-02 (Fase 1)**: Barra de navegación entre semanas en `/semana/revision` (`WeekScreenShell.tsx`).
-- **P0-03 (Fase 1)**: Error recuperable en `WeekPlanPanel.tsx` y respeto de restricciones de planes pausados conservando registros históricos.
-- **P0-04 (Fase 2)**: Cerrar bypass de D9 en `addAction`/`patchAction` (`journey.service.ts`) verificando alternativa funcional para cada operación legítima antes de restringir.
-- **P0-05 (Fase 2)**: Unificar puente real Planes <-> DesignStudio <-> Semana (`/semana?planId=`).
-- **P0-06 (Fase 5)**: Corregir veracidad de métricas en Perfil Maestro y Mi recorrido (`comparableSnapshot`, `ProfileEvolution`, tarjeta de rutina, fallos parciales en `/memoria`).
-- **P0-07 (Fase 6)**: Agregar `error.tsx` y `global-error.tsx`, y resolver choque de `FoundationAccessGuard` al entrar directo a `/diagnostico`.
-
-### P1
-- **P1-01 (Fase 1)**: Mapa seguro de errores en `WeekReviewScreen`, alineación de `e2e/week/week-review-apply.spec.ts` y pruebas de casos pendientes de Semana (concurrencia, omisión, protección, conflictos, navegación rápida, Tres días, fallos de red).
-- **P1-02 (Fase 1)**: Retorno de foco (`finalFocus`) en hojas de Semana y limpieza de copy residual (`UX-WRITING.md`).
-- **P1-03 (Fase 2)**: `PlanOutcomeContractEditor` en todo plan abierto con contrato, redirección de `/mantener` a la ficha, copy de carga, política de `PlanActionActivityLink` al sustituir/retirar acciones, auditoría visual y mejora de las pantallas de Planes y DesignStudio.
-- **P1-04 (Fase 3)**: Unificación de Inicio (`/panel`) sobre `LifeHome` (DEC-07), limpieza de código muerto, tokens CSS y copy.
-- **P1-05 (Fase 4)**: Puentes opcionales a `/disenar` desde `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`/`ModuleOutro`, preservando semántica de opciones metodológicas.
-- **P1-06 (Fase 5)**: Integrar `territoryCuts` y planes cerrados sin logro en `/memoria`, ampliar tope de `PurposeRevision`, unificar nombre «Mi recorrido», corregir enlace `/vida` y ARIA de pestañas.
-- **P1-07 (Fase 6)**: Corregir `isMemberNavActive`, `moreActive`, targets `>= 44 px`, verificación de recuperación de cuenta y requisitos operativos.
+- `tsc --noEmit` (`apps/api` y `apps/web`): **0 errores**.
+- `npm run check:deps` (Node 22): **0 violaciones** (1407 módulos).
+- `npm run test:life` (`mk_life_test`): **5/5 archivos, 74/74 pruebas en verde**.
+- `npm run test:acceptance`:
+  - `test:domain` (API): **42/42 archivos, 358/358 en verde**.
+  - `test:components` (Web): **8/8 archivos, 75/75 en verde**.
+  - `test:http` (`mk_journey_it`): **18/22 archivos, 129/133 en verde**. 4 fallos preexistentes por desfase de pruebas heredadas (sin regresiones de esta serie): `action-record-concurrency.http.test.ts:171` (clave Prisma vieja `actionId_day` en vez de `actionId_day_occurrenceKey`), `action-review.http.test.ts:383` (copy viejo de MEN-C2), `plan-design.http.test.ts:178` (copy viejo de meta), `m6-longitudinal.http.test.ts:80` (`/journey/purpose/history` devolvió 1 revisión).
+- Playwright (`dev:audit`, `mk_browser_audit`):
+  - `e2e/week/semana-journey.spec.ts`: **verde en Chromium y WebKit**.
+  - `e2e/week/week-review-apply.spec.ts`: **verde en Chromium**.
+  - `e2e/plans/design-intervention-activation.spec.ts`: **verde en Chromium**.
+  - Smoke integrado de Recorridos A–F + 11 rutas públicas/legales + WebKit 390 px (0 overflow): **verde**.
+  - Pendientes de alineación de fixtures E2E heredados: `e2e/cross-feature/mobile-ui-standard.spec.ts` (cuentas semilla sin Fundación confirmada bajo `MK_LIFE_SLICE=1`) y `e2e/ikigai/ikigai.spec.ts` (titular heredado en `/ikigai/empezar`).
 
 ---
 
-## 5. Paquetes de cierre y registro de evidencias
+## 4. Separación: cierre en acceso anticipado vs preparación para lanzamiento público
 
-- **Fase 0 · Inventario y fuente de verdad**: `Completada` (este documento enlazado desde `docs/README.md`).
-- **Paquete 1A · Cierre reducido de Semana**: `Cerrada` (código + `vitest` 26/26 + `tsc` + `depcruise` + Playwright Chromium y WebKit + capturas en `docs/ui/evidence/fase-1a-cierre/` y `docs/ui/evidence/fase-1a/m-390-tres-dias.png`). Queda para Fase 7: integración final multi-recorrido y hardware físico.
-- **Paquete 2A · Planes: dominio D9 y contratos de ficha**: `Cerrada` (guardas D9 en `addAction`/`patchAction`, migración/cierre de `PlanActionActivityLink` en `closeWeek`, linaje `replacesActionId` en `PlanDetailScreen`, redirección de `/mantener`).
-- **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Cerrada` (capturas antes/después 390 y 1440 px en `docs/ui/evidence/fase-2-{before,after}/`, CTA primario único en ficha, puente unificado `/semana?planId=`, copy limpio, recorrido completo E2E crear -> activar -> registrar -> bloquear mutación in-place -> ajustar versionado D9).
-- **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Cerrada` (DEC-07 aplicado: `LifeHome` unificado con continuidad, retorno, borrador pendiente y tarjeta compacta de Autoconocimiento; copy natural; tokens CSS; 8 capturas 390/1440 inspeccionadas en `docs/ui/evidence/fase-3-after/`).
-- **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Cerrada` en alcance independiente de decisiones metodológicas (DEC-01 a DEC-04 respetadas, contenido metodológico y semántica de opciones intactos; gate de Fundación en `/diagnostico`, puentes opcionales a `/disenar` en `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`, estado de transición en `ModuleOutro`; capturas en `docs/ui/evidence/fase-4/`).
-- **Paquete 5A · Perfil Maestro y Mi recorrido**: `Cerrada` (P0-06 y P1-06 resueltos: `comparableSnapshot`, `ProfileEvolution`, rutina habitual, `TERRITORY_CUT` y planes cerrados sin logro en timeline, `take: 25` en `memory()`, manejo de fallo parcial sin vacío falso, copy «Mi recorrido» y enlace `/explorar`; 13/13 vitest + capturas 390/1440 en `docs/ui/evidence/fase-5-after/`).
-- **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Verificada` en alcance central (`error.tsx`, `global-error.tsx`, `member-nav.ts`, Cuenta/Membresía/Notificaciones, Login/Forgot/404; capturas en `docs/ui/evidence/fase-6/`). Quedan los ajustes visuales residuales listados abajo y validación integrada para Fase 7.
-- **Paquete 7A · Experiencia final de producto (resolución de observaciones residuales y DEC-12)**: `Cerrada` (ajustes transversales de Inicio, Semana filtrada, Revisión semanal, Planes, Mi vida, Diagnóstico, Propósito/respuestas, Reevaluación, Mi recorrido con fecha real de cierre `PlanTransition` y `directionTotalCount`, Notificaciones informativas en acceso anticipado y reconciliación de `DESIGN.md`; 39/39 vitest + `tsc` + `depcruise` + 10 capturas en `docs/ui/evidence/fase-7a/`).
-- **Paquete 7B · Validación integrada completa y cierre final**: `Lista para ejecutar` (siguiente paquete).
+### Listo para validación humana (acceso anticipado)
+- Recorrido completo de miembro: Registro -> Fundación -> Semana -> Inicio -> Planes/DesignStudio/D9 -> Revisión semanal -> Autoconocimiento/Dirección -> Perfil Maestro -> Mi recorrido -> Cuenta.
+- Sin cobros ficticios, sin promesas falsas de push/correo, sin métricas ni comparaciones inventadas, y con fronteras metodológicas intactas.
 
-### Pendientes explícitos para Paquete 7B y preparación de lanzamiento público
-- Suite integrada completa: `npm run test:life` (`mk_life_test`), suite HTTP `mk_journey_it`, `e2e/mobile-ui-standard.spec.ts` en Chromium y WebKit, y recorrido WebKit de Planes y Revisión semanal.
-- Verificaciones técnicas pendientes: vigencia temporal de acciones añadidas a planes activos, mutaciones sobre acciones pasadas sin registros, contrato temporal de planes pausados, versionado de `outcome-contract` y `PlanOutcomeContractEditor`, y casos excepcionales de Semana no ejecutados.
-- Verificación funcional/visual de IKIGAI y continuidad de `?next=` tras completar Fundación.
-- Verificación en hardware físico (iPhone Safari, Android Chrome, VoiceOver, TalkBack).
-- Requisitos operativos de lanzamiento público: `RESEND_API_KEY` productivo para recuperación de contraseña, integración real de Mercado Pago y credenciales VAPID/SMTP cuando se apruebe salir de acceso anticipado (DEC-11).
-- Decisiones metodológicas abiertas para Vitto y Rafa: DEC-01 a DEC-06.
+### Requisitos para lanzamiento público (fuera del cierre actual)
+- Configurar `RESEND_API_KEY` productivo y dominio verificado para correos de recuperación de contraseña y bienvenida.
+- Implementar adaptador productivo de Mercado Pago (hoy `FakeMercadoPagoAdapter`, `NOT_IMPLEMENTED`) y validar ciclo comercial/prueba de 30 días.
+- Configurar credenciales VAPID/SMTP productivas para envío real de notificaciones (hoy `sandboxMode: true`).
+- Alinear los 4 tests HTTP heredados y los fixtures de `mobile-ui-standard.spec.ts` / `ikigai.spec.ts`.
 
-### Observaciones visuales residuales resueltas en Paquete 7A
-- Resueltas: altura y estado completado de `PlanWeekStrip`; no duplicación de acción héroe en `LifeHome` y distinción de acciones semanales sin día; simplificación de `QuickCaptureSheet`; jerarquía y eliminación de fechas repetidas y numeración decorativa en `WeekReviewScreen`; eliminación de fila duplicada de organización en `PlanLifeBridge`; compactación de `Explorar.module.css`; eliminación de CTA duplicado en `DiagnosticStoredScreen`; acción primaria coherente al cuestionario en `PurposeAnswersScreen` vacío; eliminación de eyebrow duplicado en `TerritoryReevaluation`; «Consultar rutina» vs «Comparar versiones» según número real de snapshots, `closedAt` desde `PlanTransition` y `directionTotalCount` en `MemoryScreen`; canales informativos sin jerga en `NotificationPreferencesScreen`; reconciliación de tabla de tokens en `DESIGN.md` (DEC-12).
+---
+
+## 5. Lista breve de validación manual (Vitto y Rafa)
+
+1. **Hardware físico**: recorrer Inicio, Semana (Día, Agenda, Tres días, Semana, edición de sesión), DesignStudio (5 pasos), Ficha de plan y Perfil Maestro en iPhone Safari y Android Chrome reales (teclado móvil, safe areas, VoiceOver/TalkBack).
+2. **Decisiones metodológicas (DEC-01 a DEC-06)**:
+   - DEC-01: nombres de cruces y centro del mapa IKIGAI.
+   - DEC-02: firma o permanencia editable de `/proposito/hoja`.
+   - DEC-03: visibilidad de «Alineación general» en `/diagnostico/resultado`.
+   - DEC-04: vínculo manual vs integrado de sesiones IKIGAI standalone.
+   - DEC-05: validación de las 11 reglas provisionales de `DISENA_REDISENO.md` §12.
+   - DEC-06: confirmación de D01 y D02 en Perfil Maestro.
+3. **Requisitos operativos (DEC-11)**: definir fecha de activación de `RESEND_API_KEY`, Mercado Pago productivo, VAPID/SMTP y alcance de gestión de cuenta (cambio de contraseña/baja).

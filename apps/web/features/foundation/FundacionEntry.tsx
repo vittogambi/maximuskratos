@@ -12,21 +12,30 @@ import { readFoundationAccess } from '@/lib/foundation-access';
 export function FundacionEntry() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = safeNextPath(searchParams.get('next')) ?? '/panel';
+  const rawNext = safeNextPath(searchParams.get('next'));
+  const next = rawNext ?? '/panel';
   const continueTo =
     next === '/fundacion' ||
     next.startsWith('/fundacion/') ||
     (next.startsWith('/bienvenida') && !next.includes('repaso=1'))
       ? '/panel'
       : next;
+  const confirmedTarget =
+    rawNext &&
+    rawNext !== '/panel' &&
+    rawNext !== '/fundacion' &&
+    !rawNext.startsWith('/fundacion/') &&
+    !rawNext.startsWith('/bienvenida')
+      ? rawNext
+      : '/semana';
   const { status } = useAuthSession();
   const [token, setToken] = useState<string | null>(null);
   const [mode, setMode] = useState<'loading' | 'wizard' | 'leaving' | 'mismatch' | 'error'>('loading');
 
   const goConfirmed = useCallback(() => {
     setMode('leaving');
-    router.replace('/semana');
-  }, [router]);
+    router.replace(confirmedTarget);
+  }, [router, confirmedTarget]);
 
   const goContinue = useCallback(() => {
     setMode('leaving');

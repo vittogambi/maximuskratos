@@ -141,8 +141,8 @@ export function NotificationPreferencesScreen() {
             <SwitchRow
               label="Centro interno de avisos"
               hint={!prefs.enabled
-                ? 'Apagado porque los avisos de la cuenta están en pausa. Leer un aviso no completa una revisión.'
-                : 'Muestra avisos en la campana. Marcar como leído no resuelve la obligación.'}
+                ? 'Apagado porque los avisos de la cuenta están en pausa.'
+                : 'Muestra avisos en la campana. Marcar un aviso como leído no registra una acción ni cierra una revisión.'}
               checked={prefs.inAppEnabled}
               disabled={!prefs.enabled}
               onChange={(v) => setPrefs({ ...prefs, inAppEnabled: v })}
@@ -221,15 +221,17 @@ export function NotificationPreferencesScreen() {
               value={String(prefs.leadMinutes ?? 0)}
               onChange={(e) => setPrefs({ ...prefs, leadMinutes: Number(e.target.value) })}
             />
-            <p className={styles.meta}>
-              {permission === 'unsupported'
-                ? 'Este navegador no ofrece Web Push.'
-                : permission === 'denied'
-                  ? 'El permiso de avisos está denegado. El interruptor no lo reemplaza.'
-                  : permission === 'granted'
-                    ? 'Permiso concedido. El envío real todavía no está disponible.'
-                    : 'El permiso del navegador sigue pendiente. En iPhone, Web Push pide la app instalada en la pantalla de inicio.'}
-            </p>
+            {!sandboxMode ? (
+              <p className={styles.meta}>
+                {permission === 'unsupported'
+                  ? 'Este navegador no ofrece avisos en el dispositivo.'
+                  : permission === 'denied'
+                    ? 'El permiso de avisos está denegado en este navegador.'
+                    : permission === 'granted'
+                      ? 'Permiso concedido en este navegador.'
+                      : 'El permiso del navegador sigue pendiente.'}
+              </p>
+            ) : null}
             <p className={styles.meta}>
               Por privacidad, ningún aviso externo muestra metas, notas, salud ni datos financieros en la pantalla bloqueada.
             </p>

@@ -39,7 +39,8 @@ Layout de miembros: `apps/web/app/(member)/layout.tsx` monta `AppShell` y `Found
 | IKIGAI público | `/ikigai` | `apps/web/app/(public)/ikigai/page.tsx` | Contenido de marketing | Ninguno de sesión | Ninguno |
 | IKIGAI sesión | `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/ikigai/s/[sessionId]/resultado` | `apps/web/app/ikigai/` | `StartView`, `IkigaiPlayer`, `ResultPage` | `IkigaiController` `/ikigai/*` | `IkigaiSession`, `IkigaiResultSnapshot`, `IkigaiExperiment` |
 | Acceso | `/login`, `/register`, `/forgot-password`, `/reset-password` | `apps/web/app/login` y hermanos | Formularios con `AuthShell` | `POST /auth/login`, `/auth/register`, `/auth/refresh` | `User`, `RefreshToken` |
-| Marketing | `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos` | `apps/web/app/(public)/` | Contenido en `components/pages` | `POST /leads` en contacto | `Lead` |
+| Marketing | `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos` | `apps/web/app/(public)/` | Contenido en `components/pages` (HTTP 200 verificado en auditoría local; `/contacto` usa `POST /leads`, `/precios` lee `/billing/plans`) | `POST /leads` en contacto | `Lead` |
+| Errores globales | `404` y errores inesperados | `apps/web/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Pantallas recuperables Human Mastery | Ninguno | Ninguno |
 | Admin | `/admin`, `/admin/users`, `/admin/users/[userId]/recorrido`, `/admin/leads`, `/admin/planes`, `/admin/alertas` | `apps/web/app/admin/` | Páginas de `admin` y `components/admin` | `AdminController`, `MemberJourneyController`, `AdminBillingController` | `User`, `Lead`, `Plan`, `QuestionnaireAlert` |
 | Lab | `/admin/lab/**` | `apps/web/app/admin/lab/layout.tsx` redirige a `/admin` | Las páginas y `features/lab` siguen en disco y no se pintan | `LabController` `/admin/lab/*` sigue en la API | Modelos `Lab*` |
 
