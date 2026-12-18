@@ -78,7 +78,12 @@ export function WeekReviewScreen() {
       setWeeks(history);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No pudimos cargar la revisión.');
+      const status = typeof err === 'object' && err !== null && 'status' in err ? Number((err as { status?: unknown }).status) : 0;
+      if (status === 401 || status === 403) {
+        setError('Tu sesión venció. Inicia sesión para ver tu revisión.');
+      } else {
+        setError('No pudimos cargar la revisión. Comprueba tu conexión e inténtalo de nuevo.');
+      }
     } finally {
       setScreenReady(true);
     }
@@ -359,11 +364,15 @@ export function WeekReviewScreen() {
           {interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Mira atrás para seguir adelante.'}
         </h1>
         {viewedWeek && weekEnd ? (
-          <p className={styles.meta}>
-            {formatWeekRange(viewedWeek, weekEnd)}
-            {isCurrentWeek ? ' · Semana en curso' : isFutureWeek ? ' · Semana futura' : ''}
-            {' · Los registros son un punto de partida, no una nota sobre tu vida.'}
-          </p>
+          <>
+            <p className={styles.meta}>
+              {formatWeekRange(viewedWeek, weekEnd)}
+              {isCurrentWeek ? ', semana en curso' : isFutureWeek ? ', semana futura' : ''}
+            </p>
+            <p className={styles.meta}>
+              Los registros son un punto de partida, no una nota sobre tu vida.
+            </p>
+          </>
         ) : null}
         {organizationHref ? (
           <ButtonLink variant="ghost" className={styles.alignStart} href={organizationHref}>
@@ -474,8 +483,8 @@ export function WeekReviewScreen() {
             background: '#17191c',
           }}
         >
-          <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#d9b87b' }}>
-            01 · Lo que ocurrió
+          <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: 'var(--mk-gold)' }}>
+            01. Lo que ocurrió
           </span>
 
           {generalLogCounts.total > 0 ? (
@@ -657,7 +666,7 @@ export function WeekReviewScreen() {
                       </span>
                     </div>
                     <ButtonLink variant="ghost" href={`/planes/${plan.id}`}>
-                      Ver →
+                      Ver plan
                     </ButtonLink>
                   </li>
                 );
@@ -738,8 +747,8 @@ export function WeekReviewScreen() {
         >
           {/* 02 · Lo que aprendiste */}
           <div style={{ display: 'grid', gap: 10 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
-              02 · Lo que aprendiste
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
+              02. Lo que aprendiste
             </span>
             {weekReflections.length > 0 ? (
               <div style={{ display: 'grid', gap: 8 }}>
@@ -762,7 +771,7 @@ export function WeekReviewScreen() {
                       </p>
                     ) : null}
                     <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                      {`Tu reflexión · ${longCivilDay(ref.day)}`}
+                      {`Tu reflexión, ${longCivilDay(ref.day)}`}
                     </span>
                   </blockquote>
                 ))}
@@ -795,8 +804,8 @@ export function WeekReviewScreen() {
 
           {/* 03 · Cómo quieres seguir */}
           <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Cómo quieres seguir">
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
-              03 · Cómo quieres seguir
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
+              03. Cómo quieres seguir
             </span>
             {(
               [
@@ -845,8 +854,8 @@ export function WeekReviewScreen() {
           {/* 04 · Ajuste opcional (solo si se elige adaptar o se despliega explícitamente) */}
           {(reviewDecision === 'ADJUST_NEXT_WEEK' || showAdjustPanel) ? (
             <div style={{ display: 'grid', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(243, 240, 234, 0.08)' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#d9b87b' }}>
-                04 · Ajuste opcional
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
+                04. Ajuste opcional
               </span>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
                 Mover una sesión puntual solo modifica la próxima semana. Tu plantilla habitual y tu historial no cambian.

@@ -6,6 +6,7 @@ El mapa del código que corre con `npm run dev` está en:
 
 - `docs/ARCHITECTURE.md`
 - `docs/ROUTE_MAP.md`
+- `docs/CLOSURE_ROADMAP.md` (hoja de ruta y seguimiento único de cierre de producto)
 
 `DESIGN.md` es el contrato visual. `docs/design/MOTION.md` y `docs/design/WIDGETS.md` lo acompañan.
 

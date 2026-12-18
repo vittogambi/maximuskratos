@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { AlertTriangle, Clock, Info } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -46,6 +46,7 @@ export function SessionEditor({
   previewNote,
   initialDay,
   initialStart,
+  finalFocus,
   onDismiss,
   onSave,
   onClearHour,
@@ -69,6 +70,7 @@ export function SessionEditor({
   previewNote?: string | null;
   initialDay?: number;
   initialStart?: string | null;
+  finalFocus?: RefObject<HTMLElement | null>;
   onDismiss: () => void;
   onSave: (draft: { day: number; start: string | null }) => void;
   onClearHour: (day: number) => void;
@@ -140,6 +142,7 @@ export function SessionEditor({
     <BottomSheet
       open={session !== null}
       size="default"
+      finalFocus={finalFocus}
       onOpenChange={(open) => {
         if (!open && !busy) onDismiss();
       }}
@@ -225,7 +228,7 @@ export function SessionEditor({
                         style={{
                           left: `${(proposedStart / 1440) * 100}%`,
                           width: `${Math.max(2.6, (proposedWidth / 1440) * 100)}%`,
-                          background: overlapInfo || fallbackOverlap ? '#ddb878' : '#7ac99c',
+                          background: overlapInfo || fallbackOverlap ? 'var(--mk-gold)' : 'var(--color-success)',
                         }}
                       />
                     </div>

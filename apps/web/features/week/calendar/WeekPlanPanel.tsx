@@ -8,7 +8,7 @@ import { journeyCalendar, journeyWeeks, type CalendarPayload } from '@/lib/journ
 import { fetchActionLinks, type PlanActionActivityLinkDto } from '@/lib/life/life-records-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { formatMinutes } from '@/lib/life/time';
-import { ButtonLink } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { CollapseMotion } from '@/components/motion/MkMotion';
 import { ActionRecordSheet, type RecordTargetAction } from '@/features/week/records/ActionRecordSheet';
 import { expectedRevisionOf, occurrenceKeyOf } from '@/features/week/records/record-identity';
@@ -25,9 +25,11 @@ export function WeekPlanPanel({
   timeAnalysisNode: React.ReactNode;
 }) {
   const requestRef = useRef(0);
+  const recordTriggerRef = useRef<HTMLElement | null>(null);
   const [calendar, setCalendar] = useState<CalendarPayload | null>(null);
   const [closed, setClosed] = useState(false);
   const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showTimeAnalysis, setShowTimeAnalysis] = useState(false);
   const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
 
@@ -37,16 +39,25 @@ export function WeekPlanPanel({
     const request = requestRef.current + 1;
     requestRef.current = request;
     const controller = new AbortController();
-    Promise.all([
-      journeyCalendar(token, { signal: controller.signal }, weekStart).catch(() => null),
-      journeyWeeks(token).catch(() => [] as { weekStart: string }[]),
-      fetchActionLinks(token).catch(() => [] as PlanActionActivityLinkDto[]),
-    ]).then(([cal, weeks, actionLinks]) => {
-      if (request !== requestRef.current) return;
+    setLoadError(null);
+    Promise.allSettled([
+      journeyCalendar(token, { signal: controller.signal }, weekStart),
+      journeyWeeks(token),
+      fetchActionLinks(token),
+    ]).then(([calRes, weeksRes, linksRes]) => {
+      if (request !== requestRef.current || controller.signal.aborted) return;
+      if (calRes.status === 'rejected') {
+        setLoadError('No pudimos cargar las acciones de tus planes. Inténtalo de nuevo.');
+        return;
+      }
+      const cal = calRes.value;
       if (cal && cal.weekStart !== weekStart) return;
+      const weeks = weeksRes.status === 'fulfilled' ? weeksRes.value : [];
+      const actionLinks = linksRes.status === 'fulfilled' ? linksRes.value : [];
       setCalendar(cal);
       setClosed(weeks.some((week) => week.weekStart === weekStart));
       setLinks(actionLinks);
+      setLoadError(null);
       setRecordTarget((current) => {
         if (!current || !cal) return current;
         const match = cal.records.find(
@@ -93,6 +104,7 @@ export function WeekPlanPanel({
         title: action.title,
         planId: plan.id,
         planTitle: plan.title,
+        planStage: (plan as { stage?: string | null }).stage ?? null,
         active: action.active,
         doneWhen: action.doneWhen,
         minutesPerOccasion: (action as { minutesPerOccasion?: number | null }).minutesPerOccasion ?? null,
@@ -110,7 +122,12 @@ export function WeekPlanPanel({
     return actionsForDay(actions, calendar?.occasions, records, dayToRecord);
   }, [calendar, dayToRecord]);
 
-  function openRecord(action: (typeof rows)[number]['action'], record: DayRecordRef | null) {
+  function openRecord(
+    action: (typeof rows)[number]['action'],
+    record: DayRecordRef | null,
+    trigger?: HTMLElement | null,
+  ) {
+    recordTriggerRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setRecordTarget({
       actionId: action.id,
       planId: action.planId,
@@ -126,11 +143,25 @@ export function WeekPlanPanel({
 
   return (
     <div className={styles.stack}>
+      {loadError ? (
+        <section className={styles.card} aria-label="Acciones de tus planes" role="alert">
+          <div className={styles.head}>
+            <span className={styles.headTitle}>
+              <Target size={15} color="var(--color-success)" aria-hidden="true" />
+              <h2>Acciones de tus planes</h2>
+            </span>
+          </div>
+          <p className={styles.meta}>{loadError}</p>
+          <Button variant="secondary" onClick={() => void load()}>
+            Reintentar
+          </Button>
+        </section>
+      ) : null}
       {rows.length > 0 ? (
         <section className={styles.card} aria-label="Acciones de tus planes">
           <div className={styles.head}>
             <span className={styles.headTitle}>
-              <Target size={15} color="#7ac99c" aria-hidden="true" />
+              <Target size={15} color="var(--color-success)" aria-hidden="true" />
               <h2>Acciones de tus planes</h2>
             </span>
             <Link href="/planes" className={styles.goldLink}>
@@ -147,18 +178,22 @@ export function WeekPlanPanel({
                 const status = record?.status;
                 const label = record
                   ? executionStatusLabel(status)
-                  : futureDay
-                    ? 'Prevista'
-                    : closed
-                      ? 'Sin registro'
-                      : 'Registrar';
-                const canWrite = !futureDay && !closed;
+                  : row.paused
+                    ? 'En pausa'
+                    : futureDay
+                      ? 'Prevista'
+                      : closed
+                        ? 'Sin registro'
+                        : 'Registrar';
+                const canWrite = !futureDay && !closed && !row.paused;
                 return (
                   <li key={`${row.action.id}:${record ? occurrenceKeyOf(record) : 'new'}`} className={styles.row}>
                     <div className={styles.rowBody}>
                       <strong className={styles.title}>{briefActionTitle(row.action.title)}</strong>
                       <span className={styles.meta}>
-                        {link ? (
+                        {row.paused ? (
+                          'Plan en pausa. Se conservan los registros guardados.'
+                        ) : link ? (
                           <span className={styles.linkTag}>
                             <Link2 size={12} aria-hidden="true" />
                             Vinculada con {link.lifeActivityTitle}
@@ -178,7 +213,7 @@ export function WeekPlanPanel({
                       <button
                         type="button"
                         className={status === 'DONE' ? styles.doneBtn : styles.recBtn}
-                        onClick={() => openRecord(row.action, record)}
+                        onClick={(event) => openRecord(row.action, record, event.currentTarget)}
                       >
                         {label}
                       </button>
@@ -228,6 +263,7 @@ export function WeekPlanPanel({
         open={Boolean(recordTarget)}
         target={recordTarget}
         todayIso={today || undefined}
+        finalFocus={recordTriggerRef}
         onClose={() => setRecordTarget(null)}
         onSaved={() => load()}
         onConflict={() => load()}

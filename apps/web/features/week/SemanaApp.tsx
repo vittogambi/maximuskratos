@@ -37,6 +37,7 @@ import {
   type Period,
   type Presentation,
 } from '@/features/week/calendar/WeekSurface';
+import { earliestRoutineEffectiveFrom } from '@/features/week/calendar/plan-day';
 import type {
   DatedWeekResponse,
   OccurrenceView,
@@ -174,6 +175,17 @@ export function SemanaApp() {
     const timer = window.setInterval(tick, 60_000);
     return () => window.clearInterval(timer);
   }, [template, token]);
+  const sheetReturnFocusRef = useRef<HTMLElement | null>(null);
+  const captureSheetFocus = useCallback(() => {
+    sheetReturnFocusRef.current =
+      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }, []);
+  const routineEffectiveFrom = useMemo(
+    () => earliestRoutineEffectiveFrom(template?.activities),
+    [template?.activities],
+  );
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
@@ -690,6 +702,7 @@ export function SemanaApp() {
       planAssignment: false,
     });
     if (scope.kind === 'session' && session) {
+      captureSheetFocus();
       setSessionConflict(false);
       const todayNumber = template?.today ? weekdayFromIso(template.today) : focusDay;
       const seedDay = viewingCurrent && focusDay < todayNumber ? todayNumber : focusDay;
@@ -697,11 +710,13 @@ export function SemanaApp() {
       setSessionId(session.id);
       return;
     }
+    captureSheetFocus();
     setScopeKind(scope.kind === 'session' ? null : scope);
     setScopeTarget({ activityId: row.activityId, name: row.name, dayIso });
   }
 
   function openUndatedSession(session: WeekSession) {
+    captureSheetFocus();
     const todayNumber = template?.today ? weekdayFromIso(template.today) : focusDay;
     const seedDay = viewingCurrent && focusDay < todayNumber ? todayNumber : focusDay;
     setSessionConflict(false);
@@ -823,6 +838,7 @@ export function SemanaApp() {
             readOnly={surface === 'dated' && (readOnly || !viewingCurrent)}
             weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
             today={template.today}
+            routineEffectiveFrom={routineEffectiveFrom}
             nowMinutes={nowMinutes ?? undefined}
             focusDay={focusDay}
             period={period}
@@ -909,6 +925,7 @@ export function SemanaApp() {
           weekStart={liveSnapshot?.weekStart ?? template?.weekStart ?? ''}
           initialDay={sessionSeed?.day}
           initialStart={sessionSeed?.start}
+          finalFocus={sheetReturnFocusRef}
           pending={pendingControl}
           error={sessionConflict ? null : error}
           conflict={sessionConflict}
@@ -1298,13 +1315,14 @@ export function SemanaApp() {
         return (
           <BottomSheet
             open
+            finalFocus={sheetReturnFocusRef}
             onOpenChange={(open) => {
               if (!open && pendingControl === null) {
                 setMoveProposal(null);
                 setMoveError(null);
               }
             }}
-            title={`Revisar movimiento · ${session.name}`}
+            title={`Revisar movimiento: ${session.name}`}
             description={`${formatMinutes(session.minutes)}. Nada cambia hasta que confirmes.`}
             actions={
               <>

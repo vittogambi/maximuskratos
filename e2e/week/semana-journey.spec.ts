@@ -184,8 +184,15 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
   await expect(mostrar.getByText('Actividades')).toBeInViewport();
   await shot(page, 'm-390-mostrar');
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Mostrar/ })).toBeFocused();
 
-  await expect(page.getByText('No hay planificación guardada antes de confirmarla.')).toBeVisible();
+  await expect(page.getByText('Los días anteriores al inicio de tu rutina no tienen planificación guardada.')).toBeVisible();
+
+  await page.getByRole('button', { name: /Mostrar/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tres días' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await shot(page, 'm-390-tres-dias');
+  await page.getByRole('tab', { name: 'Semana', exact: true }).click();
 
   await page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 09:00/ }).click();
   const conflict = page.getByRole('dialog');

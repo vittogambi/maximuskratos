@@ -1,0 +1,126 @@
+# Maximus Kratos: Roadmap Maestro de Cierre de Producto
+
+Fuente única de verdad del cierre de producto en la rama `life/foundation-progression`, sobre el repositorio canónico `/Users/vittoriogambi/maximuskratos`.
+
+Base de apertura: HEAD `4422a93` (18 dic 2026).
+
+---
+
+## 1. Decisiones de producto vigentes
+
+### Aprobadas (18 dic 2026)
+
+- **DEC-07 (Inicio)**: `LifeHome` es la base de `/panel`. Integra continuidad, retornos y acceso a los cuatro ámbitos cuando aportan valor, sin duplicar calendario ni insertar automáticamente la matriz completa de Perfil Maestro.
+- **DEC-08 (Primera entrada)**: se mantiene `Registro -> Fundación -> Semana -> Inicio`. `/bienvenida` queda como experiencia opcional (accesible desde Cuenta), sin reiniciar configuraciones ni añadir pasos obligatorios.
+- **DEC-09 (Evolución controlada de plan activo)**: evolución versionada de acciones, frecuencia y criterios de resultado dentro del mismo plan. Un cambio completo de estrategia puede cerrar el enfoque anterior y crear otro vinculado, preservando objetivos, versiones, registros, resultados e historia. Antes de bloquear edición in-place, verificar alternativa funcional para cada operación legítima.
+- **DEC-10 (Sesiones protegidas `shield`)**: diferir la activación automática de `shield`. Preservar las protecciones actuales en API y frontend sin inventar disparadores automáticos.
+- **DEC-11 (Alcance inicial de acceso anticipado)**: sin implementación productiva de Mercado Pago ni push nativo. No prometer capacidades inexistentes. Separar cierre funcional del producto de preparación para lanzamiento público; verificar recuperación de cuenta y registrar requisitos operativos pendientes.
+- **DEC-12 (Tokens visuales)**: reconciliar `DESIGN.md` con los tokens productivos de `apps/web/styles/human-mastery.css` al cierre de fases, sin cambiar la paleta ahora.
+
+### Pendientes de revisión metodológica (Vitto y Rafa)
+
+No bloquean mejoras funcionales, visuales ni editoriales independientes. Preservar la semántica de las opciones de respuesta de Diagnóstico y Reevaluación; no unificar opciones que representen conceptos distintos.
+
+- **DEC-01**: Etiquetas de cruces y centro en el mapa de IKIGAI standalone (`apps/web/features/ikigai/ikigai-circles.tsx`).
+- **DEC-02**: Firma o sello formal en `/proposito/hoja` frente al estado editable actual.
+- **DEC-03**: Exposición de «Alineación general» en `/diagnostico/resultado`.
+- **DEC-04**: Vínculo entre sesiones IKIGAI standalone y `journey/synthesis` / cuenta.
+- **DEC-05**: Revisión metodológica de las 11 reglas provisionales de Diseñar y Revisión (`DISENA_REDISENO.md` §12).
+- **DEC-06**: Confirmación de D01 y D02 en Perfil Maestro (`docs/product/M10-PARA-RAFA.md`).
+
+---
+
+## 2. Estados de seguimiento
+
+Estados permitidos por superficie: `No revisada`, `Auditada`, `Pendiente de decisión`, `Lista para ejecutar`, `En implementación`, `Implementada`, `Verificada`, `Cerrada`.
+
+Una superficie solo pasa a `Cerrada` con tres evidencias diferenciadas: **código** (commit en la implementación montada), **funcional** (pruebas pertinentes y persistencia real) y **visual** (capturas inspeccionadas en móvil 390 px y escritorio 1440 px).
+
+---
+
+## 3. Inventario maestro de superficies
+
+### Acceso, entrada y onboarding
+
+- **`/login`, `/register`, `/forgot-password`, `/reset-password`** (A · Fase 6) — `AuthShell` y páginas en `apps/web/app/{login,register,forgot-password,reset-password}/`. Estado: `Auditada`. Evidencia: código. Pendiente: verificación real de recuperación de cuenta y requisitos operativos de correo (`RESEND_API_KEY`).
+- **`/bienvenida`** (B · Fase 6) — `WelcomeExperience`. Estado: `Auditada`. Decisión aplicada: DEC-08 (opcional desde Cuenta).
+- **`/fundacion`** (B · Fase 1/7) — `FundacionEntry` -> `FoundationV4App`. Estado: `Verificada`. Evidencia: código + `e2e/week/semana-journey.spec.ts` + capturas V12.1. Pendiente: verificación final integrada en Fase 7.
+- **`/fundacion?legacy=1`** (C · Fase 6/7) — `FoundationApp`. Estado: `Auditada`. Pendiente: retiro tras validar cobertura total.
+- **Redirects** (`/app`, `/bienvenido`, `/vida`, `/calendario`, `/mente`, `/cuerpo`, `/espiritu`, `/asesores`, `/ruta`, marketing legacy) (E · Fase 6) — Estado: `Auditada`. Pendiente: retirar enlaces internos a `/vida`.
+- **`/prototipos/vida`, `/prototipos/experiencia`** (E · fuera de alcance) — Estado: `Cerrada` (404 sin `MK_LIFE_LAB`).
+
+### Miembros: Inicio y Semana
+
+- **`/panel`** (A · Fase 3) — `InicioDashboard` -> `StartDashboard` -> `LifeHome`. Estado: `Lista para ejecutar` (DEC-07 aprobada). Evidencia: código. Pendiente: Paquete 3A.
+- **`/semana` y `?vista=rutina`** (A · Fase 1) — `SemanaApp`, `WeekSurface`, `WeekPlanPanel`, `SessionEditor`, `ActionRecordSheet`, `WeekLivedView`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 1A) + `vitest` (`semana-identity`, `life-overlay`, `week-review-screen`: 26/26) + Playwright Chromium y WebKit (`e2e/week/semana-journey.spec.ts`) + capturas en `docs/ui/evidence/fase-1a/` (incluye `m-390-tres-dias.png`) y `docs/ui/evidence/fase-1a-cierre/d-1440-week-plan-panel-error.png`.
+- **`/semana/revision`** (A · Fase 1) — `WeekReviewScreen`, `WeekScreenShell`. Estado: `Cerrada` (pendiente solo regresión final integrada en Fase 7). Evidencia: código (Paquete 1A) + `vitest` (`week-review-screen.test.tsx`) + Playwright Chromium (`e2e/week/week-review-apply.spec.ts`) + capturas en `docs/ui/evidence/fase-1a-cierre/{m-390-revision.png,d-1440-revision.png}`.
+- **`/semana/acciones`** (C · Fase 2/6) — `CalendarScreen`. Estado: `Auditada`. Pendiente: unificar destino principal desde Planes y verificar cobertura antes de retirar.
+- **`/semana/organizar`, `/semana/ajustar`, `/semana/organizacion`** (C · Fase 6) — `WeekOrganizer`, `ConfirmedWeekAdjustScreen`, `OrganizationReviewScreen`. Estado: `Auditada`.
+
+### Miembros: Planes y DesignStudio
+
+- **`/planes`** (A · Fase 2) — `PlansIndex`, `PlanLibrarySection`. Estado: `Lista para ejecutar`. Evidencia: código.
+- **`/disenar`, `/disenar/[planId]`** (A · Fase 2) — `DesignStudio`, `PlanDesignFlow` (pasos 1–5). Estado: `Lista para ejecutar`. Evidencia: código.
+- **`/planes/[planId]`** (A · Fase 2) — `PlanDetailScreen`, `PlanOutcomeContractEditor`, `PlanLifeBridge`. Estado: `Lista para ejecutar`. Evidencia: código.
+- **`/planes/[planId]/logro`, `/mantener`, `/preparar`** (B · Fase 2) — páginas y `MenA1PrioritiesWorkspace`. Estado: `Lista para ejecutar`. Evidencia: código.
+
+### Miembros: Autoconocimiento, Diagnóstico, Propósito e IKIGAI
+
+- **`/explorar`, `/ambito/[territory]`** (A · Fase 4) — `ExplorarClient`, `TerritoryScreen`. Estado: `Auditada`.
+- **`/diagnostico/**`** (A · Fase 4) — `DiagnosticEntry`, `DiagnosticWelcome`, `DiagnosticPlayer`, `ModuleOutro`, `DiagnosticStoredScreen`. Estado: `Auditada` (DEC-03 pendiente de método, no bloquea UI/copy).
+- **`/proposito`, `/proposito/hoja`, `/proposito/respuestas`** (A · Fase 4) — `DirectionScreen`, `PurposeSheet`, `PurposeAnswersScreen` (`PurposeIkigaiCross`). Estado: `Auditada` (DEC-02 pendiente).
+- **`/ikigai`, `/ikigai/empezar`, `/ikigai/s/[sessionId]`, `/resultado`** (A · Fase 4) — `IkigaiContent`, `StartView`, `IkigaiPlayer`, `ResultPage`. Estado: `Auditada` (DEC-01 y DEC-04 pendientes).
+
+### Miembros: Perfil Maestro y Mi recorrido
+
+- **`/perfil`, `/perfil/reevaluar`** (A · Fase 5) — `MasterProfileScreen`, `TerritoryReevaluation`. Estado: `Auditada` (DEC-06 pendiente).
+- **`/memoria`** (A · Fase 5) — `MemoryScreen`, `memory-events.ts`, `RoutineEvolutionDiff`. Estado: `Auditada`.
+
+### Cuenta, navegación, público y administración
+
+- **`/cuenta`, `/cuenta/membresia`, `/cuenta/notificaciones`** (A · Fase 6) — `CuentaContent`, `MembershipScreen`, `NotificationPreferencesScreen`. Estado: `Auditada` (DEC-11: acceso anticipado, sin cobro ni push productivo).
+- **Shell, navegación y errores globales** (D · Fase 6) — `AppShell`, `MemberSideNav`, `BottomTabBar`, `FoundationMemberGate`, `not-found.tsx`, `error.tsx`/`global-error.tsx` (pendientes). Estado: `Auditada`.
+- **Marketing público `(public)`** (A · Fase 6) — `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos`, `/ikigai`. Estado: `Auditada`.
+- **Admin operativo** (`/admin/**`, fuera de recorrido de miembros) (A · Fase 6) — smoke de acceso y lectura para lanzamiento. Estado: `Auditada`.
+- **Admin Lab** (`/admin/lab/**`) (E · fuera de alcance) — redirige a `/admin`. Estado: `Cerrada`.
+
+---
+
+## 4. Prioridades activas (P0 y P1)
+
+### P0
+- **P0-01 (Fase 1)**: Mensaje histórico de días sin planificación en `WeekSurface.tsx` basado en vigencia real de la rutina y datos disponibles (incluida primera semana aplicada confirmada a mitad de semana).
+- **P0-02 (Fase 1)**: Barra de navegación entre semanas en `/semana/revision` (`WeekScreenShell.tsx`).
+- **P0-03 (Fase 1)**: Error recuperable en `WeekPlanPanel.tsx` y respeto de restricciones de planes pausados conservando registros históricos.
+- **P0-04 (Fase 2)**: Cerrar bypass de D9 en `addAction`/`patchAction` (`journey.service.ts`) verificando alternativa funcional para cada operación legítima antes de restringir.
+- **P0-05 (Fase 2)**: Unificar puente real Planes <-> DesignStudio <-> Semana (`/semana?planId=`).
+- **P0-06 (Fase 5)**: Corregir veracidad de métricas en Perfil Maestro y Mi recorrido (`comparableSnapshot`, `ProfileEvolution`, tarjeta de rutina, fallos parciales en `/memoria`).
+- **P0-07 (Fase 6)**: Agregar `error.tsx` y `global-error.tsx`, y resolver choque de `FoundationAccessGuard` al entrar directo a `/diagnostico`.
+
+### P1
+- **P1-01 (Fase 1)**: Mapa seguro de errores en `WeekReviewScreen`, alineación de `e2e/week/week-review-apply.spec.ts` y pruebas de casos pendientes de Semana (concurrencia, omisión, protección, conflictos, navegación rápida, Tres días, fallos de red).
+- **P1-02 (Fase 1)**: Retorno de foco (`finalFocus`) en hojas de Semana y limpieza de copy residual (`UX-WRITING.md`).
+- **P1-03 (Fase 2)**: `PlanOutcomeContractEditor` en todo plan abierto con contrato, redirección de `/mantener` a la ficha, copy de carga, política de `PlanActionActivityLink` al sustituir/retirar acciones, auditoría visual y mejora de las pantallas de Planes y DesignStudio.
+- **P1-04 (Fase 3)**: Unificación de Inicio (`/panel`) sobre `LifeHome` (DEC-07), limpieza de código muerto, tokens CSS y copy.
+- **P1-05 (Fase 4)**: Puentes opcionales a `/disenar` desde `/diagnostico/resultado` y `/proposito/respuestas`, tokens y copy en `DiagnosticStoredScreen`/`ModuleOutro`, preservando semántica de opciones metodológicas.
+- **P1-06 (Fase 5)**: Integrar `territoryCuts` y planes cerrados sin logro en `/memoria`, ampliar tope de `PurposeRevision`, unificar nombre «Mi recorrido», corregir enlace `/vida` y ARIA de pestañas.
+- **P1-07 (Fase 6)**: Corregir `isMemberNavActive`, `moreActive`, targets `>= 44 px`, verificación de recuperación de cuenta y requisitos operativos.
+
+---
+
+## 5. Paquetes de cierre y registro de evidencias
+
+- **Fase 0 · Inventario y fuente de verdad**: `Completada` (este documento enlazado desde `docs/README.md`).
+- **Paquete 1A · Cierre reducido de Semana**: `Cerrada` (código + `vitest` 26/26 + `tsc` + `depcruise` + Playwright Chromium y WebKit + capturas en `docs/ui/evidence/fase-1a-cierre/` y `docs/ui/evidence/fase-1a/m-390-tres-dias.png`). Queda para Fase 7: integración final multi-recorrido y hardware físico.
+- **Paquete 2A · Planes: dominio D9 y contratos de ficha**: `En implementación`.
+- **Paquete 2B · Planes y DesignStudio: auditoría visual, UX, puente a Semana y recorrido completo**: `Pendiente`.
+- **Paquete 3A · Inicio (`/panel`) sobre `LifeHome`**: `Pendiente`.
+- **Paquete 4A · Autoconocimiento, Diagnóstico, Ámbitos y Dirección**: `Pendiente`.
+- **Paquete 5A · Perfil Maestro y Mi recorrido**: `Pendiente`.
+- **Paquete 6A · Superficies transversales, Cuenta, Navegación y Errores**: `Pendiente`.
+- **Paquete 7A · Validación final integrada y cierre documental**: `Pendiente`.
+
+### Pendientes explícitos para Fase 7 / preparación de lanzamiento público
+- Verificación en hardware físico (iPhone Safari, Android Chrome, VoiceOver, TalkBack).
+- Requisitos operativos de lanzamiento público: `RESEND_API_KEY` productivo para correos de recuperación de contraseña, integración real de Mercado Pago y credenciales VAPID/SMTP cuando se apruebe salir de acceso anticipado (DEC-11).
+- Reconciliación final de tabla de tokens en `DESIGN.md` (DEC-12) y actualización final de `docs/ROUTE_MAP.md`.

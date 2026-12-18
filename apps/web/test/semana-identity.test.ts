@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { freeGaps } from '../lib/life/agenda';
-import { actionsForDay, historicalPlanningReliable } from '../features/week/calendar/plan-day';
+import {
+  actionsForDay,
+  earliestRoutineEffectiveFrom,
+  emptyDayMessage,
+  historicalPlanningReliable,
+  pastEmptyWeekNotice,
+} from '../features/week/calendar/plan-day';
 import { rowEditScope } from '../features/week/editor/row-scope';
 import { creationOccurrenceKey, expectedRevisionOf, occurrenceKeyOf } from '../features/week/records/record-identity';
 import { civilMonday, civilRangeLabel, exactWeekOffset, santiagoNowMinutes } from '../lib/life/life-week';
@@ -76,5 +82,68 @@ describe('row edit scope', () => {
     expect(rowEditScope({ ...base, mode: 'REALIZED', viewingCurrent: true, dayIso: '2026-12-18', hasSession: true }).kind).toBe('session');
     expect(rowEditScope({ ...base, mode: 'REALIZED', viewingCurrent: false, dayIso: '2026-12-11', hasSession: true }).kind).toBe('past-week');
     expect(rowEditScope({ ...base, mode: 'FORECAST', viewingCurrent: false, dayIso: '2026-12-25', hasSession: false }).kind).toBe('future-week');
+  });
+});
+
+describe('past empty week and paused plan notices', () => {
+  it('computes earliest active routine effectiveFrom date', () => {
+    expect(
+      earliestRoutineEffectiveFrom([
+        { archivedAt: null, policy: { effectiveFrom: '2026-12-16T10:00:00.000Z' } },
+        { archivedAt: null, policy: { effectiveFrom: '2026-12-14' } },
+        { archivedAt: '2026-12-10', policy: { effectiveFrom: '2026-12-01' } },
+      ]),
+    ).toBe('2026-12-14');
+  });
+
+  it('distinguishes mid-week routine confirmation on an applied week from unapplied preview and realized free days', () => {
+    // Mid-week confirmed (Wed Dec 16), week APPLIED (absent=false), Mon/Tue empty
+    const midWeekApplied = pastEmptyWeekNotice({
+      todayIso: '2026-12-18',
+      absent: false,
+      routineEffectiveFrom: '2026-12-16',
+      emptyDayIsos: ['2026-12-14', '2026-12-15'],
+    });
+    expect(midWeekApplied?.message).toContain('anteriores al inicio de tu rutina');
+
+    // Routine confirmed earlier (Dec 1), viewing current week in ABSENT preview, Mon-Thu empty
+    const unappliedPreview = pastEmptyWeekNotice({
+      todayIso: '2026-12-18',
+      absent: true,
+      routineEffectiveFrom: '2026-12-01',
+      emptyDayIsos: ['2026-12-14', '2026-12-15'],
+    });
+    expect(unappliedPreview?.message).toContain('aún no se ha aplicado');
+    expect(unappliedPreview?.message).not.toContain('confirmarla');
+
+    // Realized week after routine confirmation with a free past day -> no false notice
+    const realizedFreeDay = pastEmptyWeekNotice({
+      todayIso: '2026-12-18',
+      absent: false,
+      routineEffectiveFrom: '2026-12-01',
+      emptyDayIsos: ['2026-12-16'],
+    });
+    expect(realizedFreeDay).toBeNull();
+    expect(
+      emptyDayMessage({
+        dayIso: '2026-12-16',
+        dayLabelLower: 'miércoles',
+        todayIso: '2026-12-18',
+        absent: false,
+        routineEffectiveFrom: '2026-12-01',
+      }),
+    ).toBe('Sin bloques con horario fijo guardados para el miércoles.');
+  });
+
+  it('marks paused plan rows with historical records as paused so writes stay blocked while records remain visible', () => {
+    const rows = actionsForDay(
+      [{ id: 'a1', title: 'Escribir', planId: 'p1', planTitle: 'Plan', planStage: 'PAUSED' }],
+      [{ actionId: 'a1', days: [], scheduleSource: 'PAUSE' }],
+      [{ id: 'r1', actionId: 'a1', day: '2026-12-17', status: 'DONE', occurrenceKey: 'default', revision: 1, note: null }],
+      '2026-12-17',
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.paused).toBe(true);
+    expect(rows[0]?.records[0]?.status).toBe('DONE');
   });
 });

@@ -23,6 +23,7 @@ import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import { civilRangeLabel, isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
+import { emptyDayMessage, pastEmptyWeekNotice } from './plan-day';
 import styles from './WeekLive.module.css';
 
 function gridDotClass(category: string): string {
@@ -169,6 +170,7 @@ export function WeekSurface({
   readOnly,
   weekStart,
   today,
+  routineEffectiveFrom = null,
   nowMinutes,
   focusDay,
   period,
@@ -197,6 +199,7 @@ export function WeekSurface({
   readOnly: boolean;
   weekStart: string;
   today: string;
+  routineEffectiveFrom?: string | null;
   nowMinutes?: number;
   focusDay: number;
   period: Period;
@@ -224,6 +227,8 @@ export function WeekSurface({
   const [weekMode, setWeekMode] = useState<'organized' | 'lived'>('organized');
   const [panelOpen, setPanelOpen] = useState<boolean>(true);
   const [panelDrawerOpen, setPanelDrawerOpen] = useState<boolean>(false);
+  const viewMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const panelBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     try {
@@ -457,6 +462,7 @@ export function WeekSurface({
 
             <div className={styles.viewMenuWrap}>
               <button
+                ref={viewMenuBtnRef}
                 type="button"
                 className={`${styles.viewMenuToggle} ${viewMenuOpen || weekMode === 'lived' ? styles.viewMenuToggleOpen : ''}`}
                 aria-expanded={viewMenuOpen}
@@ -481,6 +487,7 @@ export function WeekSurface({
                   <span>Marcadores</span>
                 </button>
                 <button
+                  ref={panelBtnRef}
                   type="button"
                   className={`${styles.panelToggleBtn} ${panelOpen || panelDrawerOpen ? styles.viewMenuToggleOpen : ''}`}
                   aria-expanded={panelOpen || panelDrawerOpen}
@@ -601,6 +608,7 @@ export function WeekSurface({
         <BottomSheet
           open={viewMenuOpen}
           onOpenChange={setViewMenuOpen}
+          finalFocus={viewMenuBtnRef}
           title="Qué mostrar"
         >
           <div style={{ display: 'grid', gap: 16 }}>
@@ -723,6 +731,8 @@ export function WeekSurface({
                   <MobileWeekMap
                     weekStart={weekStart}
                     todayIso={today}
+                    absent={absent}
+                    routineEffectiveFrom={routineEffectiveFrom}
                     focusDay={focusDay}
                     activities={activities}
                     includeCarried={absent}
@@ -732,6 +742,8 @@ export function WeekSurface({
                     day={focusDay}
                     weekStart={weekStart}
                     today={today}
+                    absent={absent}
+                    routineEffectiveFrom={routineEffectiveFrom}
                     projection={projection}
                     activities={activities}
                     now={weekStart && isoFromWeekday(weekStart, focusDay) === today ? now : null}
@@ -785,6 +797,8 @@ export function WeekSurface({
                   day={day}
                   weekStart={weekStart}
                   today={today}
+                  absent={absent}
+                  routineEffectiveFrom={routineEffectiveFrom}
                   projection={projection}
                   activities={activities}
                   now={weekStart && isoFromWeekday(weekStart, day) === today ? now : null}
@@ -807,6 +821,7 @@ export function WeekSurface({
       <BottomSheet
         open={panelDrawerOpen}
         onOpenChange={setPanelDrawerOpen}
+        finalFocus={panelBtnRef}
         title="Contexto de tu semana"
         description="Acciones de tus planes, revisión y análisis opcional."
       >
@@ -826,6 +841,8 @@ function DayList({
   day,
   weekStart,
   today,
+  absent = false,
+  routineEffectiveFrom = null,
   projection,
   activities,
   now,
@@ -836,6 +853,8 @@ function DayList({
   day: number;
   weekStart: string;
   today?: string;
+  absent?: boolean;
+  routineEffectiveFrom?: string | null;
   projection: AgendaProjection;
   activities: Activity[];
   now: number | null;
@@ -848,12 +867,13 @@ function DayList({
   const clock = slice.clock;
   const open = slice.open;
   const dayIso = weekStart ? isoFromWeekday(weekStart, day) : '';
-  const emptyDayNote =
-    today && dayIso && dayIso > today
-      ? `Sin bloques con horario fijo previstos para el ${DAY_LABEL[day].toLowerCase()}.`
-      : today && dayIso && dayIso < today
-        ? 'Este día es anterior a la confirmación de tu rutina. No hay planificación guardada.'
-        : `Sin bloques con horario fijo para hoy (${DAY_LABEL[day].toLowerCase()}).`;
+  const emptyDayNote = emptyDayMessage({
+    dayIso,
+    dayLabelLower: DAY_LABEL[day].toLowerCase(),
+    todayIso: today,
+    absent,
+    routineEffectiveFrom,
+  });
   let marked = false;
 
   return (
@@ -1879,6 +1899,8 @@ function PendingList({
 function MobileWeekMap({
   weekStart,
   todayIso,
+  absent,
+  routineEffectiveFrom,
   focusDay,
   activities,
   includeCarried,
@@ -1886,20 +1908,29 @@ function MobileWeekMap({
 }: {
   weekStart: string;
   todayIso: string;
+  absent: boolean;
+  routineEffectiveFrom: string | null;
   focusDay: number;
   activities: Activity[];
   includeCarried: boolean;
   onPickDay: (day: number) => void;
 }) {
   const legendTypes = new Map<ActivityType, string>();
+  const emptyDayIsos: string[] = [];
   for (const day of WEEKDAYS) {
-    for (const block of blocksOnDay(activities, day, { includeCarried })) {
+    const dayBlocks = blocksOnDay(activities, day, { includeCarried });
+    if (dayBlocks.length === 0 && weekStart) {
+      emptyDayIsos.push(isoFromWeekday(weekStart, day));
+    }
+    for (const block of dayBlocks) {
       if (!legendTypes.has(block.activity.type)) legendTypes.set(block.activity.type, TYPE_LABEL[block.activity.type]);
     }
   }
-  const hasPastEmpty = WEEKDAYS.some((day) => {
-    const iso = weekStart ? isoFromWeekday(weekStart, day) : '';
-    return Boolean(iso && todayIso && iso < todayIso && blocksOnDay(activities, day, { includeCarried }).length === 0);
+  const pastNotice = pastEmptyWeekNotice({
+    todayIso,
+    absent,
+    routineEffectiveFrom,
+    emptyDayIsos,
   });
   return (
     <section className={styles.mobileWeekMap} aria-label="Mapa compacto de la semana" data-testid="mobile-week-map">
@@ -1926,12 +1957,18 @@ function MobileWeekMap({
             const isSelected = day === focusDay;
             const isToday = Boolean(iso && iso === todayIso);
             const pastEmpty = Boolean(iso && todayIso && iso < todayIso && dayBlocks.length === 0);
+            const ariaSuffix =
+              pastEmpty && pastNotice
+                ? pastNotice.dayAriaSuffix
+                : dayBlocks.length === 0
+                  ? ', sin sesiones previstas'
+                  : '';
             return (
               <button
                 key={day}
                 type="button"
                 className={`${styles.mobileMapColBtn} ${isToday ? styles.mobileMapColToday : ''} ${isSelected ? styles.mobileMapColSelected : ''}`}
-                aria-label={iso ? `${longCivilDay(iso)}${pastEmpty ? ', sin planificación guardada' : ''}, ver detalle` : `${DAY_LABEL[day]}, ver detalle`}
+                aria-label={iso ? `${longCivilDay(iso)}${ariaSuffix}, ver detalle` : `${DAY_LABEL[day]}, ver detalle`}
                 aria-current={isToday ? 'date' : undefined}
                 onClick={() => onPickDay(day)}
               >
@@ -1954,9 +1991,9 @@ function MobileWeekMap({
           })}
         </div>
         <p className={styles.mobileMapHint}>Toca un día para ver su detalle.</p>
-        {hasPastEmpty ? (
+        {pastNotice ? (
           <p className={styles.mobileMapHint}>
-            Los días anteriores a hoy no muestran la rutina anterior. No hay planificación guardada antes de confirmarla.
+            {pastNotice.message}
           </p>
         ) : null}
         {legendTypes.size > 0 ? (

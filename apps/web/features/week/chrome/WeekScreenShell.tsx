@@ -36,6 +36,18 @@ export function WeekScreenShell({
   if (view === 'review') {
     return (
       <div className={styles.wrap}>
+        {viewedWeek && weekEnd ? (
+          <header className={styles.head} style={{ maxWidth: 780, width: '100%', marginInline: 'auto' }}>
+            <MotionBar
+              viewedWeek={viewedWeek}
+              weekEnd={weekEnd}
+              offset={offset}
+              onPrevWeek={onPrevWeek}
+              onNextWeek={onNextWeek}
+              onToday={onToday}
+            />
+          </header>
+        ) : null}
         {children}
       </div>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Check, CircleDashed, Contrast, Minus } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -31,6 +31,7 @@ type Props = {
   open: boolean;
   target: RecordTargetAction | null;
   todayIso?: string;
+  finalFocus?: RefObject<HTMLElement | null>;
   onClose: () => void;
   onConflict?: () => void;
   onSaved: (saved: {
@@ -58,7 +59,7 @@ function recordErrorCopy(code: string | null, status: number): string {
   return 'No pudimos guardar el registro. Inténtalo de nuevo.';
 }
 
-export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict, onSaved }: Props) {
+export function ActionRecordSheet({ open, target, todayIso, finalFocus, onClose, onConflict, onSaved }: Props) {
   const effectiveToday = todayIso ?? santiagoToday();
   const isFutureTarget = Boolean(target && target.day > effectiveToday);
   const isRetrospective = Boolean(target && target.day < effectiveToday);
@@ -160,6 +161,7 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
   return (
     <BottomSheet
       open={open && Boolean(target)}
+      finalFocus={finalFocus}
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
@@ -169,10 +171,10 @@ export function ActionRecordSheet({ open, target, todayIso, onClose, onConflict,
           ? [
               target.title,
               target.territoryLabel,
-              isRetrospective ? `${longCivilDay(target.day)}, fecha pasada` : longCivilDay(target.day),
+              isRetrospective ? `${longCivilDay(target.day)} (fecha pasada)` : longCivilDay(target.day),
             ]
               .filter(Boolean)
-              .join(' · ')
+              .join(', ')
           : undefined
       }
       actions={
