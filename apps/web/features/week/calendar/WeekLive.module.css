@@ -1392,9 +1392,21 @@
 
   .gridCard[data-cols='7'],
   .gridCard[data-cols='3'],
-  .inlineNavGroup,
   .panelToggleBtn {
     display: none;
+  }
+
+  .inlineNavGroup {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .compactNavBtn,
+  .compactTodayBtn,
+  .compactMonthBtn {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .gridFallback {
@@ -1822,6 +1834,13 @@
   background: color-mix(in srgb, var(--block-accent, #83abc9) 24%, #17191c);
 }
 
+.block24Label {
+  transform: translateY(var(--label-shift, 0px));
+  max-width: 100%;
+  display: grid;
+  gap: 2px;
+}
+
 .block24Name {
   font-size: 12.5px;
   font-weight: 650;
@@ -1978,6 +1997,10 @@
   cursor: pointer;
 }
 
+.mobileMapColToday {
+  box-shadow: inset 0 -2px 0 var(--mk-gold, #c6a15b);
+}
+
 .mobileMapColSelected {
   border-color: rgba(221, 184, 120, 0.6);
   background: rgba(221, 184, 120, 0.1);
@@ -2069,7 +2092,6 @@
 }
 
 @media (max-width: 767px) {
-  .inlineNavGroup,
   .panelToggleBtn {
     display: none;
   }

@@ -71,14 +71,52 @@ export function santiagoToday(clock = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(clock);
 }
 
+export function santiagoNowMinutes(clock = new Date()): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(clock);
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0') % 24;
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? '0');
+  return hour * 60 + minute;
+}
+
+export function civilRangeLabel(startIso: string, endIso: string, todayIso: string): string {
+  const start = civilParts(startIso);
+  const end = civilParts(endIso);
+  const today = civilParts(todayIso);
+  if (!start || !end) return startIso;
+  const currentYear = today?.year ?? start.year;
+  const sameYear = start.year === end.year;
+  const inCurrentYear = start.year === currentYear && end.year === currentYear;
+  if (startIso === endIso) {
+    return inCurrentYear ? `${start.day} de ${MONTH_LONG[start.month - 1]}` : `${start.day} ${MONTH_SHORT[start.month - 1]} ${start.year}`;
+  }
+  if (!sameYear) {
+    return `${start.day} ${MONTH_SHORT[start.month - 1]} ${start.year}–${end.day} ${MONTH_SHORT[end.month - 1]} ${end.year}`;
+  }
+  if (!inCurrentYear) {
+    return start.month === end.month
+      ? `${start.day}–${end.day} ${MONTH_SHORT[start.month - 1]} ${start.year}`
+      : `${start.day} ${MONTH_SHORT[start.month - 1]}–${end.day} ${MONTH_SHORT[end.month - 1]} ${end.year}`;
+  }
+  if (start.month === end.month) return `${start.day}–${end.day} de ${MONTH_LONG[start.month - 1]}`;
+  return `${start.day} de ${MONTH_LONG[start.month - 1]}–${end.day} de ${MONTH_LONG[end.month - 1]}`;
+}
+
 export function lifeErrorCopy(code: string | undefined, fallback: string): string {
   if (code === 'DAY_NOT_ALLOWED') return 'Ese día no está entre los permitidos para esta actividad.';
   if (code === 'NONEXISTENT_TIME') return 'Esa hora no existe ese día por el cambio de hora.';
   if (code === 'AMBIGUOUS_TIME') return 'Esa hora ocurre dos veces ese día. Elige otro horario.';
-  if (code === 'DAY_NOT_PLACEABLE') return 'Ese día ya pasó o la actividad todavía no existía.';
-  if (code === 'FUTURE_WEEK') return 'Esta fase no materializa semanas futuras.';
-  if (code === 'PAST_WEEK') return 'No se edita una semana pasada.';
-  if (code === 'FOUNDATION_REQUIRED') return 'Completa la fundación de tu semana para entrar.';
-  if (code === 'NOT_PERSISTED') return 'Esa sesión no está materializada. No se puede editar una lectura virtual.';
+  if (code === 'DAY_NOT_PLACEABLE') return 'Esa sesión no se puede programar ese día. Elige otro.';
+  if (code === 'FUTURE_WEEK') return 'Todavía no puedes aplicar tu rutina a una semana futura.';
+  if (code === 'PAST_WEEK') return 'Esta semana ya pasó. No se puede modificar.';
+  if (code === 'FOUNDATION_REQUIRED') return 'Configura tu rutina para empezar.';
+  if (code === 'NOT_PERSISTED') return 'Aplica tu rutina a esta semana para cambiar esta sesión.';
+  if (code === 'CONFLICT_REVISION') return 'Esta sesión cambió en otra pestaña o dispositivo. Tus cambios siguen aquí, sin guardar.';
+  if (code === 'DURATION_INVALID') return 'Indica una duración antes de elegir una hora.';
+  if (code === 'VALIDATION') return 'Esta sesión está protegida.';
   return fallback;
 }

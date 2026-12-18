@@ -14,7 +14,7 @@ import { getLife, getLifeSessionGeneration, getLifeShared, postLife, setLifeSess
 import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life/life-overlay';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/features/week/life-save';
 import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life/life-compatibility';
-import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, weekdayFromIso } from '@/lib/life/life-week';
+import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, santiagoNowMinutes, santiagoToday, weekdayFromIso } from '@/lib/life/life-week';
 import { mergeV4IntoDoc } from '@/lib/life/life-schedule-map';
 import { ConflictSheet } from '@/features/week/editor/ConflictSheet';
 import { InsightScreen } from '@/features/week/InsightScreen';
@@ -140,6 +140,26 @@ export function SemanaApp() {
       setPresentation('grid');
     }
   }, []);
+
+  useEffect(() => {
+    if (!template) return;
+    let refreshedFor = '';
+    const tick = () => {
+      const realToday = santiagoToday();
+      if (realToday !== template.today) {
+        setNowMinutes(null);
+        if (token && refreshedFor !== realToday) {
+          refreshedFor = realToday;
+          void refresh(token);
+        }
+        return;
+      }
+      setNowMinutes(santiagoNowMinutes());
+    };
+    tick();
+    const timer = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(timer);
+  }, [template, token]);
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
@@ -157,6 +177,7 @@ export function SemanaApp() {
   const [datedStatus, setDatedStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [datedTick, setDatedTick] = useState(0);
   const [summaryBump, setSummaryBump] = useState(0);
+  const [nowMinutes, setNowMinutes] = useState<number | null>(null);
   const [moveProposal, setMoveProposal] = useState<{
     session: WeekSession;
     fromDay: number;
@@ -774,6 +795,7 @@ export function SemanaApp() {
             readOnly={surface === 'dated' && (readOnly || !viewingCurrent)}
             weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
             today={template.today}
+            nowMinutes={nowMinutes ?? undefined}
             focusDay={focusDay}
             period={period}
             presentation={presentation}

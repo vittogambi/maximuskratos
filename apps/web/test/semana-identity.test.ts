@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { actionsForDay, historicalPlanningReliable } from '../features/week/calendar/plan-day';
 import { rowEditScope } from '../features/week/editor/row-scope';
 import { creationOccurrenceKey, expectedRevisionOf, occurrenceKeyOf } from '../features/week/records/record-identity';
-import { civilMonday, exactWeekOffset } from '../lib/life/life-week';
+import { civilMonday, civilRangeLabel, exactWeekOffset, santiagoNowMinutes } from '../lib/life/life-week';
 
 describe('record identity', () => {
   it('keeps an existing key and uses default only when it is free', () => {
@@ -42,6 +42,11 @@ describe('plan day and review week', () => {
     expect(civilMonday('2026-02-31')).toBeNull();
     expect(civilMonday('abc')).toBeNull();
     expect(exactWeekOffset('2026-12-14', '2026-12-07')).toBe(-1);
+    expect(civilRangeLabel('2026-12-14', '2026-12-20', '2026-12-18')).toBe('14–20 de diciembre');
+    expect(civilRangeLabel('2026-09-28', '2026-10-04', '2026-12-18')).toBe('28 de septiembre–4 de octubre');
+    expect(civilRangeLabel('2026-12-28', '2027-01-03', '2026-12-18')).toBe('28 dic 2026–3 ene 2027');
+    expect(civilRangeLabel('2025-12-14', '2025-12-20', '2026-12-18')).toBe('14–20 dic 2025');
+    expect(santiagoNowMinutes(new Date('2026-12-18T15:30:00Z'))).toBe(12 * 60 + 30);
   });
 });
 

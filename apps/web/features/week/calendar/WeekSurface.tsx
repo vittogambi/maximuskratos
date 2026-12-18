@@ -22,7 +22,7 @@ import { TYPE_LABEL } from '@/lib/life/catalog';
 import { DAY_LABEL, DAY_SHORT, WEEKDAYS, type Activity, type ActivityType } from '@/lib/life/model';
 import { formatMinutes, scheduleContribution } from '@/lib/life/time';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
-import { isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
+import { civilRangeLabel, isoFromWeekday, longCivilDay } from '@/lib/life/life-week';
 import styles from './WeekLive.module.css';
 
 function gridDotClass(category: string): string {
@@ -95,7 +95,9 @@ const MONTHS_FULL = [
 ];
 
 function surrounding(day: number): number[] {
-  return [day === 1 ? 7 : day - 1, day, day === 7 ? 1 : day + 1];
+  if (day <= 1) return [1, 2, 3];
+  if (day >= 7) return [5, 6, 7];
+  return [day - 1, day, day + 1];
 }
 
 function rowText(row: AgendaRow): { start: string; end: string; title: string; detail: string; badge: string } {
@@ -139,19 +141,16 @@ function clockText(minutes: number): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-function monthYearLabel(weekStart: string): string {
-  if (!weekStart) return 'Tu agenda';
-  const year = weekStart.slice(0, 4);
-  const monthIdx = Number(weekStart.slice(5, 7)) - 1;
+function monthYearLabel(iso: string): string {
+  if (!iso) return 'Tu agenda';
+  const year = iso.slice(0, 4);
+  const monthIdx = Number(iso.slice(5, 7)) - 1;
   return `${MONTHS_FULL[monthIdx] ?? ''} ${year}`.trim();
 }
 
-function weekRangeHeadline(weekStart: string): string {
+function weekRangeHeadline(weekStart: string, todayIso: string): string {
   if (!weekStart) return 'Esta semana';
-  const end = isoFromWeekday(weekStart, 7);
-  const startDay = Number(weekStart.slice(8));
-  const endDay = Number(end.slice(8));
-  return `Semana del ${startDay} al ${endDay}`;
+  return civilRangeLabel(weekStart, isoFromWeekday(weekStart, 7), todayIso || weekStart);
 }
 
 export type DragMoveProposal = {
@@ -219,7 +218,7 @@ export function WeekSurface({
   onShiftWeek?: (delta: number) => void;
   freeSessions: { id: string; name: string; minutes: number; type: ActivityType }[];
 }) {
-  const [now, setNow] = useState<number | null>(null);
+  const [now, setNow] = useState<number | null>(typeof nowMinutes === 'number' ? nowMinutes : null);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [weekMode, setWeekMode] = useState<'organized' | 'lived'>('organized');
   const [panelOpen, setPanelOpen] = useState<boolean>(true);
@@ -259,31 +258,20 @@ export function WeekSurface({
   }, [scope]);
   const days = period === 'week' ? [...WEEKDAYS] : period === 'span' ? surrounding(focusDay) : [focusDay];
   const focusIso = weekStart ? isoFromWeekday(weekStart, focusDay) : '';
-  const showNow = Boolean(focusIso && focusIso === today);
+  const todayInView = scope === 'dated' && days.some((day) => weekStart && isoFromWeekday(weekStart, day) === today);
+  const showNow = todayInView && typeof nowMinutes === 'number';
 
   useEffect(() => {
-    if (!showNow) {
-      setNow(null);
-      return;
-    }
-    if (typeof nowMinutes === 'number') {
-      setNow(nowMinutes);
-      return;
-    }
-    const read = () => {
-      const clock = new Date();
-      setNow(clock.getHours() * 60 + clock.getMinutes());
-    };
-    read();
-    const timer = window.setInterval(read, 60000);
-    return () => window.clearInterval(timer);
+    setNow(showNow ? nowMinutes ?? null : null);
   }, [showNow, nowMinutes]);
 
+  const spanStart = weekStart ? isoFromWeekday(weekStart, days[0] ?? focusDay) : '';
+  const spanEnd = weekStart ? isoFromWeekday(weekStart, days[days.length - 1] ?? focusDay) : '';
   const title =
     presentation === 'summary' || period === 'week'
-      ? weekRangeHeadline(weekStart)
+      ? weekRangeHeadline(weekStart, today)
       : period === 'span'
-        ? 'Tres días'
+        ? civilRangeLabel(spanStart, spanEnd, today || weekStart)
         : longCivilDay(focusIso);
 
   const presentLabel = presentation === 'list' ? 'Lista' : presentation === 'grid' ? 'Cuadrícula' : 'Resumen';
@@ -357,7 +345,7 @@ export function WeekSurface({
       <header className={styles.head}>
         <div className={styles.topRow}>
           <div className={styles.titleBlock}>
-            <p className={styles.monthKicker}>{monthYearLabel(weekStart)}</p>
+            {period === 'week' ? null : <p className={styles.monthKicker}>{monthYearLabel(focusIso || weekStart)}</p>}
             <h1 className={styles.title}>{title}</h1>
             <p className={`${styles.sub} ${styles.subDesktopOnly}`}>
               {scope === 'habitual'
@@ -688,19 +676,18 @@ export function WeekSurface({
         {absent && scope === 'dated' && weekMode !== 'lived' ? (
           <div className={styles.previewBar}>
             <div>
-              <p className={styles.previewBarTitle}>Vista previa de tu rutina</p>
-              <p>Todavía no está preparada. Aplicarla no cambia tu rutina habitual.</p>
+              <p className={styles.previewBarTitle}>Vista previa de la semana</p>
+              <p>Aplica tu rutina para organizar esta semana. Podrás ajustar los horarios desde hoy sin cambiar tu rutina habitual.</p>
             </div>
             {onPrepare ? (
               <Button
                 className={styles.previewAction}
                 variant="primary"
-                aria-label="Usar mi rutina esta semana"
                 loading={pendingControl === 'open'}
                 disabled={pendingControl !== null && pendingControl !== 'open'}
                 onClick={onPrepare}
               >
-                Usar mi rutina
+                Aplicar rutina
               </Button>
             ) : null}
           </div>
@@ -719,9 +706,7 @@ export function WeekSurface({
           </div>
         ) : null}
 
-        {readOnly && !absent ? <p className={styles.sub}>Vista de consulta. Para ajustar sesiones, cambia a Esta semana.</p> : null}
-
-        <div key={`${period}-${presentation}-${focusDay}-${weekMode}`}>
+        <div key={`${period}-${presentation}-${weekMode}`}>
           {scope === 'dated' && weekMode === 'lived' ? (
             <WeekLivedView weekStart={weekStart} focusDay={focusDay} period={period} />
           ) : presentation === 'summary' ? (
@@ -750,13 +735,30 @@ export function WeekSurface({
                     focusDay={focusDay}
                     activities={activities}
                     freeSessions={freeSessions}
-                    onPickDay={(day) => {
-                      onFocusDay(day);
+                    onPickDay={onFocusDay}
+                    onOpenFree={() => onGap?.(focusDay, 9 * 60)}
+                  />
+                  <DayList
+                    day={focusDay}
+                    weekStart={weekStart}
+                    today={today}
+                    projection={projection}
+                    activities={activities}
+                    now={weekStart && isoFromWeekday(weekStart, focusDay) === today ? now : null}
+                    showHeading
+                    onRow={onRow}
+                    onGap={readOnly || absent ? undefined : onGap}
+                  />
+                  <Button
+                    variant="secondary"
+                    block
+                    onClick={() => {
                       onPeriod('day');
                       onPresentation('grid');
                     }}
-                    onOpenFree={() => onGap?.(focusDay, 9 * 60)}
-                  />
+                  >
+                    Ver por horas
+                  </Button>
                 </div>
               ) : null}
             </>
@@ -770,7 +772,7 @@ export function WeekSurface({
                   today={today}
                   projection={projection}
                   activities={activities}
-                  now={showNow && day === focusDay ? now : null}
+                  now={weekStart && isoFromWeekday(weekStart, day) === today ? now : null}
                   showHeading={period !== 'day'}
                   onRow={onRow}
                   onGap={readOnly || absent ? undefined : onGap}
@@ -1040,32 +1042,81 @@ function TimeGrid({
 
   // Smart one-shot initial scroll near first relevant daytime activity or current hour (all 24h remain consultable)
   useEffect(() => {
-    const key = `${weekStart}:${days.length}`;
+    const key = `${weekStart}:${days.join(',')}`;
     if (autoScrolledWeekRef.current === key) return;
     const scroller = scrollRef.current;
-    if (!scroller) return;
-    const todayInView = days.some((day) => weekStart && isoFromWeekday(weekStart, day) === todayIso);
-    if (todayInView && now === null) return;
-    autoScrolledWeekRef.current = key;
-    let firstDaytimeMin = Infinity;
-    for (const day of days) {
-      for (const b of blocksOnDay(activities, day)) {
-        if (b.span.start >= 300 && b.span.start < firstDaytimeMin) {
-          firstDaytimeMin = b.span.start;
+    const grid = scroller?.querySelector(`.${styles.grid24}`) as HTMLElement | null;
+    if (!scroller || !grid) return;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      autoScrolledWeekRef.current = key;
+    };
+    scroller.addEventListener('wheel', stop, { passive: true });
+    scroller.addEventListener('touchstart', stop, { passive: true });
+    const place = () => {
+      if (cancelled || autoScrolledWeekRef.current === key) return;
+      if (scroller.clientHeight <= 0 || grid.clientHeight <= 0) return;
+      autoScrolledWeekRef.current = key;
+      const todayInView = days.some((day) => weekStart && isoFromWeekday(weekStart, day) === todayIso);
+      let firstDaytimeMin = Infinity;
+      for (const day of days) {
+        for (const block of blocksOnDay(activities, day)) {
+          const kind = block.activity.type as string;
+          if (kind === 'sleep' || kind === 'rest') continue;
+          if (block.span.start >= 300 && block.span.start < firstDaytimeMin) firstDaytimeMin = block.span.start;
         }
       }
-    }
-    const anchorMin =
-      days.length === 1 && now !== null
+      const anchorMin = todayInView && now !== null
         ? Math.max(0, now - 90)
         : Number.isFinite(firstDaytimeMin)
           ? Math.max(0, firstDaytimeMin - 60)
-          : now !== null
-            ? Math.max(0, now - 120)
-            : 450;
-    const pxPerMin = 1152 / 1440;
-    scroller.scrollTop = Math.max(0, Math.round(anchorMin * pxPerMin));
+          : 7 * 60;
+      const pxPerMin = grid.clientHeight / 1440;
+      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      scroller.scrollTop = Math.min(max, Math.max(0, Math.round(anchorMin * pxPerMin)));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(scroller);
+    observer.observe(grid);
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('wheel', stop);
+      scroller.removeEventListener('touchstart', stop);
+    };
   }, [weekStart, days, activities, now, todayIso]);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
+      const labels = scroller.querySelectorAll<HTMLElement>('[data-block-label]');
+      labels.forEach((label) => {
+        const block = label.parentElement;
+        if (!block) return;
+        const blockTop = block.offsetTop;
+        const blockHeight = block.offsetHeight;
+        const labelHeight = label.offsetHeight;
+        const shift = blockHeight < labelHeight * 2
+          ? 0
+          : Math.min(Math.max(scroller.scrollTop - blockTop, 0), blockHeight - labelHeight);
+        label.style.setProperty('--label-shift', `${shift}px`);
+      });
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(apply);
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    apply();
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [weekStart, days, activities]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1432,12 +1483,12 @@ function TimeGrid({
                         if (match) onRow(match);
                       }}
                     >
-                      <span className={styles.block24Name}>{labelOf(match?.name ?? block.activity.name)}</span>
-                      {block.height >= 2.8 ? (
+                      <span className={styles.block24Label} data-block-label="">
+                        <span className={styles.block24Name}>{labelOf(match?.name ?? block.activity.name)}</span>
                         <span className={styles.block24Time}>
-                          {clockText(block.span.start)}–{clockText(block.span.end)}
+                          {clockText(block.span.start)}–{block.span.end >= 1440 ? '24:00' : clockText(block.span.end)}
                         </span>
-                      ) : null}
+                      </span>
                     </button>
                   );
                 })}
@@ -1835,8 +1886,8 @@ function MobileWeekMap({
               <button
                 key={day}
                 type="button"
-                className={`${styles.mobileMapColBtn} ${isSelected ? styles.mobileMapColSelected : ''}`}
-                aria-label={`${DAY_LABEL[day]} ${iso ? Number(iso.slice(8)) : ''}, abrir vista de día`}
+                className={`${styles.mobileMapColBtn} ${isToday ? styles.mobileMapColToday : ''} ${isSelected ? styles.mobileMapColSelected : ''}`}
+                aria-label={iso ? `${longCivilDay(iso)}, ver detalle` : `${DAY_LABEL[day]}, ver detalle`}
                 aria-current={isToday ? 'date' : undefined}
                 onClick={() => onPickDay(day)}
               >
@@ -1858,7 +1909,7 @@ function MobileWeekMap({
             );
           })}
         </div>
-        <p className={styles.mobileMapHint}>Pulsa cualquier día para ver y organizar sus horarios.</p>
+        <p className={styles.mobileMapHint}>Toca un día para ver su detalle.</p>
         {legendTypes.size > 0 ? (
           <ul className={styles.gridLegend} aria-label="Categorías del mapa">
             {[...legendTypes.entries()].map(([type, label]) => (
