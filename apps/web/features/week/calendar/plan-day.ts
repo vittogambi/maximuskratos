@@ -73,7 +73,7 @@ export function pastEmptyWeekNotice(input: {
   if (hasBeforeRoutine && hasUnappliedAfterRoutine) {
     return {
       message:
-        'Los días anteriores al inicio de tu rutina no tienen planificación guardada y esta semana aún no se ha aplicado.',
+        'Los días anteriores al inicio de tu rutina no tienen planificación guardada.',
       dayAriaSuffix: ', sin sesiones previstas',
     };
   }
@@ -85,7 +85,7 @@ export function pastEmptyWeekNotice(input: {
   }
   if (hasUnappliedAfterRoutine) {
     return {
-      message: 'Esta semana aún no se ha aplicado. Los días anteriores a hoy no muestran sesiones previstas.',
+      message: 'Estás viendo tu rutina habitual. Los días anteriores a hoy no muestran sesiones previstas.',
       dayAriaSuffix: ', sin sesiones previstas',
     };
   }
@@ -108,7 +108,7 @@ export function emptyDayMessage(input: {
       return 'Este día es anterior al inicio de tu rutina. No hay planificación guardada.';
     }
     if (absent) {
-      return 'Esta semana aún no se ha aplicado. Este día no muestra sesiones previstas.';
+      return 'Estás viendo tu rutina habitual. Este día no tiene sesiones guardadas.';
     }
     return `Sin bloques con horario fijo guardados para el ${dayLabelLower}.`;
   }

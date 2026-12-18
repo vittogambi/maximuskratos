@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { AppIcon } from '@/components/app-icon';
 import { StatusDot, type StatusDotTone } from '@/components/ui/StatusDot';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import { planStageTone } from '@/components/member/plan-stage-tone';
-import { planStageLabel, territoryDisplayLabel, territoryIcon } from '@/lib/territory-ui-copy';
+import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import type { PlanRow } from '@/lib/journey-api';
 import styles from './ActivePlanWidget.module.css';
 
@@ -64,6 +64,7 @@ export function ActivePlanWidget({ plan, stage }: ActivePlanWidgetProps) {
       ? 'Ir a mi semana'
       : null;
 
+  const identity = territoryIdentity(plan.territory ?? null);
   return (
     <article
       className={`${styles.card} ${
@@ -72,8 +73,8 @@ export function ActivePlanWidget({ plan, stage }: ActivePlanWidgetProps) {
     >
       <div className={styles.top}>
         <p className={styles.eyebrow}>
-          <span className={styles.iconTile} aria-hidden="true">
-            <AppIcon name={territoryIcon(plan.territory ?? null) as 'brain'} size={14} aria-hidden />
+          <span className={styles.iconTile} style={{ color: identity.color, background: identity.bg }} aria-hidden="true">
+            <MkIcon concept={identity.concept} size={14} />
           </span>
           <span>{territoryDisplayLabel(plan.territory ?? null)}</span>
         </p>

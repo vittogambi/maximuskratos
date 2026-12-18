@@ -24,6 +24,7 @@ import {
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import { Toast } from '@/components/ui/Toast';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
@@ -1249,9 +1250,15 @@ export function LifeHome({
                       {activeCalendarPlans.length > 1 ? 'Tu plan esta semana' : 'Tu cambio en marcha'}
                     </span>
                     <span className={styles.heroTerritory}>
-                      {leadPlan.territory ? (
-                        TERRITORY_LABELS[leadPlan.territory] ?? leadPlan.territory
-                      ) : (
+                      {leadPlan.territory ? (() => {
+                        const identity = territoryIdentity(leadPlan.territory);
+                        return (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: identity.color }}>
+                            <MkIcon concept={identity.concept} size={14} />
+                            <span>{identity.label}</span>
+                          </span>
+                        );
+                      })() : (
                         <Target size={15} color="var(--color-success)" aria-hidden="true" />
                       )}
                     </span>

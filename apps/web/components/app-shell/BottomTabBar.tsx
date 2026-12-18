@@ -5,21 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  Calendar,
-  Compass,
-  Fingerprint,
-  House,
-  LayoutGrid,
-  Map as MapIcon,
-  Menu,
-  Sparkles,
-  Target,
-  UserCheck,
-  X,
-  type LucideProps,
-} from 'lucide-react';
+import { Menu, X, type LucideProps } from 'lucide-react';
 import { APP_MOTION, MOTION_EASE } from '@/components/motion/tokens';
+import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
 import { useSurfaceContainer } from '@/components/ui/surface';
 import { cn } from '@/lib/utils/cn';
 import { isMemberNavActive } from '@/lib/member-nav';
@@ -27,21 +15,21 @@ import styles from './BottomTabBar.module.css';
 
 type Icon = ComponentType<LucideProps>;
 
-type TabSpec = { href: string; label: string; icon: Icon; externalNote?: string };
+type TabSpec = { href: string; label: string; concept?: MkIconConcept; icon?: Icon; externalNote?: string };
 
 const TABS: TabSpec[] = [
-  { href: '/panel', label: 'Inicio', icon: House },
-  { href: '/semana', label: 'Semana', icon: Calendar },
-  { href: '/planes', label: 'Planes', icon: LayoutGrid },
+  { href: '/panel', label: 'Inicio', concept: 'nav.inicio' },
+  { href: '/semana', label: 'Semana', concept: 'tool.semana' },
+  { href: '/planes', label: 'Planes', concept: 'nav.planes' },
 ];
 
 const MORE_LINKS: TabSpec[] = [
-  { href: '/explorar', label: 'Mi vida', icon: Compass },
-  { href: '/perfil', label: 'Perfil Maestro', icon: Sparkles },
-  { href: '/proposito', label: 'Mi dirección', icon: Target },
-  { href: '/memoria', label: 'Mi recorrido', icon: Fingerprint },
-  { href: '/disenar', label: 'Diseñar', icon: MapIcon },
-  { href: '/cuenta', label: 'Cuenta', icon: UserCheck },
+  { href: '/explorar', label: 'Mi vida', concept: 'nav.mi_vida' },
+  { href: '/perfil', label: 'Perfil Maestro', concept: 'tool.perfil' },
+  { href: '/proposito', label: 'Mi dirección', concept: 'tool.direccion' },
+  { href: '/memoria', label: 'Mi recorrido', concept: 'nav.recorrido' },
+  { href: '/disenar', label: 'Diseñar', concept: 'tool.disenar' },
+  { href: '/cuenta', label: 'Cuenta', concept: 'nav.cuenta' },
 ];
 
 export function BottomTabBar({
@@ -170,7 +158,6 @@ export function BottomTabBar({
       {tabs.map((tab) => {
         const active = isMemberNavActive(currentPath, tab.href);
         const pending = Boolean(pendingPath && isMemberNavActive(pendingPath, tab.href) && !active);
-        const TabIcon = tab.icon;
         return (
           <Link
             key={tab.href}
@@ -192,7 +179,11 @@ export function BottomTabBar({
             }}
           >
             {active || pending ? <span className={styles.indicator} aria-hidden="true" /> : null}
-            <TabIcon size={22} strokeWidth={active || pending ? 2 : 1.5} aria-hidden="true" />
+            {tab.concept ? (
+              <MkIcon concept={tab.concept} size={22} strokeWidth={active || pending ? 2 : 1.5} />
+            ) : tab.icon ? (
+              <tab.icon size={22} strokeWidth={active || pending ? 2 : 1.5} aria-hidden="true" />
+            ) : null}
             <span className={styles.label}>{tab.label}</span>
           </Link>
         );
@@ -225,7 +216,6 @@ export function BottomTabBar({
             >
               {moreLinks.map((link) => {
                 const active = isMemberNavActive(currentPath, link.href);
-                const LinkIcon = link.icon;
                 return (
                   <Link
                     key={link.href}
@@ -244,7 +234,11 @@ export function BottomTabBar({
                       }
                     }}
                   >
-                    <LinkIcon size={20} aria-hidden="true" />
+                    {link.concept ? (
+                      <MkIcon concept={link.concept} size={20} />
+                    ) : link.icon ? (
+                      <link.icon size={20} aria-hidden="true" />
+                    ) : null}
                     <span>{link.label}{link.externalNote ? <small className={styles.note}>{link.externalNote}</small> : null}</span>
                   </Link>
                 );

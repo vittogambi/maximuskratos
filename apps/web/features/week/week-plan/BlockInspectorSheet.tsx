@@ -217,8 +217,8 @@ export function BlockInspectorSheet({
       if (editScope === 'single_day') {
         const dayName = civilDayLabel(dayIso) ?? dayIso;
         return targetDay !== currentWeekday
-          ? `Solo mueve la ocurrencia de ${dayName} al día elegido. El resto del patrón (${daysSummary(matchedCommitment.days)}) se conserva intacto.`
-          : `Solo ajusta ${dayName}. Los demás días de «${matchedCommitment.label}» (${daysSummary(matchedCommitment.days)}) no cambian.`;
+          ? `Solo mueve la sesión de ${dayName} al día elegido. Los demás días (${daysSummary(matchedCommitment.days)}) se mantienen igual.`
+          : `Solo ajusta ${dayName}. Los demás días de «${matchedCommitment.label}» (${daysSummary(matchedCommitment.days)}) se mantienen igual.`;
       }
       return `Actualiza el patrón completo (${daysSummary(days.length ? days : matchedCommitment.days)}) de esta semana. Las semanas anteriores no cambian.`;
     }

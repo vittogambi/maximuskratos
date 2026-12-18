@@ -68,12 +68,12 @@ export function weeklyLoadCapMessage(): string {
 }
 
 export const WORK_PATTERNS: { id: WorkPattern; label: string; description: string }[] = [
-  { id: 'HABIT', label: 'Repetir algo cada semana', description: 'Para un hábito o una práctica. Eliges cuántas veces y una versión mínima para los días difíciles.' },
-  { id: 'STEPS', label: 'Avanzar por pasos', description: 'Para un proyecto o un pendiente con varias partes. Cada paso tiene su semana y algo que lo muestra.' },
-  { id: 'DECISION', label: 'Preparar una decisión', description: 'Para algo que vienes postergando. Ordenas qué falta, lo consigues y decides o fijas otra fecha.' },
-  { id: 'CONVERSATION', label: 'Preparar una conversación', description: 'Para hablar algo importante con alguien. Primero lo escribes y después eliges cuándo decirlo.' },
-  { id: 'EXPLORE', label: 'Explorar con pruebas pequeñas', description: 'Para cuando todavía no sabes qué resultado buscar. Pruebas algo y anotas qué aprendes.' },
-  { id: 'FREE', label: 'Empezar desde cero', description: 'Escribes tus propias acciones.' },
+  { id: 'HABIT', label: 'Crear un hábito', description: 'Para una práctica que se repite cada semana. Eliges cuántas veces hacerla y una versión mínima para los días difíciles.' },
+  { id: 'STEPS', label: 'Avanzar por pasos', description: 'Para un proyecto o pendiente con varias partes. Cada paso tiene su semana y una señal clara de que quedó listo.' },
+  { id: 'DECISION', label: 'Preparar una decisión', description: 'Para algo que vienes postergando. Ordenas qué información falta, la reúnes y decides o fijas una nueva fecha.' },
+  { id: 'CONVERSATION', label: 'Preparar una conversación', description: 'Para hablar algo importante con alguien. Primero ordenas qué quieres decir y luego eliges cuándo tenerla.' },
+  { id: 'EXPLORE', label: 'Probar y aprender', description: 'Para cuando todavía no sabes qué resultado buscar. Haces una prueba pequeña y anotas qué aprendiste.' },
+  { id: 'FREE', label: 'Empezar desde cero', description: 'Defines tus propias acciones y horarios a tu manera.' },
 ];
 
 /** Content marks the action editor offers in each territory. The server still runs the shared restriction rule. */
@@ -146,27 +146,27 @@ function patternSeeds(pattern: WorkPattern, horizonWeeks: number, territory: Ter
   const last = Math.max(1, horizonWeeks);
   const second = Math.min(2, last);
   if (pattern === 'HABIT') {
-    return [{ title: '', doneWhen: 'Lo hice ese día, aunque fuera la versión mínima.', schedule: { kind: 'WEEKLY', occasionsPerWeek: 3, minutesPerOccasion: 15 } }];
+    return [{ title: '', doneWhen: 'La hice ese día, aunque fuera en su versión mínima.', schedule: { kind: 'WEEKLY', occasionsPerWeek: 3, minutesPerOccasion: 15 } }];
   }
   if (pattern === 'STEPS') {
     return Array.from({ length: Math.min(3, last) }, (_, index) => ({
       title: '',
-      doneWhen: 'El paso quedó terminado y hay algo que lo muestra.',
+      doneWhen: 'El paso quedó terminado y tiene un resultado visible.',
       schedule: { kind: 'ONCE', week: index + 1, minutesPerOccasion: 30 } as DesignSchedule,
     }));
   }
   if (pattern === 'DECISION') {
     return [
-      { title: 'Anotar qué información me falta para decidir', doneWhen: 'Quedó escrito qué falta y dónde conseguirlo.', schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: 20 } },
-      { title: 'Conseguir la información que falta', doneWhen: 'Tengo el dato, o sé que no se puede conseguir.', schedule: { kind: 'ONCE', week: second, minutesPerOccasion: 30 } },
-      { title: 'Decidir, o fijar una nueva fecha para decidir', doneWhen: 'Decidí, o escribí por qué todavía no y cuándo vuelvo a mirarlo.', schedule: { kind: 'ONCE', week: last, minutesPerOccasion: 20 } },
+      { title: 'Anotar qué información necesito para decidir', doneWhen: 'Quedó escrito qué falta y dónde conseguirlo.', schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: 20 } },
+      { title: 'Reunir la información pendiente', doneWhen: 'Ya tengo el dato, o confirmé que no se puede obtener.', schedule: { kind: 'ONCE', week: second, minutesPerOccasion: 30 } },
+      { title: 'Tomar la decisión o fijar una nueva fecha', doneWhen: 'Decidí, o escribí por qué todavía no y cuándo volveré a revisarlo.', schedule: { kind: 'ONCE', week: last, minutesPerOccasion: 20 } },
     ];
   }
   if (pattern === 'CONVERSATION') {
     return [
-      { title: 'Escribir qué quiero decir y qué quiero pedir', doneWhen: 'Quedó escrito en pocas líneas.', schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: 20 } },
+      { title: 'Escribir qué quiero decir y qué quiero pedir', doneWhen: 'Quedó escrito en pocas líneas claras.', schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: 20 } },
       {
-        title: 'Tener la conversación, o dejar fijada la fecha',
+        title: 'Tener la conversación o acordar una fecha',
         doneWhen: 'La conversación ocurrió, o quedó una fecha acordada.',
         schedule: { kind: 'ONCE', week: second, minutesPerOccasion: 30 },
         contentTags: territory === 'RELACIONES' ? ['CONFRONTATION'] : [],
@@ -176,7 +176,7 @@ function patternSeeds(pattern: WorkPattern, horizonWeeks: number, territory: Ter
   if (pattern === 'EXPLORE') {
     return [
       { title: '', doneWhen: 'Hice la prueba y anoté qué observé.', schedule: { kind: 'ONCE', week: 1, minutesPerOccasion: 20 } },
-      { title: 'Anotar qué aprendí y qué haría distinto', doneWhen: 'Quedó escrito qué aprendí.', schedule: { kind: 'ONCE', week: last, minutesPerOccasion: 10 } },
+      { title: 'Anotar qué aprendí y qué haría distinto', doneWhen: 'Quedó escrito lo que aprendí.', schedule: { kind: 'ONCE', week: last, minutesPerOccasion: 10 } },
     ];
   }
   return [{ title: '', doneWhen: '', schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 15 } }];
@@ -203,7 +203,7 @@ export function seedFromPattern(
 
 function text(value: unknown, max: number, label: string): string {
   if (value == null) return '';
-  if (typeof value !== 'string') throw new DesignInputError(`${label} tiene que ser texto.`);
+  if (typeof value !== 'string') throw new DesignInputError(`${label} debe escribirse como texto.`);
   const trimmed = value.trim();
   if (trimmed.length > max) throw new DesignInputError(`${label} admite hasta ${max} caracteres.`);
   return trimmed;
@@ -215,21 +215,21 @@ function optionalText(value: unknown, max: number, label: string): string | null
 
 function integer(value: unknown, label: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
-    throw new DesignInputError(`${label} tiene que ser un entero entre ${min} y ${max}.`);
+    throw new DesignInputError(`${label} debe estar entre ${min} y ${max}.`);
   }
   return value;
 }
 
 function weeklyOccasions(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 21) {
-    throw new DesignInputError('Ingresa un número entero entre 1 y 21 veces por semana.');
+    throw new DesignInputError('Elige entre 1 y 21 veces por semana.');
   }
   return value;
 }
 
 function minutesPerOccasionValue(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 600) {
-    throw new DesignInputError('Ingresa una duración de 1 a 600 minutos por vez, sin decimales.');
+    throw new DesignInputError('Indica una duración entre 1 y 600 minutos por sesión.');
   }
   return value;
 }
@@ -246,7 +246,7 @@ function parseSchedule(raw: unknown, horizonWeeks: number, prior: DesignAction |
   if (row.kind === 'TRIGGER' && prior?.schedule.kind === 'TRIGGER') {
     return { kind: 'TRIGGER', trigger: prior.schedule.trigger, minutesPerOccasion };
   }
-  throw new DesignInputError('Elige si la acción se repite cada semana o se hace una vez.');
+  throw new DesignInputError('Indica si la acción se repite cada semana o se realiza una sola vez.');
 }
 
 function sameContent(a: DesignAction, b: Omit<DesignAction, 'basis' | 'key' | 'source'>): boolean {
@@ -266,8 +266,8 @@ export function parseDesignActions(
   raw: unknown,
   ctx: { horizonWeeks: number; basis: number; prior: DesignAction[]; acknowledge?: boolean },
 ): DesignAction[] {
-  if (!Array.isArray(raw)) throw new DesignInputError('Las acciones tienen que ser una lista.');
-  if (raw.length > MAX_ACTIONS) throw new DesignInputError(`Un plan admite hasta ${MAX_ACTIONS} acciones. Empieza con menos y suma después.`);
+  if (!Array.isArray(raw)) throw new DesignInputError('No pudimos leer las acciones enviadas. Inténtalo de nuevo.');
+  if (raw.length > MAX_ACTIONS) throw new DesignInputError(`Un plan admite hasta ${MAX_ACTIONS} acciones. Empieza con menos y suma después si lo necesitas.`);
   const byKey = new Map(ctx.prior.map((row) => [row.key, row]));
   const seen = new Set<string>();
   const fresh = nextKeys(ctx.prior, raw.length);
@@ -278,7 +278,9 @@ export function parseDesignActions(
     seen.add(key);
     const tags = Array.isArray(row.contentTags) ? row.contentTags : [];
     for (const tag of tags) {
-      if (typeof tag !== 'string' || !DECLARED_TAGS.includes(tag as ContentTag)) throw new DesignInputError('Marca de contenido desconocida.');
+      if (typeof tag !== 'string' || !DECLARED_TAGS.includes(tag as ContentTag)) {
+        throw new DesignInputError('Esa categoría de cuidado no es válida. Elige una de las opciones disponibles.');
+      }
     }
     const usesMinimum = prior?.source.kind === 'TEMPLATE' ? row.usesMinimum === true : false;
     const content = {
@@ -304,8 +306,8 @@ export function parseDesignActions(
 
 export function parseObstacles(raw: unknown): DesignObstacle[] {
   if (raw == null) return [];
-  if (!Array.isArray(raw)) throw new DesignInputError('Los obstáculos tienen que ser una lista.');
-  if (raw.length > MAX_OBSTACLES) throw new DesignInputError(`Anota hasta ${MAX_OBSTACLES} obstáculos.`);
+  if (!Array.isArray(raw)) throw new DesignInputError('No pudimos leer los obstáculos enviados. Inténtalo de nuevo.');
+  if (raw.length > MAX_OBSTACLES) throw new DesignInputError(`Puedes anotar hasta ${MAX_OBSTACLES} obstáculos.`);
   return raw
     .map((item) => {
       const row = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
@@ -377,25 +379,25 @@ export function designReadiness(input: {
   }
   if (!design.actions.length) missing.push({ step: 4, code: 'ACTIONS', message: 'Agrega al menos una acción a tu plan.' });
   for (const action of design.actions) {
-    if (action.title.length < 3) missing.push({ step: 4, code: 'ACTION_TITLE', message: 'Hay una acción sin describir. Escribe qué vas a hacer.', actionKey: action.key });
+    if (action.title.length < 3) missing.push({ step: 4, code: 'ACTION_TITLE', message: 'Describe qué vas a hacer en cada acción.', actionKey: action.key });
     if (!action.doneWhen) {
-      missing.push({ step: 4, code: 'ACTION_DONE', message: `Indica qué debe ocurrir para considerar hecha la acción «${action.title || 'la acción'}».`, actionKey: action.key });
+      missing.push({ step: 4, code: 'ACTION_DONE', message: `Indica cómo sabrás que cumpliste «${action.title || 'esta acción'}».`, actionKey: action.key });
     }
     if (action.schedule.kind === 'ONCE' && action.schedule.week > input.horizonWeeks) {
-      missing.push({ step: 4, code: 'ACTION_WEEK', message: `La semana asignada a «${action.title || 'Una acción'}» está fuera de la duración del plan. Elige otra semana.`, actionKey: action.key });
+      missing.push({ step: 4, code: 'ACTION_WEEK', message: `La semana elegida para «${action.title || 'esta acción'}» supera la duración del plan. Elige otra semana.`, actionKey: action.key });
     }
   }
   if (design.actions.length && designLoad(design.actions, input.horizonWeeks).maxWeekly > MAX_WEEKLY_MINUTES) {
     missing.push({ step: 4, code: 'LOAD_MAX', message: weeklyLoadCapMessage() });
   }
   if (design.actions.some((row) => row.basis < design.objectiveRevision)) {
-    missing.push({ step: 4, code: 'STALE', message: 'Modificaste tu objetivo después de preparar las acciones. Revisa si todavía te sirven y confírmalo para continuar.' });
+    missing.push({ step: 4, code: 'STALE', message: 'Cambiaste tu objetivo después de definir las acciones. Revisa si siguen teniendo sentido y confírmalo para continuar.' });
   }
   if (design.obstacles.some((row) => !row.obstacle || !row.response)) {
-    missing.push({ step: 4, code: 'OBSTACLE', message: 'Describe el obstáculo y qué harás si aparece.' });
+    missing.push({ step: 4, code: 'OBSTACLE', message: 'Anota tanto el obstáculo como lo que harás si aparece.' });
   }
-  if (!input.protectNote?.trim()) missing.push({ step: 4, code: 'PROTECT', message: 'Indica qué necesitas cuidar o confirma que por ahora no hay nada que añadir.' });
-  if (!design.loadConfirmed) missing.push({ step: 4, code: 'LOAD', message: 'Confirma que puedes dedicar el tiempo previsto a tu plan.' });
+  if (!input.protectNote?.trim()) missing.push({ step: 4, code: 'PROTECT', message: 'Indica qué necesitas cuidar, o confirma que por ahora no hay nada que añadir.' });
+  if (!design.loadConfirmed) missing.push({ step: 4, code: 'LOAD', message: 'Confirma que puedes sostener el tiempo previsto para tu plan.' });
   return missing;
 }
 
@@ -428,12 +430,12 @@ export function recommendStrategies(input: {
     for (const reading of input.readings) {
       if (reading.plans.includes(template.id)) {
         score += 2;
-        reasons.push(`Parte de una lectura que reconociste: ${reading.interpretation}`);
+        reasons.push(`Se apoya en una lectura que reconociste: ${reading.interpretation}`);
       }
     }
     if (goalLabel && template.goal === input.goal) {
       score += 1;
-      reasons.push(`Coincide con «${goalLabel}», el tipo de cambio que elegiste.`);
+      reasons.push(`Responde a «${goalLabel}», el enfoque que elegiste.`);
     }
     const prior = input.prior.find((row) => row.templateId === template.id);
     return { template, order, score, reasons, priorUse: prior ? `Ya la usaste en «${prior.title}».` : null };
@@ -447,14 +449,14 @@ export function recommendStrategies(input: {
     items.unshift({
       kind: 'OWN',
       pattern: 'EXPLORE',
-      reasons: ['Elegiste explorar. Probar algo pequeño y anotar lo que observas sirve antes de fijar un resultado.'],
+      reasons: ['Como elegiste explorar, empezar con una prueba pequeña te permite aprender antes de fijar un resultado.'],
       priorUse: null,
     });
   }
   if (!items.length) {
     return {
       basis: 'NONE',
-      note: 'Con lo que tenemos hasta ahora, no hay una estrategia que destaque. Puedes explorar el catálogo o crear la tuya.',
+      note: 'Con lo que tenemos hasta ahora, no hay una estrategia que destaque. Puedes explorar ideas del catálogo o diseñar tu propio enfoque.',
       items: [],
     };
   }

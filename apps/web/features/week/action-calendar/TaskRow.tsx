@@ -2,10 +2,10 @@
 
 import { useId, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import { AppIcon } from '@/components/app-icon';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import styles from './TaskRow.module.css';
-import { territoryDisplayLabel, territoryIcon } from '@/lib/territory-ui-copy';
+import { territoryDisplayLabel } from '@/lib/territory-ui-copy';
 
 const LABELS = {
   DONE: 'Hecha',
@@ -115,7 +115,11 @@ export function TaskRow({
       <div className={styles.cluster}>
         {showTerritory ? (
           <p className={chipClass}>
-            {territoryKey ? <AppIcon name={territoryIcon(territoryKey) as 'brain'} size={14} aria-hidden /> : null}
+            {territoryKey ? (
+              <span style={{ color: territoryIdentity(territoryKey).color, display: 'inline-flex' }} aria-hidden="true">
+                <MkIcon concept={territoryIdentity(territoryKey).concept} size={14} />
+              </span>
+            ) : null}
             <span>{territoryLabel}</span>
           </p>
         ) : null}

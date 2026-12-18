@@ -898,7 +898,7 @@ export function SemanaApp() {
         {surface === 'habitual' && metrics.length > 0 ? (
           <div className={styles.panel} data-testid="metrics">
             <h2 className={styles.sectionTitle}>Indicadores</h2>
-            <p className={styles.muted}>No reservan tiempo ni generan ocurrencias. El registro diario todavía no está en esta fase.</p>
+            <p className={styles.muted}>Son datos que observas aparte y no ocupan horas en tu calendario.</p>
             {metrics.map((metric) => (
               <div key={metric.id} className={styles.activityCard}>
                 <span className={styles.activityName}>{metric.title}</span>

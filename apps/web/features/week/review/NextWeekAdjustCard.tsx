@@ -396,7 +396,7 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
           Próxima semana ({shortWeekRange(nextWeekStart)})
         </span>
         <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>
-          {mode === 'REALIZED' ? 'Semana preparada' : 'Vista previa sin abrir'}
+          {mode === 'REALIZED' ? 'Semana preparada' : 'Rutina habitual'}
         </span>
       </div>
 

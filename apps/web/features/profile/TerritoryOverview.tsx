@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { MemberIntelligenceView } from '@/lib/journey-api';
-import { MkIcon, territoryIconConcept } from '@/components/ui/MkIcon';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import styles from './TerritoryOverview.module.css';
 
 export type TerritoryOverviewProps = {
@@ -38,11 +38,12 @@ export function TerritoryOverview({ territories, heading = 'Tus ámbitos', hrefF
               ? `${t.activePlans} ${t.activePlans === 1 ? 'plan activo' : 'planes activos'}`
               : null;
 
+          const identity = territoryIdentity(t.territory);
           return (
             <li key={t.territory} className={styles.item}>
               <Link href={hrefFor ? hrefFor(t.territory) : `/ambito/${t.territory}`} className={styles.row}>
-                <span className={styles.iconBadge} aria-hidden="true">
-                  <MkIcon concept={territoryIconConcept(t.territory)} size={18} />
+                <span className={styles.iconBadge} style={{ color: identity.color, background: identity.bg }} aria-hidden="true">
+                  <MkIcon concept={identity.concept} size={18} />
                 </span>
                 <div className={styles.content}>
                   <div className={styles.top}>

@@ -12,11 +12,12 @@ import { fetchDailyReflections, type DailyReflectionDto } from '@/lib/life/life-
 import type { TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
 import { routeDiagnosticFromState } from '@/lib/diagnostic-continue';
 import { preparingPlanHref } from '@/lib/design-resume';
-import { ArrowRight, Brain, ChevronRight, HeartPulse, Target, Users, Wallet } from 'lucide-react';
+import { ArrowRight, ChevronRight, Target } from 'lucide-react';
 import { planStageLabel, territoryCoverageLabel, territoryCoveragePercent } from '@/lib/territory-ui-copy';
 import { planStageTone } from '@/components/member/plan-stage-tone';
 import { MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import { StatusDot, type StatusDotTone } from '@/components/ui/StatusDot';
 import { PersonalReadingWidget } from '@/components/widgets';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
@@ -228,8 +229,7 @@ export function TerritoryScreen({ territory }: Props) {
   const label = typeof payload?.label === 'string' ? payload.label : territory;
   const code: TerritoryCode = normalizeTerritory(territory);
   const meta = TERRITORY_META[code];
-  const TerritoryIcon =
-    code === 'MENTALIDAD' ? Brain : code === 'RELACIONES' ? Users : code === 'FINANZAS' ? Wallet : HeartPulse;
+  const identity = territoryIdentity(code);
   const coverage = payload?.coverage;
   const settled = coverage?.settled ?? 0;
   const required = coverage?.required ?? 0;
@@ -330,8 +330,8 @@ export function TerritoryScreen({ territory }: Props) {
               <h2 className={styles.sectionHeading}>Compréndete mejor</h2>
               <div className={styles.actionCard}>
                 <div className={styles.actionCardTop}>
-                  <span className={styles.iconPill} style={{ background: meta.bgGlow, color: meta.accent }}>
-                    <TerritoryIcon size={18} aria-hidden="true" />
+                  <span className={styles.iconPill} style={{ background: identity.bg, color: identity.color }}>
+                    <MkIcon concept={identity.concept} size={18} />
                   </span>
                   <div style={{ minWidth: 0 }}>
                     <h3 className={styles.cardHeading}>Explora tu {label.toLowerCase()}</h3>

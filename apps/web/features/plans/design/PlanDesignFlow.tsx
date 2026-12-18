@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { MkIcon, territoryIconConcept } from '@/components/ui/MkIcon';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
@@ -81,8 +81,8 @@ function FlowBar({
             className={`mk-dn-bar__territory ${styles.territoryBtn}`}
             aria-label={`Cambiar ámbito, actualmente ${territoryName}`}
           >
-            <span className={styles.territoryIcon}>
-              <MkIcon concept={territoryIconConcept(territory)} size={16} />
+            <span className={styles.territoryIcon} style={{ color: territoryIdentity(territory).color }}>
+              <MkIcon concept={territoryIdentity(territory).concept} size={16} />
             </span>
             <span className="mk-dn-bar__territory-value">{territoryName}</span>
             <ChevronRight size={16} className="mk-dn-bar__territory-chev" aria-hidden="true" />

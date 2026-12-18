@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
@@ -14,7 +13,7 @@ import {
 } from '@/lib/design-flow';
 import { fetchPlanSummary, JourneyApiError, transitionPlanStage, type PlanRow } from '@/lib/journey-api';
 import { fetchPlansList, invalidatePlansListCache } from '@/lib/plans-cache';
-import { territoryDesignPickerHint, territoryIcon } from '@/lib/territory-ui-copy';
+import { territoryDesignPickerHint } from '@/lib/territory-ui-copy';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { ChevronRight, X } from 'lucide-react';
 import { ActionMenu } from '@/components/ui/ActionMenu';
@@ -22,6 +21,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import {
   dismissDirectionExploreHandoff,
   isDirectionExploreHandoffDismissed,
@@ -86,8 +86,12 @@ function DraftCard({
           href={href}
           aria-label={`Continuar diseño, ${title}, ${territoryName}`}
         >
-          <span className={styles.draftIcon} aria-hidden="true">
-            <AppIcon name={territoryIcon(designDraftTerritoryCode(row.territory))} size={18} />
+          <span
+            className={styles.draftIcon}
+            style={{ color: territoryIdentity(designDraftTerritoryCode(row.territory)).color }}
+            aria-hidden="true"
+          >
+            <MkIcon concept={territoryIdentity(designDraftTerritoryCode(row.territory)).concept} size={18} />
           </span>
           <span className={styles.draftText}>
             <strong className={styles.draftTitle}>{title}</strong>
@@ -268,15 +272,22 @@ function TerritoryPicker({
               setError(null);
             }}
           >
-            {availableOptions.map((row) => (
-              <ChoiceOption
-                key={row[0]}
-                value={row[0]}
-                icon={<AppIcon name={territoryIcon(row[0])} size={18} />}
-                title={row[1]}
-                description={territoryDesignPickerHint(row[0])}
-              />
-            ))}
+            {availableOptions.map((row) => {
+              const identity = territoryIdentity(row[0]);
+              return (
+                <ChoiceOption
+                  key={row[0]}
+                  value={row[0]}
+                  icon={
+                    <span style={{ color: identity.color, display: 'inline-flex' }} aria-hidden="true">
+                      <MkIcon concept={identity.concept} size={18} />
+                    </span>
+                  }
+                  title={row[1]}
+                  description={territoryDesignPickerHint(row[0])}
+                />
+              );
+            })}
           </ChoiceGroup>
         ) : null}
         {!allTerritoriesOccupied ? (

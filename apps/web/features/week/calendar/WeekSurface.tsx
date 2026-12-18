@@ -359,8 +359,8 @@ export function WeekSurface({
                 : weekMode === 'lived'
                   ? 'Lo que registraste y reflexionaste en estas fechas.'
                   : absent
-                    ? 'Preparar esta semana no cambia tu rutina habitual.'
-                    : 'Organiza fechas concretas sin cambiar tu rutina habitual.'}
+                    ? 'Los cambios se aplican solo a esta semana.'
+                    : 'Organiza fechas concretas sin alterar tu rutina habitual.'}
             </p>
           </div>
           <div className={styles.headActions}>
@@ -674,8 +674,8 @@ export function WeekSurface({
         {absent && scope === 'dated' && weekMode !== 'lived' ? (
           <div className={styles.previewBar}>
             <div>
-              <p className={styles.previewBarTitle}>Vista previa de la semana</p>
-              <p>Aplica tu rutina para organizar esta semana. Podrás ajustar los horarios desde hoy sin cambiar tu rutina habitual.</p>
+              <p className={styles.previewBarTitle}>Estás viendo tu rutina habitual</p>
+              <p>Aplica tu rutina para organizar esta semana. Los cambios se aplican solo a estas fechas.</p>
             </div>
             {onPrepare ? (
               <Button

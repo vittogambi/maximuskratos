@@ -4,22 +4,23 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AppIcon } from '@/components/app-icon';
 import { Logo } from '@/components/logo';
+import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
 import { isMemberNavActive } from '@/lib/member-nav';
 import { cn } from '@/lib/utils/cn';
 import shellStyles from './AppShell.module.css';
 
-const LINKS = [
-  { href: '/panel', label: 'Inicio', icon: 'layout-dashboard' },
-  { href: '/semana', label: 'Semana', icon: 'calendar' },
-  { href: '/planes', label: 'Planes', icon: 'layout-grid' },
-  { href: '/explorar', label: 'Mi vida', icon: 'brain' },
-  { href: '/proposito', label: 'Mi dirección', icon: 'compass' },
-  { href: '/memoria', label: 'Mi recorrido', icon: 'fingerprint' },
-  { href: '/perfil', label: 'Perfil Maestro', icon: 'target' },
-  { href: '/cuenta', label: 'Cuenta', icon: 'user-check' },
-] as const;
+const LINKS: readonly { href: string; label: string; concept: MkIconConcept }[] = [
+  { href: '/panel', label: 'Inicio', concept: 'nav.inicio' },
+  { href: '/semana', label: 'Semana', concept: 'tool.semana' },
+  { href: '/planes', label: 'Planes', concept: 'nav.planes' },
+  { href: '/explorar', label: 'Mi vida', concept: 'nav.mi_vida' },
+  { href: '/proposito', label: 'Mi dirección', concept: 'tool.direccion' },
+  { href: '/memoria', label: 'Mi recorrido', concept: 'nav.recorrido' },
+  { href: '/perfil', label: 'Perfil Maestro', concept: 'tool.perfil' },
+  { href: '/cuenta', label: 'Cuenta', concept: 'nav.cuenta' },
+];
 
-type SideLink = { href: string; label: string; icon: (typeof LINKS)[number]['icon']; externalNote?: string };
+type SideLink = { href: string; label: string; concept?: MkIconConcept; icon?: string; externalNote?: string };
 
 export function MemberSideNav({
   links = LINKS,
@@ -77,7 +78,11 @@ export function MemberSideNav({
               }}
             >
               {active || pending ? <span className={shellStyles.sideNavIndicator} aria-hidden="true" /> : null}
-              <AppIcon name={link.icon} size={16} />
+              {link.concept ? (
+                <MkIcon concept={link.concept} size={17} />
+              ) : link.icon ? (
+                <AppIcon name={link.icon} size={17} />
+              ) : null}
               <span>
                 {link.label}
                 {link.externalNote ? <small>{link.externalNote}</small> : null}

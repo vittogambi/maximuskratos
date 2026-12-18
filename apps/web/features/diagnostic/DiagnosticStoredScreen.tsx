@@ -11,14 +11,8 @@ import {
 } from '@/lib/api';
 import { fetchMemberIntelligence, type MemberIntelligenceView } from '@/lib/journey-api';
 import { ButtonLink } from '@/components/ui/Button';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import styles from './DiagnosticStoredScreen.module.css';
-
-const TERRITORY_COLORS: Record<string, string> = {
-  MENTALIDAD: 'var(--mk-lavender)',
-  RELACIONES: 'var(--mk-rose)',
-  FINANZAS: 'var(--mk-gold)',
-  SALUD_FISICA: 'var(--color-success)',
-};
 
 const EXCEPTION_LABELS: Record<string, string> = {
   UNKNOWN: 'No sé',
@@ -133,10 +127,12 @@ export function DiagnosticStoredScreen() {
               <p className={styles.cardEyebrow}>Procedencia por ámbito</p>
               <ul className={styles.territoryList}>
                 {answeredTerritories.map((row) => {
-                  const color = TERRITORY_COLORS[row.territory.toUpperCase()] ?? '#ddb878';
+                  const identity = territoryIdentity(row.territory);
                   return (
                     <li key={row.territory} className={styles.territoryRow}>
-                      <span className={styles.territoryDot} style={{ background: color }} aria-hidden="true" />
+                      <span style={{ color: identity.color, display: 'inline-flex' }} aria-hidden="true">
+                        <MkIcon concept={identity.concept} size={16} />
+                      </span>
                       <span className={styles.territoryName}>{row.label}</span>
                       <span className={styles.territoryCount}>
                         {row.coverage.settled} de {row.coverage.required}

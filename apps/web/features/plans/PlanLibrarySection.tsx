@@ -6,7 +6,7 @@ import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchPlanTemplates, type PlanTemplateCatalogItem } from '@/lib/journey-api';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
+import { MkIcon, templateIconConcept, territoryIdentity } from '@/components/ui/MkIcon';
 import styles from './PlanLibrarySection.module.css';
 
 const FILTERS = [
@@ -121,6 +121,7 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
         <div className={styles.filters} role="group" aria-label="Filtrar biblioteca por ámbito">
           {FILTERS.map((f) => {
             const active = filter === f.id;
+            const identity = f.id === 'ALL' ? null : territoryIdentity(f.id);
             return (
               <button
                 key={f.id}
@@ -132,7 +133,12 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
                   setShowAll(false);
                 }}
               >
-                {f.id === 'ALL' ? `Todos (${templates.length})` : f.label}
+                {identity ? (
+                  <span style={{ color: identity.color, display: 'inline-flex', marginRight: 6 }} aria-hidden="true">
+                    <MkIcon concept={identity.concept} size={14} />
+                  </span>
+                ) : null}
+                <span>{f.id === 'ALL' ? `Todos (${templates.length})` : f.label}</span>
               </button>
             );
           })}

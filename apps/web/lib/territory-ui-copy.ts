@@ -1,12 +1,12 @@
 /** Etiquetas de producto para estados de cobertura por ámbito. */
 export function territoryIcon(territory: string | null | undefined): string {
-  switch (territory) {
+  switch ((territory ?? '').toUpperCase()) {
     case 'FINANZAS':
       return 'wallet';
     case 'RELACIONES':
-      return 'users';
+      return 'users-round';
     case 'SALUD_FISICA':
-      return 'dumbbell';
+      return 'heart-pulse';
     default:
       return 'brain';
   }

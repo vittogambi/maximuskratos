@@ -3,21 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowUpRight,
-  BookOpen,
-  Brain,
-  ChevronRight,
-  Compass,
-  Eye,
-  HeartPulse,
-  Target,
-  Users,
-  Wallet,
-} from 'lucide-react';
+import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchMemberIntelligence, type MemberIntelligenceView } from '@/lib/journey-api';
 import { TERRITORIES, territoryHref } from '@/lib/welcome';
+import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
 import { LifeMandala, type TerritoryCode } from '@/components/member/visuals/MasteryArt';
 import styles from './Explorar.module.css';
@@ -25,34 +15,24 @@ import styles from './Explorar.module.css';
 const TERRITORY_META: Record<
   TerritoryCode,
   {
-    color: string;
     cardClass: string;
-    icon: typeof Brain;
     subtitle: string;
   }
 > = {
   MENTALIDAD: {
-    color: '#9c9ee6',
     cardClass: styles.territoryMentalidad,
-    icon: Brain,
     subtitle: 'Forma de pensar, sentir y decidir.',
   },
   RELACIONES: {
-    color: '#d592a9',
     cardClass: styles.territoryRelaciones,
-    icon: Users,
     subtitle: 'Vínculos que construyes y cuidas.',
   },
   FINANZAS: {
-    color: '#ddb878',
     cardClass: styles.territoryFinanzas,
-    icon: Wallet,
     subtitle: 'Tu relación con el dinero y tus recursos.',
   },
   SALUD_FISICA: {
-    color: '#7ac99c',
     cardClass: styles.territorySalud,
-    icon: HeartPulse,
     subtitle: 'Cuerpo, descanso y bienestar físico.',
   },
 };
@@ -126,7 +106,7 @@ export function ExplorarClient() {
               {TERRITORIES.map((area) => {
                 const code = area.slug as TerritoryCode;
                 const meta = TERRITORY_META[code] ?? TERRITORY_META.MENTALIDAD;
-                const Icon = meta.icon;
+                const identity = territoryIdentity(code);
                 const stat = territoryStats.get(code);
                 const settled = stat?.coverage.settled ?? 0;
                 const required = stat?.coverage.required ?? 0;
@@ -142,21 +122,21 @@ export function ExplorarClient() {
                     <Link
                       href={territoryHref(area.slug)}
                       className={`${styles.territoryCard} ${meta.cardClass}`}
-                      style={hovered === code ? { borderColor: meta.color } : undefined}
+                      style={hovered === code ? { borderColor: identity.color } : undefined}
                       onMouseEnter={() => setHovered(code)}
                       onMouseLeave={() => setHovered(null)}
                     >
                       <div className={styles.cardTop}>
-                        <span className={styles.cardIcon} style={{ color: meta.color }} aria-hidden="true">
-                          <Icon size={20} />
+                        <span className={styles.cardIcon} style={{ color: identity.color, background: identity.bg }} aria-hidden="true">
+                          <MkIcon concept={identity.concept} size={20} />
                         </span>
-                        <ArrowUpRight size={16} style={{ color: meta.color }} aria-hidden="true" />
+                        <ArrowUpRight size={16} style={{ color: identity.color }} aria-hidden="true" />
                       </div>
                       <div className={styles.cardBody}>
                         <span className={styles.cardTitle}>{area.label}</span>
                         <span className={styles.cardLine}>{meta.subtitle}</span>
                       </div>
-                      <span className={styles.cardStatus} style={{ color: meta.color }}>
+                      <span className={styles.cardStatus} style={{ color: identity.color }}>
                         {statusText}
                       </span>
                     </Link>
@@ -177,26 +157,26 @@ export function ExplorarClient() {
             <ul className={styles.journeyList}>
               <li>
                 <Link href="/perfil" className={styles.journeyLink}>
-                  <span className={styles.journeyIcon} style={{ background: 'rgba(156, 158, 230, 0.14)', color: '#9c9ee6' }}>
-                    <Eye size={18} aria-hidden="true" />
+                  <span className={styles.journeyIcon} style={{ background: 'rgba(171, 165, 228, 0.14)', color: 'var(--mk-lavender)' }}>
+                    <MkIcon concept="tool.perfil" size={18} />
                   </span>
                   <span>
                     <span className={styles.journeyTitle}>Consultar mi perfil</span>
                     <span className={styles.journeyHint}>Explora tus respuestas y resultados reales.</span>
                   </span>
-                  <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                  <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
                 </Link>
               </li>
               <li>
                 <Link href="/memoria" className={styles.journeyLink}>
-                  <span className={styles.journeyIcon} style={{ background: 'rgba(221, 184, 120, 0.14)', color: '#ddb878' }}>
-                    <BookOpen size={18} aria-hidden="true" />
+                  <span className={styles.journeyIcon} style={{ background: 'rgba(217, 184, 123, 0.14)', color: 'var(--mk-gold)' }}>
+                    <MkIcon concept="nav.recorrido" size={18} />
                   </span>
                   <span>
                     <span className={styles.journeyTitle}>Mi recorrido</span>
                     <span className={styles.journeyHint}>Consulta tu historia y reflexiones guardadas.</span>
                   </span>
-                  <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                  <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
                 </Link>
               </li>
             </ul>
@@ -210,26 +190,26 @@ export function ExplorarClient() {
             <ul className={styles.journeyList}>
               <li>
                 <Link href="/proposito" className={styles.journeyLink}>
-                  <span className={styles.journeyIcon} style={{ background: 'rgba(221, 184, 120, 0.14)', color: '#ddb878' }}>
-                    <Compass size={18} aria-hidden="true" />
+                  <span className={styles.journeyIcon} style={{ background: 'rgba(217, 184, 123, 0.14)', color: 'var(--mk-gold)' }}>
+                    <MkIcon concept="tool.direccion" size={18} />
                   </span>
                   <span>
                     <span className={styles.journeyTitle}>Mi dirección</span>
                     <span className={styles.journeyHint}>Reflexiona sobre lo que realmente importa.</span>
                   </span>
-                  <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                  <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
                 </Link>
               </li>
               <li>
                 <Link href="/disenar" className={styles.journeyLink}>
-                  <span className={styles.journeyIcon} style={{ background: 'rgba(122, 201, 156, 0.14)', color: '#7ac99c' }}>
-                    <Target size={18} aria-hidden="true" />
+                  <span className={styles.journeyIcon} style={{ background: 'rgba(128, 197, 165, 0.14)', color: 'var(--color-success)' }}>
+                    <MkIcon concept="tool.disenar" size={18} />
                   </span>
                   <span>
                     <span className={styles.journeyTitle}>Diseñar un cambio</span>
                     <span className={styles.journeyHint}>Crea un plan concreto desde tu realidad.</span>
                   </span>
-                  <ChevronRight size={16} color="var(--color-text-secondary, #a6a9b2)" aria-hidden="true" />
+                  <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
                 </Link>
               </li>
             </ul>

@@ -4,14 +4,19 @@ import type { ComponentType, SVGProps } from 'react';
 import type { LucideIcon, LucideProps } from 'lucide-react';
 import {
   BookOpen,
+  Brain,
   Calculator,
   CalendarCheck,
   CalendarDays,
   Clock,
   Compass,
+  Fingerprint,
   Footprints,
   HeartHandshake,
+  HeartPulse,
   History,
+  House,
+  LayoutGrid,
   Lightbulb,
   ListChecks,
   ListTodo,
@@ -28,23 +33,22 @@ import {
   Signpost,
   SlidersHorizontal,
   Target,
+  UserCheck,
+  UsersRound,
   Utensils,
+  Wallet,
 } from 'lucide-react';
 import { LucideAnchor } from '@/components/icons/lucide/anchor';
 import { LucideBrain } from '@/components/icons/lucide/brain';
 import { LucideColumns } from '@/components/icons/lucide/columns';
 import { LucideFingerprint } from '@/components/icons/lucide/fingerprint';
 import { LucideFlame } from '@/components/icons/lucide/flame';
-import { LucideHandshake } from '@/components/icons/lucide/handshake';
-import { LucideHeartPulse } from '@/components/icons/lucide/heart-pulse';
 import { LucideHelm } from '@/components/icons/lucide/helm';
 import { LucideIkigai } from '@/components/icons/lucide/ikigai';
 import { LucideLaurelWreath } from '@/components/icons/lucide/laurel-wreath';
 import { LucideMuscles } from '@/components/icons/lucide/muscles';
-import { LucideScanEye } from '@/components/icons/lucide/scan-eye';
 import { LucideShadow } from '@/components/icons/lucide/shadow';
 import { LucideSword } from '@/components/icons/lucide/sword';
-import { LucideWallet } from '@/components/icons/lucide/wallet';
 
 /**
  * Niveles iconográficos de Maximus Kratos:
@@ -88,6 +92,11 @@ export type MkIconConcept =
   | 'tool.estrategia'
   | 'tool.dedicacion'
   | 'tool.cuidado'
+  | 'nav.inicio'
+  | 'nav.planes'
+  | 'nav.mi_vida'
+  | 'nav.recorrido'
+  | 'nav.cuenta'
   | 'plan.organizacion'
   | 'plan.proteccion'
   | 'plan.postergacion'
@@ -141,34 +150,26 @@ export const MK_ICON_REGISTRY: Record<MkIconConcept, MkIconEntry> = {
     source: 'components/icons/lucide/muscles.tsx',
   },
 
-  // Nivel 1 — Ámbitos originales (apps/web/lib/mk-system.ts)
+  // Nivel 1 — Ámbitos semánticos unificados (brain, users-round, wallet, heart-pulse)
   'territory.mentalidad': {
-    Icon: LucideScanEye,
-    isOriginalMk: true,
+    Icon: Brain,
     level: 1,
     label: 'Mentalidad',
-    source: 'components/icons/lucide/scan-eye.tsx',
   },
   'territory.relaciones': {
-    Icon: LucideHandshake,
-    isOriginalMk: true,
+    Icon: UsersRound,
     level: 1,
     label: 'Relaciones',
-    source: 'components/icons/lucide/handshake.tsx',
   },
   'territory.finanzas': {
-    Icon: LucideWallet,
-    isOriginalMk: true,
+    Icon: Wallet,
     level: 1,
     label: 'Finanzas',
-    source: 'components/icons/lucide/wallet.tsx',
   },
   'territory.salud_fisica': {
-    Icon: LucideHeartPulse,
-    isOriginalMk: true,
+    Icon: HeartPulse,
     level: 1,
     label: 'Salud física',
-    source: 'components/icons/lucide/heart-pulse.tsx',
   },
 
   // Nivel 1 — Nueve componentes originales de la Hoja de propósito
@@ -269,6 +270,13 @@ export const MK_ICON_REGISTRY: Record<MkIconConcept, MkIconEntry> = {
   'tool.dedicacion': { Icon: Clock, level: 2, label: 'Dedicación' },
   'tool.cuidado': { Icon: ShieldCheck, level: 2, label: 'Cuidado' },
 
+  // Destinos principales compartidos entre escritorio y móvil
+  'nav.inicio': { Icon: House, level: 2, label: 'Inicio' },
+  'nav.planes': { Icon: LayoutGrid, level: 2, label: 'Planes' },
+  'nav.mi_vida': { Icon: Compass, level: 2, label: 'Mi vida' },
+  'nav.recorrido': { Icon: Fingerprint, level: 2, label: 'Mi recorrido' },
+  'nav.cuenta': { Icon: UserCheck, level: 2, label: 'Cuenta' },
+
   // Nivel 3 — Iconografía específica de planes y enfoques
   'plan.organizacion': { Icon: CalendarCheck, level: 3, label: 'Organización semanal' },
   'plan.proteccion': { Icon: ShieldCheck, level: 3, label: 'Protección de tiempo' },
@@ -292,11 +300,57 @@ export function pillarIconConcept(pillar: string): MkIconConcept {
   return 'pillar.cuerpo';
 }
 
+export type TerritoryKey = 'MENTALIDAD' | 'RELACIONES' | 'FINANZAS' | 'SALUD_FISICA';
+
+export interface TerritoryIdentity {
+  code: TerritoryKey;
+  label: string;
+  concept: MkIconConcept;
+  color: string;
+  bg: string;
+}
+
+export const TERRITORY_IDENTITY: Record<TerritoryKey, TerritoryIdentity> = {
+  MENTALIDAD: {
+    code: 'MENTALIDAD',
+    label: 'Mentalidad',
+    concept: 'territory.mentalidad',
+    color: 'var(--mk-lavender)',
+    bg: 'rgba(171, 165, 228, 0.14)',
+  },
+  RELACIONES: {
+    code: 'RELACIONES',
+    label: 'Relaciones',
+    concept: 'territory.relaciones',
+    color: 'var(--mk-rose)',
+    bg: 'rgba(214, 160, 180, 0.14)',
+  },
+  FINANZAS: {
+    code: 'FINANZAS',
+    label: 'Finanzas',
+    concept: 'territory.finanzas',
+    color: 'var(--mk-gold)',
+    bg: 'rgba(217, 184, 123, 0.14)',
+  },
+  SALUD_FISICA: {
+    code: 'SALUD_FISICA',
+    label: 'Salud física',
+    concept: 'territory.salud_fisica',
+    color: 'var(--color-success)',
+    bg: 'rgba(128, 197, 165, 0.14)',
+  },
+};
+
+export function territoryIdentity(territory: string | null | undefined): TerritoryIdentity {
+  const key = (territory ?? '').toUpperCase();
+  if (key === 'RELACIONES') return TERRITORY_IDENTITY.RELACIONES;
+  if (key === 'FINANZAS') return TERRITORY_IDENTITY.FINANZAS;
+  if (key === 'SALUD_FISICA') return TERRITORY_IDENTITY.SALUD_FISICA;
+  return TERRITORY_IDENTITY.MENTALIDAD;
+}
+
 export function territoryIconConcept(territory: string | null | undefined): MkIconConcept {
-  if (territory === 'RELACIONES') return 'territory.relaciones';
-  if (territory === 'FINANZAS') return 'territory.finanzas';
-  if (territory === 'SALUD_FISICA') return 'territory.salud_fisica';
-  return 'territory.mentalidad';
+  return territoryIdentity(territory).concept;
 }
 
 export function purposeComponentIconConcept(key: string): MkIconConcept {

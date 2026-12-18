@@ -104,7 +104,7 @@ describe('edición de acciones', () => {
     const many = Array.from({ length: 7 }, () => ({ title: 'x', doneWhen: 'y', schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 5 } }));
     expect(() => parseDesignActions(many, { horizonWeeks: 3, basis: 1, prior: [] })).toThrow(/hasta 6/);
     expect(() => parseDesignActions([{ title: 'x', doneWhen: 'y', schedule: { kind: 'ONCE', week: 4, minutesPerOccasion: 5 } }], { horizonWeeks: 3, basis: 1, prior: [] })).toThrow(/semana/);
-    expect(() => parseDesignActions([{ title: 'x', doneWhen: 'y', contentTags: ['MAGIA'], schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 5 } }], { horizonWeeks: 3, basis: 1, prior: [] })).toThrow(/Marca/);
+    expect(() => parseDesignActions([{ title: 'x', doneWhen: 'y', contentTags: ['MAGIA'], schedule: { kind: 'WEEKLY', occasionsPerWeek: 1, minutesPerOccasion: 5 } }], { horizonWeeks: 3, basis: 1, prior: [] })).toThrow(/categoría de cuidado/);
   });
 
   it('acorta el ciclo sin borrar pasos: los deja en la última semana', () => {
