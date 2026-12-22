@@ -26,7 +26,7 @@ Fuente productiva de motion para el shell de miembros (`apps/web/styles/human-ma
 | Táctil inmediata | `Button`, `ButtonLink`, `Card interactive` | `transform: scale(0.96)` (botones) o `scale(0.985)` (tarjetas) en `100 ms var(--mk-ease-out)` en `:active`. |
 | Confirmación real | `ProgressRing` (`stroke-dashoffset`), aparición de `Toast` con `Deshacer` | `180–320 ms var(--mk-ease-out)`, solo tras respuesta confirmada del servidor cuando modifica persistencia. |
 | Superpuestos | `BottomSheet`, menú `Más`, `ActionMenu` | `240 ms var(--mk-ease-drawer)` con `overscroll-behavior: contain`, soporte Escape y retorno de foco. |
-| Navegación de miembros | Cambio de ruta en `AppShell` | `0 ms` de fundido de pantalla. El contenido nuevo se lee de inmediato. El destino pendiente se distingue en la navegación. |
+| Navegación de miembros | Cambio de ruta en `AppShell` | El menú cambia en `0 ms`. La pantalla anterior permanece hasta que la sección nueva está lista. El contenido entra en `160 ms` con opacidad y `translateY(6px)`. El esqueleto de carga no se anima. Las tarjetas no vuelven a revelarse encima de esa entrada. El destino pendiente se distingue en la navegación. Con `prefers-reduced-motion` la entrada es inmediata. |
 
 ## Reglas obligatorias
 
@@ -34,4 +34,4 @@ Fuente productiva de motion para el shell de miembros (`apps/web/styles/human-ma
 - Encapsular todo `:hover` en `@media (hover: hover) and (pointer: fine)` para evitar *sticky hover* táctil.
 - Respetar `prefers-reduced-motion: reduce` anulando desplazamientos, escalados y transiciones de arco sin perder estado ni foco.
 - No simular háptica inexistente en iOS Safari ni ocultar latencia de red con animaciones falsas.
-- No retrasar la lectura con fundidos de pantalla completa ni con una duración mínima de carga. El movimiento queda en el control que cambió.
+- No retrasar la lectura con fundidos largos de pantalla completa ni con una duración mínima de carga. La entrada de sección no supera `160 ms` y el contenido se puede usar durante esa entrada. El movimiento del menú queda en el control que cambió.

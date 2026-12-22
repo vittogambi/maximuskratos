@@ -9,8 +9,11 @@ import {
   clearLifeFlights,
   getLifeSessionGeneration,
   getLifeShared,
+  postLife,
   setLifeSessionScope,
 } from '@/lib/life/life-client';
+import { peekWeekSection, writeWeekSection, clearMemberSectionCache } from '@/lib/member-section-cache';
+import type { SnapshotResponse, TemplateResponse } from '@/lib/life/life-types';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -87,5 +90,19 @@ describe('life-client account & session generation isolation (F07)', () => {
     expect(r1.stale).toBe(true);
     expect(r2.stale).toBeUndefined();
     expect(r2.status).toBe(200);
+  });
+
+  it('invalidates member section cache after a successful life write', async () => {
+    writeWeekSection({
+      userId: 'user-a',
+      template: { today: '2026-12-22' } as unknown as TemplateResponse,
+      snapshot: { mode: 'REALIZED' } as unknown as SnapshotResponse,
+    });
+    expect(peekWeekSection('user-a')).not.toBeNull();
+    fetchAuthedMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const result = await postLife('token-a', '/life/activity-logs', { title: 'Caminar' });
+    expect(result.status).toBe(200);
+    expect(peekWeekSection('user-a')).toBeNull();
+    clearMemberSectionCache();
   });
 });

@@ -1,6 +1,7 @@
 import { setAccessToken } from './auth/auth-storage';
 import { toAuthUserMessage, type AuthErrorContext } from './auth/auth-errors';
 import type { WelcomeState } from './welcome';
+import { invalidateMemberSectionCache } from '@/lib/member-section-cache';
 
 /** Absolute API origin (Swagger, server-side). */
 export const API_ORIGIN =
@@ -728,6 +729,7 @@ export async function apiDiagnosticSubmitResponse(
     error.status = res.status;
     throw error;
   }
+  invalidateMemberSectionCache();
   return res.json();
 }
 

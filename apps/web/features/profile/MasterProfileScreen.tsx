@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { memberSectionGeneration, peekProfileSection, writeProfileSection } from '@/lib/member-section-cache';
 import {
   fetchMemberIntelligence,
   JourneyApiError,
@@ -123,9 +125,11 @@ function intelligenceLoadError(err: unknown): string {
 }
 
 export function MasterProfileScreen() {
-  const [data, setData] = useState<MemberIntelligenceView | null>(null);
+  const { user } = useAuthSession();
+  const cachedProfile = peekProfileSection(user?.id);
+  const [data, setData] = useState<MemberIntelligenceView | null>(cachedProfile?.data ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cachedProfile);
   const [retrying, setRetrying] = useState(false);
   const attemptedLoadRef = useRef(false);
   const [savingCut, setSavingCut] = useState(false);
@@ -142,7 +146,11 @@ export function MasterProfileScreen() {
     undescribed: number;
   } | null>(null);
 
+  const loadGenRef = useRef(0);
   const load = useCallback(() => {
+    const reqId = ++loadGenRef.current;
+    const cacheGen = memberSectionGeneration();
+    const isCurrent = () => reqId === loadGenRef.current && cacheGen === memberSectionGeneration();
     setError(null);
     const token = getAccessToken();
     if (!token) {
@@ -153,17 +161,21 @@ export function MasterProfileScreen() {
     }
     const isRetry = attemptedLoadRef.current;
     attemptedLoadRef.current = true;
-    setLoading(true);
+    setLoading((current) => current || !peekProfileSection(user?.id));
     setRetrying(isRetry);
     fetchMemberIntelligence(token)
       .then((view) => {
+        if (!isCurrent()) return;
         setData(view);
         setError(null);
+        if (user?.id) writeProfileSection({ userId: user.id, data: view }, cacheGen);
       })
       .catch((err) => {
+        if (!isCurrent()) return;
         setError(intelligenceLoadError(err));
       })
       .finally(() => {
+        if (!isCurrent()) return;
         setLoading(false);
         setRetrying(false);
       });
@@ -199,7 +211,7 @@ export function MasterProfileScreen() {
         setLatestReflection(withNote[0] ?? null);
       })
       .catch(() => setLatestReflection(null));
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     load();

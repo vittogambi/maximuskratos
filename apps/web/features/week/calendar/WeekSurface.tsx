@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, PanelRight, Plus, SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
@@ -1092,6 +1092,42 @@ function TimeGrid({
     setDragState(null);
   };
 
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const fit = () => {
+      const tabs = document.querySelector('.mk-bottom-tabs');
+      const tabbar = tabs instanceof HTMLElement && getComputedStyle(tabs).display !== 'none'
+        ? Math.round(tabs.getBoundingClientRect().height)
+        : 0;
+      const viewH = Math.round(window.visualViewport?.height ?? window.innerHeight);
+      const top = Math.max(0, scroller.getBoundingClientRect().top);
+      const remaining = Math.round(viewH - top - tabbar - 12);
+      const next = Math.max(240, remaining);
+      scroller.style.height = `${next}px`;
+    };
+    fit();
+    let frame2 = 0;
+    const frame1 = window.requestAnimationFrame(() => {
+      fit();
+      frame2 = window.requestAnimationFrame(fit);
+    });
+    const observer = new ResizeObserver(fit);
+    observer.observe(document.documentElement);
+    if (scroller.parentElement) observer.observe(scroller.parentElement);
+    window.addEventListener('resize', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    window.visualViewport?.addEventListener('scroll', fit);
+    return () => {
+      window.cancelAnimationFrame(frame1);
+      window.cancelAnimationFrame(frame2);
+      observer.disconnect();
+      window.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('scroll', fit);
+    };
+  }, [weekStart, days]);
+
   // Smart one-shot initial scroll near first relevant daytime activity or current hour (all 24h remain consultable)
   useEffect(() => {
     const key = `${weekStart}:${days.join(',')}`;
@@ -1109,8 +1145,9 @@ function TimeGrid({
     const place = () => {
       if (cancelled || autoScrolledWeekRef.current === key) return;
       if (scroller.clientHeight <= 0 || grid.clientHeight <= 0) return;
-      autoScrolledWeekRef.current = key;
       const todayInView = days.some((day) => weekStart && isoFromWeekday(weekStart, day) === todayIso);
+      if (todayInView && now === null) return;
+      autoScrolledWeekRef.current = key;
       let firstDaytimeMin = Infinity;
       for (const day of days) {
         for (const block of blocksOnDay(activities, day)) {
@@ -1119,14 +1156,16 @@ function TimeGrid({
           if (block.span.start >= 300 && block.span.start < firstDaytimeMin) firstDaytimeMin = block.span.start;
         }
       }
-      const anchorMin = todayInView && now !== null
-        ? Math.max(0, now - 90)
+      const rawAnchor = todayInView && now !== null
+        ? Math.max(0, now - 30)
         : Number.isFinite(firstDaytimeMin)
-          ? Math.max(0, firstDaytimeMin - 60)
+          ? firstDaytimeMin
           : 7 * 60;
+      const anchorMin = Math.floor(rawAnchor / 60) * 60;
       const pxPerMin = grid.clientHeight / 1440;
       const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-      scroller.scrollTop = Math.min(max, Math.max(0, Math.round(anchorMin * pxPerMin)));
+      const hourTop = Math.round(anchorMin * pxPerMin);
+      scroller.scrollTop = Math.min(max, Math.max(0, hourTop - 10));
     };
     place();
     const observer = new ResizeObserver(place);
@@ -1163,9 +1202,11 @@ function TimeGrid({
       frame = window.requestAnimationFrame(apply);
     };
     scroller.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     apply();
     return () => {
       scroller.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [weekStart, days, activities]);

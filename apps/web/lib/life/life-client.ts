@@ -1,4 +1,5 @@
 import { fetchAuthed } from '@/lib/api';
+import { invalidateMemberSectionCache } from '@/lib/member-section-cache';
 
 export type LifeHttp = {
   status: number;
@@ -67,7 +68,9 @@ export async function postLife(token: string, path: string, body: unknown): Prom
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    return { status: response.status, body: await read(response), unknown: false };
+    const result = { status: response.status, body: await read(response), unknown: false };
+    if (result.status > 0 && result.status < 400) invalidateMemberSectionCache();
+    return result;
   } catch {
     return { status: 0, body: {}, unknown: true };
   }

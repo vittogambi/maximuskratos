@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchPlansList, invalidatePlansListCache } from '@/lib/plans-cache';
+import { fetchPlansList, invalidatePlansListCache, peekPlansListCache } from '@/lib/plans-cache';
 import * as journey from '@/lib/journey-api';
 
 describe('fetchPlansList', () => {
@@ -43,6 +43,16 @@ describe('fetchPlansList', () => {
     await fetchPlansList('token-abc');
     await fetchPlansList('token-abc');
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not peek an expired cache entry', async () => {
+    vi.spyOn(journey, 'journeyPlans').mockResolvedValue([
+      { id: 'p1', title: 'T', outcome: 'O', priorityNote: null, linkKind: null, valueRef: null, purposeRevisionId: null, status: 'ACTIVE', actions: [] },
+    ]);
+    await fetchPlansList('token-abc', { userId: 'u1' });
+    expect(peekPlansListCache('u1')?.[0]?.id).toBe('p1');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 21_000);
+    expect(peekPlansListCache('u1')).toBeNull();
   });
 
   it('clears cache on invalidatePlansListCache', async () => {

@@ -88,6 +88,11 @@ export async function foundationFetch(
       },
     });
     const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    const method = (init?.method ?? 'GET').toUpperCase();
+    if (response.ok && method !== 'GET' && method !== 'HEAD') {
+      const { invalidateMemberSectionCache } = await import('@/lib/member-section-cache');
+      invalidateMemberSectionCache();
+    }
     return { status: response.status, body };
   } catch {
     return { status: 0, body: {} };

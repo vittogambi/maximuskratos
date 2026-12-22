@@ -14,6 +14,7 @@ import {
 import { apiLogout, type MeResponse } from '@/lib/api';
 import { clearAccessToken, getAccessToken } from '@/lib/auth/auth-storage';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
+import { clearMemberSectionCache } from '@/lib/member-section-cache';
 import { resetResolveSession, resolveSession } from '@/features/auth/resolve-session';
 import { clearDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
 import { clearDesignResume } from '@/lib/design-resume';
@@ -58,6 +59,7 @@ function clearLocalSession(refreshIdRef: React.MutableRefObject<number>) {
   clearAccessToken();
   resetResolveSession();
   invalidatePlansListCache();
+  clearMemberSectionCache();
   clearDirectionExploreHandoff();
   clearDesignResume();
   clearStoredSession();
@@ -112,6 +114,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         clearStoredSession();
         clearAllWelcomePasses();
         invalidatePlansListCache();
+        clearMemberSectionCache();
       }
       setLifeSessionScope(me.id);
       window.sessionStorage.setItem(SESSION_ACCOUNT_KEY, me.id);

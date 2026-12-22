@@ -56,6 +56,7 @@ import { MkIcon } from '@/components/ui/MkIcon';
 import { TerritoryOverview } from '@/features/profile/TerritoryOverview';
 import { ExplorationWidget } from '@/features/profile/ExplorationWidget';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
+import { memberSectionGeneration, peekHomeSection, writeHomeSection } from '@/lib/member-section-cache';
 import { JourneyMatrix } from '@/components/member/JourneyMatrix';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
@@ -242,27 +243,28 @@ function NextStepCard({
 
 export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean }) {
   const { user } = useAuthSession();
-  const [data, setData] = useState<MemberDashboard | null>(null);
-  const [retorno, setRetorno] = useState<ReturnReading | null>(null);
+  const cachedHome = peekHomeSection(user?.id);
+  const [data, setData] = useState<MemberDashboard | null>(cachedHome?.data ?? null);
+  const [retorno, setRetorno] = useState<ReturnReading | null>(cachedHome?.retorno ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [dashboardLoading, setDashboardLoading] = useState(true);
-  const [secondaryReady, setSecondaryReady] = useState(false);
-  const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>('skip');
-  const [habit, setHabit] = useState<HabitualHomeSummary | null>(null);
+  const [dashboardLoading, setDashboardLoading] = useState(!cachedHome);
+  const [secondaryReady, setSecondaryReady] = useState(Boolean(cachedHome));
+  const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>(cachedHome?.lifeAccess ?? 'skip');
+  const [habit, setHabit] = useState<HabitualHomeSummary | null>(cachedHome?.habit ?? null);
   const [habitError, setHabitError] = useState(false);
-  const [todayOpen, setTodayOpen] = useState<{ day: string; name: string; minutes: number } | null>(null);
-  const [lifeTemplate, setLifeTemplate] = useState<TemplateResponse | null>(null);
-  const [lifeSnapshot, setLifeSnapshot] = useState<SnapshotResponse | null>(null);
+  const [todayOpen, setTodayOpen] = useState<{ day: string; name: string; minutes: number } | null>(cachedHome?.todayOpen ?? null);
+  const [lifeTemplate, setLifeTemplate] = useState<TemplateResponse | null>(cachedHome?.lifeTemplate ?? null);
+  const [lifeSnapshot, setLifeSnapshot] = useState<SnapshotResponse | null>(cachedHome?.lifeSnapshot ?? null);
   const [lifeWeekError, setLifeWeekError] = useState(false);
   const [preparingWeek, setPreparingWeek] = useState(false);
   const openKey = useRef<string | null>(null);
   const [resuming, setResuming] = useState(false);
   const [dismissedContinuityId, setDismissedContinuityId] = useState<string | null>(null);
   const [dismissingContinuity, setDismissingContinuity] = useState(false);
-  const [weekEntry, setWeekEntry] = useState<WeekPlanEntryView['entry'] | null>(null);
-  const [weekPlanView, setWeekPlanView] = useState<WeekPlanWeekView | null>(null);
-  const [calendar, setCalendar] = useState<CalendarPayload | null>(null);
-  const [summary, setSummary] = useState<OccasionSummaryPayload | null>(null);
+  const [weekEntry, setWeekEntry] = useState<WeekPlanEntryView['entry'] | null>(cachedHome?.weekEntry ?? null);
+  const [weekPlanView, setWeekPlanView] = useState<WeekPlanWeekView | null>(cachedHome?.weekPlanView ?? null);
+  const [calendar, setCalendar] = useState<CalendarPayload | null>(cachedHome?.calendar ?? null);
+  const [summary, setSummary] = useState<OccasionSummaryPayload | null>(cachedHome?.summary ?? null);
   const [marking, setMarking] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   const nowMin = useDayClock(calendar?.today, calendar?.timezone);
@@ -277,8 +279,12 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   } | null>(null);
   const markingRef = useRef(false);
   const mutationSeqRef = useRef(0);
+  const loadGenRef = useRef(0);
 
   const load = useCallback(() => {
+    const reqId = ++loadGenRef.current;
+    const cacheGen = memberSectionGeneration();
+    const isCurrent = () => reqId === loadGenRef.current && cacheGen === memberSectionGeneration();
     const token = getAccessToken();
     if (!token) {
       setData(null);
@@ -297,16 +303,20 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       setHabitError(false);
       return;
     }
-    setDashboardLoading(true);
-    setSecondaryReady(false);
+    const cached = peekHomeSection(user?.id);
+    if (!cached) {
+      setDashboardLoading(true);
+      setSecondaryReady(false);
+    }
     setError(null);
     const sliceOn = lifeEnabled || lifeSliceEnabled();
-    setLifeAccess(sliceOn ? 'loading' : 'skip');
+    if (!cached) setLifeAccess(sliceOn ? 'loading' : 'skip');
     if (!sliceOn) {
       // Life is off in this environment: keep WeekPlan entry points.
     } else {
       void readFoundationAccess(token)
         .then(async (access) => {
+          if (!isCurrent()) return;
           if (access.status === 'unauthenticated') {
             setLifeAccess('skip');
             setHabit(null);
@@ -326,6 +336,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             return;
           }
           const response = await fetchAuthed(token, '/api/v1/life/template');
+          if (!isCurrent()) return;
           if (!response.ok) {
             setHabit(null);
             setHabitError(true);
@@ -333,9 +344,11 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
           }
           setHabitError(false);
           const templateBody = (await response.json()) as TemplateResponse;
+          if (!isCurrent()) return;
           setLifeTemplate(templateBody);
           setHabit(habitualHomeSummary(templateBody));
           const week = await fetchAuthed(token, '/api/v1/life/snapshot');
+          if (!isCurrent()) return;
           if (!week.ok) {
             setTodayOpen(null);
             setLifeSnapshot(null);
@@ -344,6 +357,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
           }
           setLifeWeekError(false);
           const snapshot = (await week.json()) as SnapshotResponse;
+          if (!isCurrent()) return;
           setLifeSnapshot(snapshot);
           if (snapshot.mode !== 'REALIZED') {
             setTodayOpen(null);
@@ -357,6 +371,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             : null);
         })
         .catch(() => {
+          if (!isCurrent()) return;
           setLifeAccess('open');
           setHabit(null);
         });
@@ -364,10 +379,12 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
 
     void fetchDashboard(token)
       .then((dashboard) => {
+        if (!isCurrent()) return;
         setData(dashboard);
         setDashboardLoading(false);
       })
       .catch(() => {
+        if (!isCurrent()) return;
         setData(null);
         setError('No se pudo leer tu recorrido.');
         setDashboardLoading(false);
@@ -379,34 +396,66 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       journeyCalendar(token).catch(() => null),
     ])
       .then(([reading, weekPlan, nextCalendar]) => {
+        if (!isCurrent()) return;
         setRetorno(reading);
         setWeekEntry(weekPlan?.entry ?? null);
         setCalendar(nextCalendar);
         setSecondaryReady(true);
         if (nextCalendar?.weekStart) {
-          void fetchOccasionSummary(token, nextCalendar.weekStart).then(setSummary).catch(() => setSummary(null));
+          void fetchOccasionSummary(token, nextCalendar.weekStart).then((next) => {
+            if (isCurrent()) setSummary(next);
+          }).catch(() => {
+            if (isCurrent()) setSummary(null);
+          });
         }
         if (weekPlan?.entry?.currentWeekOrganized && weekPlan.entry.currentWeekStart) {
-          void fetchWeekPlanWeek(token, weekPlan.entry.currentWeekStart).then(setWeekPlanView).catch(() => setWeekPlanView(null));
+          void fetchWeekPlanWeek(token, weekPlan.entry.currentWeekStart).then((view) => {
+            if (isCurrent()) setWeekPlanView(view);
+          }).catch(() => {
+            if (isCurrent()) setWeekPlanView(null);
+          });
         } else {
           setWeekPlanView(null);
         }
       })
       .catch(() => {
+        if (!isCurrent()) return;
         setRetorno(null);
         setWeekEntry(null);
         setSecondaryReady(true);
       });
-  }, []);
+  }, [lifeEnabled, user?.id]);
 
   useEffect(() => {
-    setData(null);
-    setRetorno(null);
-    setWeekEntry(null);
-    setCalendar(null);
-    setSummary(null);
+    const cached = peekHomeSection(user?.id);
+    if (!cached) {
+      setData(null);
+      setRetorno(null);
+      setWeekEntry(null);
+      setCalendar(null);
+      setSummary(null);
+    }
     load();
   }, [load, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || !data || dashboardLoading) return;
+    if (lifeAccess === 'loading') return;
+    writeHomeSection({
+      userId: user.id,
+      data,
+      retorno,
+      weekEntry,
+      weekPlanView,
+      calendar,
+      summary,
+      lifeAccess,
+      habit,
+      lifeTemplate,
+      lifeSnapshot,
+      todayOpen,
+    }, memberSectionGeneration());
+  }, [user?.id, data, dashboardLoading, retorno, weekEntry, weekPlanView, calendar, summary, lifeAccess, habit, lifeTemplate, lifeSnapshot, todayOpen]);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -434,7 +483,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     };
   }, [data]);
 
-  if (dashboardLoading || !secondaryReady || lifeAccess === 'loading') {
+  if (dashboardLoading || (lifeAccess === 'loading' && !lifeTemplate)) {
     return <MemberLoading label="Cargando tu inicio" />;
   }
 

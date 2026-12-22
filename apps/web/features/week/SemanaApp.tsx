@@ -11,6 +11,7 @@ import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, getLifeSessionGeneration, getLifeShared, postLife, setLifeSessionScope } from '@/lib/life/life-client';
+import { memberSectionGeneration, peekWeekSection, writeWeekSection } from '@/lib/member-section-cache';
 import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life/life-overlay';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/features/week/life-save';
 import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life/life-compatibility';
@@ -138,8 +139,9 @@ export function SemanaApp() {
   const consumedProgramarRef = useRef(false);
   const consumedExportRef = useRef(false);
   const requestGenRef = useRef(0);
-  const [template, setTemplate] = useState<TemplateResponse | null>(null);
-  const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
+  const cachedWeek = peekWeekSection(accountId);
+  const [template, setTemplate] = useState<TemplateResponse | null>(cachedWeek?.template ?? null);
+  const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(cachedWeek?.snapshot ?? null);
   const [dated, setDated] = useState<SnapshotResponse | null>(null);
   const [datedMode, setDatedMode] = useState<'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT' | null>(null);
   const [surface, setSurface] = useState<Surface>(
@@ -210,7 +212,7 @@ export function SemanaApp() {
   const [sessionConflict, setSessionConflict] = useState(false);
   const [attemptKey, setAttemptKey] = useState<string | null>(null);
   const [attemptBody, setAttemptBody] = useState<string | null>(null);
-  const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>('loading');
+  const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>(cachedWeek ? 'ok' : 'loading');
   const [datedStatus, setDatedStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [datedTick, setDatedTick] = useState(0);
   const [summaryBump, setSummaryBump] = useState(0);
@@ -250,7 +252,8 @@ export function SemanaApp() {
     async (access: string, ownerScope?: string | null) => {
       const reqId = ++requestGenRef.current;
       const lifeGen = getLifeSessionGeneration();
-      const isCurrent = () => reqId === requestGenRef.current && lifeGen === getLifeSessionGeneration();
+      const cacheGen = memberSectionGeneration();
+      const isCurrent = () => reqId === requestGenRef.current && lifeGen === getLifeSessionGeneration() && cacheGen === memberSectionGeneration();
       try {
         let habit = await api('/life/template', access, { method: 'GET' });
         if (!isCurrent()) return;
@@ -288,16 +291,26 @@ export function SemanaApp() {
           setSnapshot(null);
           setWeekMissing('No pudimos leer esta semana. Tu rutina habitual sigue disponible.');
           setGate('ok');
+          if (accountId) {
+            writeWeekSection({ userId: accountId, template: habit.body as TemplateResponse, snapshot: null }, cacheGen);
+          }
           return;
         }
         setSnapshot(snap.body as SnapshotResponse);
         setWeekMissing(null);
         setGate('ok');
         setError(null);
+        if (accountId) {
+          writeWeekSection({
+            userId: accountId,
+            template: habit.body as TemplateResponse,
+            snapshot: snap.body as SnapshotResponse,
+          }, cacheGen);
+        }
       } catch {
         if (!isCurrent()) return;
         setError('No se pudo leer la semana. Comprueba la conexión e inténtalo de nuevo.');
-        setGate('error');
+        if (!peekWeekSection(accountId)) setGate('error');
       }
     },
     [accountId],
@@ -307,11 +320,18 @@ export function SemanaApp() {
     let cancelled = false;
     setLifeSessionScope(accountId);
     openedOnce.current = false;
-    setTemplate(null);
-    setSnapshot(null);
+    const cached = peekWeekSection(accountId);
+    if (cached) {
+      setTemplate(cached.template);
+      setSnapshot(cached.snapshot);
+      setGate('ok');
+    } else {
+      setTemplate(null);
+      setSnapshot(null);
+      setGate('loading');
+    }
     setDated(null);
     setDatedMode(null);
-    setGate('loading');
     async function boot() {
       try {
         let access = getAccessToken();
@@ -794,7 +814,7 @@ export function SemanaApp() {
 
   if (gate === 'loading') {
     return (
-      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate="loading" data-state="loading">
+      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate="loading" data-state="loading" aria-busy="true">
         <WeekSkeleton />
       </div>
     );

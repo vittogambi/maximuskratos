@@ -1,5 +1,6 @@
 import { fetchAuthed } from '@/lib/api';
 import { JourneyApiError, send } from '@/lib/journey-api';
+import { invalidateMemberSectionCache } from '@/lib/member-section-cache';
 import { friendlyNetworkError } from '@/lib/utils/network-error';
 
 export type CommitmentKind = 'WORK' | 'STUDY' | 'COMMUTE' | 'CARE' | 'OTHER';
@@ -306,6 +307,7 @@ export async function saveWeekOrganization(
     const referenceStatus = parseReferenceStatus(payload.status);
     throw new WeekPlanApiError(message, res.status, code, { field, actionId, referenceStatus });
   }
+  invalidateMemberSectionCache();
   return payload as WeekPlanWeekView;
 }
 
@@ -406,6 +408,7 @@ export async function saveWeekPlanDraft(token: string, body: SaveWeekPlanDraftBo
     const referenceStatus = parseReferenceStatus(payload.status);
     throw new WeekPlanApiError(message, res.status, code, { field, actionId, referenceStatus });
   }
+  invalidateMemberSectionCache();
   return payload as WeekPlanDraftView;
 }
 

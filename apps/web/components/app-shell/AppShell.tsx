@@ -9,6 +9,7 @@ import { MemberSideNav } from './MemberSideNav';
 import { ScrollMemory } from './ScrollMemory';
 import { LeaveGuardProvider } from './LeaveGuard';
 import { MkMotionProvider } from '@/components/motion/MkMotion';
+import { MemberRouteMotionProvider } from '@/components/motion/member-route-motion';
 import { MemberLoading } from '@/components/member/MemberState';
 import { GlobalSearch } from '@/features/search/GlobalSearch';
 import { canUseMemberProduct } from '@/lib/member-access';
@@ -35,6 +36,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const searchString = searchParams.toString();
   const currentLocationKey = `${pathname}${searchString ? `?${searchString}` : ''}`;
+  const routeSegmentKey = `/${pathname.split('/').filter(Boolean)[0] ?? 'panel'}`;
   const { status, user } = useAuthSession();
   const member = canUseMemberProduct(user);
   const stage = pathname === '/panel';
@@ -42,6 +44,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [foundationCheck, setFoundationCheck] = useState<'pending' | 'confirmed' | 'open'>('pending');
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const pendingTimerRef = useRef<number | null>(null);
+  const routeFrameRef = useRef<HTMLDivElement>(null);
+  const [enteredKey, setEnteredKey] = useState<string | null>(null);
+  const routeEnter = enteredKey === routeSegmentKey;
 
   const clearPendingNav = useCallback(() => {
     if (pendingTimerRef.current !== null) {
@@ -75,6 +80,24 @@ function AppShellInner({ children }: { children: ReactNode }) {
   useEffect(() => {
     clearPendingNav();
   }, [currentLocationKey, clearPendingNav]);
+
+  useLayoutEffect(() => {
+    const frame = routeFrameRef.current;
+    if (!frame) return;
+    const sync = () => {
+      const waiting = frame.querySelector('[aria-busy="true"], [data-ready="0"], [data-gate="loading"], .mk-mx-skeleton');
+      setEnteredKey(waiting ? null : routeSegmentKey);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(frame, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-busy', 'data-ready', 'data-gate'],
+    });
+    return () => observer.disconnect();
+  }, [routeSegmentKey]);
 
   useEffect(() => {
     const onRecover = () => clearPendingNav();
@@ -236,37 +259,41 @@ function AppShellInner({ children }: { children: ReactNode }) {
         ? 'immersive'
         : 'operational';
 
-  const routeSegmentKey = `/${pathname.split('/').filter(Boolean)[0] ?? 'panel'}`;
-
   return (
     <MkMotionProvider>
-      <LeaveGuardProvider>
-        <ScrollMemory />
-        <div
-          data-mk-surface="member"
-          data-mk-family={surfaceFamily}
-          className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
-        >
-          {pendingHref ? (
-            <p className="mk-mx-sr-only" role="status" aria-live="polite">
-              Cargando sección
-            </p>
-          ) : null}
-          <div className={styles.sideRail}>
-            <MemberSideNav pendingHref={pendingHref} onNavigateStart={beginNav} />
+      <MemberRouteMotionProvider>
+        <LeaveGuardProvider>
+          <ScrollMemory />
+          <div
+            data-mk-surface="member"
+            data-mk-family={surfaceFamily}
+            className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
+          >
+            {pendingHref ? (
+              <p className="mk-mx-sr-only" role="status" aria-live="polite">
+                Cargando sección
+              </p>
+            ) : null}
+            <div className={styles.sideRail}>
+              <MemberSideNav pendingHref={pendingHref} onNavigateStart={beginNav} />
+            </div>
+            <div className="mk-app-main">
+              <AppTopBar />
+              <main className="mk-app-content">
+                <div
+                  key={routeSegmentKey}
+                  ref={routeFrameRef}
+                  className={routeEnter ? `${styles.routeFrame} ${styles.routeFrameEnter}` : styles.routeFrame}
+                >
+                  {children}
+                </div>
+              </main>
+              <BottomTabBar pendingHref={pendingHref} onNavigateStart={beginNav} />
+            </div>
+            <GlobalSearch />
           </div>
-          <div className="mk-app-main">
-            <AppTopBar />
-            <main className="mk-app-content">
-              <div key={routeSegmentKey} className={styles.routeFrame}>
-                {children}
-              </div>
-            </main>
-            <BottomTabBar pendingHref={pendingHref} onNavigateStart={beginNav} />
-          </div>
-          <GlobalSearch />
-        </div>
-      </LeaveGuardProvider>
+        </LeaveGuardProvider>
+      </MemberRouteMotionProvider>
     </MkMotionProvider>
   );
 }

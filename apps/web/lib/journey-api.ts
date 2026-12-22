@@ -1,4 +1,5 @@
 import { fetchAuthed, type MemberAccess } from '@/lib/api';
+import { invalidateMemberSectionCache } from '@/lib/member-section-cache';
 import { friendlyNetworkError } from '@/lib/utils/network-error';
 
 /** A rejected write keeps the server message plus the step that unblocks it. */
@@ -53,6 +54,8 @@ export async function send<T>(path: string, token: string, init?: RequestInit): 
     const scope = body.scope === 'HEALTH' || body.scope === 'CONVERSATION' ? body.scope : null;
     throw new JourneyApiError(message, res.status, code, nextHref, alternatives, scope);
   }
+  const method = (init?.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') invalidateMemberSectionCache();
   return res.json() as Promise<T>;
 }
 

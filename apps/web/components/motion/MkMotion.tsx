@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { formatMinutes } from '@/lib/life/time';
 import { MK_DURATION, MK_EASE_OUT, MK_SPRING_TACTILE, MK_TRANSITION } from './tokens';
+import { useMemberRouteMotion } from './member-route-motion';
 
 export function MkMotionProvider({ children }: { children: ReactNode }) {
   return (
@@ -145,12 +146,16 @@ export function RevealBlock({
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
+  const shellEnter = useMemberRouteMotion();
+  if (reduced || shellEnter) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <motion.div
       className={className}
-      initial={reduced ? { opacity: 1 } : { opacity: 0, y }}
+      initial={{ opacity: 0, y }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0.01 : 0.36, delay: reduced ? 0 : delay, ease: MK_EASE_OUT }}
+      transition={{ duration: 0.36, delay, ease: MK_EASE_OUT }}
     >
       {children}
     </motion.div>

@@ -1751,11 +1751,13 @@
 .hdrExtra { font-size: 9.5px; color: var(--color-text-secondary, #b8bac0); }
 
 .gridScroll {
-  height: min(66vh, 620px);
+  height: min(66dvh, 620px);
+  max-height: calc(100dvh - var(--mk-tabbar-h, 80px) - 12px);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   position: relative;
+  -webkit-overflow-scrolling: touch;
 }
 
 .grid24 {
@@ -1816,8 +1818,19 @@
   right: 0;
   height: 2px;
   background: var(--color-action, #be202d);
-  z-index: 1;
+  z-index: 4;
   pointer-events: none;
+}
+
+.nowBar24::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-action, #be202d);
 }
 
 .block24 {

@@ -1,4 +1,5 @@
 import { journeyPlans, type PlanRow } from '@/lib/journey-api';
+import { invalidateMemberSectionCache } from '@/lib/member-section-cache';
 
 type Entry = { at: number; userId: string; rows: PlanRow[] };
 
@@ -25,7 +26,14 @@ export async function fetchPlansList(
   return rows;
 }
 
+export function peekPlansListCache(userId?: string | null): PlanRow[] | null {
+  if (!userId || !cache || cache.userId !== userId) return null;
+  if (Date.now() - cache.at >= TTL_MS) return null;
+  return cache.rows;
+}
+
 export function invalidatePlansListCache() {
   generation += 1;
   cache = null;
+  invalidateMemberSectionCache();
 }

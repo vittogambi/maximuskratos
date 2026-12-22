@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronRight, Plus, Target } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { ActivePlanWidget } from '@/components/widgets';
@@ -10,7 +10,7 @@ import { PlanLibrarySection } from './PlanLibrarySection';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { fetchPlansList } from '@/lib/plans-cache';
+import { fetchPlansList, peekPlansListCache } from '@/lib/plans-cache';
 import type { PlanRow } from '@/lib/journey-api';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import styles from './PlansIndex.module.css';
@@ -52,10 +52,12 @@ export function PlansIndex() {
   const territoryFilter = searchParams.get('territorio');
   const stageFilter = parseStageFilter(searchParams.get('estado'));
   const { user, status: authStatus } = useAuthSession();
-  const [plans, setPlans] = useState<PlanRow[] | null>(null);
+  const [plans, setPlans] = useState<PlanRow[] | null>(() => peekPlansListCache(user?.id));
   const [error, setError] = useState<string | null>(null);
+  const loadGenRef = useRef(0);
 
   const load = useCallback((force?: boolean) => {
+    const reqId = ++loadGenRef.current;
     const token = getAccessToken();
     if (!token) {
       setError('Inicia sesión para ver tus planes.');
@@ -64,16 +66,21 @@ export function PlansIndex() {
     }
     setError(null);
     fetchPlansList(token, { force, userId: user?.id })
-      .then(setPlans)
+      .then((rows) => {
+        if (reqId !== loadGenRef.current) return;
+        setPlans(rows);
+      })
       .catch(() => {
-        setPlans(null);
+        if (reqId !== loadGenRef.current) return;
         setError('No pudimos cargar tus planes. Inténtalo nuevamente.');
       });
   }, [user?.id]);
 
   useEffect(() => {
     if (authStatus === 'loading') return;
-    load(true);
+    const cached = peekPlansListCache(user?.id);
+    if (cached) setPlans(cached);
+    load(false);
   }, [authStatus, user?.id, load]);
 
   const syncStageFilter = useCallback(
@@ -124,7 +131,7 @@ export function PlansIndex() {
 
   const showFilters = inTerritory.length >= 4;
 
-  if (error) {
+  if (error && !plans) {
     return (
       <div className="mk-plans-wrap">
         <h1 className="mk-plans-head__title">Tus planes</h1>

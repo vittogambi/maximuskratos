@@ -20,6 +20,22 @@
   width: 100%;
 }
 
+.routeFrameEnter {
+  animation: route-enter 160ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .sideNavLink {
   position: relative;
 }
@@ -65,7 +81,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .routeFrame {
+  .routeFrame,
+  .routeFrameEnter {
     animation: none;
   }
 }

@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { APP_MOTION, MOTION_EASE, MOTION_SESSION } from './tokens';
+import { useMemberRouteMotion } from './member-route-motion';
 
 /**
  * Webapp first-session entrance. Once per session via sessionStorage.
@@ -42,8 +43,9 @@ export function AppReveal({
   active?: boolean;
 }) {
   const reduced = useReducedMotion();
+  const shellEnter = useMemberRouteMotion();
 
-  if (!active || reduced) {
+  if (!active || reduced || shellEnter) {
     return <div className={className}>{children}</div>;
   }
 
