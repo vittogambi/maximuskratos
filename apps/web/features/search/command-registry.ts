@@ -38,6 +38,15 @@ export const SEARCH_COMMANDS: SearchCommand[] = [
     available: (ctx) => ctx.foundationAllowed,
   },
   {
+    id: 'export-calendar',
+    group: 'Acciones',
+    title: 'Exportar calendario',
+    hint: 'Descarga las sesiones de esta semana',
+    href: '/semana?exportar=1',
+    terms: ['exportar', 'calendario', 'ics', 'descargar semana'],
+    available: (ctx) => ctx.foundationAllowed,
+  },
+  {
     id: 'edit-routine',
     group: 'Acciones',
     title: 'Editar rutina',

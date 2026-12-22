@@ -1,0 +1,33 @@
+.stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.period {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.note,
+.count,
+.status {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+}

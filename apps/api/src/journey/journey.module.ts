@@ -15,6 +15,7 @@ import { WeekPlanService } from './week-plan/week-plan.service';
 import { FoundationController } from './life/foundation.controller';
 import { FoundationAccessGuard } from './life/foundation.guard';
 import { FoundationService } from './life/foundation.service';
+import { CalendarExportService } from './life/calendar-export.service';
 import { LifeController } from './life/life.controller';
 import { LifeService } from './life/life.service';
 import { LifeSliceGuard } from './life/life-slice.guard';
@@ -22,7 +23,7 @@ import { LifeSliceGuard } from './life/life-slice.guard';
 @Module({
   imports: [AuthModule, BillingModule],
   controllers: [JourneyController, AccompanimentController, InterventionController, WeekPlanController, LifeController, FoundationController],
-  providers: [JourneyService, AccompanimentService, InterventionService, WeekPlanService, LifeService, FoundationService, LifeSliceGuard, FoundationAccessGuard, DiagnosticOpenGuard, CommercialWriteGuard, JourneyClock, WeekApplyHook],
+  providers: [JourneyService, AccompanimentService, InterventionService, WeekPlanService, LifeService, CalendarExportService, FoundationService, LifeSliceGuard, FoundationAccessGuard, DiagnosticOpenGuard, CommercialWriteGuard, JourneyClock, WeekApplyHook],
   exports: [JourneyService, FoundationService],
 })
 export class JourneyModule {}

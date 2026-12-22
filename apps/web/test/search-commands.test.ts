@@ -23,6 +23,11 @@ describe('registro de búsqueda', () => {
     expect(resolveCommandHref(filterCommands('continuar', openCtx).find((command) => command.id === 'continue-design')!, openCtx)).toBe('/disenar/plan-1');
   });
 
+  it('ofrece exportar calendario solo con Fundación confirmada', () => {
+    expect(filterCommands('exportar', openCtx).some((command) => command.id === 'export-calendar')).toBe(true);
+    expect(filterCommands('exportar', blockedCtx).some((command) => command.id === 'export-calendar')).toBe(false);
+  });
+
   it('no inventa resultados', () => {
     expect(filterCommands('zzzz-no-existe', openCtx)).toEqual([]);
   });

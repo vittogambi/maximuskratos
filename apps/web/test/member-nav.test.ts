@@ -6,8 +6,12 @@ describe('isMemberNavActive', () => {
     expect(isMemberNavActive('/proposito/respuestas', '/proposito')).toBe(true);
   });
 
-  it('does not mark cuenta on subpaths', () => {
-    expect(isMemberNavActive('/cuenta/foo', '/cuenta')).toBe(false);
+  it('marks cuenta and its subroutes, not a longer prefix', () => {
+    expect(isMemberNavActive('/cuenta', '/cuenta')).toBe(true);
+    expect(isMemberNavActive('/cuenta/membresia', '/cuenta')).toBe(true);
+    expect(isMemberNavActive('/cuenta/notificaciones', '/cuenta')).toBe(true);
+    expect(isMemberNavActive('/cuenta/foo', '/cuenta')).toBe(true);
+    expect(isMemberNavActive('/cuentax', '/cuenta')).toBe(false);
   });
 
   it('marks ambito under mi vida, not inicio', () => {

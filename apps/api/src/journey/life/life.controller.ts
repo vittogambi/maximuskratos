@@ -9,13 +9,16 @@ import {
   Post,
   Query,
   Request,
+  Res,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { CalendarExportService } from './calendar-export.service';
 import { LifeError } from './errors';
 import { FoundationAccessGuard } from './foundation.guard';
 import { LifeSliceGuard } from './life-slice.guard';
@@ -59,7 +62,10 @@ function wrap<T>(work: () => Promise<T>): Promise<T> {
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })
 export class LifeController {
-  constructor(private readonly life: LifeService) {}
+  constructor(
+    private readonly life: LifeService,
+    private readonly calendarExport: CalendarExportService,
+  ) {}
 
   @Get('template')
   template(@Request() req: AuthenticatedRequest) {
@@ -74,6 +80,36 @@ export class LifeController {
   @Get('week')
   week(@Request() req: AuthenticatedRequest, @Query('weekStart') weekStart: string) {
     return wrap(() => this.life.readWeek(req.user.sub, weekStart));
+  }
+
+  @Get('calendar-export/preview')
+  calendarExportPreview(@Request() req: AuthenticatedRequest, @Query('weekStart') weekStart: string) {
+    return wrap(() => this.calendarExport.preview(req.user.sub, weekStart));
+  }
+
+  @Get('calendar-export')
+  async calendarExportFile(
+    @Request() req: AuthenticatedRequest,
+    @Query('weekStart') weekStart: string,
+    @Query('life') life: string | undefined,
+    @Query('plans') plans: string | undefined,
+    @Query('generic') generic: string | undefined,
+    @Res() res: Response,
+  ) {
+    if (!lifeSliceEnabled()) throw new NotFoundException();
+    try {
+      const file = await this.calendarExport.download(req.user.sub, { weekStart, life, plans, generic });
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+      res.send(file.body);
+    } catch (error: unknown) {
+      if (error instanceof LifeError) {
+        if (error.code === 'NOT_IN_PHASE' || error.code === 'NOT_FOUND') throw new NotFoundException();
+        throw new HttpException({ code: error.code, message: error.message }, STATUS[error.code] ?? HttpStatus.BAD_REQUEST);
+      }
+      throw error;
+    }
   }
 
   @Get('calendar-summary')

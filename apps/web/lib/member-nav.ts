@@ -19,7 +19,7 @@ export function isMemberNavActive(pathname: string, href: string): boolean {
     case '/proposito':
       return pathname.startsWith('/proposito') || pathname.startsWith('/ikigai');
     case '/cuenta':
-      return pathname.startsWith('/cuenta');
+      return pathname === '/cuenta' || pathname.startsWith('/cuenta/');
     default:
       return pathname.startsWith(`${href}/`);
   }

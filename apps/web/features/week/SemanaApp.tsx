@@ -22,6 +22,7 @@ import { HabitualLibrary } from '@/features/week/routine/HabitualLibrary';
 import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
 import { PlanWeekStrip } from '@/features/week/PlanWeekStrip';
 import { HelpSheet } from '@/features/search/HelpSheet';
+import { CalendarExportSheet } from '@/features/week/CalendarExportSheet';
 import styles from '@/components/time/Fundacion.module.css';
 import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
@@ -133,7 +134,9 @@ export function SemanaApp() {
   const requestedLifeDiaParam = searchParams.get('lifeDia');
   const requestedPlanId = searchParams.get('planId');
   const requestedProgramar = searchParams.get('programar') === '1';
+  const requestedExport = searchParams.get('exportar') === '1';
   const consumedProgramarRef = useRef(false);
+  const consumedExportRef = useRef(false);
   const requestGenRef = useRef(0);
   const [template, setTemplate] = useState<TemplateResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
@@ -147,6 +150,7 @@ export function SemanaApp() {
   const [addChooserOpen, setAddChooserOpen] = useState(false);
   const [schedulePickerOpen, setSchedulePickerOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [sessionChoices, setSessionChoices] = useState<WeekSession[] | null>(null);
   const [period, setPeriod] = useState<Period>('week');
   const [presentation, setPresentation] = useState<Presentation>('grid');
@@ -367,6 +371,21 @@ export function SemanaApp() {
     const query = params.toString();
     router.replace(query ? `/semana?${query}` : '/semana', { scroll: false });
   }, [requestedProgramar, router, searchParams]);
+
+  useEffect(() => {
+    if (!requestedExport) {
+      consumedExportRef.current = false;
+      return;
+    }
+    if (consumedExportRef.current) return;
+    consumedExportRef.current = true;
+    setSurface('dated');
+    setExportOpen(true);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('exportar');
+    const query = params.toString();
+    router.replace(query ? `/semana?${query}` : '/semana', { scroll: false });
+  }, [requestedExport, router, searchParams]);
 
   useEffect(() => {
     const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/semana';
@@ -863,7 +882,12 @@ export function SemanaApp() {
             onChanged={() => setSummaryBump((b) => b + 1)}
           />
         ) : null}
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+          {surface === 'dated' && token && (selectedMonday ?? template?.weekStart) ? (
+            <Button variant="ghost" onClick={() => setExportOpen(true)}>
+              Exportar calendario
+            </Button>
+          ) : null}
           <Button variant="ghost" onClick={() => setHelpOpen(true)}>
             Ayuda
           </Button>
@@ -1225,6 +1249,15 @@ export function SemanaApp() {
           }}
         />
         <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+        {token && (selectedMonday ?? template?.weekStart) && template ? (
+          <CalendarExportSheet
+            open={exportOpen}
+            token={token}
+            weekStart={selectedMonday ?? template.weekStart}
+            today={template.today}
+            onClose={() => setExportOpen(false)}
+          />
+        ) : null}
         {error ? (
           <p className={styles.muted} role="alert">
             {error}
