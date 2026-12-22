@@ -37,6 +37,44 @@
   outline-offset: 2px;
 }
 
+.searchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--color-text-secondary, #b8bac0);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.searchHint {
+  display: none;
+}
+
+.searchBtn:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}
+
+@media (min-width: 960px) {
+  .searchHint {
+    display: inline;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .searchBtn:hover {
+    color: var(--color-text, #f3f0ea);
+  }
+}
+
 .backLink {
   display: inline-flex;
   align-items: center;

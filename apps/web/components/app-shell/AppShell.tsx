@@ -10,6 +10,7 @@ import { ScrollMemory } from './ScrollMemory';
 import { LeaveGuardProvider } from './LeaveGuard';
 import { MkMotionProvider } from '@/components/motion/MkMotion';
 import { MemberLoading } from '@/components/member/MemberState';
+import { GlobalSearch } from '@/features/search/GlobalSearch';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
 import { refreshAccessOnce } from '@/lib/api';
@@ -200,7 +201,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status !== 'authenticated') return;
-    for (const href of ['/panel', '/semana', '/disenar', '/planes', '/proposito', '/memoria', '/cuenta']) {
+    for (const href of ['/panel', '/semana', '/disenar', '/planes', '/explorar', '/proposito', '/memoria', '/perfil', '/cuenta']) {
       router.prefetch(href);
     }
   }, [status, router]);
@@ -247,9 +248,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
           className={['mk-app-shell', member ? 'mk-app-shell--flat' : '', stage ? 'mk-app-shell--stage' : '', flow ? 'mk-app-shell--flow' : ''].filter(Boolean).join(' ')}
         >
           {pendingHref ? (
-            <div className={styles.navProgress} role="status" aria-live="polite" aria-label="Cargando sección">
-              <div className={styles.navProgressBar} />
-            </div>
+            <p className="mk-mx-sr-only" role="status" aria-live="polite">
+              Cargando sección
+            </p>
           ) : null}
           <div className={styles.sideRail}>
             <MemberSideNav pendingHref={pendingHref} onNavigateStart={beginNav} />
@@ -263,6 +264,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             </main>
             <BottomTabBar pendingHref={pendingHref} onNavigateStart={beginNav} />
           </div>
+          <GlobalSearch />
         </div>
       </LeaveGuardProvider>
     </MkMotionProvider>

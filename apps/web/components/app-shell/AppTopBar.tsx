@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { Logo } from '@/components/logo';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { openGlobalSearch } from '@/features/search/GlobalSearch';
 import styles from './AppTopBar.module.css';
 
 type BackAction = { href: string; label: string };
@@ -47,6 +48,15 @@ export function AppTopBar() {
         )}
       </div>
       <div className="mk-top-bar__tools">
+        <button
+          type="button"
+          className={styles.searchBtn}
+          aria-label="Buscar"
+          onClick={() => openGlobalSearch()}
+        >
+          <Search size={18} aria-hidden="true" />
+          <span className={styles.searchHint}>Buscar</span>
+        </button>
         <NotificationBell />
         {onAccount ? null : (
           <Link href="/cuenta" className="mk-top-bar__avatar" aria-label="Cuenta">
