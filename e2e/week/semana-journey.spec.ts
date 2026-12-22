@@ -164,11 +164,11 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
   await login(page);
   await confirmFoundation(page);
 
-  await expect(page.getByText('Vista previa de la semana')).toBeVisible();
+  await expect(page.getByText('Estás viendo tu rutina habitual')).toBeVisible();
   await shot(page, 'm-390-semana-preview');
   const before = await routineSignature(page);
   await page.getByRole('button', { name: 'Aplicar rutina' }).click();
-  await expect(page.getByText('Vista previa de la semana')).toHaveCount(0);
+  await expect(page.getByText('Estás viendo tu rutina habitual')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Trabajo, 09:00/ })).toBeVisible();
   await shot(page, 'm-390-semana-aplicada');
 
@@ -193,6 +193,7 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await shot(page, 'm-390-tres-dias');
   await page.getByRole('tab', { name: 'Semana', exact: true }).click();
+  await page.getByRole('button', { name: /Viernes 25 de diciembre, ver detalle/ }).click();
 
   await page.getByRole('region', { name: 'Viernes' }).getByRole('button', { name: /Trabajo, 09:00/ }).click();
   const conflict = page.getByRole('dialog');
@@ -234,6 +235,7 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
   await shot(page, 'm-390-semana-editada');
 
   await page.reload();
+  await page.getByRole('button', { name: /Viernes 25 de diciembre, ver detalle/ }).click();
   await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Trabajo, 09:00/ })).toBeVisible();
   const afterEdit = await routineSignature(page);
@@ -243,6 +245,7 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
   await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Trabajo, 09:00/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Semana anterior' }).first().click();
+  await page.getByRole('button', { name: /Viernes 25 de diciembre, ver detalle/ }).click();
   await expect(page.getByRole('button', { name: /Caminar, 07:00/ })).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 700 });

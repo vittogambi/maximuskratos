@@ -5,6 +5,8 @@ export type CalendarExportPreview = {
   weekMode: 'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT';
   lifeCount: number;
   planCount: number;
+  omittedLifeClock: number;
+  omittedPlanClock: number;
   previewOnly: boolean;
   emptyReason: 'preview' | 'none' | null;
 };

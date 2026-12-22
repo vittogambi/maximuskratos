@@ -207,7 +207,7 @@ test('Inicio y Semana: la tarea de hoy se ve, el día elegido se distingue y nad
       await page.goto(`${BASE}/panel`, { waitUntil: 'domcontentloaded' });
     }
     await expect(page).not.toHaveURL(/\/fundacion/);
-    const home = page.locator('section[aria-label="Tu día"]');
+    const home = page.locator('section[aria-label="Inicio"]');
     await expect(home).toBeVisible({ timeout: 20_000 });
     const firstAction = home.locator('a, button').first();
     await expect(firstAction).toBeVisible();

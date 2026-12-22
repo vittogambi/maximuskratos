@@ -72,8 +72,15 @@ export type ExportPreview = {
   weekMode: ExportWeek['mode'];
   lifeCount: number;
   planCount: number;
+  omittedLifeClock: number;
+  omittedPlanClock: number;
   previewOnly: boolean;
   emptyReason: 'preview' | 'none' | null;
+};
+
+export type CollectedEvents = {
+  events: CalendarEventDraft[];
+  omittedClock: number;
 };
 
 const GENERIC_LIFE = 'Actividad';
@@ -121,17 +128,28 @@ function positiveSpan(startUtc: number, endUtc: number): boolean {
   return Number.isFinite(startUtc) && Number.isFinite(endUtc) && endUtc > startUtc;
 }
 
-export function collectLifeEvents(week: ExportWeek): CalendarEventDraft[] {
-  if (week.mode !== 'REALIZED') return [];
+function clockUnresolved(day: string, clock: string): boolean {
+  const minutes = parseClock(clock);
+  if (minutes == null) return false;
+  return classifyWallClock(day, minutes) !== 'ok';
+}
+
+export function collectLifeEventsDetailed(week: ExportWeek): CollectedEvents {
+  if (week.mode !== 'REALIZED') return { events: [], omittedClock: 0 };
   const events: CalendarEventDraft[] = [];
+  let omittedClock = 0;
   for (const activity of week.activities) {
     for (const occ of activity.occurrences ?? []) {
       if (occ.status === 'CANCELLED') continue;
       if (!occ.id || !occ.plannedDay || !occ.plannedStart || !occ.plannedEnd) continue;
       const policy = policyOnDay(activity.policies ?? [], occ.plannedDay);
       if (!policy || policy.incorporation !== 'INCORPORATED') continue;
-      const startUtc = wallInstant(occ.plannedDay, occ.plannedStart);
       const endDay = occ.spansNextDay ? addIsoDays(occ.plannedDay, 1) : occ.plannedDay;
+      if (clockUnresolved(occ.plannedDay, occ.plannedStart) || clockUnresolved(endDay, occ.plannedEnd)) {
+        omittedClock += 1;
+        continue;
+      }
+      const startUtc = wallInstant(occ.plannedDay, occ.plannedStart);
       const endUtc = wallInstant(endDay, occ.plannedEnd);
       if (startUtc == null || endUtc == null || !positiveSpan(startUtc, endUtc)) continue;
       events.push({
@@ -145,7 +163,11 @@ export function collectLifeEvents(week: ExportWeek): CalendarEventDraft[] {
       });
     }
   }
-  return events;
+  return { events, omittedClock };
+}
+
+export function collectLifeEvents(week: ExportWeek): CalendarEventDraft[] {
+  return collectLifeEventsDetailed(week).events;
 }
 
 function endClockFromDuration(startClock: string, minutes: number): { end: string; spansNextDay: boolean } | null {
@@ -161,8 +183,9 @@ function endClockFromDuration(startClock: string, minutes: number): { end: strin
   };
 }
 
-export function collectPlanEvents(weekStart: string, plans: ExportPlanWeek): CalendarEventDraft[] {
+export function collectPlanEventsDetailed(weekStart: string, plans: ExportPlanWeek): CollectedEvents {
   const events: CalendarEventDraft[] = [];
+  let omittedClock = 0;
   const actions = new Map(plans.actions.map((action) => [action.actionId, action]));
   for (const [actionId, placements] of Object.entries(plans.placementsByActionId)) {
     const action = actions.get(actionId);
@@ -175,8 +198,12 @@ export function collectPlanEvents(weekStart: string, plans: ExportPlanWeek): Cal
       const plannedDay = addIsoDays(weekStart, placement.day - 1);
       const span = endClockFromDuration(placement.time.start, duration);
       if (!span) continue;
-      const startUtc = wallInstant(plannedDay, placement.time.start);
       const endDay = span.spansNextDay ? addIsoDays(plannedDay, 1) : plannedDay;
+      if (clockUnresolved(plannedDay, placement.time.start) || clockUnresolved(endDay, span.end)) {
+        omittedClock += 1;
+        continue;
+      }
+      const startUtc = wallInstant(plannedDay, placement.time.start);
       const endUtc = wallInstant(endDay, span.end);
       if (startUtc == null || endUtc == null || !positiveSpan(startUtc, endUtc)) continue;
       events.push({
@@ -190,51 +217,41 @@ export function collectPlanEvents(weekStart: string, plans: ExportPlanWeek): Cal
       });
     }
   }
-  return events;
+  return { events, omittedClock };
 }
 
-/** Drop a plan session only when an explicit action-activity link already exported that activity on the same day. */
-export function omitLinkedPlanDuplicates(
-  lifeEvents: CalendarEventDraft[],
-  planEvents: CalendarEventDraft[],
-  links: ExportLink[],
-): CalendarEventDraft[] {
-  if (lifeEvents.length === 0 || links.length === 0) return planEvents;
-  const activityByAction = new Map(links.map((link) => [link.planActionId, link.lifeActivityId]));
-  const lifeDays = new Set(
-    lifeEvents.filter((event) => event.activityId).map((event) => `${event.activityId}|${event.plannedDay}`),
-  );
-  return planEvents.filter((event) => {
-    if (!event.actionId) return true;
-    const activityId = activityByAction.get(event.actionId);
-    if (!activityId) return true;
-    return !lifeDays.has(`${activityId}|${event.plannedDay}`);
-  });
+export function collectPlanEvents(weekStart: string, plans: ExportPlanWeek): CalendarEventDraft[] {
+  return collectPlanEventsDetailed(weekStart, plans).events;
 }
 
+/**
+ * PlanActionActivityLink joins an action to an activity. It does not identify
+ * which occurrence and which placement are the same session, so both stay.
+ */
 export function selectExportEvents(
   week: ExportWeek,
   plans: ExportPlanWeek,
-  links: ExportLink[],
+  _links: ExportLink[],
   flags: ExportFlags,
 ): CalendarEventDraft[] {
   const lifeEvents = flags.life ? collectLifeEvents(week) : [];
-  let planEvents = flags.plans ? collectPlanEvents(week.weekStart, plans) : [];
-  if (flags.life && flags.plans) planEvents = omitLinkedPlanDuplicates(lifeEvents, planEvents, links);
+  const planEvents = flags.plans ? collectPlanEvents(week.weekStart, plans) : [];
   return [...lifeEvents, ...planEvents].sort((a, b) => a.startUtc - b.startUtc || a.uid.localeCompare(b.uid));
 }
 
-export function buildExportPreview(week: ExportWeek, plans: ExportPlanWeek, links: ExportLink[]): ExportPreview {
-  const lifeEvents = collectLifeEvents(week);
-  const planEvents = omitLinkedPlanDuplicates(lifeEvents, collectPlanEvents(week.weekStart, plans), links);
+export function buildExportPreview(week: ExportWeek, plans: ExportPlanWeek, _links: ExportLink[]): ExportPreview {
+  const life = collectLifeEventsDetailed(week);
+  const plan = collectPlanEventsDetailed(week.weekStart, plans);
   const previewOnly = week.mode !== 'REALIZED';
   let emptyReason: ExportPreview['emptyReason'] = null;
-  if (lifeEvents.length === 0 && planEvents.length === 0) emptyReason = previewOnly ? 'preview' : 'none';
+  if (life.events.length === 0 && plan.events.length === 0) emptyReason = previewOnly ? 'preview' : 'none';
   return {
     weekStart: week.weekStart,
     weekMode: week.mode,
-    lifeCount: lifeEvents.length,
-    planCount: planEvents.length,
+    lifeCount: life.events.length,
+    planCount: plan.events.length,
+    omittedLifeClock: life.omittedClock,
+    omittedPlanClock: plan.omittedClock,
     previewOnly,
     emptyReason,
   };

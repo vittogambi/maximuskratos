@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildExportPreview,
   collectLifeEvents,
+  collectLifeEventsDetailed,
   collectPlanEvents,
   lifeOccurrenceUid,
-  omitLinkedPlanDuplicates,
   parseExportFlags,
   parseExportWeekStart,
   planPlacementUid,
@@ -223,17 +223,22 @@ describe('calendar export assembly', () => {
     expect(first).not.toContain('Caminar');
   });
 
-  it('omits a plan session only when an explicit link already exported that activity that day', () => {
-    const life = collectLifeEvents(realizedWeek());
-    const plans = collectPlanEvents('2026-12-21', planWeek());
-    const kept = omitLinkedPlanDuplicates(life, plans, []);
-    expect(kept).toHaveLength(1);
-    const omitted = omitLinkedPlanDuplicates(life, plans, [{ planActionId: 'actn-1', lifeActivityId: 'act-1' }]);
-    expect(omitted).toHaveLength(0);
-    const otherDay = omitLinkedPlanDuplicates(life, collectPlanEvents('2026-12-21', planWeek({
-      placementsByActionId: { 'actn-1': [{ id: 'p1', day: 2, time: { kind: 'AT', start: '18:30' } }] },
-    })), [{ planActionId: 'actn-1', lifeActivityId: 'act-1' }]);
-    expect(otherDay).toHaveLength(1);
+  it('keeps linked life and plan events because the link is not occurrence identity', () => {
+    const links = [{ planActionId: 'actn-1', lifeActivityId: 'act-1' }];
+    const both = selectExportEvents(realizedWeek(), planWeek(), links, { life: true, plans: true, generic: false });
+    expect(both).toHaveLength(2);
+    expect(selectExportEvents(realizedWeek(), planWeek(), links, { life: true, plans: false, generic: false })).toHaveLength(1);
+    expect(selectExportEvents(realizedWeek(), planWeek(), links, { life: false, plans: true, generic: false })).toHaveLength(1);
+
+    const twoSessions = planWeek({
+      placementsByActionId: {
+        'actn-1': [
+          { id: 'p1', day: 1, time: { kind: 'AT', start: '18:30' } },
+          { id: 'p2', day: 1, time: { kind: 'AT', start: '20:00' } },
+        ],
+      },
+    });
+    expect(selectExportEvents(realizedWeek(), twoSessions, links, { life: true, plans: true, generic: false })).toHaveLength(3);
   });
 
   it('does not dedupe unrelated events that share a title or day', () => {
@@ -340,9 +345,13 @@ describe('calendar export assembly', () => {
         },
       ],
     });
-    const events = collectLifeEvents(week);
-    expect(events.map((event) => event.uid)).toEqual([lifeOccurrenceUid('occ-dst')]);
-    expect(events[0].endUtc - events[0].startUtc).toBe(7 * 3600_000);
+    const collected = collectLifeEventsDetailed(week);
+    expect(collected.events.map((event) => event.uid)).toEqual([lifeOccurrenceUid('occ-dst')]);
+    expect(collected.events[0].endUtc - collected.events[0].startUtc).toBe(7 * 3600_000);
+    expect(collected.omittedClock).toBe(1);
+    const preview = buildExportPreview(week, { weekStart: '2026-08-31', actions: [], placementsByActionId: {} }, []);
+    expect(preview.lifeCount).toBe(1);
+    expect(preview.omittedLifeClock).toBe(1);
   });
 
   it('skips plan sessions without a positive duration', () => {

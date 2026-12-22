@@ -71,6 +71,9 @@ export function CalendarExportSheet({
   );
 
   const selectedCount = preview ? (life ? preview.lifeCount : 0) + (plans ? preview.planCount : 0) : 0;
+  const omittedCount = preview
+    ? (life ? preview.omittedLifeClock ?? 0 : 0) + (plans ? preview.omittedPlanClock ?? 0 : 0)
+    : 0;
   const canDownload = Boolean(preview) && selectedCount > 0 && (life || plans) && status !== 'generating';
 
   async function download() {
@@ -152,6 +155,13 @@ export function CalendarExportSheet({
         ) : null}
         {preview && status !== 'empty' && status !== 'loading' ? (
           <p className={styles.count}>{countLabel(life, plans, preview) ?? 'Elige al menos una categoría con sesiones.'}</p>
+        ) : null}
+        {omittedCount > 0 && status !== 'loading' ? (
+          <p className={styles.note}>
+            {omittedCount === 1
+              ? 'Hay 1 sesión que no se exporta porque su hora no existe o se repite por el cambio de horario.'
+              : `Hay ${omittedCount} sesiones que no se exportan porque su hora no existe o se repite por el cambio de horario.`}
+          </p>
         ) : null}
         {status === 'started' ? <p className={styles.status}>Descarga iniciada.</p> : null}
         {error ? (
