@@ -32,7 +32,7 @@
   box-shadow: var(--mk-elev-2, 0 -12px 42px rgba(0, 0, 0, 0.58));
   color: var(--color-text, #f3f1ed);
   outline: 0;
-  transition: transform var(--mk-dur-sheet, 210ms) var(--mk-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+  transition: transform var(--mk-dur-sheet, 240ms) var(--mk-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 
 .popup[data-size='full'] {

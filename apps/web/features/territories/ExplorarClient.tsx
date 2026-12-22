@@ -125,6 +125,8 @@ export function ExplorarClient() {
                       style={hovered === code ? { borderColor: identity.color } : undefined}
                       onMouseEnter={() => setHovered(code)}
                       onMouseLeave={() => setHovered(null)}
+                      onFocus={() => setHovered(code)}
+                      onBlur={() => setHovered(null)}
                     >
                       <div className={styles.cardTop}>
                         <span className={styles.cardIcon} style={{ color: identity.color, background: identity.bg }} aria-hidden="true">

@@ -65,6 +65,17 @@
   min-width: 0;
 }
 
+.navActions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.navActions :global(button) {
+  min-height: 52px;
+}
+
 @media (max-width: 359px) {
   .body {
     padding-inline: 14px;
@@ -100,14 +111,17 @@
   }
 
   .stageWithAside .mainColumn {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    display: flex;
+    flex-direction: column;
     min-height: 0;
     min-width: 0;
+    overflow: auto;
   }
 
   .stageWithAside .body {
-    padding: 40px 48px 28px;
+    flex: 0 1 auto;
+    overflow: visible;
+    padding: 40px 48px 12px;
   }
 
   .stageWithAside .bodyInner {
@@ -115,8 +129,9 @@
   }
 
   .stageWithAside .nav {
-    padding: 16px 48px 24px;
-    background: rgba(16, 17, 19, 0.92);
+    padding: 8px 48px 24px;
+    background: transparent;
+    border-top: 0;
   }
 
   .stageWithAside .navInner {

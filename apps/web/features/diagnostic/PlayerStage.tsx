@@ -17,6 +17,7 @@ type Props = {
   desktopAside?: ReactNode;
   children: ReactNode;
   primary: Action;
+  back?: Action | null;
   /** Section progress row above the primary button. */
   sectionsRail?: ReactNode;
   /** Id of the help that explains a blocked primary action. */
@@ -32,6 +33,7 @@ export function PlayerStage({
   desktopAside,
   children,
   primary,
+  back = null,
   sectionsRail,
   describedBy,
   note,
@@ -71,17 +73,40 @@ export function PlayerStage({
         <div className={cn('dk-stage__nav', styles.nav)}>
           <div className={styles.navInner}>
             {sectionsRail}
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              onClick={primary.onClick}
-              disabled={primary.disabled}
-              aria-describedby={describedBy}
-            >
-              {primary.label}
-              <ArrowRight size={18} aria-hidden="true" />
-            </Button>
+            {back ? (
+              <div className={styles.navActions}>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  onClick={back.onClick}
+                  disabled={back.disabled}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={primary.onClick}
+                  disabled={primary.disabled}
+                  aria-describedby={describedBy}
+                >
+                  {primary.label}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                onClick={primary.onClick}
+                disabled={primary.disabled}
+                aria-describedby={describedBy}
+              >
+                {primary.label}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Button>
+            )}
             <p className="dk-stage__note">{note ?? ''}</p>
           </div>
         </div>

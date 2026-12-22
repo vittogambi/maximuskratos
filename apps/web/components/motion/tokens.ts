@@ -212,15 +212,20 @@ export const MK_EASE_IO = [0.4, 0, 0.2, 1] as const;
 
 export const MK_DURATION = {
   press: 0.1,
+  hover: 0.14,
   feedback: 0.16,
-  select: 0.2,
+  select: 0.18,
+  expand: 0.22,
+  question: 0.2,
   panel: 0.24,
-  scene: 0.32,
-  sheet: 0.26,
+  scene: 0.26,
+  sheet: 0.24,
   number: 0.42,
   chart: 0.52,
   reveal: 0.64,
 } as const;
+
+export const MK_STAGGER_S = 0.036;
 
 export const MK_SPRING_SOFT = {
   type: 'spring' as const,

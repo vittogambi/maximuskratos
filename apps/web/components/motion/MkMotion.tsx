@@ -109,10 +109,10 @@ export function DirectionalStage({
       <motion.div
         key={stageKey}
         className={className}
-        initial={{ opacity: 0, x: offset }}
+        initial={reduced ? false : { opacity: 1, x: offset }}
         animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: -offset * 0.6 }}
-        transition={{ duration: reduced ? 0.01 : MK_DURATION.scene, ease: MK_EASE_OUT }}
+        exit={reduced ? undefined : { opacity: 1, x: -offset * 0.6 }}
+        transition={{ duration: reduced ? 0 : MK_DURATION.scene, ease: MK_EASE_OUT }}
         transformTemplate={(_latest, generated) =>
           generated === 'translateX(0px)' || generated === 'translate3d(0px, 0px, 0px)' || generated === 'none'
             ? 'none'

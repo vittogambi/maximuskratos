@@ -123,6 +123,11 @@
   transform: scale(0.985);
 }
 
+.territoryCard:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}
+
 .territoryMentalidad {
   background: radial-gradient(110% 90% at 15% 0%, rgba(156, 158, 230, 0.14) 0%, #14161a 72%);
 }

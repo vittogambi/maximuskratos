@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import {
   apiDiagnosticState,
@@ -683,6 +683,43 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
   const introKey = ss?.currentModuleSlug ?? 'intro';
 
   useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const editing = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'));
+      if (editing) return;
+      if (isSubmitting || isExiting) return;
+
+      if (asking && currentQuestion?.type === 'SCALE_1_5' && selection?.type === 'scale' && /^[1-5]$/.test(event.key)) {
+        const option = currentQuestion.options.find((item) => item.order === Number(event.key));
+        if (!option) return;
+        event.preventDefault();
+        setSelection({
+          type: 'scale',
+          selected: option.id,
+          selectedOrder: option.order,
+          reason: selection.reason,
+        });
+        return;
+      }
+
+      if (event.key !== 'Enter' || event.shiftKey) return;
+      if (target?.closest('button, a')) return;
+      if (onIntro) {
+        event.preventDefault();
+        handleStartModule();
+        return;
+      }
+      if (asking && isValid) {
+        event.preventDefault();
+        void handleSubmit();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [asking, currentQuestion, selection, isSubmitting, isExiting, onIntro, isValid]);
+
+  useEffect(() => {
     if (!state || reveal || crossDismissed.current) return;
     if (state.sessionState.currentModuleSlug !== 'e-per-huella' || !state.sessionState.isModuleStart) return;
     const token = getAccessToken();
@@ -715,6 +752,11 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     if (currentQuestion.capture?.kind === 'activity') return;
     const scroller = scrollRef.current;
     if (scroller && typeof scroller.scrollTo === 'function') scroller.scrollTo({ top: 0 });
+    const heading = document.querySelector<HTMLElement>('#dk-question-title');
+    if (heading) {
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
   }, [playerStatus, currentQuestion?.id, currentQuestion?.capture?.kind]);
 
   if (playerStatus === 'loading') {
@@ -827,17 +869,6 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
       </div>
 
       <div className={styles.asideActions}>
-        {reveal || canGoBack ? (
-          <Button
-            variant="secondary"
-            block
-            onClick={handleGoBack}
-            disabled={isSubmitting || isExiting || (!reveal && !canGoBack)}
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Anterior</span>
-          </Button>
-        ) : null}
         {playerStatus === 'question' || playerStatus === 'module_intro' ? (
           <Button
             variant="ghost"
@@ -880,6 +911,11 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
             : reveal ? handleRevealContinue : onIntro ? handleStartModule : handleSubmit,
           disabled: reveal?.kind === 'cross' ? !crossDraft?.ready || isSubmitting : reveal ? isSubmitting : onIntro ? false : !isValid || isSubmitting,
         }}
+        back={isDesktop && (reveal || canGoBack) ? {
+          label: 'Anterior',
+          onClick: handleGoBack,
+          disabled: isSubmitting || isExiting || (!reveal && !canGoBack),
+        } : null}
         header={isDesktop ? null : (
           <ProgressRail
             pct={ss.completionPct}

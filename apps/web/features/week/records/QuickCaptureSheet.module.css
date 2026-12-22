@@ -220,6 +220,24 @@
   color: var(--color-text);
 }
 
+.detailsToggle {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mk-gold, #d9b87b);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.detailsBlock {
+  display: grid;
+  gap: 12px;
+}
+
 .helper {
   margin: 0;
   font-size: 0.82rem;

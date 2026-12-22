@@ -86,8 +86,8 @@ export function AddActivitySheet({
       onOpenChange={(next) => {
         if (!next) handleClose();
       }}
-      title="Añadir actividad"
-      description="Elige una del catálogo o crea una propia."
+      title="Añadir a mi rutina"
+      description="Elige una del catálogo o crea una propia. Esto cambia tu rutina habitual."
       actions={
         <Button variant="secondary" block onClick={handleClose} disabled={busy}>
           Cancelar

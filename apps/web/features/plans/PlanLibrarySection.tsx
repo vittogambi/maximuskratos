@@ -169,7 +169,7 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
                   <MkIcon concept={templateIconConcept(tpl.id, tpl.territory)} size={18} />
                 </span>
                 <div className={styles.cardBadges}>
-                  <span className={styles.territory}>{tpl.territoryLabel}</span>
+                  <span className={styles.territory} style={{ color: territoryIdentity(tpl.territory).color }}>{tpl.territoryLabel}</span>
                   <span className={styles.schedule}>{formatSchedule(tpl.schedule)}</span>
                 </div>
               </div>

@@ -21,6 +21,7 @@ import { InsightScreen } from '@/features/week/InsightScreen';
 import { HabitualLibrary } from '@/features/week/routine/HabitualLibrary';
 import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
 import { PlanWeekStrip } from '@/features/week/PlanWeekStrip';
+import { HelpSheet } from '@/features/search/HelpSheet';
 import styles from '@/components/time/Fundacion.module.css';
 import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
@@ -131,6 +132,8 @@ export function SemanaApp() {
   const requestedDiaParam = searchParams.get('dia');
   const requestedLifeDiaParam = searchParams.get('lifeDia');
   const requestedPlanId = searchParams.get('planId');
+  const requestedProgramar = searchParams.get('programar') === '1';
+  const consumedProgramarRef = useRef(false);
   const requestGenRef = useRef(0);
   const [template, setTemplate] = useState<TemplateResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
@@ -139,9 +142,11 @@ export function SemanaApp() {
   const [surface, setSurface] = useState<Surface>(
     vista === 'habitual' ? 'habitual' : 'dated',
   );
-  const [addSheetOpen, setAddSheetOpen] = useState<boolean>(searchParams.get('anadir') === '1');
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const consumedAddRef = useRef(false);
   const [addChooserOpen, setAddChooserOpen] = useState(false);
   const [schedulePickerOpen, setSchedulePickerOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [sessionChoices, setSessionChoices] = useState<WeekSession[] | null>(null);
   const [period, setPeriod] = useState<Period>('week');
   const [presentation, setPresentation] = useState<Presentation>('grid');
@@ -333,6 +338,35 @@ export function SemanaApp() {
       setSurface('habitual');
     }
   }, [lifeWeek, requestedDiaParam, requestedPlanId, vista]);
+
+  useEffect(() => {
+    if (searchParams.get('anadir') !== '1') {
+      consumedAddRef.current = false;
+      return;
+    }
+    if (consumedAddRef.current) return;
+    consumedAddRef.current = true;
+    setAddSheetOpen(true);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('anadir');
+    const query = params.toString();
+    router.replace(query ? `/semana?${query}` : '/semana', { scroll: false });
+  }, [router, searchParams]);
+
+  useEffect(() => {
+    if (!requestedProgramar) {
+      consumedProgramarRef.current = false;
+      return;
+    }
+    if (consumedProgramarRef.current) return;
+    consumedProgramarRef.current = true;
+    setSurface('dated');
+    setSchedulePickerOpen(true);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('programar');
+    const query = params.toString();
+    router.replace(query ? `/semana?${query}` : '/semana', { scroll: false });
+  }, [requestedProgramar, router, searchParams]);
 
   useEffect(() => {
     const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/semana';
@@ -829,6 +863,11 @@ export function SemanaApp() {
             onChanged={() => setSummaryBump((b) => b + 1)}
           />
         ) : null}
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button variant="ghost" onClick={() => setHelpOpen(true)}>
+            Ayuda
+          </Button>
+        </div>
         {surface === 'dated' && template ? (
           <div style={requestedPlanId ? { opacity: 0.84 } : undefined} data-plan-context={requestedPlanId ? '1' : '0'}>
           <WeekSurface
@@ -1185,6 +1224,7 @@ export function SemanaApp() {
             setEditingId(id);
           }}
         />
+        <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
         {error ? (
           <p className={styles.muted} role="alert">
             {error}

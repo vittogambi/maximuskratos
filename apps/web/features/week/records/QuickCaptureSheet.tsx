@@ -113,6 +113,8 @@ export function QuickCaptureSheet({
   const [minutesText, setMinutesText] = useState('');
   const [linkedPlanId, setLinkedPlanId] = useState('');
   const [note, setNote] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [changingChoice, setChangingChoice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submitLockRef = useRef(false);
@@ -153,6 +155,8 @@ export function QuickCaptureSheet({
     setMinutesText('');
     setLinkedPlanId('');
     setNote('');
+    setDetailsOpen(false);
+    setChangingChoice(false);
     setError(null);
     setBusy(false);
 
@@ -323,6 +327,11 @@ export function QuickCaptureSheet({
     ? !needsExplicitOccurrenceChoice || Boolean(chosenOccurrence)
     : title.trim().length > 0;
 
+  const knownActivity = Boolean(initialActivity && selectedActivityId === initialActivity.id && !changingChoice);
+  const knownPlanAction = Boolean(initialPlanActionId && selectedPlanActionId === initialPlanActionId && !changingChoice);
+  const hidePicker = (knownActivity || knownPlanAction) && !changingChoice;
+  const knownLabel = activePlanAction?.title ?? (selectedActivityId ? title : '');
+
   return (
     <BottomSheet
       open={open}
@@ -331,9 +340,11 @@ export function QuickCaptureSheet({
       }}
       title="Registrar actividad"
       description={
-        activePlanAction
-          ? `Acción de tu plan «${activePlanAction.planTitle}».`
-          : 'Elige una actividad habitual, una acción de tu plan o escribe una nueva.'
+        hidePicker && knownLabel
+          ? knownLabel
+          : activePlanAction
+            ? `Acción de tu plan «${activePlanAction.planTitle}».`
+            : 'Elige una actividad habitual, una acción de tu plan o escribe una nueva.'
       }
       actions={
         <div className={styles.footer}>
@@ -355,7 +366,27 @@ export function QuickCaptureSheet({
       }
     >
       <div className={styles.body}>
-        {planActions.length > 0 ? (
+        {hidePicker && knownLabel ? (
+          <div className={styles.selectedPlanBox}>
+            <div className={styles.selectedPlanHead}>
+              <strong>{knownLabel}</strong>
+              <button
+                type="button"
+                className={styles.clearSelectionBtn}
+                onClick={() => setChangingChoice(true)}
+              >
+                Cambiar
+              </button>
+            </div>
+            {activePlanAction?.doneWhen ? (
+              <p className={styles.planCriterion}>
+                <strong>Criterio:</strong> {activePlanAction.doneWhen}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!hidePicker && planActions.length > 0 ? (
           <div className={styles.field}>
             <span className={styles.fieldLabel}>Acciones de tus planes</span>
             <div className={styles.chipRow} role="group" aria-label="Acciones de tus planes">
@@ -378,7 +409,7 @@ export function QuickCaptureSheet({
           </div>
         ) : null}
 
-        {activities.length > 0 ? (
+        {!hidePicker && activities.length > 0 ? (
           <div className={styles.field}>
             <span className={styles.fieldLabel}>De tu rutina habitual</span>
             <div className={styles.chipRow} role="group" aria-label="Actividades de tu rutina habitual">
@@ -406,7 +437,7 @@ export function QuickCaptureSheet({
           </div>
         ) : null}
 
-        {!activePlanAction ? (
+        {!hidePicker && !activePlanAction ? (
           <label className={styles.field}>
             <span className={styles.fieldLabel}>¿Qué actividad quieres registrar?</span>
             <input
@@ -421,7 +452,7 @@ export function QuickCaptureSheet({
               }}
             />
           </label>
-        ) : (
+        ) : !hidePicker && activePlanAction ? (
           <div className={styles.selectedPlanBox}>
             <div className={styles.selectedPlanHead}>
               <strong>{activePlanAction.title}</strong>
@@ -432,6 +463,7 @@ export function QuickCaptureSheet({
                   setSelectedPlanActionId(null);
                   setSelectedOccurrenceKey(null);
                   setTitle('');
+                  setChangingChoice(true);
                 }}
               >
                 Cambiar
@@ -446,7 +478,7 @@ export function QuickCaptureSheet({
               <p className={styles.planSub}>Acción flexible: el registro se guardará en la fecha elegida.</p>
             ) : null}
           </div>
-        )}
+        ) : null}
 
         {needsExplicitOccurrenceChoice ? (
           <div className={styles.field}>
@@ -511,67 +543,78 @@ export function QuickCaptureSheet({
           </div>
         </div>
 
-        <div className={styles.compactTwoCol}>
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>
-              {day < todayIso ? 'Fecha (día anterior)' : 'Fecha'}
-            </span>
-            <input
-              type="date"
-              max={todayIso}
-              className={styles.input}
-              value={day}
-              onChange={(event) => {
-                setDay(event.target.value);
-                setError(null);
-              }}
-            />
-          </label>
-
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>Duración en minutos (opcional)</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={1440}
-              className={styles.input}
-              placeholder="Ej. 30"
-              value={minutesText}
-              onChange={(event) => setMinutesText(event.target.value)}
-            />
-          </label>
-        </div>
-
-        {!activePlanAction && plans.length > 0 ? (
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>Relacionar con un plan (opcional)</span>
-            <select
-              className={styles.select}
-              value={linkedPlanId}
-              onChange={(event) => setLinkedPlanId(event.target.value)}
-            >
-              <option value="">Ninguno</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
         <label className={styles.field}>
-          <span className={styles.fieldLabel}>Nota (opcional)</span>
-          <textarea
-            className={styles.textarea}
-            rows={2}
-            maxLength={activePlanAction ? 400 : 1500}
-            placeholder="Añade contexto si te sirve recordarlo."
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
+          <span className={styles.fieldLabel}>
+            {day < todayIso ? 'Fecha, día anterior' : 'Fecha'}
+          </span>
+          <input
+            type="date"
+            max={todayIso}
+            className={styles.input}
+            value={day}
+            onChange={(event) => {
+              setDay(event.target.value);
+              setError(null);
+            }}
           />
         </label>
+
+        <button
+          type="button"
+          className={styles.detailsToggle}
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((openDetails) => !openDetails)}
+        >
+          {detailsOpen ? 'Ocultar duración y nota' : 'Añadir duración o nota'}
+        </button>
+
+        {detailsOpen ? (
+          <div className={styles.detailsBlock}>
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>Duración en minutos (opcional)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={1440}
+                className={styles.input}
+                placeholder="Ej. 30"
+                value={minutesText}
+                onChange={(event) => setMinutesText(event.target.value)}
+              />
+            </label>
+
+            {!activePlanAction && plans.length > 0 ? (
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>Relacionar con un plan (opcional)</span>
+                <select
+                  className={styles.select}
+                  value={linkedPlanId}
+                  onChange={(event) => setLinkedPlanId(event.target.value)}
+                >
+                  <option value="">Ninguno</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>Nota (opcional)</span>
+              <textarea
+                className={styles.textarea}
+                rows={2}
+                maxLength={activePlanAction ? 400 : 1500}
+                placeholder="Añade contexto si te sirve recordarlo."
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </label>
+          </div>
+        ) : null}
 
         <p className={styles.helper}>
           {activePlanAction

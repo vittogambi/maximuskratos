@@ -14,7 +14,6 @@ import {
   ChevronUp,
   Circle,
   Contrast,
-  LayoutGrid,
   Minus,
   Plus,
   SlidersHorizontal,
@@ -73,6 +72,7 @@ import {
 } from '@/features/week/records/QuickCaptureSheet';
 import { creationOccurrenceKey } from '@/features/week/records/record-identity';
 import { briefActionTitle } from '@/lib/catalog-presentation';
+import { HelpSheet } from '@/features/search/HelpSheet';
 import styles from './LifeHomeV4.module.css';
 
 type LocalActionRecord = {
@@ -218,6 +218,7 @@ export function LifeHome({
     (iso: string) => {
       setSelectedDate(iso);
       const params = new URLSearchParams(searchParams.toString());
+      params.delete('accion');
       if (iso === today) params.delete('fecha');
       else params.set('fecha', iso);
       const q = params.toString();
@@ -268,7 +269,32 @@ export function LifeHome({
   const [todayLogs, setTodayLogs] = useState<LifeActivityLogDto[]>([]);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [quickActivity, setQuickActivity] = useState<{ id: string; name: string; type?: ActivityType } | null>(null);
+  const [quickPlanActionId, setQuickPlanActionId] = useState<string | null>(null);
   const [addActivityOpen, setAddActivityOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const consumedActionRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const accion = searchParams.get('accion');
+    if (!accion) {
+      consumedActionRef.current = null;
+      return;
+    }
+    if (consumedActionRef.current === accion) return;
+    consumedActionRef.current = accion;
+    if (accion === 'registrar' && selectedDate <= today) {
+      setQuickActivity(null);
+      setQuickPlanActionId(null);
+      setCaptureOpen(true);
+    }
+    if (accion === 'reflexion' && selectedDate <= today) {
+      setReflectionOpen(true);
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('accion');
+    const q = params.toString();
+    router.replace(q ? `/panel?${q}` : '/panel', { scroll: false });
+  }, [router, searchParams, selectedDate, today]);
   const [addingActivity, setAddingActivity] = useState(false);
   const [localRecords, setLocalRecords] = useState<Map<string, LocalActionRecord>>(new Map());
   const quickLockRef = useRef(false);
@@ -924,11 +950,20 @@ export function LifeHome({
             <span style={{ minWidth: 0 }}>
               <span className={styles.rowTitle}>{cleanName(row.name)}</span>
               <span className={styles.rowMeta}>
-                {row.piece === 'from'
-                  ? 'Actividad habitual · Continúa mañana'
-                  : row.piece === 'until'
-                    ? 'Actividad habitual · Desde anoche'
-                    : `Actividad habitual · ${formatMinutes(row.minutes)}`}
+                {(() => {
+                  const planned =
+                    row.piece === 'from'
+                      ? 'Prevista, continúa mañana'
+                      : row.piece === 'until'
+                        ? 'Prevista, desde anoche'
+                        : `Prevista, ${formatMinutes(row.minutes)}`;
+                  if (isFuture) return planned;
+                  const log = todayLogs.find((item) => item.lifeActivityId === row.activityId);
+                  if (!log) return isPast ? `${planned}. Sin registro` : planned;
+                  if (log.status === 'PARTIAL') return 'Parcial';
+                  if (log.status === 'SKIPPED') return 'No realizada';
+                  return 'Realizada';
+                })()}
               </span>
             </span>
             <ChevronRight size={16} color="var(--color-text-secondary, #b8bac0)" aria-hidden="true" />
@@ -946,11 +981,8 @@ export function LifeHome({
   const singleUnquantifiedLogByActivity = useMemo(() => {
     const map = new Map<string, LifeActivityLogDto>();
     for (const act of unquantifiedActivities) {
-      const actTitle = cleanName(act.name).toLowerCase();
       const matching = todayLogs.filter(
-        (log) =>
-          log.source === 'HABITUAL' &&
-          (log.lifeActivityId === act.id || (!log.lifeActivityId && log.title.toLowerCase() === actTitle)),
+        (log) => log.source === 'HABITUAL' && log.lifeActivityId === act.id,
       );
       if (matching.length === 1) {
         map.set(act.id, matching[0]);
@@ -1057,6 +1089,13 @@ export function LifeHome({
             >
               Semana
             </Link>
+            <button
+              type="button"
+              className={styles.datePillBtn}
+              onClick={() => setHelpOpen(true)}
+            >
+              Ayuda
+            </button>
           </div>
         </header>
 
@@ -1077,15 +1116,15 @@ export function LifeHome({
           {isFuture ? (
             <div className={styles.futureBar}>
               <div className={styles.quickGrid}>
-                <Button
+                <ButtonLink
                   variant="primary"
                   size="lg"
                   block
-                  onClick={() => setAddActivityOpen(true)}
+                  href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
                 >
                   <CalendarPlus size={17} aria-hidden="true" />
-                  <span>Añadir actividad</span>
-                </Button>
+                  <span>Programar una sesión</span>
+                </ButtonLink>
                 <ButtonLink
                   variant="secondary"
                   size="lg"
@@ -1095,24 +1134,26 @@ export function LifeHome({
                   <Calendar size={17} aria-hidden="true" />
                   <span>Organizar día</span>
                 </ButtonLink>
-                <ButtonLink
+                <Button
                   variant="secondary"
                   size="lg"
                   block
-                  href="/semana?vista=habitual"
+                  onClick={() => setAddActivityOpen(true)}
                 >
                   <SlidersHorizontal size={17} aria-hidden="true" />
-                  <span>Mi rutina</span>
-                </ButtonLink>
-                <ButtonLink
-                  variant="secondary"
-                  size="lg"
-                  block
-                  href="/planes"
-                >
-                  <LayoutGrid size={17} aria-hidden="true" />
-                  <span>Planes</span>
-                </ButtonLink>
+                  <span>Añadir a mi rutina</span>
+                </Button>
+                {draftPlan ? (
+                  <ButtonLink variant="secondary" size="lg" block href={draftPlan.href}>
+                    <Target size={17} aria-hidden="true" />
+                    <span>Continuar diseño</span>
+                  </ButtonLink>
+                ) : !leadPlan ? (
+                  <ButtonLink variant="secondary" size="lg" block href="/disenar">
+                    <Target size={17} aria-hidden="true" />
+                    <span>Diseñar un cambio</span>
+                  </ButtonLink>
+                ) : null}
               </div>
               <p className={styles.futureNotice} role="status">
                 Podrás registrar lo ocurrido cuando llegue este día.
@@ -1126,41 +1167,60 @@ export function LifeHome({
                 block
                 onClick={() => {
                   setQuickActivity(null);
+                  setQuickPlanActionId(null);
                   setCaptureOpen(true);
                 }}
               >
                 <Plus size={17} aria-hidden="true" />
                 <span>Registrar actividad</span>
               </Button>
+              <ButtonLink
+                variant="secondary"
+                size="lg"
+                block
+                href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
+              >
+                <CalendarPlus size={17} aria-hidden="true" />
+                <span>Programar una sesión</span>
+              </ButtonLink>
               <Button
                 variant="secondary"
                 size="lg"
                 block
                 onClick={() => setAddActivityOpen(true)}
               >
-                <CalendarPlus size={17} aria-hidden="true" />
-                <span>Añadir actividad</span>
+                <SlidersHorizontal size={17} aria-hidden="true" />
+                <span>Añadir a mi rutina</span>
               </Button>
-              <Button
-                variant="secondary"
-                size="lg"
-                block
-                onClick={() => setReflectionOpen(true)}
-              >
-                <BookOpen size={17} aria-hidden="true" />
-                <span>Escribir reflexión</span>
-              </Button>
-              <ButtonLink
-                variant="secondary"
-                size="lg"
-                block
-                href="/planes"
-              >
-                <LayoutGrid size={17} aria-hidden="true" />
-                <span>Planes</span>
-              </ButtonLink>
+              {draftPlan ? (
+                <ButtonLink variant="secondary" size="lg" block href={draftPlan.href}>
+                  <Target size={17} aria-hidden="true" />
+                  <span>Continuar diseño</span>
+                </ButtonLink>
+              ) : !leadPlan ? (
+                <ButtonLink variant="secondary" size="lg" block href="/disenar">
+                  <Target size={17} aria-hidden="true" />
+                  <span>Diseñar un cambio</span>
+                </ButtonLink>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  block
+                  onClick={() => setReflectionOpen(true)}
+                >
+                  <BookOpen size={17} aria-hidden="true" />
+                  <span>Escribir reflexión</span>
+                </Button>
+              )}
             </div>
           )}
+          {!isFuture && !todayReflection && (draftPlan || !leadPlan) ? (
+            <Button variant="ghost" onClick={() => setReflectionOpen(true)}>
+              <BookOpen size={17} aria-hidden="true" />
+              <span>Escribir reflexión</span>
+            </Button>
+          ) : null}
         </section>
 
         <div className={styles.desktopCols}>
@@ -1200,7 +1260,7 @@ export function LifeHome({
                     <h3 className={styles.orientTitle}>{draftPlan.title}</h3>
                   </div>
                   <ButtonLink variant="secondary" href={draftPlan.href}>
-                    Continuar borrador
+                    Continuar diseño
                   </ButtonLink>
                 </div>
               </section>
@@ -2109,6 +2169,7 @@ export function LifeHome({
         <QuickCaptureSheet
           open={captureOpen && !isFuture}
           initialActivity={quickActivity}
+          initialPlanActionId={quickPlanActionId}
           todayIso={today}
           selectedDate={selectedDate}
           activities={quickActivitiesList}
@@ -2118,6 +2179,7 @@ export function LifeHome({
           onClose={() => {
             setCaptureOpen(false);
             setQuickActivity(null);
+            setQuickPlanActionId(null);
           }}
           onConflict={() => {
             setSummaryBump((n) => n + 1);
@@ -2158,6 +2220,8 @@ export function LifeHome({
             void onCalendarRefresh?.();
           }}
         />
+
+        <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
 
         {undoState ? (
           <Toast

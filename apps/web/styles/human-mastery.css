@@ -113,9 +113,14 @@
   --mk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --mk-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --mk-dur-press: 100ms;
+  --mk-dur-hover: 140ms;
   --mk-dur-state: 180ms;
-  --mk-dur-sheet: 210ms;
+  --mk-dur-expand: 220ms;
+  --mk-dur-question: 200ms;
+  --mk-dur-sheet: 240ms;
+  --mk-dur-scene: 260ms;
   --mk-dur-metric: 320ms;
+  --mk-stagger: 36ms;
 
   /* ─── 7. Native Browser Surface Polish ─── */
   color-scheme: dark;

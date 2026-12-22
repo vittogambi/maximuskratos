@@ -696,7 +696,7 @@ export function BlockInspectorSheet({
             {(matchedCommitment?.time.kind === 'AT' || matchedRest || (matchedSpaceSlot && payload?.spaces?.[matchedSpaceSlot]?.kind === 'RESERVED' && payload.spaces[matchedSpaceSlot].time.kind === 'AT')) ? (
               <div className={styles.timeGrid}>
                 <label className={styles.field}>
-                  <span className={styles.label}>{matchedRest ? 'Dormir' : 'Inicio'}</span>
+                  <span className={styles.label}>{matchedRest ? 'Descanso' : 'Inicio'}</span>
                   <input
                     type="time"
                     className={styles.input}

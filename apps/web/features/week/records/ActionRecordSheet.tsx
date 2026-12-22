@@ -67,6 +67,7 @@ export function ActionRecordSheet({ open, target, todayIso, finalFocus, onClose,
   const [status, setStatus] = useState<Choice | null>(null);
   const [note, setNote] = useState('');
   const [minutesText, setMinutesText] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [reorganizeAfter, setReorganizeAfter] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export function ActionRecordSheet({ open, target, todayIso, finalFocus, onClose,
     setStatus(initial);
     setNote(target.currentNote ?? '');
     setMinutesText(target.currentActualMinutes ? String(target.currentActualMinutes) : '');
+    setDetailsOpen(Boolean(target.currentNote || target.currentActualMinutes));
     setReorganizeAfter(false);
     setError(null);
     setBusy(false);
@@ -309,31 +311,44 @@ export function ActionRecordSheet({ open, target, todayIso, finalFocus, onClose,
             ) : null}
           </div>
 
-          <label className={styles.noteField}>
-            <span className={styles.noteLabel}>Nota (opcional)</span>
-            <textarea
-              className={styles.textarea}
-              rows={3}
-              maxLength={400}
-              placeholder="¿Qué facilitó o dificultó la sesión?"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
+          <button
+            type="button"
+            className={styles.detailsToggle}
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((openDetails) => !openDetails)}
+          >
+            {detailsOpen ? 'Ocultar duración y nota' : 'Añadir duración o nota'}
+          </button>
 
-          <label className={styles.noteField}>
-            <span className={styles.noteLabel}>Duración real en minutos (opcional)</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={1440}
-              className={styles.textarea}
-              placeholder="No indicada"
-              value={minutesText}
-              onChange={(event) => setMinutesText(event.target.value)}
-            />
-          </label>
+          {detailsOpen ? (
+            <>
+              <label className={styles.noteField}>
+                <span className={styles.noteLabel}>Nota (opcional)</span>
+                <textarea
+                  className={styles.textarea}
+                  rows={3}
+                  maxLength={400}
+                  placeholder="¿Qué facilitó o dificultó la sesión?"
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </label>
+
+              <label className={styles.noteField}>
+                <span className={styles.noteLabel}>Duración real en minutos (opcional)</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={1440}
+                  className={styles.textarea}
+                  placeholder="No indicada"
+                  value={minutesText}
+                  onChange={(event) => setMinutesText(event.target.value)}
+                />
+              </label>
+            </>
+          ) : null}
 
           <label className={styles.reorgLink} style={{ cursor: 'pointer' }}>
             <span className={styles.optIcon} aria-hidden="true">

@@ -173,31 +173,27 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
             </div>
           </RevealBlock>
 
-          <RevealBlock delay={0.05}>
-            <div className={styles.welcomeHero}>
-              <p className={styles.kicker}>Tu punto de partida</p>
-              <h1 className={styles.heroTitle}>
-                Gobierna tu vida.
-                <br />
-                Construye con propósito.
-              </h1>
-              <p className={styles.lead}>
-                Empecemos por tu semana: lo que ya haces y el tiempo que quieres organizar.
-              </p>
-            </div>
-          </RevealBlock>
+          <div className={styles.welcomeHero}>
+            <p className={styles.kicker}>Tu punto de partida</p>
+            <h1 className={styles.heroTitle}>
+              Gobierna tu vida.
+              <br />
+              Construye con propósito.
+            </h1>
+            <p className={styles.lead}>
+              Empecemos por tu semana: lo que ya haces y el tiempo que quieres organizar.
+            </p>
+          </div>
 
-          <RevealBlock delay={0.1}>
-            <div className={styles.welcomeActions}>
-              <Button variant="primary" size="lg" block onClick={onStart}>
-                <span>Construir mi semana</span>
-                <ArrowRight size={17} aria-hidden="true" />
-              </Button>
-              <p className={`${styles.note} ${styles.noteCenter}`}>
-                Puedes completar lo que falta más adelante.
-              </p>
-            </div>
-          </RevealBlock>
+          <div className={styles.welcomeActions}>
+            <Button variant="primary" size="lg" block onClick={onStart}>
+              <span>Construir mi semana</span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </Button>
+            <p className={`${styles.note} ${styles.noteCenter}`}>
+              Puedes completar lo que falta más adelante.
+            </p>
+          </div>
         </div>
 
         <RevealBlock delay={0.14} className={styles.welcomeVisualCol}>
@@ -3101,7 +3097,7 @@ export function DoneScene({
         </ul>
       </RevealBlock>
 
-      <RevealBlock delay={0.44} className={styles.actionDock}>
+      <RevealBlock delay={0} className={styles.actionDock}>
         <Button variant="primary" size="lg" block onClick={onNext}>
           Ver mi semana
           <ArrowRight size={17} aria-hidden="true" />

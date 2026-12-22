@@ -56,7 +56,7 @@ describe('barra de navegación', () => {
       </PlayerStage>,
     );
     const primary = screen.getByRole('button', { name: 'Continuar' });
-    expect(primary.parentElement?.className).toContain('dk-stage__nav');
+    expect(primary.closest('.dk-stage__nav')).toBeTruthy();
     expect(primary.parentElement?.querySelectorAll('button')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
     expect(screen.getByText('Tu respuesta se guarda al continuar.')).toBeTruthy();
