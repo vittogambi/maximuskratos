@@ -1159,7 +1159,7 @@ export function SemanaApp() {
             if (!open) setAddChooserOpen(false);
           }}
           title="Añadir"
-          description="Elige si programas una sesión que ya existe o añades una actividad a tu rutina."
+          description="Agenda una sesión que ya existe o añade una actividad a tu rutina."
         >
           <div style={{ display: 'grid', gap: 8 }}>
             <Button
@@ -1170,7 +1170,7 @@ export function SemanaApp() {
                 setSchedulePickerOpen(true);
               }}
             >
-              Programar una sesión
+              Agendar sesión
             </Button>
             <Button
               variant="secondary"
@@ -1189,8 +1189,7 @@ export function SemanaApp() {
           onOpenChange={(open) => {
             if (!open) setSchedulePickerOpen(false);
           }}
-          title="Programar una sesión"
-          description="Estas sesiones ya existen. Elegir una les pone fecha en esta semana."
+          title="Agendar sesión"
           actions={
             <Button variant="ghost" block onClick={() => setSchedulePickerOpen(false)}>
               Cancelar
@@ -1199,7 +1198,7 @@ export function SemanaApp() {
         >
           {freeSessions.length === 0 ? (
             <p className={styles.muted}>
-              No hay sesiones pendientes de programar. Las actividades con horario fijo ya tienen fecha. Las que solo indican un total de la semana no se colocan en un día.
+              No tienes sesiones pendientes de agendar.
             </p>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
@@ -1301,7 +1300,7 @@ export function SemanaApp() {
         onOpenChange={(open) => {
           if (!open) setGapChoice(null);
         }}
-        title="Programar una sesión"
+        title="Agendar sesión"
         description={gapChoice ? `${longCivilDay(isoFromWeekday(selectedMonday ?? template?.weekStart ?? '', gapChoice.day))}, desde las ${gapChoice.start}` : undefined}
         actions={
           <Button variant="ghost" block onClick={() => setGapChoice(null)}>

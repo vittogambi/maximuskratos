@@ -1148,6 +1148,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       <DailyReflectionSheet
         open={reflectionOpen}
         day={todayIso}
+        today={todayIso}
         initial={{
           id: '',
           day: todayIso,

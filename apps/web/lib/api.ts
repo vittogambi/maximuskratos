@@ -604,6 +604,7 @@ export type SessionStateDto = {
   currentModuleOrder: number | null;
   totalModules: number;
   currentModuleEstimatedMinutes: number | null;
+  currentTerritory?: string | null;
   areaSections?: AreaSectionDto[];
   backIntroModuleSlug?: string | null;
 };

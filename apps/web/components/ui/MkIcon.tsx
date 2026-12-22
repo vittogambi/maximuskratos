@@ -349,6 +349,15 @@ export function territoryIdentity(territory: string | null | undefined): Territo
   return TERRITORY_IDENTITY.MENTALIDAD;
 }
 
+/** Player chrome. Null when the association is missing or unknown. Never falls back to Mentalidad. */
+export function knownTerritoryIdentity(territory: string | null | undefined): TerritoryIdentity | null {
+  const key = (territory ?? '').toUpperCase();
+  if (key === 'MENTALIDAD' || key === 'RELACIONES' || key === 'FINANZAS' || key === 'SALUD_FISICA') {
+    return TERRITORY_IDENTITY[key];
+  }
+  return null;
+}
+
 export function territoryIconConcept(territory: string | null | undefined): MkIconConcept {
   return territoryIdentity(territory).concept;
 }

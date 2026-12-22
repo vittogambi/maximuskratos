@@ -103,7 +103,7 @@ export function readProfile(input: {
     label: 'Exploración parcial',
     reason: exploring
       ? 'Hay respuestas y también preguntas sin responder. Lo que falta no es un mal resultado.'
-      : 'Hay organización o un plan, y todavía no hay una lectura. Eso no es un resultado bajo.',
+      : 'Todavía no hay una exploración.',
     next: exploring
       ? {
           action: 'CONTINUE',
@@ -115,7 +115,7 @@ export function readProfile(input: {
           action: 'START',
           label: 'Explorar un ámbito cuando quieras',
           href: '/diagnostico',
-          reason: 'Tu semana y tus planes siguen aparte. Este perfil se completa solo si quieres explorarlo.',
+          reason: 'Puedes explorar cuando quieras.',
         },
   };
 }

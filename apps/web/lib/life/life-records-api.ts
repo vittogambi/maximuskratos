@@ -116,17 +116,29 @@ export async function unlinkPlanActionActivity(
   };
 }
 
-export async function fetchDailyReflections(
+export async function readDailyReflections(
   token: string,
   params?: { from?: string; to?: string },
-): Promise<DailyReflectionDto[]> {
+): Promise<{ ok: boolean; status: number; rows: DailyReflectionDto[] }> {
   const q = new URLSearchParams();
   if (params?.from) q.set('from', params.from);
   if (params?.to) q.set('to', params.to);
   const path = q.toString() ? `/life/reflections?${q.toString()}` : '/life/reflections';
   const res = await getLife(token, path);
-  if (res.unknown || res.status >= 400) return [];
-  return Array.isArray(res.body.reflections) ? (res.body.reflections as DailyReflectionDto[]) : [];
+  if (res.unknown || res.status >= 400) return { ok: false, status: res.status, rows: [] };
+  return {
+    ok: true,
+    status: res.status,
+    rows: Array.isArray(res.body.reflections) ? (res.body.reflections as DailyReflectionDto[]) : [],
+  };
+}
+
+export async function fetchDailyReflections(
+  token: string,
+  params?: { from?: string; to?: string },
+): Promise<DailyReflectionDto[]> {
+  const result = await readDailyReflections(token, params);
+  return result.ok ? result.rows : [];
 }
 
 export async function saveDailyReflection(
@@ -165,17 +177,29 @@ export async function deleteDailyReflection(
   return { ok: !res.unknown && res.status < 400 };
 }
 
-export async function fetchLifeActivityLogs(
+export async function readLifeActivityLogs(
   token: string,
   params?: { from?: string; to?: string },
-): Promise<LifeActivityLogDto[]> {
+): Promise<{ ok: boolean; status: number; rows: LifeActivityLogDto[] }> {
   const q = new URLSearchParams();
   if (params?.from) q.set('from', params.from);
   if (params?.to) q.set('to', params.to);
   const path = q.toString() ? `/life/activity-logs?${q.toString()}` : '/life/activity-logs';
   const res = await getLife(token, path);
-  if (res.unknown || res.status >= 400) return [];
-  return Array.isArray(res.body.logs) ? (res.body.logs as LifeActivityLogDto[]) : [];
+  if (res.unknown || res.status >= 400) return { ok: false, status: res.status, rows: [] };
+  return {
+    ok: true,
+    status: res.status,
+    rows: Array.isArray(res.body.logs) ? (res.body.logs as LifeActivityLogDto[]) : [],
+  };
+}
+
+export async function fetchLifeActivityLogs(
+  token: string,
+  params?: { from?: string; to?: string },
+): Promise<LifeActivityLogDto[]> {
+  const result = await readLifeActivityLogs(token, params);
+  return result.ok ? result.rows : [];
 }
 
 export async function saveLifeActivityLog(
@@ -219,14 +243,26 @@ export async function deleteLifeActivityLog(
   return { ok: !res.unknown && res.status < 400 };
 }
 
+export async function readLifeWeekReviews(
+  token: string,
+  weekStart?: string,
+): Promise<{ ok: boolean; status: number; rows: LifeWeekReviewDto[] }> {
+  const path = weekStart ? `/life/week-reviews?weekStart=${encodeURIComponent(weekStart)}` : '/life/week-reviews';
+  const res = await getLife(token, path);
+  if (res.unknown || res.status >= 400) return { ok: false, status: res.status, rows: [] };
+  return {
+    ok: true,
+    status: res.status,
+    rows: Array.isArray(res.body.reviews) ? (res.body.reviews as LifeWeekReviewDto[]) : [],
+  };
+}
+
 export async function fetchLifeWeekReviews(
   token: string,
   weekStart?: string,
 ): Promise<LifeWeekReviewDto[]> {
-  const path = weekStart ? `/life/week-reviews?weekStart=${encodeURIComponent(weekStart)}` : '/life/week-reviews';
-  const res = await getLife(token, path);
-  if (res.unknown || res.status >= 400) return [];
-  return Array.isArray(res.body.reviews) ? (res.body.reviews as LifeWeekReviewDto[]) : [];
+  const result = await readLifeWeekReviews(token, weekStart);
+  return result.ok ? result.rows : [];
 }
 
 export async function saveLifeWeekReview(

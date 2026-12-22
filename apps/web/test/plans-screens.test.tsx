@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanDetailScreen } from '@/features/plans/PlanDetailScreen';
 import { PlansIndex } from '@/features/plans/PlansIndex';
+import { invalidatePlansListCache } from '@/lib/plans-cache';
 
 const replaceMock = vi.hoisted(() => vi.fn());
 const fetchSummaryMock = vi.hoisted(() => vi.fn());
@@ -92,6 +93,7 @@ beforeEach(() => {
   replaceMock.mockReset();
   fetchSummaryMock.mockReset();
   journeyPlansMock.mockReset();
+  invalidatePlansListCache();
   authStatusRef.status = 'loading';
   authStatusRef.userId = undefined;
 });

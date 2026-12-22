@@ -58,8 +58,8 @@
 }
 
 .option[aria-selected='true'] {
-  background: var(--color-selected-fill, rgba(221, 184, 120, 0.13));
-  box-shadow: inset 0 1px 0 rgba(221, 184, 120, 0.25), 0 0 0 1.5px var(--mk-gold, #ddb878);
+  background: var(--player-territory-bg, var(--color-selected-fill, rgba(221, 184, 120, 0.13)));
+  box-shadow: inset 0 1px 0 rgba(221, 184, 120, 0.25), 0 0 0 1.5px var(--player-territory, var(--mk-gold, #ddb878));
   font-weight: 600;
 }
 
@@ -97,8 +97,8 @@
 }
 
 .option[aria-selected='true'] .mark {
-  border-color: var(--mk-gold, #ddb878);
-  background: var(--mk-gold, #ddb878);
+  border-color: var(--player-territory, var(--mk-gold, #ddb878));
+  background: var(--player-territory, var(--mk-gold, #ddb878));
 }
 
 .option[aria-selected='true'] .mark svg {

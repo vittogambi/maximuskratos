@@ -84,7 +84,7 @@ describe('composeMasterProfile (M10.2)', () => {
     expect(composed.headline).toBe('Tu exploración está en marcha.');
     expect(composed.headlineVariant).toBe('personal');
     expect(composed.support).toBe('Has empezado a explorar Mentalidad y Salud física.');
-    expect(composed.primary).toMatchObject({ label: 'Continuar mi exploración', href: '/diagnostico', kind: 'navigate' });
+    expect(composed.primary).toMatchObject({ label: 'Continuar cuestionario', href: '/diagnostico', kind: 'navigate' });
     expect(composed.primaryInExplorationWidget).toBe(true);
     expect(composed.showExplorationWidget).toBe(true);
     expect(composed.showKnowing).toBe(true);

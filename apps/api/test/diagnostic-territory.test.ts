@@ -7,6 +7,7 @@ import {
   readFocusTerritory,
   selectPlayable,
   territoryQuestionsSettled,
+  uniqueTerritoryForQuestions,
   withFocusTerritory,
   withoutFocusTerritory,
 } from '../src/diagnostic/diagnostic-territory';
@@ -15,6 +16,20 @@ import { questionNavMeta } from '../src/diagnostic/player-navigation';
 describe('diagnostic-territory', () => {
   it('parses known territories', () => {
     expect(parseTerritoryParam('finanzas')).toBe('FINANZAS');
+  });
+
+  it('exposes a unique presentation territory only when every catalogued question agrees', () => {
+    expect(uniqueTerritoryForQuestions([
+      { sourceRef: 'formulario-v1:E-AUD-001!R6' },
+      { sourceRef: 'formulario-v1:E-AUD-001!R7' },
+    ])).toBe('MENTALIDAD');
+    expect(uniqueTerritoryForQuestions([
+      { sourceRef: 'formulario-v1:E-AUD-001!R16' },
+      { sourceRef: 'formulario-v1:E-AUD-001!R19' },
+    ])).toBeNull();
+    expect(uniqueTerritoryForQuestions([
+      { sourceRef: 'formulario-v1:E-PER-000!R7' },
+    ])).toBeNull();
   });
 
   it('matches audit rows to salud', () => {

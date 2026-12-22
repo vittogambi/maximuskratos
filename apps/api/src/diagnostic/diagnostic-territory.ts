@@ -16,6 +16,17 @@ export function moduleMatchesTerritory(
   return questions.some((question) => question.sourceRef != null && territoryForSourceRef(question.sourceRef) === territory);
 }
 
+/** Presentation only. Null when the module has no catalogued territory or mixes more than one. */
+export function uniqueTerritoryForQuestions(questions: { sourceRef: string | null }[]): Territory | null {
+  const mapped = new Set<Territory>();
+  for (const question of questions) {
+    if (!question.sourceRef) continue;
+    const territory = territoryForSourceRef(question.sourceRef);
+    if (territory) mapped.add(territory);
+  }
+  return mapped.size === 1 ? [...mapped][0]! : null;
+}
+
 export function questionMatchesTerritory(sourceRef: string | null, territory: Territory | null): boolean {
   if (!territory || !sourceRef) return true;
   const mapped = territoryForSourceRef(sourceRef);

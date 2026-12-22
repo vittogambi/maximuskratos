@@ -338,7 +338,7 @@ export function PlanWeekStrip({
                       }}
                     >
                       <Plus size={14} aria-hidden="true" />
-                      {slots.length > 0 ? 'Añadir horario' : 'Programar una sesión'}
+                      {slots.length > 0 ? 'Añadir horario' : 'Agendar sesión'}
                     </Button>
                   ) : null}
                   {!weekDone && canRecordToday ? (

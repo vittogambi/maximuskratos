@@ -117,7 +117,7 @@ describe('estado del perfil', () => {
   it('distingue cuenta nueva, parcial, completa, reevaluada y cambio reciente', () => {
     expect(readProfile(base).state).toBe('NEW');
     expect(readProfile({ ...base, hasPlans: true }).state).toBe('PARTIAL');
-    expect(readProfile({ ...base, hasPlans: true }).reason).toContain('no es un resultado bajo');
+    expect(readProfile({ ...base, hasPlans: true }).reason).toBe('Todavía no hay una exploración.');
     expect(readProfile({ ...base, alignmentEligible: 20, alignmentGeneral: 40 }).state).toBe('COMPLETE');
     expect(readProfile({ ...base, cutCount: 1, latestChangeOn: '2026-08-01' }).state).toBe('REEVALUATED');
     expect(readProfile({ ...base, cutCount: 2, latestChangeOn: '2026-10-25' }).state).toBe('RECENT_CHANGE');

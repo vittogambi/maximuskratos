@@ -9,6 +9,10 @@
   padding: 2px 0;
 }
 
+.horizon svg {
+  transition: transform var(--mk-dur-state, 180ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
 .feelGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -32,9 +36,11 @@
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
-.feelCard:hover {
-  border-color: rgba(215, 178, 109, 0.34);
-  color: var(--color-text, #f3f1ed);
+@media (hover: hover) and (pointer: fine) {
+  .feelCard:hover {
+    border-color: rgba(215, 178, 109, 0.34);
+    color: var(--color-text, #f3f1ed);
+  }
 }
 
 .feelCardActive {
@@ -163,4 +169,12 @@
   justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feelCard,
+  .followRow,
+  .horizon svg {
+    transition: none;
+  }
 }

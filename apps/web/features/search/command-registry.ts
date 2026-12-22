@@ -31,7 +31,7 @@ export const SEARCH_COMMANDS: SearchCommand[] = [
   {
     id: 'schedule-session',
     group: 'Acciones',
-    title: 'Programar una sesión',
+    title: 'Agendar sesión',
     hint: 'Pon fecha a una sesión que ya existe',
     href: '/semana?vista=reloj&programar=1',
     terms: ['programar', 'agendar', 'hora', 'sesion', 'calendario'],
@@ -184,10 +184,10 @@ export const SEARCH_COMMANDS: SearchCommand[] = [
   {
     id: 'help-log-schedule',
     group: 'Ayuda',
-    title: 'Registrar y programar',
-    hint: 'Anotar lo ocurrido no es poner una hora',
+    title: 'Registrar y agendar',
+    hint: 'Anotar lo que ocurrió no es poner una hora',
     helpId: 'log-schedule',
-    terms: ['ayuda', 'registrar', 'programar'],
+    terms: ['ayuda', 'registrar', 'programar', 'agendar'],
     available: () => true,
   },
   {
@@ -234,8 +234,8 @@ export const HELP_TOPICS: Record<string, { title: string; body: string }> = {
     body: 'La rutina habitual es lo que se repite. Semana muestra esas actividades en fechas concretas. Un cambio en Semana no reescribe la rutina, salvo que lo edites ahí.',
   },
   'log-schedule': {
-    title: 'Registrar y programar',
-    body: 'Registrar anota lo que ocurrió. Programar pone fecha y hora a una sesión que ya existe. Añadir a mi rutina incorpora una actividad que se repetirá.',
+    title: 'Registrar y agendar',
+    body: 'Registrar anota lo que ocurrió. Agendar sesión pone fecha y hora a una sesión que ya existe. Añadir a mi rutina incorpora una actividad que se repetirá.',
   },
   'prepare-week': {
     title: 'Preparar la semana',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Heart, Link2, Moon, Repeat, SlidersHorizontal, Sun } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -12,6 +12,7 @@ import {
   type DailyReflectionFeeling,
   type DailyReflectionFollowUp,
 } from '@/lib/life/life-records-api';
+import { longCivilDay } from '@/lib/life/life-week';
 import styles from './DailyReflectionSheet.module.css';
 
 type LinkOption = { id: string; label: string };
@@ -19,6 +20,7 @@ type LinkOption = { id: string; label: string };
 type Props = {
   open: boolean;
   day: string;
+  today?: string;
   initial: DailyReflectionDto | null;
   activities?: LinkOption[];
   plans?: LinkOption[];
@@ -28,7 +30,7 @@ type Props = {
 
 const FEELINGS: { value: DailyReflectionFeeling; label: string; icon: 'moon' | 'heart' | 'sun' }[] = [
   { value: 'DIFFICULT', label: 'Difícil', icon: 'moon' },
-  { value: 'NORMAL', label: 'Tranquilo', icon: 'heart' },
+  { value: 'NORMAL', label: 'Normal', icon: 'heart' },
   { value: 'GOOD', label: 'Bueno', icon: 'sun' },
 ];
 
@@ -48,6 +50,7 @@ const TERRITORIES: LinkOption[] = [
 export function DailyReflectionSheet({
   open,
   day,
+  today,
   initial,
   activities = [],
   plans = [],
@@ -65,10 +68,18 @@ export function DailyReflectionSheet({
   const [linkOpen, setLinkOpen] = useState(false);
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyKind, setBusyKind] = useState<'save' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hydratedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      hydratedKeyRef.current = null;
+      return;
+    }
+    const key = `${day}:${initial?.id ?? 'new'}`;
+    if (hydratedKeyRef.current === key) return;
+    hydratedKeyRef.current = key;
     setFeeling(initial?.feeling ?? null);
     setNote(initial?.note ?? '');
     setDeepNote(initial?.deepNote ?? '');
@@ -81,7 +92,8 @@ export function DailyReflectionSheet({
     setFollowUpOpen(Boolean(initial?.followUp));
     setError(null);
     setBusy(false);
-  }, [open, day, initial?.id, initial?.updatedAt]);
+    setBusyKind(null);
+  }, [open, day, initial?.id]);
 
   const hasContent = Boolean(feeling || note.trim() || deepNote.trim() || followUp);
 
@@ -93,7 +105,9 @@ export function DailyReflectionSheet({
       return;
     }
     setBusy(true);
+    setBusyKind('save');
     setError(null);
+    try {
     const res = await saveDailyReflection(token, {
       day,
       feeling,
@@ -104,29 +118,43 @@ export function DailyReflectionSheet({
       linkedPlanId: linkedPlanId || null,
       linkedTerritory: linkedTerritory || null,
     });
-    setBusy(false);
     if (!res.ok) {
       setError(res.message ?? 'No se pudo guardar tu reflexión.');
       return;
     }
     onSaved(res.reflection);
     onClose();
+    } catch {
+      setError('No se pudo guardar tu reflexión.');
+    } finally {
+      setBusy(false);
+      setBusyKind(null);
+    }
   }
 
   async function handleDelete() {
     const token = getAccessToken();
     if (!token || busy || !initial) return;
     setBusy(true);
+    setBusyKind('delete');
     setError(null);
-    const res = await deleteDailyReflection(token, day);
-    setBusy(false);
-    if (!res.ok) {
+    try {
+      const res = await deleteDailyReflection(token, day);
+      if (!res.ok) {
+        setError('No se pudo eliminar la reflexión.');
+        return;
+      }
+      onSaved(null);
+      onClose();
+    } catch {
       setError('No se pudo eliminar la reflexión.');
-      return;
+    } finally {
+      setBusy(false);
+      setBusyKind(null);
     }
-    onSaved(null);
-    onClose();
   }
+
+  const title = today && day === today ? 'Reflexión de hoy' : `Reflexión del ${longCivilDay(day)}`;
 
   return (
     <BottomSheet
@@ -134,27 +162,26 @@ export function DailyReflectionSheet({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      title="¿Cómo has vivido hoy?"
-      description="Puedes escribir algo breve o detenerte un poco más."
+      title={title}
       actions={
         <div className={styles.footer}>
           <Button
             variant="primary"
             size="lg"
             block
-            loading={busy}
+            loading={busy && busyKind === 'save'}
             loadingLabel="Guardando…"
             disabled={!hasContent}
             onClick={() => void handleSave()}
           >
-            Guardar mi reflexión
+            Guardar reflexión
           </Button>
           <div className={styles.secondaryFoot}>
             <Button variant="ghost" disabled={busy} onClick={onClose}>
               Ahora no
             </Button>
             {initial ? (
-              <Button variant="ghost" disabled={busy} onClick={() => void handleDelete()}>
+              <Button variant="ghost" disabled={busy} loading={busy && busyKind === 'delete'} loadingLabel="Eliminando…" onClick={() => void handleDelete()}>
                 Eliminar reflexión
               </Button>
             ) : null}
@@ -184,7 +211,8 @@ export function DailyReflectionSheet({
           })()}
         </div>
 
-        <div className={styles.feelGrid} role="group" aria-label="Cómo se sintió el día (opcional)">
+        <p className={styles.fieldTitle}>¿Cómo estuvo tu día?</p>
+        <div className={styles.feelGrid} role="group" aria-label="Cómo estuvo tu día">
           {FEELINGS.map((item) => {
             const active = feeling === item.value;
             return (
@@ -210,7 +238,7 @@ export function DailyReflectionSheet({
             className={styles.textarea}
             rows={4}
             maxLength={1500}
-            placeholder="Escribe unas líneas sobre lo que ocurrió o notaste hoy…"
+            placeholder="Opcional"
             style={{
               background: '#111318',
               borderColor: 'rgba(243, 241, 237, 0.16)',
@@ -228,7 +256,7 @@ export function DailyReflectionSheet({
             onClick={() => setDeepOpen((prev) => !prev)}
             style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <span className={styles.followLabel}>Quiero profundizar</span>
+            <span className={styles.followLabel}>Añadir detalles</span>
             <ChevronDown
               size={16}
               aria-hidden="true"
@@ -242,7 +270,7 @@ export function DailyReflectionSheet({
                 className={styles.textarea}
                 rows={3}
                 maxLength={2000}
-                placeholder="Puedes ampliar aquí sin convertirlo en un cuestionario…"
+                placeholder="Opcional"
                 value={deepNote}
                 onChange={(event) => setDeepNote(event.target.value)}
               />
@@ -262,7 +290,7 @@ export function DailyReflectionSheet({
               <Link2 size={15} />
             </span>
             <span className={styles.followLabel}>
-              Relacionar con algo de mi vida (opcional)
+              Vincular actividad, plan o ámbito
             </span>
             <ChevronDown
               size={16}
@@ -333,7 +361,7 @@ export function DailyReflectionSheet({
             onClick={() => setFollowUpOpen((prev) => !prev)}
             style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <span className={styles.followLabel}>¿Cómo quieres seguir? (opcional)</span>
+            <span className={styles.followLabel}>Cómo quiero seguir</span>
             <ChevronDown
               size={16}
               aria-hidden="true"
@@ -366,9 +394,7 @@ export function DailyReflectionSheet({
               })}
             </div>
           ) : null}
-          <p className={styles.helper}>
-            Es una nota privada para tu recorrido. No modifica tu rutina ni tus planes automáticamente.
-          </p>
+          
         </div>
 
         {error ? (

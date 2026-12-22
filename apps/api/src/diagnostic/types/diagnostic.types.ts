@@ -77,6 +77,8 @@ export type SessionStateDto = {
   currentModuleOrder: number | null;
   totalModules: number;
   currentModuleEstimatedMinutes: number | null;
+  /** Presentation only. Does not affect scoring, advance, or interpretation. */
+  currentTerritory?: string | null;
   areaSections?: AreaSectionDto[];
   /** Desde la intro del módulo: slug del módulo anterior para mostrar su intro. */
   backIntroModuleSlug?: string | null;

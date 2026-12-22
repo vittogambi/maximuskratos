@@ -42,6 +42,7 @@ type Props = {
   /** Replaces the percent on screens that already state their own context, such as a module intro. */
   aside?: string | null;
   back?: { onClick: () => void; disabled?: boolean } | null;
+  fillColor?: string | null;
 };
 
 export function ProgressRail({
@@ -57,6 +58,7 @@ export function ProgressRail({
   onExit,
   aside,
   back,
+  fillColor,
 }: Props) {
   const progress = presentProgress(pct);
   const isOutro = variant === 'outro';
@@ -145,7 +147,7 @@ export function ProgressRail({
           >
             <div
               className={cn(styles.fill, pulse && styles.pulse)}
-              style={{ width: `${barPct}%` }}
+              style={{ width: `${barPct}%`, background: fillColor ?? undefined }}
             />
           </div>
         );

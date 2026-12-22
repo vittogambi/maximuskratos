@@ -15,6 +15,7 @@ import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeySynthesis, saveSynthesis } from '@/lib/journey-api';
 import { ambitoPathForTerritory, continuePastModule } from '@/lib/diagnostic-continue';
 import { AppIcon } from '@/components/app-icon';
+import { MkIcon, knownTerritoryIdentity } from '@/components/ui/MkIcon';
 import { Logo } from '@/components/logo';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
 import { Button } from '@/components/ui/Button';
@@ -792,6 +793,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
       : null;
   const introIcon = onIntro ? moduleIntroIcon(ss.currentModuleSlug, ss.currentModuleIcon) : null;
   const sectionIntro = moduleSectionIntro(ss.currentModuleSlug);
+  const territory = knownTerritoryIdentity(ss.currentTerritory);
 
   const primaryLabel = onIntro
     ? 'Comenzar'
@@ -820,12 +822,18 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
       <div className={styles.asideTop}>
         <div className={styles.asideBrand}>
           <Logo href="/panel" size="sm" mark="brand" markOnly />
-          <p className={styles.asideStage}>{questionnaireStageLabel(ss.currentModuleSlug)}</p>
+          <p className={styles.asideStage} style={territory ? { color: territory.color } : undefined}>
+            {territory ? territory.label : questionnaireStageLabel(ss.currentModuleSlug)}
+          </p>
         </div>
 
         <div className={styles.asideModuleCard}>
           <div className={styles.asideModuleHead}>
-            {asideIcon ? (
+            {territory ? (
+              <span className={styles.asideModuleIcon} style={{ color: territory.color, background: territory.bg }} aria-hidden="true">
+                <MkIcon concept={territory.concept} size={18} />
+              </span>
+            ) : asideIcon ? (
               <span className={styles.asideModuleIcon} aria-hidden="true">
                 <AppIcon name={asideIcon} size={18} />
               </span>
@@ -859,7 +867,10 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
               aria-valuemax={100}
               aria-label={hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}. ${globalProgress.text}` : globalProgress.text}
             >
-              <div className={styles.asideFill} style={{ width: `${asideBarPct}%` }} />
+              <div
+                className={styles.asideFill}
+                style={{ width: `${asideBarPct}%`, background: territory ? territory.color : undefined }}
+              />
             </div>
             <p className={styles.asideGlobalNote}>
               {hasCounter ? `Exploración total: ${globalProgress.amount}` : introMinutes ? `Tiempo estimado: ${introMinutes}` : globalProgress.text}
@@ -922,7 +933,8 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
             questionIndex={playerStatus === 'question' ? ss.currentQuestionIndex : undefined}
             questionTotal={playerStatus === 'question' ? ss.moduleQuestionCount : undefined}
             answeredCount={answeredCount}
-            contextLabel={questionnaireStageLabel(ss.currentModuleSlug)}
+            contextLabel={territory ? territory.label : questionnaireStageLabel(ss.currentModuleSlug)}
+            fillColor={territory?.color ?? null}
             exitLabel={playerStatus === 'question' || playerStatus === 'module_intro' ? 'Guardar y salir' : null}
             exitDisabled={isSubmitting || isExiting}
             onExit={playerStatus === 'question' || playerStatus === 'module_intro' ? handleSaveAndExit : undefined}
@@ -933,7 +945,11 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
           />
         )}
       >
-        <div className="dk-stage__frame">
+        <div
+          className="dk-stage__frame"
+          data-territory={territory?.code ?? undefined}
+          style={territory ? { ['--player-territory' as string]: territory.color, ['--player-territory-bg' as string]: territory.bg } : undefined}
+        >
         <AnimatePresence mode="wait" custom={navDirection}>
           {playerStatus === 'module_intro' && !reveal && (
             <motion.div
@@ -955,7 +971,15 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
                     Módulo {ss.currentModuleOrder} de {ss.totalModules}
                   </motion.p>
                 )}
-                {introIcon ? (
+                {territory ? (
+                  <motion.div
+                    className="dk-module-icon-wrap"
+                    variants={reduced ? undefined : introIconItem}
+                    style={{ color: territory.color }}
+                  >
+                    <MkIcon concept={territory.concept} size={28} />
+                  </motion.div>
+                ) : introIcon ? (
                   <motion.div
                     className="dk-module-icon-wrap"
                     variants={reduced ? undefined : introIconItem}

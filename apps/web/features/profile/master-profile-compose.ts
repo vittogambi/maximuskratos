@@ -96,14 +96,14 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
 
   if (profile?.state === 'NEW' && !hasDeclaredDirection && !hasWeek && !hasPlans && !hasPurpose && !pause) {
     headline = 'Tu punto de partida';
-    support = 'Puedes organizar tu semana, explorar un ámbito o escribir tu dirección. Ninguno exige completar los otros.';
+    support = 'Todavía no hay una exploración.';
     primary = { label: 'Planificar acciones', href: '/semana/organizar', kind: 'navigate' };
-    secondary = { label: 'Explorar un ámbito', href: '/diagnostico' };
+    secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (pause && !hasAnswers && profile?.state !== 'RECENT_CHANGE') {
     headline = `Tu historial sigue aquí desde el ${formatDay(pause.weekStart)}.`;
     support = 'Volver no exige repetir el cuestionario. Puedes retomar tu semana o explorar un ámbito.';
     primary = { label: 'Ver esa semana', href: `/semana?semana=${pause.weekStart}`, kind: 'navigate' };
-    secondary = { label: 'Explorar un ámbito', href: '/diagnostico' };
+    secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (!hasAnswers && hasWeek && !hasPlans && !hasPurpose) {
     const area = focusLabel(life?.week?.focusArea);
     headline = area ? `Esta semana tu prioridad es ${area}` : 'Ya diste estructura a tu semana';
@@ -111,12 +111,12 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
       ? life.week.focusNote
       : 'Puedes seguir desde tu agenda o explorar un ámbito cuando quieras.';
     primary = { label: 'Abrir la semana', href: `/semana?semana=${life!.week!.weekStart}`, kind: 'navigate' };
-    secondary = { label: 'Explorar un ámbito', href: '/diagnostico' };
+    secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (!hasAnswers && hasPlans && !hasPurpose) {
     headline = focusPlan ? `Estás trabajando en «${focusPlan.title}»` : 'Tienes un cambio en marcha';
     support = 'Tu plan avanza a su propio ritmo. Explorar un ámbito es opcional.';
     primary = { label: 'Ver el plan', href: focusPlan ? `/planes/${focusPlan.id}` : '/planes', kind: 'navigate' };
-    secondary = { label: 'Explorar un ámbito', href: '/diagnostico' };
+    secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (hasPurpose && !hasAnswers) {
     if (life?.direction?.statement) {
       headline = life.direction.statement;
@@ -151,7 +151,7 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
       support = exploredTerritoriesPhrase(questions.exploredNames);
     }
     primary = {
-      label: 'Continuar mi exploración',
+      label: 'Continuar cuestionario',
       href: profile?.next.href ?? '/diagnostico',
       kind: 'navigate',
     };

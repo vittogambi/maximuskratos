@@ -88,10 +88,10 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
     <section className={styles.section} aria-labelledby="mk-plan-library-title">
       <div className={styles.header}>
         <h2 id="mk-plan-library-title" className={styles.title}>
-          Encuentra un punto de partida
+          Plantillas
         </h2>
         <p className={styles.subtitle}>
-          Explora {templates.length} planes que puedes adaptar a tu realidad.
+          {templates.length === 1 ? '1 plantilla para adaptar.' : `${templates.length} plantillas para adaptar.`}
         </p>
       </div>
 

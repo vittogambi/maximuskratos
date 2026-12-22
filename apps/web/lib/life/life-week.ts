@@ -110,7 +110,7 @@ export function lifeErrorCopy(code: string | undefined, fallback: string): strin
   if (code === 'DAY_NOT_ALLOWED') return 'Ese día no está entre los permitidos para esta actividad.';
   if (code === 'NONEXISTENT_TIME') return 'Esa hora no existe ese día por el cambio de hora.';
   if (code === 'AMBIGUOUS_TIME') return 'Esa hora ocurre dos veces ese día. Elige otro horario.';
-  if (code === 'DAY_NOT_PLACEABLE') return 'Esa sesión no se puede programar ese día. Elige otro.';
+  if (code === 'DAY_NOT_PLACEABLE') return 'Esa sesión no se puede agendar ese día. Elige otro.';
   if (code === 'FUTURE_WEEK') return 'Todavía no puedes aplicar tu rutina a una semana futura.';
   if (code === 'PAST_WEEK') return 'Esta semana ya pasó. No se puede modificar.';
   if (code === 'FOUNDATION_REQUIRED') return 'Configura tu rutina para empezar.';

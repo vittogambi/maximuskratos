@@ -47,6 +47,7 @@ import {
   parseTerritoryParam,
   questionsInScope,
   readFocusTerritory,
+  uniqueTerritoryForQuestions,
   selectPlayable,
   territoryQuestionsSettled,
   withFocusTerritory,
@@ -1016,6 +1017,7 @@ export class DiagnosticService {
         responseByQuestion,
         trail,
         isModuleStart,
+        nextQuestion.sourceRef,
       ),
       nextStep: {
         type: 'question',
@@ -1035,15 +1037,22 @@ export class DiagnosticService {
     responseByQuestion: Map<string, { questionId: string; skipped: boolean; exceptionOrigin: string | null; selectedOptionIds: string[]; freeText: string | null; exceptionKind: string | null; rankingOrder: string[]; revision: number }>,
     trail: ReturnType<typeof visibleQuestionTrail>,
     isModuleStart: boolean,
+    currentSourceRef?: string | null,
   ): SessionStateDto {
-    if (!currentModuleSlug) return sessionState;
+    if (!currentModuleSlug) return { ...sessionState, currentTerritory: null };
     const prefix = areaGroupPrefix(currentModuleSlug);
     const areaMods = modulesInArea(session.moduleProgress, prefix);
     const areaSections = areaSectionsFor(areaMods, responseByQuestion, currentModuleSlug);
     const backIntroModuleSlug = isModuleStart
       ? previousModuleSlug(session.moduleProgress, currentModuleSlug)
       : null;
-    return { ...sessionState, areaSections, backIntroModuleSlug };
+    const currentModule = session.moduleProgress.find((entry) => entry.module.slug === currentModuleSlug)?.module;
+    const currentTerritory = isModuleStart
+      ? uniqueTerritoryForQuestions(currentModule?.questions ?? [])
+      : currentSourceRef
+        ? territoryForSourceRef(currentSourceRef)
+        : uniqueTerritoryForQuestions(currentModule?.questions ?? []);
+    return { ...sessionState, areaSections, backIntroModuleSlug, currentTerritory };
   }
 
   private async buildIntroModuleState(
@@ -1167,6 +1176,7 @@ export class DiagnosticService {
         responseByQuestion,
         trail,
         true,
+        targetQuestion.sourceRef,
       ),
       nextStep: { type: 'question', data: question },
     };
@@ -1299,6 +1309,7 @@ export class DiagnosticService {
         responseByQuestion,
         trail,
         enteringFreshModule,
+        targetQuestion.sourceRef,
       ),
       nextStep: { type: 'question', data: question },
     };

@@ -275,7 +275,8 @@ describe('player without a browser', () => {
     stateMock.mockResolvedValue(session(scaleQuestion, true));
     render(<DiagnosticPlayer />);
     expect(await screen.findByRole('heading', { name: 'Mentalidad e identidad' })).toBeTruthy();
-    expect(screen.getByText('Medir la brecha entre el yo ideal y el yo real.')).toBeTruthy();
+    expect(screen.getByText('Cómo piensas de ti y de lo que dices que quieres ser.')).toBeTruthy();
+    expect(screen.queryByText('Medir la brecha entre el yo ideal y el yo real.')).toBeNull();
     expect(screen.queryByText(NOTE)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Comenzar' }));
     expect(await screen.findByRole('heading', { name: scaleQuestion.textEs })).toBeTruthy();

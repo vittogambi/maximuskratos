@@ -55,7 +55,7 @@ import { AppIcon } from '@/components/app-icon';
 import { MkIcon } from '@/components/ui/MkIcon';
 import { TerritoryOverview } from '@/features/profile/TerritoryOverview';
 import { ExplorationWidget } from '@/features/profile/ExplorationWidget';
-import { MemberError, MemberLoading } from '@/components/member/MemberState';
+import { MemberError, MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { memberSectionGeneration, peekHomeSection, writeHomeSection } from '@/lib/member-section-cache';
 import { JourneyMatrix } from '@/components/member/JourneyMatrix';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -381,12 +381,17 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       .then((dashboard) => {
         if (!isCurrent()) return;
         setData(dashboard);
+        setError(null);
         setDashboardLoading(false);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!isCurrent()) return;
-        setData(null);
-        setError('No se pudo leer tu recorrido.');
+        const status = err instanceof JourneyApiError ? err.status : 0;
+        setError(
+          status === 401 || status === 403
+            ? 'Tu sesión venció. Inicia sesión para ver tu recorrido.'
+            : 'No se pudo leer tu recorrido.',
+        );
         setDashboardLoading(false);
       });
 
@@ -483,13 +488,13 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     };
   }, [data]);
 
-  if (dashboardLoading || (lifeAccess === 'loading' && !lifeTemplate)) {
+  if ((dashboardLoading && !data) || (lifeAccess === 'loading' && !lifeTemplate && !data)) {
     return <MemberLoading label="Cargando tu inicio" />;
   }
 
-  if (error || !data?.matrix) {
+  if (!data?.matrix) {
     const detail =
-      error === 'Inicia sesión para ver tu recorrido.'
+      error === 'Inicia sesión para ver tu recorrido.' || error === 'Tu sesión venció. Inicia sesión para ver tu recorrido.'
         ? error
         : 'No pudimos leer tu recorrido. Revisa tu conexión e inténtalo de nuevo.';
     return (

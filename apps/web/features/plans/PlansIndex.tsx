@@ -122,7 +122,7 @@ export function PlansIndex() {
     const closed = visible.filter((p) => stageOf(p) === 'CLOSED');
     const sections = [
       { id: 'active', label: 'En marcha', items: active },
-      { id: 'drafts', label: 'En preparación', items: drafts },
+      { id: 'drafts', label: 'Borradores', items: drafts },
       { id: 'paused', label: 'En pausa', items: paused },
       { id: 'closed', label: 'Cerrados', items: closed },
     ].filter((s) => s.items.length > 0);
@@ -134,7 +134,7 @@ export function PlansIndex() {
   if (error && !plans) {
     return (
       <div className="mk-plans-wrap">
-        <h1 className="mk-plans-head__title">Tus planes</h1>
+        <h1 className="mk-plans-head__title">Mis planes</h1>
         <MemberNote
           tone="error"
           actions={(
@@ -157,15 +157,7 @@ export function PlansIndex() {
     <div className="mk-plans-wrap mk-plans-wrap--ux1">
       <header className="mk-plans-head mk-plans-head--ux1">
         <div>
-          <p className={styles.pageKicker}>Mis planes</p>
-          <h1 className="mk-plans-head__title">
-            {plans.length > 0 ? 'Tus cambios, en construcción.' : 'Construye cambios con propósito.'}
-          </h1>
-          <p className={styles.pageLead}>
-            {plans.length > 0
-              ? 'Consulta lo que has decidido transformar y organiza cómo encaja en tu vida.'
-              : 'Convierte aquello que quieres transformar en decisiones que tengan un lugar real en tu vida.'}
-          </p>
+          <h1 className="mk-plans-head__title">Mis planes</h1>
         </div>
         {plans.length > 0 ? (
           <ButtonLink variant="primary" href="/disenar">
@@ -225,7 +217,7 @@ export function PlansIndex() {
             <p className="mk-m-muted" style={{ margin: 0 }}>
               {territoryFilter
                 ? `En ${territoryDisplayLabel(territoryFilter)} diseña un cambio propio desde cero o adapta una plantilla debajo.`
-                : 'Diseña un cambio propio desde cero con resultado y acciones reales, o adapta una de las 22 plantillas debajo.'}
+                : 'Diseña un cambio o adapta una plantilla.'}
             </p>
             <div className={styles.emptyActions}>
               <ButtonLink

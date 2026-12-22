@@ -78,10 +78,12 @@ export function ActivePlanWidget({ plan, stage }: ActivePlanWidgetProps) {
           </span>
           <span>{territoryDisplayLabel(plan.territory ?? null)}</span>
         </p>
-        <span className={styles.stageChip} data-tone={tone}>
-          <StatusDot tone={dotTone(stage)} />
-          {planStageLabel(stage)}
-        </span>
+        {isDraft ? null : (
+          <span className={styles.stageChip} data-tone={tone}>
+            <StatusDot tone={dotTone(stage)} />
+            {planStageLabel(stage)}
+          </span>
+        )}
       </div>
 
       <Link href={`/planes/${plan.id}`} className={styles.titleLink}>

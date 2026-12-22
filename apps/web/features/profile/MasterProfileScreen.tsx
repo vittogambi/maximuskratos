@@ -288,9 +288,7 @@ export function MasterProfileScreen() {
 
   return (
       <MemberPage
-        eyebrow="PERFIL MAESTRO"
-        title="Lo que conoces sobre ti."
-        intro="Un retrato de lo que has reconocido, vivido y decidido."
+        title="Perfil Maestro"
         className={styles.widePage}
       >
         <div className={styles.layout}>
@@ -332,7 +330,7 @@ export function MasterProfileScreen() {
             </RevealBlock>
 
             <RevealBlock delay={0.08}>
-              <TerritoryOverview heading="Lo que has explorado" territories={data.territories} />
+              <TerritoryOverview heading="Autoconocimiento" territories={data.territories} />
             </RevealBlock>
 
             {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
@@ -425,7 +423,7 @@ export function MasterProfileScreen() {
                 <div className={styles.habitualHead}>
                   <span className={styles.habitualEyebrow}>
                     <Calendar size={14} aria-hidden="true" />
-                    Tu realidad habitual
+                    Tu rutina
                   </span>
                   {habitualWeek.described > 0 ? (
                     <button

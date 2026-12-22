@@ -1123,7 +1123,7 @@ export function LifeHome({
                   href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
                 >
                   <CalendarPlus size={17} aria-hidden="true" />
-                  <span>Programar una sesión</span>
+                  <span>Agendar sesión</span>
                 </ButtonLink>
                 <ButtonLink
                   variant="secondary"
@@ -1181,7 +1181,7 @@ export function LifeHome({
                 href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
               >
                 <CalendarPlus size={17} aria-hidden="true" />
-                <span>Programar una sesión</span>
+                <span>Agendar sesión</span>
               </ButtonLink>
               <Button
                 variant="secondary"
@@ -2151,6 +2151,7 @@ export function LifeHome({
         <DailyReflectionSheet
           open={reflectionOpen && !isFuture}
           day={selectedDate}
+          today={today}
           initial={todayReflection}
           activities={Array.from(
             new Map(

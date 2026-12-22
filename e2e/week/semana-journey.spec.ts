@@ -214,7 +214,7 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
 
   await page.getByRole('button', { name: 'Añadir', exact: true }).click();
   const add = page.getByRole('dialog');
-  await expect(add.getByRole('button', { name: 'Programar una sesión' })).toBeInViewport();
+  await expect(add.getByRole('button', { name: 'Agendar sesión' })).toBeInViewport();
   await expect(add.getByRole('button', { name: 'Añadir a mi rutina' })).toBeInViewport();
   await shot(page, 'm-390-anadir');
   await page.keyboard.press('Escape');

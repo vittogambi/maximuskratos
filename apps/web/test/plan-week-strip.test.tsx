@@ -81,7 +81,7 @@ describe('cumplimiento de la franja del plan', () => {
     expect(await screen.findByText('0/1')).toBeTruthy();
     expect(screen.getByText(/1 no realizada/)).toBeTruthy();
     expect(screen.queryByText('Realizada esta semana')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Programar una sesión' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agendar sesión' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Marcar como realizada hoy' })).toBeTruthy();
   });
 
@@ -91,7 +91,7 @@ describe('cumplimiento de la franja del plan', () => {
     expect(await screen.findByText('0/1')).toBeTruthy();
     expect(screen.getAllByText(/1 parcial/).length).toBeGreaterThan(0);
     expect(screen.queryByText('Realizada esta semana')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Programar una sesión' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agendar sesión' })).toBeTruthy();
   });
 
   it('marca la semana realizada solo con DONE y sigue permitiendo ubicar una hora si falta', async () => {
@@ -100,14 +100,14 @@ describe('cumplimiento de la franja del plan', () => {
     expect(await screen.findByText('1/1')).toBeTruthy();
     expect(screen.getByText('Realizada esta semana')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Marcar como realizada hoy' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Programar una sesión' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agendar sesión' })).toBeTruthy();
   });
 
   it('oculta programar cuando las sesiones previstas ya tienen hora, aunque no estén realizadas', async () => {
     vi.mocked(fetchPlanPlacements).mockResolvedValue(week([{ status: 'SKIPPED' }], 1));
     renderStrip();
     await waitFor(() => expect(screen.getByText('0/1')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Programar una sesión' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Agendar sesión' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Añadir horario' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Marcar como realizada hoy' })).toBeTruthy();
   });

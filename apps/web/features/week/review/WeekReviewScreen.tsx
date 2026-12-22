@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
@@ -13,9 +13,9 @@ import { civilMonday, exactWeekOffset, longCivilDay } from '@/lib/life/life-week
 import { executionStatusLabel, historicalPlanningReliable } from '@/features/week/calendar/plan-day';
 import { fetchWeekPlanEntry } from '@/lib/week-plan-api';
 import {
-  fetchDailyReflections,
-  fetchLifeActivityLogs,
-  fetchLifeWeekReviews,
+  readDailyReflections,
+  readLifeActivityLogs,
+  readLifeWeekReviews,
   saveLifeWeekReview,
   type DailyReflectionDto,
   type LifeActivityLogDto,
@@ -62,7 +62,12 @@ export function WeekReviewScreen() {
   const [reviewDecision, setReviewDecision] = useState<LifeWeekReviewDecision | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewSavedMsg, setReviewSavedMsg] = useState<string | null>(null);
+  const [reviewSaveError, setReviewSaveError] = useState<string | null>(null);
+  const [recordsLoading, setRecordsLoading] = useState(true);
+  const [recordsError, setRecordsError] = useState<string | null>(null);
   const [showAdjustPanel, setShowAdjustPanel] = useState(false);
+  const reviewDraftDirtyRef = useRef(false);
+  const recordsReqRef = useRef(0);
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -204,22 +209,33 @@ export function WeekReviewScreen() {
   useEffect(() => {
     const token = getAccessToken();
     if (!token || !viewedWeek || !weekEnd) return;
-    let cancelled = false;
+    const reqId = ++recordsReqRef.current;
+    reviewDraftDirtyRef.current = false;
+    setRecordsLoading(true);
+    setRecordsError(null);
     Promise.all([
-      fetchDailyReflections(token, { from: viewedWeek, to: weekEnd }).catch(() => [] as DailyReflectionDto[]),
-      fetchLifeActivityLogs(token, { from: viewedWeek, to: weekEnd }).catch(() => [] as LifeActivityLogDto[]),
-      fetchLifeWeekReviews(token, viewedWeek).catch(() => [] as LifeWeekReviewDto[]),
+      readDailyReflections(token, { from: viewedWeek, to: weekEnd }),
+      readLifeActivityLogs(token, { from: viewedWeek, to: weekEnd }),
+      readLifeWeekReviews(token, viewedWeek),
     ]).then(([refs, logs, reviews]) => {
-      if (cancelled) return;
-      setWeekReflections(refs);
-      setWeekLogs(logs);
-      const found = reviews.find((r) => r.weekStart === viewedWeek) ?? null;
+      if (reqId !== recordsReqRef.current) return;
+      if (!refs.ok || !logs.ok || !reviews.ok) {
+        setRecordsError('No pudimos cargar los registros de esta semana. Inténtalo de nuevo.');
+        setRecordsLoading(false);
+        return;
+      }
+      setWeekReflections(refs.rows);
+      setWeekLogs(logs.rows);
+      const found = reviews.rows.find((r) => r.weekStart === viewedWeek) ?? null;
       setLifeReview(found);
-      setReviewNote(found?.note ?? '');
-      setReviewDecision(found?.decision ?? null);
+      if (!reviewDraftDirtyRef.current) {
+        setReviewNote(found?.note ?? '');
+        setReviewDecision(found?.decision ?? null);
+      }
+      setRecordsLoading(false);
     });
     return () => {
-      cancelled = true;
+      recordsReqRef.current += 1;
     };
   }, [viewedWeek, weekEnd, refreshToken]);
 
@@ -241,6 +257,7 @@ export function WeekReviewScreen() {
     if (!reviewNote.trim() && !reviewDecision) return;
     setReviewBusy(true);
     setReviewSavedMsg(null);
+    setReviewSaveError(null);
     const appliedScope =
       reviewDecision === 'ADJUST_NEXT_WEEK'
         ? 'NEXT_WEEK'
@@ -255,19 +272,25 @@ export function WeekReviewScreen() {
           : reviewDecision === 'KEEP'
             ? 'Mantener la organización que está funcionando.'
             : null;
-    const res = await saveLifeWeekReview(token, {
-      weekStart: viewedWeek,
-      note: reviewNote.trim() || null,
-      decision: reviewDecision,
-      adjustmentSummary,
-      appliedScope: 'NONE',
-    });
-    setReviewBusy(false);
-    if (res.ok && res.review) {
-      setLifeReview(res.review);
-      setReviewSavedMsg('Revisión guardada. Tus horarios no cambiaron.');
-    } else {
-      setReviewSavedMsg(res.message ?? 'No se pudo guardar la revisión.');
+    try {
+      const res = await saveLifeWeekReview(token, {
+        weekStart: viewedWeek,
+        note: reviewNote.trim() || null,
+        decision: reviewDecision,
+        adjustmentSummary,
+        appliedScope: 'NONE',
+      });
+      if (res.ok && res.review) {
+        reviewDraftDirtyRef.current = false;
+        setLifeReview(res.review);
+        setReviewSavedMsg('Revisión guardada.');
+      } else {
+        setReviewSaveError(res.message ?? 'No se pudo guardar la revisión.');
+      }
+    } catch {
+      setReviewSaveError('No se pudo guardar la revisión.');
+    } finally {
+      setReviewBusy(false);
     }
   }
 
@@ -359,18 +382,11 @@ export function WeekReviewScreen() {
     >
       <div style={{ maxWidth: 780, width: '100%', marginInline: 'auto', display: 'grid', gap: 16 }}>
       <header className={styles.intro}>
-        <p className={styles.kicker}>Revisión semanal</p>
-        <h1 className={styles.introTitle}>
-          {interventionPlans.length === 1 ? interventionPlans[0]!.title : 'Tu revisión semanal'}
-        </h1>
-        {viewedWeek && weekEnd ? (
-          <p className={styles.meta}>
-            {isCurrentWeek
-              ? 'Semana en curso. Los registros son un punto de partida, no una nota sobre tu vida.'
-              : isFutureWeek
-                ? 'Semana futura. Podrás registrar cuando lleguen estas fechas.'
-                : 'Los registros son un punto de partida, no una nota sobre tu vida.'}
-          </p>
+        <h1 className={styles.introTitle}>Revisión semanal</h1>
+        {viewedWeek && weekEnd && isFutureWeek ? (
+          <p className={styles.meta}>Esta semana todavía no comienza.</p>
+        ) : viewedWeek && weekEnd && !isCurrentWeek ? (
+          <p className={styles.meta}>{formatWeekRange(viewedWeek, weekEnd)}</p>
         ) : null}
         {organizationHref ? (
           <ButtonLink variant="ghost" className={styles.alignStart} href={organizationHref}>
@@ -482,16 +498,26 @@ export function WeekReviewScreen() {
           }}
         >
           <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: 'var(--mk-gold)' }}>
-            Lo que ocurrió
+            Tus actividades
           </span>
 
-          {generalLogCounts.total > 0 ? (
+          {recordsLoading ? (
+            <p className={styles.meta}>Cargando tus actividades…</p>
+          ) : recordsError ? (
+            <MemberNote
+              tone="error"
+              actions={(
+                <Button variant="primary" onClick={() => setRefreshToken((n) => n + 1)}>
+                  Reintentar
+                </Button>
+              )}
+            >
+              <p>{recordsError}</p>
+            </MemberNote>
+          ) : generalLogCounts.total > 0 ? (
             <>
               <div style={{ display: 'grid', gap: '4px' }}>
-                <h2 style={{ margin: 0, fontSize: '19px', color: '#f3f0ea' }}>Experiencias registradas</h2>
-                <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--color-text-secondary)' }}>
-                  Reconoce lo ocurrido y decide cómo quieres seguir, sin necesidad de tener un plan activo.
-                </p>
+                <h2 style={{ margin: 0, fontSize: '19px', color: '#f3f0ea' }}>Tus actividades</h2>
               </div>
               <div
                 style={{
@@ -555,13 +581,8 @@ export function WeekReviewScreen() {
           ) : (
             <div style={{ display: 'grid', gap: '6px' }}>
               <h2 style={{ margin: 0, fontSize: '18px', color: '#f3f0ea' }}>
-                {isFutureWeek ? 'Esta semana todavía no comienza.' : 'Todavía no hay registros en esta semana.'}
+                {isFutureWeek ? 'Esta semana todavía no comienza.' : 'Aún no has registrado actividades esta semana.'}
               </h2>
-              <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--color-text-secondary)' }}>
-                {isFutureWeek
-                  ? 'Cuando comiencen estos días podrás registrar lo que ocurra y revisarlo aquí.'
-                  : 'Puedes recordar algo importante o decidir cómo quieres seguir.'}
-              </p>
             </div>
           )}
         </section>
@@ -746,7 +767,7 @@ export function WeekReviewScreen() {
           {/* 02 · Lo que aprendiste */}
           <div style={{ display: 'grid', gap: 10 }}>
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
-              Lo que aprendiste
+              ¿Cómo fue tu semana?
             </span>
             {weekReflections.length > 0 ? (
               <div style={{ display: 'grid', gap: 8 }}>
@@ -784,7 +805,10 @@ export function WeekReviewScreen() {
                 maxLength={2000}
                 placeholder="Algo que funcionó bien o que quieras conservar…"
                 value={reviewNote}
-                onChange={(event) => setReviewNote(event.target.value)}
+                onChange={(event) => {
+                  reviewDraftDirtyRef.current = true;
+                  setReviewNote(event.target.value);
+                }}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
@@ -803,14 +827,14 @@ export function WeekReviewScreen() {
           {/* 03 · Cómo quieres seguir */}
           <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Cómo quieres seguir">
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mk-gold)' }}>
-              Cómo quieres seguir
+              ¿Qué quieres hacer?
             </span>
             {(
               [
-                { value: 'KEEP', label: 'Mantener lo que funciona', desc: 'Conservar tu organización actual.' },
-                { value: 'ADJUST_NEXT_WEEK', label: 'Adaptar la próxima semana', desc: 'Mover sesiones solo en fechas próximas.' },
-                { value: 'ADJUST_ROUTINE', label: 'Cambiar mi rutina habitual', desc: 'Ajustar tu plantilla para las próximas semanas.' },
-                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: 'Guardar tu reflexión sin modificar actividades.' },
+                { value: 'KEEP', label: 'Mantener mi organización', desc: '' },
+                { value: 'ADJUST_NEXT_WEEK', label: 'Ajustar la próxima semana', desc: 'Cambia solo las fechas de la próxima semana.' },
+                { value: 'ADJUST_ROUTINE', label: 'Cambiar mi rutina', desc: 'Cambia la rutina habitual, no solo una semana.' },
+                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: '' },
               ] as const
             ).map((opt) => {
               const active = reviewDecision === opt.value;
@@ -820,7 +844,10 @@ export function WeekReviewScreen() {
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() => setReviewDecision(opt.value)}
+                  onClick={() => {
+                    reviewDraftDirtyRef.current = true;
+                    setReviewDecision(opt.value);
+                  }}
                   style={{
                     textAlign: 'left',
                     padding: '12px 14px',
@@ -878,6 +905,11 @@ export function WeekReviewScreen() {
               {reviewSavedMsg}
             </p>
           ) : null}
+          {reviewSaveError ? (
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--color-error, #c4252e)' }} role="alert">
+              {reviewSaveError}
+            </p>
+          ) : null}
 
           <div style={{ display: 'grid', gap: 8 }}>
             {!(reviewDecision === 'ADJUST_NEXT_WEEK' || showAdjustPanel) ? (
@@ -893,9 +925,6 @@ export function WeekReviewScreen() {
                 >
                   Guardar revisión
                 </Button>
-                <p style={{ margin: 0, textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)' }}>
-                  No necesitas cambiar ninguna actividad para guardar tu revisión.
-                </p>
               </>
             ) : null}
             {lifeReview?.decision === 'ADJUST_ROUTINE' ? (

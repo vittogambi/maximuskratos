@@ -912,7 +912,7 @@ function DayList({
                     <div className={styles.gap}>
                       <button type="button" onClick={() => onGap(day, entry.start, entry.minutes)}>
                         <span>{clockText(entry.start)}</span>
-                        <span>Programar una sesión aquí</span>
+                        <span>Agendar sesión aquí</span>
                       </button>
                     </div>
                   </li>
@@ -2072,7 +2072,7 @@ function FreeSessionList({
   return (
     <div className={styles.mobileMapCard}>
       <div className={styles.mobileMapHead}>
-        <strong>{sessions.length === 1 ? '1 sesión sin programar' : `${sessions.length} sesiones sin programar`}</strong>
+        <strong>{sessions.length === 1 ? '1 sesión sin agendar' : `${sessions.length} sesiones sin agendar`}</strong>
       </div>
       <ul className={styles.mobileMapFreeList}>
         {[...groups.values()].map((group) => {
