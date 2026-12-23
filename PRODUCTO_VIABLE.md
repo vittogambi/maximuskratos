@@ -549,7 +549,7 @@ Casi todas las rutas de miembro exigen `JwtAuthGuard` y `DiagnosticOpenGuard`. E
 | `/diagnostico/...` | `apps/web/app/diagnostico/modulo/[moduleSlug]/pregunta/page.tsx` y hermanas | `DiagnosticPlayer` |
 | `/disenar` | `apps/web/app/(member)/disenar/page.tsx` | `DesignStudio` sin `planId`. Lee `territorio` de la query. |
 | `/disenar/[planId]` | `apps/web/app/(member)/disenar/[planId]/page.tsx` | `DesignStudio` con `planId` |
-| `/semana` | `apps/web/app/(member)/semana/page.tsx` | `CalendarScreen` |
+| `/semana` | `apps/web/app/(member)/semana/page.tsx` | `SemanaApp` + `WeekSurface` con slice de vida activo; `CalendarScreen` cuando el flag está apagado |
 | `/semana/organizar` | `apps/web/app/(member)/semana/organizar/page.tsx` | `WeekOrganizer`. Borrador de contexto de la semana. Sin entrada enlazada en el shell. |
 | `/semana/revision` | `apps/web/app/(member)/semana/revision/page.tsx` | `WeekReviewScreen`. Indicador y, si hay cambio pendiente, aplicarlo. |
 | `/planes` | `apps/web/app/(member)/planes/page.tsx` | `PlansIndex` |
@@ -564,7 +564,7 @@ Casi todas las rutas de miembro exigen `JwtAuthGuard` y `DiagnosticOpenGuard`. E
 
 El cascarón está en `apps/web/components/app-shell/MemberSideNav.tsx` (escritorio) y `BottomTabBar.tsx` (teléfono). Los href activos se calculan en `apps/web/lib/member-nav.ts`.
 
-Redirecciones viejas, en `next.config.ts`: `/mente`, `/cuerpo`, `/espiritu`, `/asesores` y `/ruta` van a `/panel`. `/calendario` va a `/semana`. `/perfil` y `/diagnostico/resultado` van a `/memoria?vista=documentos`.
+Redirecciones vigentes, en `next.config.ts` o páginas dedicadas: `/mente`, `/cuerpo`, `/espiritu`, `/asesores` y `/ruta` van a `/panel`. `/calendario` y `/vida` van a `/semana`. `/perfil` (`MasterProfileScreen`) y `/diagnostico/resultado` (`DiagnosticStoredScreen`) son rutas activas y no redirigen a `/memoria`.
 
 ### Panel
 

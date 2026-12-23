@@ -112,7 +112,9 @@ La ruta de Next sigue en `app/`. La pantalla vive en `features/`. `components/` 
 - Propósito: `apps/web/features/direction/` y `JourneyController` en `/journey/direction`, `/journey/purpose` y `/journey/synthesis`.
 - IKIGAI: `apps/web/app/ikigai/`, `apps/web/features/ikigai/`, `@mk/ikigai-engine`.
 - Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`. El cliente solo proyecta títulos breves en `apps/web/lib/catalog-presentation.ts`.
-- Formularios y primitivas: `apps/web/components/ui/`. Las pantallas de miembros todavía no las adoptan.
+- Formularios y primitivas: `apps/web/components/ui/`. Adopción extendida pero mixta (~120 archivos de `features/` ya importan `@/components/ui`, mientras pantallas densas como `WeekSurface` y `FoundationScenes` aún combinan `<button>` nativos y clases heredadas).
+- Búsqueda y ayuda contextual: `apps/web/features/search/` (`GlobalSearch`, `HelpSheet`, `command-registry.ts`).
+- Roles objetivo para Beta 1.0 (`BETA-02B`): `USER`, `ADMIN` (soporte cotidiano y lectura autorizada) y `SUPER_ADMIN` (operadores, auditoría, sistema, catálogo). Autorización administrativa respaldada en rol vigente de BD.
 - Reglas de dominio que no se reescriben desde una pantalla: Matriz v2 en `packages/matrix-engine`, horario persistido en `apps/api/src/journey/life/schedule.ts`.
 
 `DESIGN.md` imprime unos hex y `apps/web/styles/human-mastery.css` pinta otros. Esa diferencia queda pendiente. No se igualan en una limpieza de documentación.

@@ -2,7 +2,7 @@
 
 Fuente única de verdad del cierre de producto en la rama `life/foundation-progression`, sobre el repositorio canónico `/Users/vittoriogambi/maximuskratos`.
 
-Base de apertura: `4422a93` (18 dic 2026). Estado actual: **RC1 candidata a validación humana**, tras el Paquete 7D. El estándar táctil de 44 px del barrido de miembros queda cerrado en Chromium y WebKit. Siguen fuera DEC-01 a DEC-06, el hardware físico y los servicios externos de lanzamiento.
+Base de apertura: `4422a93` (18 dic 2026). Estado actual: **RC2-E (`ca7d18e`, 22 dic 2026), en cierre hacia Beta 1.0 privada** (meta: 12 ene 2027). El estándar táctil de 44 px de RC1 quedó cerrado en Chromium y WebKit; RC2 sumó refinamiento diario de Inicio/Semana/Player, búsqueda global (`Cmd/Ctrl+K`), ayuda contextual (`HelpSheet`), exportación iCalendar (`.ics`) y recuperación ante errores reales de carga. El contrato vigente de entrega y aceptación de Beta 1.0 vive en `docs/release/BETA_1_ACCEPTANCE.md` y las propuestas metodológicas provisionales en `docs/release/BETA_METHOD_DECISIONS.md`.
 
 ---
 
@@ -17,14 +17,16 @@ Base de apertura: `4422a93` (18 dic 2026). Estado actual: **RC1 candidata a vali
 - **DEC-11 (Alcance inicial de acceso anticipado)**: sin cobro real de Mercado Pago ni push/correo productivo; canales externos representados de forma informativa sin prometer envío real.
 - **DEC-12 (Tokens visuales)**: tabla semántica de `DESIGN.md` reconciliada con `apps/web/styles/human-mastery.css`.
 
-### Pendientes de revisión metodológica (Vitto y Rafa)
+### Propuestas provisionales de producto para Beta 1.0 (pendientes de ratificación de Rafa)
 
-- **DEC-01**: Etiquetas de cruces y centro en el mapa de IKIGAI standalone (`apps/web/features/ikigai/ikigai-circles.tsx`).
-- **DEC-02**: Firma o sello formal en `/proposito/hoja` frente al estado editable actual.
-- **DEC-03**: Exposición de «Alineación general» en `/diagnostico/resultado`.
-- **DEC-04**: Vínculo entre sesiones IKIGAI standalone y `journey/synthesis` / cuenta.
-- **DEC-05**: Revisión de las 11 reglas provisionales de Diseñar y Revisión (`DISENA_REDISENO.md` §12).
-- **DEC-06**: Confirmación de D01 y D02 en Perfil Maestro (`docs/product/M10-PARA-RAFA.md`).
+Detalle completo en `docs/release/BETA_METHOD_DECISIONS.md` (no equivalen a aprobación metodológica definitiva de Rafa ni alteran Matriz v2):
+
+- **DEC-01**: Marco conceptual IKIGAI (García/Miralles como referencia conceptual, diagrama de 4 círculos como apoyo visual no diagnóstico).
+- **DEC-02**: `/proposito/hoja` editable y evolutiva, sin firma formal obligatoria, conservando 9 componentes e histórico.
+- **DEC-03**: Exposición de «Alineación general» sobre 100 en `/diagnostico/resultado` reservada de forma reversible en presentación (`BETA-05C`); scoring intacto.
+- **DEC-04**: Handoff voluntario y confirmado desde IKIGAI hacia Dirección y Diseñar, estado real en Perfil Maestro e hitos en Memoria (`BETA-05C`).
+- **DEC-05**: Las 11 reglas provisionales de `DISENA_REDISENO.md` §12 clasificadas individualmente para ratificación de Rafa.
+- **DEC-06**: Perfil Maestro progresivo desde Fundación diferenciando información declarada, calculada y acciones registradas; D01/D02 preservados.
 
 ---
 

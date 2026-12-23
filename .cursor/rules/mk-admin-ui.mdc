@@ -10,4 +10,4 @@ Lee `DESIGN.md`. El shell es `AdminShell`. Prioriza leer datos y completar la ta
 
 Filtros y acciones siguen usables en móvil. Una tabla ancha scrollea en su propio contenedor y no empuja la página.
 
-No apliques escenas, intro ni motion de landing. Preserva permisos y trazabilidad. `/admin/lab` redirige a `/admin`. El código de Lab y su API siguen, pero no es la superficie montada. Revisar un caso de Lab no autoriza a cambiar el scoring de Matriz v2.
+No apliques escenas, intro ni motion de landing. Preserva permisos (roles objetivo `ADMIN` y `SUPER_ADMIN` verificados en BD) y trazabilidad (`AdminAccessLog`). El Lab queda retirado definitivamente del producto publicado (BETA-02A); Matriz v2 permanece congelada.
