@@ -19,7 +19,6 @@ import { AuthModule } from './auth/auth.module';
 import { BillingModule } from './billing/billing.module';
 import { DiagnosticModule } from './diagnostic/diagnostic.module';
 import { JourneyModule } from './journey/journey.module';
-import { LabModule } from './lab/lab.module';
 import { IkigaiModule } from './ikigai/ikigai.module';
 import { HealthController } from './health/health.controller';
 import { LeadsModule } from './leads/leads.module';
@@ -55,7 +54,6 @@ import { PrismaModule } from './prisma/prisma.module';
     DiagnosticModule,
     JourneyModule,
     NotificationsModule,
-    LabModule,
     IkigaiModule,
   ],
   controllers: [HealthController],

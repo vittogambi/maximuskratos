@@ -1,6 +1,6 @@
 ---
-description: Admin y Lab. Lectura y tareas de administración, sin chrome de marketing.
-globs: "apps/web/app/admin/**/*.{tsx,css},apps/web/features/admin/**/*.{tsx,css},apps/web/features/lab/**/*.{tsx,css}"
+description: Admin. Lectura y tareas de administración, sin chrome de marketing.
+globs: "apps/web/app/admin/**/*.{tsx,css},apps/web/features/admin/**/*.{tsx,css}"
 alwaysApply: false
 ---
 

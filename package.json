@@ -35,8 +35,7 @@
     "check:deps:baseline": "depcruise apps packages --config .dependency-cruiser.cjs --baseline .dependency-cruiser-known-violations.json",
     "matrix:import": "npm run matrix:import -w @mk/matrix-engine --",
     "matrix:case": "npm run matrix:case -w @mk/matrix-engine --",
-    "prepare": "husky",
-    "lab:reset": "npm run lab:reset -w @mk/database"
+    "prepare": "husky"
   },
   "engines": {
     "node": "22.x"

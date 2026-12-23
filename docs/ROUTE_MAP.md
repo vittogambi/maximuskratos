@@ -45,7 +45,6 @@ Layout de miembros: `apps/web/app/(member)/layout.tsx` monta `AppShell` y `Found
 | Marketing | `/`, `/sistema`, `/manifiesto`, `/marco-central`, `/precios`, `/eventos`, `/contacto`, `/privacidad`, `/terminos` | `apps/web/app/(public)/` | Contenido en `components/pages` (HTTP 200 verificado; `/contacto` usa `POST /leads`, `/precios` lee `/billing/plans`) | `POST /leads` en contacto | `Lead` | Barrido público `mobile-ui-standard.spec.ts` |
 | Errores globales | `404` y errores inesperados | `apps/web/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Pantallas recuperables Human Mastery | Ninguno | Ninguno | `phase6b-hardening.test.tsx` |
 | Admin | `/admin`, `/admin/users`, `/admin/users/[userId]/recorrido`, `/admin/leads`, `/admin/planes`, `/admin/alertas` | `apps/web/app/admin/` | Páginas de `admin` y `features/admin` | `AdminController`, `MemberJourneyController`, `AdminBillingController` | `User`, `Lead`, `Plan`, `QuestionnaireAlert`, `AdminAccessLog` | `admin-journey.http.test.ts`, `admin-alerts.test.ts`, `admin-recorrido.test.tsx` |
-| Lab | `/admin/lab/**` | Programado para retiro definitivo en `BETA-02A` | Retirado del producto publicado | Programado para retiro en `BETA-02A` | Modelos históricos `Lab*` preservados | Retiro en `BETA-02A` |
 
 ## Redirects que siguen activos
 

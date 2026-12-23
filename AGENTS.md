@@ -30,7 +30,7 @@ El detalle de rutas está en `docs/ROUTE_MAP.md`. La separación de módulos est
 - Perfil: `apps/web/features/profile/`. Lee `GET /journey/intelligence`.
 - Dirección: `apps/web/features/direction/`.
 - Diagnóstico: `apps/web/features/diagnostic/`. IKIGAI: `apps/web/features/ikigai/`.
-- Admin y Lab: `apps/web/features/admin/` y `apps/web/features/lab/`.
+- Admin: `apps/web/features/admin/`. (Lab retirado definitivamente en `BETA-02A`; las tablas `Lab*` se conservan como historial.)
 - Formularios compartidos: `apps/web/components/ui/`. El horario de una actividad vive en `apps/web/components/time/`.
 - Copy de catálogo: `apps/api/src/journey/intervention/presentation-copy.ts`.
 - Reglas de dominio que no se tocan desde una pantalla: `packages/matrix-engine` y `apps/api/src/journey/life/schedule.ts`.

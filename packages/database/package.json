@@ -11,8 +11,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
-    "seed:plans": "tsx prisma/seed-plans.ts",
-    "lab:reset": "tsx src/lab-reset.ts"
+    "seed:plans": "tsx prisma/seed-plans.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

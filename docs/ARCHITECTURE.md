@@ -6,7 +6,7 @@ Esto describe el código que corre con `npm run dev` en `/Users/vittoriogambi/ma
 
 ```text
 apps/web        Next.js. Rutas delgadas en app/. Pantallas en components/.
-apps/api        NestJS. Un módulo por área: auth, diagnostic, journey, ikigai, billing, admin, lab.
+apps/api        NestJS. Un módulo por área: auth, diagnostic, journey, ikigai, billing, notifications, leads, admin.
 packages/database         Prisma, migraciones, seed.
 packages/matrix-engine    Scoring de la Matriz. Congelado.
 packages/experience-engine
@@ -33,7 +33,7 @@ El ciclo de miembros no importa `@mk/matrix-engine`. El diagnóstico sí. Esa fr
 
 **IKIGAI.** Sesión propia, shell propio, motor `@mk/ikigai-engine`. No usa el shell del cuestionario ni el de miembros.
 
-**Admin y Lab.** Lectura operativa en `AdminShell`. El layout de `/admin/lab` redirige a `/admin`. El código de `apps/web/features/lab` y `LabController` siguen. No es una pantalla de miembros.
+**Admin.** Lectura operativa en `AdminShell`. El Lab fue retirado definitivamente en `BETA-02A` (se conservan únicamente las tablas históricas `Lab*` y `packages/matrix-engine` congelado). No es una pantalla de miembros.
 
 ## Rutina habitual y calendario concreto
 
