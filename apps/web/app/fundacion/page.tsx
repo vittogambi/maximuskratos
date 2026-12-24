@@ -3,11 +3,14 @@ import { FundacionEntry } from '@/features/foundation/FundacionEntry';
 
 function FoundationPending() {
   return (
-    <main data-ready="0" style={{ minHeight: '100dvh' }}>
-      <p className="auth-loading" style={{ padding: 24 }}>
-        Preparando tu fundación
-      </p>
-    </main>
+    <main
+      data-ready="0"
+      data-mk-surface="member"
+      style={{
+        minHeight: '100dvh',
+        background: 'var(--mk-canvas, #0c0d10)',
+      }}
+    />
   );
 }
 

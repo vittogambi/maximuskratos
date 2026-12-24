@@ -29,9 +29,32 @@ export function foundationPath(next?: string | null): string {
   return `/fundacion?next=${encodeURIComponent(safe)}`;
 }
 
-export async function readFoundationAccess(token: string | null | undefined): Promise<FoundationAccess> {
+const ACCESS_CACHE_TTL_MS = 15_000;
+let cachedAccess: { token: string; value: FoundationAccess; expiresAt: number } | null = null;
+
+export function invalidateFoundationAccessCache(): void {
+  cachedAccess = null;
+}
+
+export function peekFoundationAccess(token: string | null | undefined): FoundationAccess | null {
+  if (!token || !cachedAccess) return null;
+  if (cachedAccess.token !== token || Date.now() >= cachedAccess.expiresAt) {
+    if (Date.now() >= cachedAccess.expiresAt) cachedAccess = null;
+    return null;
+  }
+  return cachedAccess.value;
+}
+
+export async function readFoundationAccess(
+  token: string | null | undefined,
+  options?: { force?: boolean },
+): Promise<FoundationAccess> {
   if (!token) {
     return { status: 'unauthenticated', allowed: false, confirmed: false };
+  }
+  if (!options?.force) {
+    const cached = peekFoundationAccess(token);
+    if (cached) return cached;
   }
   const webOn = lifeSliceEnabled();
   let response: Response;
@@ -41,13 +64,16 @@ export async function readFoundationAccess(token: string | null | undefined): Pr
     return { status: 'error', allowed: false, confirmed: false };
   }
   if (response.status === 401) {
+    invalidateFoundationAccessCache();
     return { status: 'unauthenticated', allowed: false, confirmed: false };
   }
   if (response.status === 404) {
     if (webOn) return { status: 'mismatch', allowed: false, confirmed: false };
-    return { status: 'off', allowed: true, confirmed: true };
+    const off: FoundationAccess = { status: 'off', allowed: true, confirmed: true };
+    cachedAccess = { token, value: off, expiresAt: Date.now() + ACCESS_CACHE_TTL_MS };
+    return off;
   }
-  if (response.status >= 500) {
+  if (response.status === 429 || response.status >= 500) {
     return { status: 'error', allowed: false, confirmed: false };
   }
   const body = (await response.json().catch(() => ({}))) as {
@@ -56,16 +82,18 @@ export async function readFoundationAccess(token: string | null | undefined): Pr
     confirmed?: boolean;
     code?: string;
   };
+  let result: FoundationAccess;
   if (response.status === 403 || body.code === 'FOUNDATION_REQUIRED' || body.reason === 'foundation') {
-    return { status: 'blocked', allowed: false, confirmed: Boolean(body.confirmed) };
+    result = { status: 'blocked', allowed: false, confirmed: Boolean(body.confirmed) };
+  } else if (body.reason === 'admin') {
+    result = { status: 'admin', allowed: true, confirmed: true };
+  } else if (body.allowed) {
+    result = { status: 'allowed', allowed: true, confirmed: true };
+  } else {
+    result = { status: 'blocked', allowed: false, confirmed: Boolean(body.confirmed) };
   }
-  if (body.reason === 'admin') {
-    return { status: 'admin', allowed: true, confirmed: true };
-  }
-  if (body.allowed) {
-    return { status: 'allowed', allowed: true, confirmed: true };
-  }
-  return { status: 'blocked', allowed: false, confirmed: Boolean(body.confirmed) };
+  cachedAccess = { token, value: result, expiresAt: Date.now() + ACCESS_CACHE_TTL_MS };
+  return result;
 }
 
 function isExplicitWelcome(path: string | null): boolean {
@@ -87,7 +115,7 @@ export async function resolvePostAuthPath(
   if (isAdminRole(user.role)) return base;
   const access = await readFoundationAccess(token);
   if (access.status === 'unauthenticated') return `/login${next ? `?next=${encodeURIComponent(next)}` : ''}`;
-  if (access.status === 'off') return base;
+  if (access.status === 'off' || access.status === 'error' || access.status === 'mismatch') return base;
   if (access.allowed) {
     const explicit = safeNextPath(next);
     if (isExplicitWelcome(explicit)) return explicit as string;

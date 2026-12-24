@@ -104,30 +104,32 @@ export function DirectionalStage({
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const offset = reduced ? 0 : direction * 18;
+  const prevKeyRef = useRef(stageKey);
+  const isSwap = prevKeyRef.current !== stageKey;
+
+  useEffect(() => {
+    if (prevKeyRef.current !== stageKey) {
+      prevKeyRef.current = stageKey;
+      onSceneEnter?.();
+    }
+  }, [stageKey, onSceneEnter]);
+
+  const offset = reduced || !isSwap ? 0 : direction * 12;
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={stageKey}
-        className={className}
-        initial={reduced ? false : { opacity: 1, x: offset }}
-        animate={{ opacity: 1, x: 0 }}
-        exit={reduced ? undefined : { opacity: 1, x: -offset * 0.6 }}
-        transition={{ duration: reduced ? 0 : MK_DURATION.scene, ease: MK_EASE_OUT }}
-        transformTemplate={(_latest, generated) =>
-          generated === 'translateX(0px)' || generated === 'translate3d(0px, 0px, 0px)' || generated === 'none'
-            ? 'none'
-            : generated
-        }
-        onAnimationStart={(definition) => {
-          if (definition && typeof definition === 'object' && 'opacity' in definition && definition.opacity === 1) {
-            onSceneEnter?.();
-          }
-        }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={stageKey}
+      className={className}
+      initial={reduced || !isSwap ? false : { opacity: 0.01, x: offset }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: reduced ? 0 : 0.16, ease: MK_EASE_OUT }}
+      transformTemplate={(_latest, generated) =>
+        generated === 'translateX(0px)' || generated === 'translate3d(0px, 0px, 0px)' || generated === 'none'
+          ? 'none'
+          : generated
+      }
+    >
+      {children}
+    </motion.div>
   );
 }
 
@@ -136,7 +138,7 @@ export function DirectionalStage({
  */
 export function RevealBlock({
   delay = 0,
-  y = 10,
+  y = 6,
   className,
   children,
 }: {
@@ -153,9 +155,9 @@ export function RevealBlock({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={{ opacity: 0.85, y: Math.min(y, 6) }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, delay, ease: MK_EASE_OUT }}
+      transition={{ duration: 0.18, delay: Math.min(delay, 0.06), ease: MK_EASE_OUT }}
     >
       {children}
     </motion.div>

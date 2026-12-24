@@ -21,6 +21,7 @@ import { clearDesignResume } from '@/lib/design-resume';
 import { clearStoredSession } from '@/lib/ikigai-ui/storage';
 import { clearAllWelcomePasses } from '@/lib/welcome';
 import { clearLifeFlights, setLifeSessionScope } from '@/lib/life/life-client';
+import { invalidateFoundationAccessCache } from '@/lib/foundation-access';
 
 const SESSION_ACCOUNT_KEY = 'mk-session-account';
 
@@ -66,6 +67,7 @@ function clearLocalSession(refreshIdRef: React.MutableRefObject<number>) {
   clearAllWelcomePasses();
   setLifeSessionScope(null);
   clearLifeFlights();
+  invalidateFoundationAccessCache();
   window.sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
   try {
     for (let i = window.localStorage.length - 1; i >= 0; i--) {

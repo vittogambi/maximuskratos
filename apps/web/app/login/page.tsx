@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useEffect, useRef, useState } from 'react';
+import { FormEvent, Suspense, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { AuthFooterLink, AuthShell } from '@/features/auth/auth-shell';
 import { PreloadStill } from '@/components/still-picture';
@@ -10,7 +10,7 @@ import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES } from '@/lib/assets';
 import { AuthSubmitButton } from '@/features/auth/auth-submit-button';
 import { PasswordInput } from '@/features/auth/password-input';
 import { LOGIN_INVALID_CREDENTIALS } from '@/lib/auth/auth-errors';
-import { resolvePostAuthPath } from '@/lib/foundation-access';
+import { invalidateFoundationAccessCache, resolvePostAuthPath } from '@/lib/foundation-access';
 import { apiLogin, apiMe } from '@/lib/api';
 import { useRequireGuest } from '@/features/auth/use-require-guest';
 import { setAccessToken } from '@/lib/auth/auth-storage';
@@ -19,20 +19,13 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next');
-  const { refresh, status: authStatus, user } = useAuthSession();
-  const status = useRequireGuest();
+  const { refresh, user } = useAuthSession();
   const submitted = useRef(false);
-
-  useEffect(() => {
-    if (submitted.current) return;
-    if (authStatus === 'authenticated' && user) {
-      void resolvePostAuthPath(user, next).then((path) => router.replace(path));
-    }
-  }, [authStatus, user, router, next]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const status = useRequireGuest({ enabled: !loading && !submitted.current });
 
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : '/register';
 
@@ -43,11 +36,14 @@ function LoginForm() {
     try {
       const data = await apiLogin(email, password);
       submitted.current = true;
+      invalidateFoundationAccessCache();
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
-      router.replace(await resolvePostAuthPath(me, next, data.accessToken));
+      const target = await resolvePostAuthPath(me, next, data.accessToken);
+      router.replace(target);
       return;
     } catch (err) {
+      submitted.current = false;
       const message =
         err instanceof Error ? err.message : LOGIN_INVALID_CREDENTIALS;
       setError(message || LOGIN_INVALID_CREDENTIALS);
@@ -55,12 +51,12 @@ function LoginForm() {
     }
   }
 
-  if (status === 'authenticated' && user) {
+  if (status === 'authenticated' && user && !loading && !submitted.current) {
     return (
-      <AuthShell atmosphere="login" title="Redirigiendo" description="Un momento…">
-        <div className="auth-loading">
+      <AuthShell atmosphere="login" title="Iniciar sesión" description="Continúa donde lo dejaste.">
+        <div className="auth-loading" style={{ minHeight: 160 }}>
           <span className="auth-spinner" aria-hidden />
-          <p>Preparando tu sesión</p>
+          <p>Entrando…</p>
         </div>
       </AuthShell>
     );

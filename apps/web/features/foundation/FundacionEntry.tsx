@@ -7,7 +7,11 @@ import { FoundationV4App } from './FoundationV4App';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { safeNextPath } from '@/lib/auth/auth-redirect';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { readFoundationAccess } from '@/lib/foundation-access';
+import {
+  invalidateFoundationAccessCache,
+  peekFoundationAccess,
+  readFoundationAccess,
+} from '@/lib/foundation-access';
 
 export function FundacionEntry() {
   const router = useRouter();
@@ -29,10 +33,19 @@ export function FundacionEntry() {
       ? rawNext
       : '/semana';
   const { status } = useAuthSession();
-  const [token, setToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<'loading' | 'wizard' | 'leaving' | 'mismatch' | 'error'>('loading');
+  const [token, setToken] = useState<string | null>(() => {
+    const access = getAccessToken();
+    const cached = peekFoundationAccess(access);
+    return access && cached?.status === 'blocked' ? access : null;
+  });
+  const [mode, setMode] = useState<'loading' | 'wizard' | 'leaving' | 'mismatch' | 'error'>(() => {
+    const access = getAccessToken();
+    const cached = peekFoundationAccess(access);
+    return access && cached?.status === 'blocked' ? 'wizard' : 'loading';
+  });
 
   const goConfirmed = useCallback(() => {
+    invalidateFoundationAccessCache();
     setMode('leaving');
     router.replace(confirmedTarget);
   }, [router, confirmedTarget]);
@@ -162,7 +175,7 @@ export function FundacionEntry() {
           display: 'grid',
           placeItems: 'center',
           padding: 24,
-          background: 'var(--mk-canvas, #101113)',
+          background: 'var(--mk-canvas, #0c0d10)',
           color: 'var(--color-text, #f3f0ea)',
         }}
       >
