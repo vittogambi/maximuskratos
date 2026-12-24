@@ -26,7 +26,7 @@ import { HelpSheet } from '@/features/search/HelpSheet';
 import { CalendarExportSheet } from '@/features/week/CalendarExportSheet';
 import styles from '@/components/time/Fundacion.module.css';
 import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
-import type { ActivityType, Incorporation } from '@/lib/life/model';
+import { DAY_LABEL, type ActivityType, type Incorporation } from '@/lib/life/model';
 import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
 import { analyzeWeek, formatMinutes, formatSpanRange, overlapRanges, type ConflictPair } from '@/lib/life/time';
 import { LineSheet, type Draft } from '@/features/week/editor/LineSheet';
@@ -884,7 +884,7 @@ export function SemanaApp() {
           />
         ) : null}
         {surface === 'dated' && template && token ? (
-          <div className={styles.mobilePlanStrip}>
+          <div className={weekLiveStyles.mobilePlanStrip}>
             <PlanWeekStrip
               token={token}
               weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
