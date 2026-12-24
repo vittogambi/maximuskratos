@@ -235,7 +235,7 @@ export function PurposeSheet() {
       sourceHref: '/proposito/hoja',
       sourceExcerpt: row.meaning.trim(),
       origin: { kind: 'PURPOSE_COMPONENT', sourceId: row.component },
-    });
+    }, 'DESIGN');
     router.push('/disenar');
   }
 

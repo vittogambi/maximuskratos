@@ -763,7 +763,7 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       trialWhat: draft?.trialAccepted?.trim() || draft?.trialWhat?.trim(),
       trialDiscover: draft?.questionAccepted?.trim(),
       trialObserve: draft?.observeAccepted?.trim() || draft?.trialObserve?.trim(),
-    });
+    }, 'DESIGN');
     router.push('/disenar');
   }
 

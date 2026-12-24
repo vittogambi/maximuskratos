@@ -64,7 +64,7 @@ export function StepResult({ design, onSaved }: Props) {
     let cancelled = false;
     const token = getAccessToken();
     if (!token) return;
-    void resolveDirectionExploreHandoff(token).then((handoff) => {
+    void resolveDirectionExploreHandoff(token, 'DESIGN').then((handoff) => {
       if (cancelled || !handoff?.trialDiscover?.trim()) return;
       exploreHandoff.current = {
         trialDiscover: handoff.trialDiscover,
