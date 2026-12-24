@@ -342,7 +342,7 @@ export function MasterProfileScreen() {
               />
             ) : (
               <p className={styles.habitualNote}>
-                Explora Mentalidad, Relaciones, Finanzas y Salud física cuando quieras.
+                Mentalidad, Relaciones, Finanzas y Salud física. Empieza por el ámbito que quieras.
               </p>
             )}
 

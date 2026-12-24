@@ -42,7 +42,7 @@ export function DirectionSummary({ direction, shownInHero = false, purposeSheet,
             <p className={styles.subtitle}>
               {workedCount > 0
                 ? `Hoja de propósito: ${workedCount} de ${totalComponents} perspectivas con reflexión.`
-                : 'Herramientas independientes para profundizar tu dirección cuando lo desees.'}
+                : 'Puedes seguir con tu hoja de propósito.'}
             </p>
             <div className={styles.links}>
               <Link href="/proposito" className={styles.goldLink}>

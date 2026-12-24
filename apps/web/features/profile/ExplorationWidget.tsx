@@ -41,7 +41,7 @@ export function ExplorationWidget({
           />
         </div>
         <div className={styles.meta}>
-          <span className={styles.eyebrow}>Exploración de ámbitos</span>
+          <span className={styles.eyebrow}>Autoconocimiento</span>
           <div className={styles.figureRow}>
             <strong className={styles.value}>{settled}</strong>
             <span className={styles.denom}>/ {required}</span>

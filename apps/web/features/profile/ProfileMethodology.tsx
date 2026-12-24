@@ -36,7 +36,10 @@ export function ProfileMethodology({ alignment, depth }: ProfileMethodologyProps
             Dos lecturas guardadas solo se comparan cuando comparten la misma versión y alcance global. Una diferencia entre dos momentos no representa una tendencia.
           </p>
           <p className={styles.text}>
-            IKIGAI funciona de manera independiente. Si una idea te sirve, puedes usarla tú como referencia al escribir tu dirección.
+            Espíritu, Mente y Cuerpo organizan el retrato Human Mastery. Mentalidad, Relaciones, Finanzas y Salud física son los ámbitos de Autoconocimiento.
+          </p>
+          <p className={styles.text}>
+            IKIGAI es una exploración aparte. Tú decides si una idea te sirve al escribir tu dirección.
           </p>
         </div>
       </BottomSheet>

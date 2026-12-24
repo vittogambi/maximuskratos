@@ -329,7 +329,9 @@ export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortrai
         </AnimatePresence>
       </div>
 
-      <p className={styles.caption}>Representación conceptual, no una medición.</p>
+      <p className={styles.caption}>
+        Espíritu, Mente y Cuerpo. No son los cuatro ámbitos de Autoconocimiento.
+      </p>
 
       <BottomSheet open={infoOpen} onOpenChange={setInfoOpen} title="Pilares de Human Mastery">
         <div className={styles.sheetBody}>

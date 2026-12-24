@@ -32,7 +32,9 @@ export function TerritoryOverview({ territories, heading = 'Tus ámbitos', hrefF
               ? 'Sin preguntas'
               : t.coverage.settled === 0
                 ? 'Sin explorar'
-                : `${t.coverage.settled} de ${t.coverage.required}`;
+                : t.coverage.settled >= t.coverage.required
+                  ? `Completado, ${t.coverage.settled} de ${t.coverage.required}`
+                  : `En curso, ${t.coverage.settled} de ${t.coverage.required}`;
           const planSuffix =
             t.activePlans > 0
               ? `${t.activePlans} ${t.activePlans === 1 ? 'plan activo' : 'planes activos'}`
