@@ -1104,7 +1104,10 @@ function TimeGrid({
       const top = Math.max(0, scroller.getBoundingClientRect().top);
       const remaining = Math.round(viewH - top - tabbar - 12);
       const next = Math.max(240, remaining);
-      scroller.style.height = `${next}px`;
+      const prev = parseInt(scroller.style.height || '0', 10);
+      if (Math.abs(next - prev) >= 2) {
+        scroller.style.height = `${next}px`;
+      }
     };
     fit();
     let frame2 = 0;
@@ -1117,14 +1120,12 @@ function TimeGrid({
     if (scroller.parentElement) observer.observe(scroller.parentElement);
     window.addEventListener('resize', fit);
     window.visualViewport?.addEventListener('resize', fit);
-    window.visualViewport?.addEventListener('scroll', fit);
     return () => {
       window.cancelAnimationFrame(frame1);
       window.cancelAnimationFrame(frame2);
       observer.disconnect();
       window.removeEventListener('resize', fit);
       window.visualViewport?.removeEventListener('resize', fit);
-      window.visualViewport?.removeEventListener('scroll', fit);
     };
   }, [weekStart, days]);
 
@@ -1177,39 +1178,6 @@ function TimeGrid({
       scroller.removeEventListener('touchstart', stop);
     };
   }, [weekStart, days, activities, now, todayIso]);
-
-  useEffect(() => {
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    let frame = 0;
-    const apply = () => {
-      frame = 0;
-      const labels = scroller.querySelectorAll<HTMLElement>('[data-block-label]');
-      labels.forEach((label) => {
-        const block = label.parentElement;
-        if (!block) return;
-        const blockTop = block.offsetTop;
-        const blockHeight = block.offsetHeight;
-        const labelHeight = label.offsetHeight;
-        const shift = blockHeight < labelHeight * 2
-          ? 0
-          : Math.min(Math.max(scroller.scrollTop - blockTop, 0), blockHeight - labelHeight);
-        label.style.setProperty('--label-shift', `${shift}px`);
-      });
-    };
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(apply);
-    };
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    apply();
-    return () => {
-      scroller.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [weekStart, days, activities]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -1756,6 +1756,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   position: relative;
   -webkit-overflow-scrolling: touch;
 }
@@ -1845,7 +1846,7 @@
   border-left: 3px solid var(--block-accent, #83abc9);
   border-radius: 9px;
   padding: 6px 8px;
-  overflow: hidden;
+  overflow: clip;
   text-align: left;
   background: color-mix(in srgb, var(--block-accent, #83abc9) 18%, #17191c);
   color: var(--color-text, #f3f0ea);
@@ -1861,7 +1862,8 @@
 }
 
 .block24Label {
-  transform: translateY(var(--label-shift, 0px));
+  position: sticky;
+  top: 6px;
   max-width: 100%;
   display: grid;
   gap: 2px;

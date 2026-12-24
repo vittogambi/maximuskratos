@@ -1116,17 +1116,19 @@ export function LifeHome({
           {isFuture ? (
             <div className={styles.futureBar}>
               <div className={styles.quickGrid}>
+                {pending.length > 0 ? (
+                  <ButtonLink
+                    variant="primary"
+                    size="lg"
+                    block
+                    href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
+                  >
+                    <CalendarPlus size={17} aria-hidden="true" />
+                    <span>Agendar sesión</span>
+                  </ButtonLink>
+                ) : null}
                 <ButtonLink
-                  variant="primary"
-                  size="lg"
-                  block
-                  href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
-                >
-                  <CalendarPlus size={17} aria-hidden="true" />
-                  <span>Agendar sesión</span>
-                </ButtonLink>
-                <ButtonLink
-                  variant="secondary"
+                  variant={pending.length > 0 ? 'secondary' : 'primary'}
                   size="lg"
                   block
                   href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}`}
@@ -1174,15 +1176,17 @@ export function LifeHome({
                 <Plus size={17} aria-hidden="true" />
                 <span>Registrar actividad</span>
               </Button>
-              <ButtonLink
-                variant="secondary"
-                size="lg"
-                block
-                href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
-              >
-                <CalendarPlus size={17} aria-hidden="true" />
-                <span>Agendar sesión</span>
-              </ButtonLink>
+              {pending.length > 0 ? (
+                <ButtonLink
+                  variant="secondary"
+                  size="lg"
+                  block
+                  href={`/semana?vista=reloj&dia=${encodeURIComponent(selectedDate)}&programar=1`}
+                >
+                  <CalendarPlus size={17} aria-hidden="true" />
+                  <span>Agendar sesión</span>
+                </ButtonLink>
+              ) : null}
               <Button
                 variant="secondary"
                 size="lg"
