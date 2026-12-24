@@ -516,6 +516,74 @@ export async function fetchAdminSystem(token: string, signal?: AbortSignal): Pro
   return res.json();
 }
 
+export type BetaInvitationItem = {
+  id: string;
+  email: string;
+  status: 'PENDING' | 'REGISTERED' | 'REVOKED' | 'EXPIRED';
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  memberId: string | null;
+  mailStatus: string | null;
+  mailAt: string | null;
+};
+
+export type BetaInvitationsPage = {
+  page: number;
+  pageSize: number;
+  total: number;
+  items: BetaInvitationItem[];
+};
+
+export async function fetchBetaInvitations(
+  token: string,
+  query: { q?: string; status?: string; page?: number },
+): Promise<BetaInvitationsPage> {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.status) params.set('status', query.status);
+  if (query.page) params.set('page', String(query.page));
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/beta-invitations?${params.toString()}`, {
+    headers: headers(token),
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json();
+}
+
+export async function authorizeBetaInvitation(token: string, email: string) {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/beta-invitations`, {
+    method: 'POST',
+    headers: { ...headers(token), 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json() as Promise<{ status: string; mailStatus: string | null; memberId: string | null }>;
+}
+
+export async function revokeBetaInvitation(token: string, id: string) {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/beta-invitations/${encodeURIComponent(id)}/revoke`, {
+    method: 'POST',
+    headers: headers(token),
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json();
+}
+
+export async function reissueBetaInvitation(token: string, id: string) {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/beta-invitations/${encodeURIComponent(id)}/reissue`, {
+    method: 'POST',
+    headers: headers(token),
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json() as Promise<{ mailStatus: string | null }>;
+}
+
 export async function triggerMemberPasswordReset(
   token: string,
   userId: string,

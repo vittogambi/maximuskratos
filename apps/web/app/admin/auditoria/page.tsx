@@ -27,6 +27,7 @@ const ACTION_OPTIONS = [
   { value: 'catalog_plan_create', label: 'Plan creado en catálogo' },
   { value: 'catalog_plan_update', label: 'Catálogo actualizado' },
   { value: 'billing_settings_update', label: 'Período de prueba actualizado' },
+  { value: 'beta_invitation', label: 'Acceso beta' },
 ];
 
 export default function AdminAuditoriaPage() {
