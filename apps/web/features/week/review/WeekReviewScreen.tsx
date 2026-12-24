@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
+import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { weekPeriodLabel } from '@/lib/dashboard-next';
@@ -67,6 +68,8 @@ export function WeekReviewScreen() {
   const [recordsError, setRecordsError] = useState<string | null>(null);
   const [showAdjustPanel, setShowAdjustPanel] = useState(false);
   const reviewDraftDirtyRef = useRef(false);
+  const [reviewDirty, setReviewDirty] = useState(false);
+  useLeaveGuard(reviewDirty);
   const recordsReqRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -211,6 +214,7 @@ export function WeekReviewScreen() {
     if (!token || !viewedWeek || !weekEnd) return;
     const reqId = ++recordsReqRef.current;
     reviewDraftDirtyRef.current = false;
+    setReviewDirty(false);
     setRecordsLoading(true);
     setRecordsError(null);
     Promise.all([
@@ -282,6 +286,7 @@ export function WeekReviewScreen() {
       });
       if (res.ok && res.review) {
         reviewDraftDirtyRef.current = false;
+    setReviewDirty(false);
         setLifeReview(res.review);
         setReviewSavedMsg('Revisión guardada.');
       } else {
@@ -574,14 +579,11 @@ export function WeekReviewScreen() {
                   </li>
                 ))}
               </ul>
-              <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--color-text-muted)' }}>
-                Sin registro no significa incumplimiento.
-              </p>
             </>
           ) : (
             <div style={{ display: 'grid', gap: '6px' }}>
               <h2 style={{ margin: 0, fontSize: '18px', color: '#f3f0ea' }}>
-                {isFutureWeek ? 'Esta semana todavía no comienza.' : 'Aún no has registrado actividades esta semana.'}
+                {isFutureWeek ? 'Esta semana todavía no comienza.' : 'Todavía no registraste actividades esta semana.'}
               </h2>
             </div>
           )}
@@ -633,9 +635,6 @@ export function WeekReviewScreen() {
                 <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>No realizadas</span>
               </div>
             </div>
-            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-              Sin registro no significa incumplimiento.
-            </p>
             {unlinkedLogs.length > 0 ? (
               <div
                 style={{
@@ -807,6 +806,7 @@ export function WeekReviewScreen() {
                 value={reviewNote}
                 onChange={(event) => {
                   reviewDraftDirtyRef.current = true;
+                  setReviewDirty(true);
                   setReviewNote(event.target.value);
                 }}
                 style={{
@@ -831,10 +831,10 @@ export function WeekReviewScreen() {
             </span>
             {(
               [
-                { value: 'KEEP', label: 'Mantener mi organización', desc: '' },
-                { value: 'ADJUST_NEXT_WEEK', label: 'Ajustar la próxima semana', desc: 'Cambia solo las fechas de la próxima semana.' },
-                { value: 'ADJUST_ROUTINE', label: 'Cambiar mi rutina', desc: 'Cambia la rutina habitual, no solo una semana.' },
-                { value: 'NO_CHANGE', label: 'No cambiar nada por ahora', desc: '' },
+                { value: 'KEEP', label: 'Mantener mi organización', desc: 'Conserva tu rutina y horarios para la próxima semana.' },
+                { value: 'ADJUST_NEXT_WEEK', label: 'Ajustar la próxima semana', desc: 'Cambia solo las fechas de la próxima semana sin alterar tu rutina habitual.' },
+                { value: 'ADJUST_ROUTINE', label: 'Modificar mi rutina', desc: 'Actualiza tus horarios habituales para las próximas semanas.' },
+                { value: 'NO_CHANGE', label: 'Solo guardar mi reflexión', desc: 'Guarda tus notas sin cambiar tu rutina ni la próxima semana.' },
               ] as const
             ).map((opt) => {
               const active = reviewDecision === opt.value;
@@ -846,6 +846,7 @@ export function WeekReviewScreen() {
                   aria-checked={active}
                   onClick={() => {
                     reviewDraftDirtyRef.current = true;
+                    setReviewDirty(true);
                     setReviewDecision(opt.value);
                   }}
                   style={{
