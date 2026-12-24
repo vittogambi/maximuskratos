@@ -44,6 +44,9 @@ export function PlanWeekStrip({
   onSelectPlan,
   onClearPlan,
   onChanged,
+  sharedPlacements,
+  sharedLoading,
+  onReloadPlacements,
 }: {
   token: string;
   weekStart: string;
@@ -53,8 +56,12 @@ export function PlanWeekStrip({
   onSelectPlan: (planId: string) => void;
   onClearPlan: () => void;
   onChanged?: () => void;
+  sharedPlacements?: PlanPlacementsWeekDto | null;
+  sharedLoading?: boolean;
+  onReloadPlacements?: () => void;
 }) {
-  const [data, setData] = useState<PlanPlacementsWeekDto | null>(null);
+  const [localData, setLocalData] = useState<PlanPlacementsWeekDto | null>(null);
+  const data = sharedPlacements !== undefined ? sharedPlacements : localData;
   const [calendarRecords, setCalendarRecords] = useState<CalendarPayload['records']>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -63,24 +70,30 @@ export function PlanWeekStrip({
   const [editing, setEditing] = useState<EditingTarget | null>(null);
   const [slotValue, setSlotValue] = useState<SlotSelection>(null);
 
+  const usesShared = sharedPlacements !== undefined;
   const reload = useCallback(async () => {
     if (!token || !weekStart) return;
     setLoading(true);
     try {
-      const [res, calendar] = await Promise.all([
-        fetchPlanPlacements(token, weekStart, planFilterId),
-        journeyCalendar(token, undefined, weekStart).catch(() => null),
-      ]);
-      setData(res);
+      const calendar = await journeyCalendar(token, undefined, weekStart).catch(() => null);
+      if (!usesShared) {
+        const res = await fetchPlanPlacements(token, weekStart, planFilterId);
+        setLocalData(res);
+      }
       setCalendarRecords(calendar && calendar.weekStart === weekStart ? calendar.records : []);
     } finally {
       setLoading(false);
     }
-  }, [token, weekStart, planFilterId]);
+  }, [token, weekStart, planFilterId, usesShared]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  const refreshAfterWrite = useCallback(async () => {
+    if (onReloadPlacements) onReloadPlacements();
+    await reload();
+  }, [onReloadPlacements, reload]);
 
   const otherPlacements = useMemo(() => {
     if (!data || !editing) return [];
@@ -101,7 +114,7 @@ export function PlanWeekStrip({
     return list;
   }, [data, editing]);
 
-  if (!data && !loading) return null;
+  if (!data && !(sharedLoading ?? loading)) return null;
 
   if (planFilterId && data?.planNotFound) {
     return (
@@ -209,7 +222,7 @@ export function PlanWeekStrip({
     }
     setEditing(null);
     setFeedback(`Sesión agendada para ${DAY_LABEL[slotValue.day].toLowerCase()} a las ${slotValue.start}.`);
-    await reload();
+    await refreshAfterWrite();
     onChanged?.();
   }
 
@@ -231,7 +244,7 @@ export function PlanWeekStrip({
     }
     setEditing(null);
     setFeedback('Horario quitado. La acción queda flexible para esta semana.');
-    await reload();
+    await refreshAfterWrite();
     onChanged?.();
   }
 
@@ -260,7 +273,7 @@ export function PlanWeekStrip({
         expectedRevision: expectedRevisionOf(target),
       });
       setFeedback(`Registraste «${briefActionTitle(action.title)}» como realizada.`);
-      await reload();
+      await refreshAfterWrite();
       onChanged?.();
     } catch {
       setFeedback('No pudimos guardar el registro. Inténtalo de nuevo.');
