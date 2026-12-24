@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Contrast, Minus } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -17,6 +17,7 @@ import {
   type PlanSummary,
 } from '@/lib/journey-api';
 import { addIsoDays, longCivilDay, santiagoToday, shortWeekRange } from '@/lib/life/life-week';
+import { isoToCivilDay } from '@/features/memory/memory-events';
 import { LINK_OPTIONS } from '@/lib/plan-design';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
@@ -65,13 +66,26 @@ function RowChevron() {
   return <ChevronRight size={20} className={styles.chevron} aria-hidden="true" />;
 }
 
+function reviewCivilDay(reviewAt: string | null | undefined): string | null {
+  return isoToCivilDay(reviewAt ?? null);
+}
+
+function recordStatusLabel(status?: string | null): string {
+  if (status === 'DONE') return 'Realizada';
+  if (status === 'PARTIAL') return 'Parcial';
+  if (status === 'SKIPPED') return 'No realizada';
+  if (status === 'NOT_APPLICABLE') return 'No correspondía';
+  return 'Sin registro';
+}
+
 function primaryAction(summary: PlanSummary, todayIso: string) {
   const stage = summary.stage;
   if (stage === 'PREPARING') return { label: 'Continuar diseño', href: `/disenar/${summary.id}` };
   if (stage === 'PAUSED') return { label: 'Retomar el plan', action: 'resume' as const };
   if (stage === 'CLOSED') return { label: 'Ver historial', href: '/memoria' };
   if (stage === 'ACTIVE' || stage === 'MAINTENANCE') {
-    const reviewDue = Boolean(summary.reviewAt && todayIso >= summary.reviewAt.slice(0, 10));
+    const reviewDay = reviewCivilDay(summary.reviewAt);
+    const reviewDue = Boolean(reviewDay && todayIso >= reviewDay);
     return reviewDue
       ? { label: 'Revisar mi avance', href: `/semana/revision?planId=${summary.id}` }
       : { label: 'Organizar mis acciones', href: `/semana?planId=${summary.id}` };
@@ -85,9 +99,12 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorFocus, setEditorFocus] = useState<'evidence' | 'general'>('general');
-  const [toolsOpen, setToolsOpen] = useState(true);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [actionLinks, setActionLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [planReflections, setPlanReflections] = useState<DailyReflectionDto[]>([]);
+  const [reflectionsState, setReflectionsState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
   const [reflectionOpen, setReflectionOpen] = useState(false);
   const [recordTarget, setRecordTarget] = useState<RecordTargetAction | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() => santiagoToday());
@@ -96,6 +113,9 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [summaryBump, setSummaryBump] = useState(0);
   const todayIso = calendar?.today ?? santiagoToday();
   const initializedDateRef = useRef(false);
+  const calendarReq = useRef(0);
+  const summaryDaysReq = useRef(0);
+  const reflectionsReq = useRef(0);
 
   useEffect(() => {
     if (calendar?.today && !initializedDateRef.current) {
@@ -110,34 +130,43 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   useEffect(() => {
     const token = getAccessToken();
     if (!token) return;
-    let cancelled = false;
+    const request = ++calendarReq.current;
+    setCalendarError(null);
     void journeyCalendar(token, undefined, activeWeekStart)
       .then((cal) => {
-        if (!cancelled) setCalendar(cal);
+        if (request !== calendarReq.current) return;
+        setCalendar(cal);
       })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [activeWeekStart, summaryBump]);
+      .catch(() => {
+        if (request !== calendarReq.current) return;
+        setCalendarError('No pudimos cargar la agenda de esta semana.');
+      });
+  }, [activeWeekStart, summaryBump, planId]);
+
+  const summaryBoundsKey = calView === 'month'
+    ? `${monthGridBoundsFor(selectedDate).from}:${monthGridBoundsFor(selectedDate).to}`
+    : `${weekBoundsFor(selectedDate).weekStart}`;
 
   useEffect(() => {
     const token = getAccessToken();
     if (!token) return;
-    let cancelled = false;
+    const request = ++summaryDaysReq.current;
     const bounds = calView === 'month' ? monthGridBoundsFor(selectedDate) : weekBoundsFor(selectedDate);
-    void fetchCalendarSummary(token, { from: bounds.from, to: bounds.to, planId }).then((res) => {
-      if (cancelled || !res) return;
-      setPlanSummaries((prev) => {
-        const next = { ...prev };
-        for (const row of res.days) next[row.date] = row;
-        return next;
+    void fetchCalendarSummary(token, { from: bounds.from, to: bounds.to, planId })
+      .then((res) => {
+        if (request !== summaryDaysReq.current || !res) return;
+        setSummaryError(null);
+        setPlanSummaries((prev) => {
+          const next = { ...prev };
+          for (const row of res.days) next[row.date] = row;
+          return next;
+        });
+      })
+      .catch(() => {
+        if (request !== summaryDaysReq.current) return;
+        setSummaryError('No pudimos cargar el resumen de estos días.');
       });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedDate, calView, planId, summaryBump]);
+  }, [summaryBoundsKey, calView, planId, summaryBump]);
   const toolsPanelId = useId();
   const [resuming, setResuming] = useState(false);
   const [pausing, setPausing] = useState(false);
@@ -150,7 +179,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const latest = useRef(0);
 
-  const reload = useCallback(() => {
+  const reload = useCallback((opts?: { keepVisible?: boolean }) => {
     const token = getAccessToken();
     if (!token) {
       setError('Inicia sesión para ver este plan.');
@@ -160,41 +189,57 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
     setError(null);
     const request = latest.current + 1;
     latest.current = request;
-    void Promise.all([
-      fetchPlanSummary(token, planId),
-      journeyCalendar(token).catch(() => null),
-    ])
-      .then(([row, cal]) => {
+    void fetchPlanSummary(token, planId)
+      .then((row) => {
         if (request !== latest.current) return;
         setSummary(row);
-        if (cal) setCalendar(cal);
       })
       .catch(() => {
         if (request !== latest.current) return;
-        setSummary(null);
+        if (!opts?.keepVisible) setSummary(null);
         setError('No pudimos cargar este plan. Inténtalo nuevamente.');
       });
   }, [planId]);
 
-  useEffect(() => {
-    setSummary(null);
-    setError(null);
-    reload();
+  const loadReflections = useCallback(() => {
     const token = getAccessToken();
     if (!token) return;
-    let cancelled = false;
+    const request = ++reflectionsReq.current;
+    setReflectionsState((current) => (current === 'ok' ? 'ok' : 'loading'));
     void fetchDailyReflections(token)
       .then((rows) => {
-        if (cancelled) return;
+        if (request !== reflectionsReq.current) return;
         setPlanReflections(rows);
+        setReflectionsState('ok');
       })
       .catch(() => {
-        if (!cancelled) setPlanReflections([]);
+        if (request !== reflectionsReq.current) return;
+        setReflectionsState('error');
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [reload, planId]);
+  }, []);
+
+  useEffect(() => {
+    setSummary(null);
+    setCalendar(null);
+    setError(null);
+    setCalendarError(null);
+    setSummaryError(null);
+    setPlanReflections([]);
+    setReflectionsState('loading');
+    setActionLinks([]);
+    setRecordTarget(null);
+    setReflectionOpen(false);
+    setEditorOpen(false);
+    setPauseOpen(false);
+    setCloseOpen(false);
+    setCloseNote('');
+    setMessage(null);
+    setPlanSummaries({});
+    setSelectedDate(santiagoToday());
+    initializedDateRef.current = false;
+    reload();
+    loadReflections();
+  }, [reload, loadReflections, planId]);
 
   if (error && !summary) {
     return (
@@ -203,7 +248,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         <MemberNote
           tone="error"
           actions={(
-            <Button variant="primary" onClick={reload}>
+            <Button variant="primary" onClick={() => reload()}>
               Reintentar
             </Button>
           )}
@@ -253,18 +298,14 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       .filter((r) => ids.has(r.actionId) && r.day >= weekStart && r.day <= weekEnd && r.status !== 'PENDING')
       .sort((a, b) => a.day.localeCompare(b.day));
   };
-  const leadRecurringAction =
-    [...designedActions].sort((a, b) => (b.occasionsPerWeek ?? 1) - (a.occasionsPerWeek ?? 1))[0] ?? null;
-  const secondaryWeekActions = leadRecurringAction
-    ? designedActions.filter((a) => a.id !== leadRecurringAction.id)
-    : [];
+  const canRecordSelectedDay = selectedDate <= todayIso;
+  const recordDay = canRecordSelectedDay ? selectedDate : null;
   const showLogro =
     (stage === 'ACTIVE' || stage === 'MAINTENANCE')
     && !exploring
     && Boolean(summary.outcomeContractComplete && summary.outcomeCriterion?.trim());
-  const checkLabel = summary.outcomeContract?.checkAt
-    ? civilDayLabel(summary.outcomeContract.checkAt)
-    : null;
+  const checkDay = isoToCivilDay(summary.outcomeContract?.checkAt ?? null);
+  const checkLabel = checkDay ? civilDayLabel(checkDay) : null;
   const pendingFields = contractMeta.pendingFields ?? [];
   const onlyEvidencePending =
     contractIncomplete && pendingFields.length === 1 && pendingFields[0] === 'EVIDENCE';
@@ -289,23 +330,41 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
 
   return (
     <div className="mk-plans-wrap mk-plans-detail">
-      <Link href="/planes" className="mk-mx__textlink mk-plans-back">Tus planes</Link>
+      <Link href="/planes" className="mk-mx__textlink mk-plans-back">Mis planes</Link>
       <header className="mk-plans-detail__head">
         <p className="mk-plans-card__top">
           <span className="mk-plans-card__eyebrow">{territoryDisplayLabel(summary.territory)}</span>
           <span className={styles.badges}>
-            <span className={exploring ? styles.modeExplore : styles.modeResult}>
-              {exploring ? 'Exploración' : 'Resultado'}
-            </span>
             <span className="mk-mx__state" data-tone={planStageTone(stage ?? '')}>{planStageLabel(stage)}</span>
           </span>
         </p>
         <h1 className="mk-plans-detail__title">{summary.title}</h1>
+        {summary.load ? <p className="mk-plans-meta-label">{dedicationLine(summary.load)}</p> : null}
+        {summary.reviewAt && !closed ? (
+          <p className="mk-plans-meta-label">
+            Próxima revisión: {civilDayLabel(reviewCivilDay(summary.reviewAt) ?? '') || reviewCivilDay(summary.reviewAt)}
+          </p>
+        ) : null}
         {summary.whyItMatters ? (
-          <div className="mk-plans-motivo">
-            <p className="mk-plans-meta-label">Por qué te importa</p>
+          <details className="mk-plans-fold">
+            <summary className="mk-plans-fold__summary">Por qué importa</summary>
             <p className="mk-plans-body">{summary.whyItMatters}</p>
-          </div>
+          </details>
+        ) : null}
+        {error && summary ? (
+          <MemberNote tone="error" actions={<Button onClick={() => reload({ keepVisible: true })}>Reintentar</Button>}>
+            <p>{error}</p>
+          </MemberNote>
+        ) : null}
+        {calendarError ? (
+          <MemberNote tone="warning" actions={<Button onClick={() => setSummaryBump((n) => n + 1)}>Reintentar agenda</Button>}>
+            <p>{calendarError}</p>
+          </MemberNote>
+        ) : null}
+        {summaryError ? (
+          <MemberNote tone="warning">
+            <p>{summaryError}</p>
+          </MemberNote>
         ) : null}
         {primary?.href ? (
           <ButtonLink variant="primary" href={primary.href}>
@@ -323,7 +382,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               void transitionPlanStage(token, planId, { toStage: 'ACTIVE', reason: 'RETURN' })
                 .then(() => {
                   invalidatePlansListCache();
-                  reload();
+                  reload({ keepVisible: true });
                 })
                 .catch(() => setMessage('No pudimos retomar el plan. Inténtalo nuevamente.'))
                 .finally(() => setResuming(false));
@@ -365,308 +424,101 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               No disponemos de planificación histórica para esa semana.
             </p>
           ) : null}
-          {leadRecurringAction ? (() => {
-            const recs = weekRecordsFor(leadRecurringAction.id);
-            const planned = Math.max(1, leadRecurringAction.occasionsPerWeek ?? 1);
-            const doneCount = recs.filter((r) => r.status === 'DONE').length;
-            const partialCount = recs.filter((r) => r.status === 'PARTIAL').length;
-            const skippedCount = recs.filter((r) => r.status === 'SKIPPED').length;
-            return (
-              <div className={styles.weekActionBlock}>
-                <p className={styles.weekActionTitle}>{leadRecurringAction.title}</p>
-                {planned === 1 ? (() => {
-                  const rec = recs[0];
-                  const occKey = (rec as { occurrenceKey?: string } | undefined)?.occurrenceKey;
-                  const st = rec?.status;
-                  const label =
-                    st === 'DONE'
-                      ? 'Realizada'
-                      : st === 'PARTIAL'
-                        ? 'Parcial'
-                        : st === 'SKIPPED'
-                          ? 'No realizada'
-                          : st === 'NOT_APPLICABLE'
-                            ? 'No correspondía'
-                            : 'Sin registro';
-                  return (
-                    <button
-                      type="button"
-                      disabled={isFuturePreview}
-                      className={`${styles.sessionCard} ${st === 'DONE' ? styles.sessionDone : ''} ${st === 'PARTIAL' ? styles.sessionPartial : ''}`}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        width: '100%',
-                        padding: '12px 14px',
-                        minHeight: 52,
-                        textAlign: 'left',
-                      }}
-                      onClick={() => {
-                        if (isFuturePreview) return;
-                        setRecordTarget({
-                          actionId: leadRecurringAction.id,
-                          planId,
-                          title: leadRecurringAction.title,
-                          territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                          day: rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
-                          occurrenceKey: occKey,
-                          doneWhen: leadRecurringAction.doneWhen,
-                          currentStatus: rec?.status,
-                          currentNote: rec?.note,
-                          currentRevision: typeof rec?.revision === 'number' ? rec.revision : null,
-                        });
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                        <span className={styles.sessionIcon} aria-hidden="true">
-                          {st === 'DONE' ? (
-                            <Check size={16} strokeWidth={2.5} />
-                          ) : st === 'PARTIAL' ? (
-                            <Contrast size={16} />
-                          ) : st === 'SKIPPED' || st === 'NOT_APPLICABLE' ? (
-                            <Minus size={15} />
-                          ) : (
-                            <Circle size={15} />
-                          )}
-                        </span>
-                        <span>
-                          <strong className={styles.sessionNum} style={{ display: 'block' }}>
-                            {rec?.day ? `${longCivilDay(rec.day)}` : 'Sesión de la semana'}
-                          </strong>
-                          <span className={styles.sessionState}>{label}</span>
-                        </span>
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </button>
-                  );
-                })() : planned <= 4 ? (
-                  <div className={styles.sessionGrid} role="group" aria-label={`Sesiones de ${leadRecurringAction.title}`}>
-                    {Array.from({ length: planned }, (_, idx) => {
-                      const rec = recs[idx];
-                      const occKey = (rec as { occurrenceKey?: string } | undefined)?.occurrenceKey;
-                      const st = rec?.status;
-                      const label =
-                        st === 'DONE'
-                          ? 'Realizada'
-                          : st === 'PARTIAL'
-                            ? 'Parcial'
-                            : st === 'SKIPPED'
-                              ? 'No realizada'
-                              : st === 'NOT_APPLICABLE'
-                                ? 'No correspondía'
-                                : 'Sin registro';
-                      const targetDay = rec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso);
-                      const usedKeysOnTargetDay = new Set(
-                        recs
-                          .filter((r) => r.day === targetDay)
-                          .map((r) => (r as { occurrenceKey?: string }).occurrenceKey || 'default'),
-                      );
-                      const nextFreeKey = (() => {
-                        if (!usedKeysOnTargetDay.has('default')) return 'default';
-                        for (let slot = 2; slot <= Math.max(planned + 2, 10); slot += 1) {
-                          const candidate = `slot-${slot}`;
-                          if (!usedKeysOnTargetDay.has(candidate)) return candidate;
-                        }
-                        return `slot-${idx + 1}`;
-                      })();
-                      const shortDayText = rec?.day
-                        ? `${longCivilDay(rec.day).slice(0, 3)} ${Number(rec.day.slice(8))}`
-                        : null;
-                      return (
-                        <button
-                          key={rec?.id ?? `slot-${idx}`}
-                          type="button"
-                          disabled={isFuturePreview}
-                          aria-label={`Sesión ${idx + 1}${rec?.day ? `, ${longCivilDay(rec.day)}` : ''}, ${label}`}
-                          className={`${styles.sessionCard} ${st === 'DONE' ? styles.sessionDone : ''} ${st === 'PARTIAL' ? styles.sessionPartial : ''}`}
-                          onClick={() => {
-                            if (isFuturePreview) return;
-                            setRecordTarget({
-                              actionId: leadRecurringAction.id,
-                              planId,
-                              title: leadRecurringAction.title,
-                              territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                              day: targetDay,
-                              occurrenceKey: occKey ?? nextFreeKey,
-                              doneWhen: leadRecurringAction.doneWhen,
-                              currentStatus: rec?.status,
-                              currentNote: rec?.note,
-                              currentRevision: typeof rec?.revision === 'number' ? rec.revision : null,
-                            });
-                          }}
-                        >
-                          <span className={styles.sessionIcon} aria-hidden="true">
-                            {st === 'DONE' ? (
-                              <Check size={16} strokeWidth={2.5} />
-                            ) : st === 'PARTIAL' ? (
-                              <Contrast size={16} />
-                            ) : st === 'SKIPPED' || st === 'NOT_APPLICABLE' ? (
-                              <Minus size={15} />
-                            ) : (
-                              <Circle size={15} />
-                            )}
-                          </span>
-                          <strong className={styles.sessionNum}>{`Sesión ${idx + 1}`}</strong>
-                          {shortDayText ? (
-                            <span style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)', lineHeight: 1.1 }}>
-                              {shortDayText}
-                            </span>
-                          ) : null}
-                          <span className={styles.sessionState}>{label}</span>
-                        </button>
-                      );
-                    })}
+          <ul className={styles.actionList}>
+            {designedActions.map((act) => {
+              const recs = weekRecordsFor(act.id);
+              const dayRecs = recs.filter((row) => row.day === selectedDate);
+              const planned = Math.max(1, act.occasionsPerWeek ?? 1);
+              const doneCount = recs.filter((row) => row.status === 'DONE').length;
+              const partialCount = recs.filter((row) => row.status === 'PARTIAL').length;
+              const linked = actionLinks.find((link) => link.planActionId === act.id);
+              return (
+                <li key={act.id} className={styles.actionItem}>
+                  <div className={styles.actionHead}>
+                    <p className={styles.weekActionTitle}>{briefActionTitle(act.title)}</p>
+                    <p className={styles.weekSummaryLine}>
+                      {[
+                        `${planned} ${planned === 1 ? 'vez' : 'veces'} por semana`,
+                        act.minutesPerOccasion ? `${act.minutesPerOccasion} min` : null,
+                        `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}`,
+                        partialCount ? `${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : null,
+                        linked ? `Vinculada con ${linked.lifeActivityTitle}` : null,
+                      ].filter(Boolean).join(', ')}
+                    </p>
                   </div>
-                ) : (
-                  <details className={styles.manySessions}>
-                    <summary className={styles.manySummary}>
-                      {`${doneCount} realizadas, ${partialCount} parciales, ${Math.max(0, planned - recs.length)} sin registro de ${planned} previstas`}
-                    </summary>
-                    <ul className={styles.manyList}>
-                      {recs.map((rec, i) => (
-                        <li key={`${rec.id}-${i}`} className={styles.manyItem}>
-                          <span>{longCivilDay(rec.day)}</span>
-                          <span>
-                            {rec.status === 'DONE'
-                              ? 'Realizada'
-                              : rec.status === 'PARTIAL'
-                                ? 'Parcial'
-                                : rec.status === 'SKIPPED'
-                                  ? 'No realizada'
-                                  : 'No correspondía'}
-                          </span>
+                  {dayRecs.length > 0 ? (
+                    <ul className={styles.dayRecords}>
+                      {dayRecs.map((rec) => (
+                        <li key={rec.id}>
+                          <button
+                            type="button"
+                            className={styles.sessionCard}
+                            disabled={!canRecordSelectedDay}
+                            aria-label={`${briefActionTitle(act.title)}, ${longCivilDay(rec.day)}, ${recordStatusLabel(rec.status)}`}
+                            onClick={() => {
+                              if (!canRecordSelectedDay) return;
+                              setRecordTarget({
+                                actionId: act.id,
+                                planId,
+                                title: briefActionTitle(act.title),
+                                territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
+                                day: rec.day,
+                                occurrenceKey: (rec as { occurrenceKey?: string }).occurrenceKey,
+                                doneWhen: act.doneWhen,
+                                currentStatus: rec.status,
+                                currentNote: rec.note,
+                                currentRevision: typeof rec.revision === 'number' ? rec.revision : null,
+                              });
+                            }}
+                          >
+                            <span className={styles.sessionState}>{recordStatusLabel(rec.status)}</span>
+                            <span>{longCivilDay(rec.day)}</span>
+                          </button>
                         </li>
                       ))}
                     </ul>
+                  ) : (
+                    <p className={styles.weekSummaryLine}>
+                      {canRecordSelectedDay
+                        ? `Sin registro el ${longCivilDay(selectedDate)}.`
+                        : 'Este día todavía no se puede registrar.'}
+                    </p>
+                  )}
+                  {canRecordSelectedDay && dayRecs.length < planned ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        if (!recordDay) return;
+                        setRecordTarget({
+                          actionId: act.id,
+                          planId,
+                          title: briefActionTitle(act.title),
+                          territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
+                          day: recordDay,
+                          doneWhen: act.doneWhen,
+                        });
+                      }}
+                    >
+                      {selectedDate === todayIso ? 'Registrar hoy' : 'Registrar en el día seleccionado'}
+                    </Button>
+                  ) : null}
+                  <details className="mk-plans-criterion">
+                    <summary>Cómo sabrás que la has completado</summary>
+                    {act.cue ? <p className="mk-plans-body">Cuándo realizarla: {act.cue}</p> : null}
+                    <p className="mk-plans-body">{act.doneWhen}</p>
+                    {act.minimum ? <p className="mk-plans-body">Si tienes menos tiempo: {act.minimum}</p> : null}
                   </details>
-                )}
-                <p className={styles.weekSummaryLine}>
-                  {doneCount + partialCount + skippedCount > 0
-                    ? [
-                        doneCount > 0 ? `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}` : null,
-                        partialCount > 0 ? `${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : null,
-                        skippedCount > 0 ? `${skippedCount} ${skippedCount === 1 ? 'no realizada' : 'no realizadas'}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')
-                    : 'Sin registros todavía esta semana.'}
-                </p>
-              </div>
-            );
-          })() : null}
-
-          {secondaryWeekActions.length > 0 ? (
-            <ul className={styles.secondaryActions}>
-              {secondaryWeekActions.map((act) => {
-                const recs = weekRecordsFor(act.id);
-                const latestRec = recs[recs.length - 1];
-                return (
-                  <li key={act.id} className={styles.secondaryRow}>
-                    <div className={styles.secondaryMeta}>
-                      <span className={styles.secondaryTitle}>{`También: ${act.title}`}</span>
-                      <span className={styles.secondaryState}>
-                        {latestRec?.status === 'DONE'
-                          ? 'Realizada'
-                          : latestRec?.status === 'PARTIAL'
-                            ? 'Parcial'
-                            : latestRec?.status === 'SKIPPED'
-                              ? 'No realizada'
-                              : 'Sin registro esta semana'}
-                      </span>
-                    </div>
-                    <span className={styles.secondaryAction}>
-                      <Button
-                        variant="ghost"
-                        disabled={isFuturePreview}
-                        onClick={() => {
-                          if (isFuturePreview) return;
-                          setRecordTarget({
-                            actionId: act.id,
-                            planId,
-                            title: act.title,
-                            territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                            day: latestRec?.day ?? (selectedDate <= todayIso ? selectedDate : todayIso),
-                            occurrenceKey: (latestRec as { occurrenceKey?: string } | undefined)?.occurrenceKey,
-                            doneWhen: act.doneWhen,
-                            currentStatus: latestRec?.status,
-                            currentNote: latestRec?.note,
-                            currentRevision: typeof latestRec?.revision === 'number' ? latestRec.revision : null,
-                          });
-                        }}
-                      >
-                        Registrar
-                      </Button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          <ButtonLink variant="secondary" href={`/semana?planId=${planId}`}>
+            Ir a Semana
+          </ButtonLink>
         </section>
       ) : null}
 
-      <section className="mk-mx-surface mk-plans-block mk-plans-block--summary">
-        <h2 className="mk-plans-section-title">{exploring ? 'Lo que exploras' : 'Mi resultado'}</h2>
-        <p className="mk-plans-lead">{summary.outcome}</p>
-        {summary.outcomeCriterion && summary.outcomeCriterion.trim().toLowerCase() !== summary.outcome.trim().toLowerCase() ? (
-          <p className="mk-plans-body">{exploring ? 'Quieres saber: ' : 'Lo reconocerás cuando: '}{summary.outcomeCriterion}</p>
-        ) : null}
-        {(checkLabel || summary.evidenceHint?.trim()) ? (
-          <p className="mk-plans-meta-label">
-            {[checkLabel ? `Comprobación: ${checkLabel}` : null, summary.evidenceHint?.trim() ? `Evidencia: ${summary.evidenceHint.trim()}` : null].filter(Boolean).join('. ')}
-          </p>
-        ) : null}
-        {!exploring ? (
-          <p className={styles.evidenceDistinction}>
-            {summary.stage === 'CLOSED' && summary.observedEvidence?.trim()
-              ? 'Resultado cerrado con tu evidencia registrada.'
-              : 'Resultado aún sin comprobar. La ejecución de acciones no confirma por sí sola el resultado.'}
-          </p>
-        ) : null}
-        {canEditOutcome && !editorOpen ? (
-          contractIncomplete ? (
-            <div className={styles.inlineAction}>
-              <Button
-                variant="secondary"
-                block
-                onClick={() => openOutcomeEditor(onlyEvidencePending ? 'evidence' : 'general')}
-              >
-                Definir cómo reconoceré mi avance
-              </Button>
-            </div>
-          ) : (
-            <div className={styles.inlineAction}>
-              <Button
-                variant="ghost"
-                onClick={() => openOutcomeEditor('general')}
-              >
-                Editar resultado
-              </Button>
-            </div>
-          )
-        ) : null}
-      </section>
-
-      {canEditOutcome ? (
-        <PlanOutcomeContractEditor
-          territory={summary.territory!.toLowerCase()}
-          planId={planId}
-          contract={summary.outcomeContract ?? null}
-          meta={contractMeta}
-          fallbackOutcome={summary.outcome}
-          open={editorOpen}
-          initialFocus={editorFocus === 'evidence' ? 'evidence' : null}
-          onClose={() => setEditorOpen(false)}
-          onSaved={() => {
-            invalidatePlansListCache();
-            reload();
-          }}
-        />
-      ) : null}
-
+      {!(open && designedActions.length > 0) ? (
       <section className="mk-mx-surface mk-plans-block">
         <h2 className="mk-plans-section-title">
           {stage === 'PREPARING'
@@ -684,7 +536,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               ].filter(Boolean);
               const linked = actionLinks.find((l) => l.planActionId === row.id);
               const actWeekRecs = weekRecordsFor(row.id);
-              const todayRec = actWeekRecs.find((r) => r.day === todayIso) ?? actWeekRecs[actWeekRecs.length - 1];
+              const todayRec = actWeekRecs.find((r) => r.day === selectedDate) ?? null;
               const actDone = actWeekRecs.filter((r) => r.status === 'DONE').length;
               const actPartial = actWeekRecs.filter((r) => r.status === 'PARTIAL').length;
               const weekNote =
@@ -700,35 +552,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                 <li key={row.id}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
                     <p className="mk-plans-lead" style={{ margin: 0 }}>{briefActionTitle(row.title)}</p>
-                    {active ? (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap' }}>
-                        <Button
-                          variant="secondary"
-                          onClick={() =>
-                            setRecordTarget({
-                              actionId: row.id,
-                              planId,
-                              title: briefActionTitle(row.title),
-                              territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                              day: todayIso,
-                              occurrenceKey:
-                                todayRec?.day === todayIso
-                                  ? (todayRec as { occurrenceKey?: string }).occurrenceKey
-                                  : undefined,
-                              doneWhen: row.doneWhen,
-                              currentStatus: todayRec?.day === todayIso ? todayRec.status : undefined,
-                              currentNote: todayRec?.day === todayIso ? todayRec.note : null,
-                              currentRevision:
-                                todayRec?.day === todayIso && typeof todayRec.revision === 'number'
-                                  ? todayRec.revision
-                                  : null,
-                            })
-                          }
-                        >
-                          {todayRec?.day === todayIso ? 'Actualizar registro' : 'Registrar hoy'}
-                        </Button>
-                      </span>
-                    ) : null}
+                    {null}
                   </div>
                   {loadBits.length || linked || weekNote ? (
                     <p className="mk-plans-meta-label">
@@ -798,6 +622,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           </div>
         ) : null}
       </section>
+      ) : null}
 
       {/* Lo que estás aprendiendo: ONLY reflections explicitly linked to this plan or its actions */}
       {(() => {
@@ -830,7 +655,14 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                 Escribir una reflexión
               </button>
             </div>
-            {linkedRefs.length > 0 ? (() => {
+            {reflectionsState === 'loading' ? (
+              <p className="mk-plans-body" style={{ margin: 0 }}>Cargando reflexiones…</p>
+            ) : reflectionsState === 'error' ? (
+              <div>
+                <p className="mk-plans-body" style={{ margin: 0 }}>No pudimos cargar las reflexiones de este plan.</p>
+                <Button variant="secondary" onClick={loadReflections}>Reintentar</Button>
+              </div>
+            ) : linkedRefs.length > 0 ? (() => {
               const sortedRefs = [...linkedRefs].sort((a, b) => b.day.localeCompare(a.day) || b.updatedAt.localeCompare(a.updatedAt));
               const [leadRef, ...restRefs] = sortedRefs;
               return (
@@ -876,6 +708,67 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           </section>
         );
       })()}
+        </div>
+
+        <div className={styles.sideCol}>
+      <section className="mk-mx-surface mk-plans-block mk-plans-block--summary">
+        <h2 className="mk-plans-section-title">{exploring ? 'Lo que exploras' : 'Mi resultado'}</h2>
+        <p className="mk-plans-lead">{summary.outcome}</p>
+        {summary.outcomeCriterion && summary.outcomeCriterion.trim().toLowerCase() !== summary.outcome.trim().toLowerCase() ? (
+          <p className="mk-plans-body">{exploring ? 'Quieres saber: ' : 'Lo reconocerás cuando: '}{summary.outcomeCriterion}</p>
+        ) : null}
+        {(checkLabel || summary.evidenceHint?.trim()) ? (
+          <p className="mk-plans-meta-label">
+            {[checkLabel ? `Comprobación: ${checkLabel}` : null, summary.evidenceHint?.trim() ? `Evidencia: ${summary.evidenceHint.trim()}` : null].filter(Boolean).join('. ')}
+          </p>
+        ) : null}
+        {!exploring ? (
+          <p className={styles.evidenceDistinction}>
+            {summary.stage === 'CLOSED' && summary.observedEvidence?.trim()
+              ? 'Resultado cerrado con tu evidencia registrada.'
+              : 'Pendiente de comprobar. Registrar acciones no confirma el resultado.'}
+          </p>
+        ) : null}
+        {canEditOutcome && !editorOpen ? (
+          contractIncomplete ? (
+            <div className={styles.inlineAction}>
+              <Button
+                variant="secondary"
+                block
+                onClick={() => openOutcomeEditor(onlyEvidencePending ? 'evidence' : 'general')}
+              >
+                Definir cómo reconoceré mi avance
+              </Button>
+            </div>
+          ) : (
+            <div className={styles.inlineAction}>
+              <Button
+                variant="ghost"
+                onClick={() => openOutcomeEditor('general')}
+              >
+                Editar resultado
+              </Button>
+            </div>
+          )
+        ) : null}
+      </section>
+
+      {canEditOutcome ? (
+        <PlanOutcomeContractEditor
+          territory={summary.territory!.toLowerCase()}
+          planId={planId}
+          contract={summary.outcomeContract ?? null}
+          meta={contractMeta}
+          fallbackOutcome={summary.outcome}
+          open={editorOpen}
+          initialFocus={editorFocus === 'evidence' ? 'evidence' : null}
+          onClose={() => setEditorOpen(false)}
+          onSaved={() => {
+            invalidatePlansListCache();
+            reload({ keepVisible: true });
+          }}
+        />
+      ) : null}
 
       {summary.origin ? (
         <section className={`mk-mx-surface mk-plans-block ${styles.originCard}`} aria-label="De dónde nació este cambio">
@@ -887,16 +780,18 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           )}
           <p className={styles.originMeta}>
             {summary.origin.kind === 'IKIGAI_SESSION' ? 'Mi IKIGAI' : summary.origin.label}
-            {summary.origin.capturedAt
-              ? `, ${new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(summary.origin.capturedAt))}`
+            {isoToCivilDay(summary.origin.capturedAt)
+              ? `, ${longCivilDay(isoToCivilDay(summary.origin.capturedAt)!)}`
               : ''}
           </p>
           <details className={styles.originDetails}>
             <summary className={styles.originSummary}>Consultar referencia original</summary>
             <p className={styles.originHelp}>
-              {summary.origin.sourceStillCurrent
-                ? 'Esta es la referencia verificada con la que diseñaste el cambio.'
-                : 'Esta es la referencia con la que diseñaste el cambio. La fuente vigente pudo haber evolucionado después.'}
+              {summary.origin.kind === 'IKIGAI_SESSION'
+                ? 'El origen acreditado es la exploración de IKIGAI. La conclusión exacta usada al diseñar no queda identificada en este contrato.'
+                : summary.origin.sourceStillCurrent
+                  ? 'Esta es la referencia verificada con la que diseñaste el cambio.'
+                  : 'Esta es la referencia con la que diseñaste el cambio. La fuente vigente pudo haber evolucionado después.'}
             </p>
             {summary.origin.sourceAccessible && summary.origin.href ? (
               <Link href={summary.origin.href} className={styles.originLink}>
@@ -940,7 +835,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         <summary className="mk-plans-fold__summary">{manageTitle}</summary>
         <div className="mk-plans-fold__panel">
         {summary.reviewAt && !closed ? (
-          <p className="mk-plans-meta-label">Próxima revisión del plan: {civilDayLabel(summary.reviewAt) ?? summary.reviewAt}</p>
+          <p className="mk-plans-meta-label">Próxima revisión del plan: {civilDayLabel(reviewCivilDay(summary.reviewAt) ?? '') || reviewCivilDay(summary.reviewAt)}</p>
         ) : null}
         {summary.observedEvidence ? (
           <>
@@ -1040,7 +935,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                   .then(() => {
                     setPauseOpen(false);
                     invalidatePlansListCache();
-                    reload();
+                    reload({ keepVisible: true });
                   })
                   .catch(() => setMessage('No pudimos pausar el plan. Inténtalo nuevamente.'))
                   .finally(() => setPausing(false));
@@ -1086,7 +981,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                   .then(() => {
                     setCloseOpen(false);
                     invalidatePlansListCache();
-                    reload();
+                    reload({ keepVisible: true });
                   })
                   .catch(() => setMessage('No pudimos cerrar el plan. Inténtalo nuevamente.'))
                   .finally(() => setClosing(false));
@@ -1124,8 +1019,6 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           {message ? <p className="mk-m-error" role="alert">{message}</p> : null}
         </div>
       </BottomSheet>
-        </div>
-
         {!closed ? (
           <PlanLifeBridge
             planId={summary.id}
@@ -1135,6 +1028,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             onLinksChanged={setActionLinks}
           />
         ) : null}
+        </div>
       </div>
 
       <ActionRecordSheet
@@ -1145,7 +1039,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         onSaved={() => {
           invalidatePlansListCache();
           setSummaryBump((n) => n + 1);
-          reload();
+          reload({ keepVisible: true });
         }}
       />
 
