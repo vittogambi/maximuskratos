@@ -104,14 +104,21 @@ function authHeaders(accessToken: string) {
 export async function apiRegister(
   email: string,
   password: string,
+  inviteToken?: string,
 ): Promise<AuthResponse> {
   const res = await fetch(`${apiBaseUrl()}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, ...(inviteToken ? { inviteToken } : {}) }),
   });
   if (!res.ok) throw new Error(await parseError(res, 'register'));
+  return res.json();
+}
+
+export async function apiAdmissionMode(): Promise<{ invitationRequired: boolean }> {
+  const res = await fetch(`${apiBaseUrl()}/api/v1/auth/admission`, { credentials: 'include' });
+  if (!res.ok) return { invitationRequired: true };
   return res.json();
 }
 

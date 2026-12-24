@@ -70,8 +70,8 @@ function LoginForm() {
       description="Continúa donde lo dejaste."
       footer={
         <AuthFooterLink
-          text="¿Primera vez aquí?"
-          linkText="Crear cuenta"
+          text="¿Tienes una invitación?"
+          linkText="Activar acceso"
           href={registerHref}
         />
       }

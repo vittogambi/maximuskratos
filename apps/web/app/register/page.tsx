@@ -10,7 +10,7 @@ import { AUTH_ATMOSPHERE, AUTH_STILL_SIZES } from '@/lib/assets';
 import { AuthSubmitButton } from '@/features/auth/auth-submit-button';
 import { PasswordInput } from '@/features/auth/password-input';
 import { resolvePostAuthPath } from '@/lib/foundation-access';
-import { apiMe, apiRegister } from '@/lib/api';
+import { apiAdmissionMode, apiMe, apiRegister } from '@/lib/api';
 import { useRequireGuest } from '@/features/auth/use-require-guest';
 import { setAccessToken } from '@/lib/auth/auth-storage';
 
@@ -27,6 +27,7 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next');
+  const inviteToken = searchParams.get('token') ?? searchParams.get('invite') ?? '';
   const { refresh, status: authStatus, user } = useAuthSession();
   const status = useRequireGuest();
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
@@ -40,13 +41,18 @@ function RegisterForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [invitationRequired, setInvitationRequired] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void apiAdmissionMode().then((mode) => setInvitationRequired(mode.invitationRequired));
+  }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const data = await apiRegister(email, password);
+      const data = await apiRegister(email, password, inviteToken || undefined);
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
       router.replace(await resolvePostAuthPath(me, next, data.accessToken));
@@ -73,12 +79,40 @@ function RegisterForm() {
     );
   }
 
+  if (invitationRequired === null) {
+    return (
+      <AuthShell title="Acceso" description="Comprobando cómo crear la cuenta.">
+        <p>Preparando el acceso.</p>
+      </AuthShell>
+    );
+  }
+
+  if (invitationRequired && !inviteToken) {
+    return (
+      <AuthShell
+        showNav
+        atmosphere="register"
+        title="Acceso por invitación"
+        description="Maximus Kratos está disponible para un grupo de participantes. Si ya tienes una cuenta, puedes iniciar sesión."
+        footer={
+          <AuthFooterLink
+            text="¿Ya tienes cuenta?"
+            linkText="Iniciar sesión"
+            href={loginHref}
+          />
+        }
+      >
+        <p>Usa el enlace de invitación que recibiste por correo para crear tu cuenta.</p>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       showNav
       atmosphere="register"
-      title="Crea tu cuenta"
-      description={<RegisterDescription />}
+      title={inviteToken ? 'Activa tu invitación' : 'Crea tu cuenta'}
+      description={inviteToken ? 'Elige una contraseña para crear tu cuenta. El enlace no se consume hasta que confirmes.' : <RegisterDescription />}
       footer={
         <AuthFooterLink
           text="¿Ya tienes cuenta?"
