@@ -33,8 +33,9 @@
   flex-direction: column;
   justify-content: flex-start;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
   padding: 18px max(20px, env(safe-area-inset-right, 0px)) 24px max(20px, env(safe-area-inset-left, 0px));
 }
@@ -44,7 +45,7 @@
   max-width: 640px;
   margin-inline: auto;
   min-width: 0;
-  padding-inline: 2px;
+  padding-inline: 4px;
   box-sizing: border-box;
 }
 

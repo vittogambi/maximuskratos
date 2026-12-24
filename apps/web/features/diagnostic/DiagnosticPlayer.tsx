@@ -921,6 +921,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
             ? () => { if (crossStep < 1) setCrossStep(1); else void finishCross(); }
             : reveal ? handleRevealContinue : onIntro ? handleStartModule : handleSubmit,
           disabled: reveal?.kind === 'cross' ? !crossDraft?.ready || isSubmitting : reveal ? isSubmitting : onIntro ? false : !isValid || isSubmitting,
+          loading: isSubmitting && !isExiting,
         }}
         back={isDesktop && (reveal || canGoBack) ? {
           label: 'Anterior',
@@ -950,7 +951,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
           data-territory={territory?.code ?? undefined}
           style={territory ? { ['--player-territory' as string]: territory.color, ['--player-territory-bg' as string]: territory.bg } : undefined}
         >
-        <AnimatePresence mode="wait" custom={navDirection}>
+        <AnimatePresence mode="wait" initial={false} custom={navDirection}>
           {playerStatus === 'module_intro' && !reveal && (
             <motion.div
               key={`intro-${introKey}`}

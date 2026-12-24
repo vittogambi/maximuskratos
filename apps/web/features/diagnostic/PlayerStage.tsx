@@ -10,6 +10,7 @@ type Action = {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  loading?: boolean;
 };
 
 type Props = {
@@ -54,10 +55,8 @@ export function PlayerStage({
     };
     sync();
     vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
     return () => {
       vv.removeEventListener('resize', sync);
-      vv.removeEventListener('scroll', sync);
       root.style.removeProperty('--dk-vv-height');
     };
   }, []);
@@ -88,10 +87,11 @@ export function PlayerStage({
                   size="lg"
                   onClick={primary.onClick}
                   disabled={primary.disabled}
+                  loading={primary.loading}
                   aria-describedby={describedBy}
                 >
                   {primary.label}
-                  <ArrowRight size={18} aria-hidden="true" />
+                  {!primary.loading ? <ArrowRight size={18} aria-hidden="true" /> : null}
                 </Button>
               </div>
             ) : (
@@ -101,10 +101,11 @@ export function PlayerStage({
                 block
                 onClick={primary.onClick}
                 disabled={primary.disabled}
+                loading={primary.loading}
                 aria-describedby={describedBy}
               >
                 {primary.label}
-                <ArrowRight size={18} aria-hidden="true" />
+                {!primary.loading ? <ArrowRight size={18} aria-hidden="true" /> : null}
               </Button>
             )}
             <p className="dk-stage__note">{note ?? ''}</p>

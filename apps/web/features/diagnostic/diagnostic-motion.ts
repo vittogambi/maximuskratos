@@ -13,18 +13,18 @@ export const OPTION_STAGGER_S = MOTION_STAGGER.tight;
 
 export const questionScreenVariants = {
   initial: (direction: number = 1) => ({
-    opacity: 1,
+    opacity: 0.01,
     x: direction >= 0 ? 12 : -12,
   }),
   animate: {
     opacity: 1,
     x: 0,
-    transition: { duration: 0.2, ease: DIAGNOSTIC_EASE },
+    transition: { duration: 0.18, ease: DIAGNOSTIC_EASE },
   },
   exit: (direction: number = 1) => ({
-    opacity: 1,
+    opacity: 0,
     x: direction >= 0 ? -8 : 8,
-    transition: { duration: 0.12, ease: DIAGNOSTIC_EASE_OUT },
+    transition: { duration: 0.1, ease: DIAGNOSTIC_EASE_OUT },
   }),
 };
 
