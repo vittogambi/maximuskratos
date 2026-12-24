@@ -140,6 +140,17 @@
 @media (min-width: 960px) {
   .sidebar.sidebar {
     display: flex;
+    position: static;
+    top: auto;
+    left: auto;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .body.body {
+    margin-left: 0;
   }
 
   .main.main {

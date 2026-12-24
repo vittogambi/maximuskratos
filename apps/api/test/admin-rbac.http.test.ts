@@ -216,14 +216,18 @@ describe('BETA-02B: HTTP RBAC (USER / ADMIN / SUPER_ADMIN)', () => {
       ).status,
     ).toBe(403);
 
-    // 5. ADMIN receives 403 on role management & alert reconstruct
-    expect(
-      (
-        await request(server())
-          .get('/api/v1/admin/operators')
-          .set('Authorization', `Bearer ${admin.token}`)
-      ).status,
-    ).toBe(403);
+    // 5. ADMIN receives 403 on role management, audit-logs, system & alert reconstruct
+    for (const superOnlyPath of [
+      '/api/v1/admin/operators',
+      '/api/v1/admin/operators/candidates',
+      '/api/v1/admin/audit-logs',
+      '/api/v1/admin/system',
+    ]) {
+      expect(
+        (await request(server()).get(superOnlyPath).set('Authorization', `Bearer ${admin.token}`)).status,
+        `ADMIN on ${superOnlyPath}`,
+      ).toBe(403);
+    }
     expect(
       (
         await request(server())
@@ -233,12 +237,33 @@ describe('BETA-02B: HTTP RBAC (USER / ADMIN / SUPER_ADMIN)', () => {
       ).status,
     ).toBe(403);
 
-    // 6. SUPER_ADMIN accesses operator listing & billing settings
+    // 6. SUPER_ADMIN accesses operator listing, candidates, audit-logs (whitelisted), system (no secrets), & billing settings
     const ops = await request(server())
       .get('/api/v1/admin/operators')
       .set('Authorization', `Bearer ${superAdmin.token}`);
     expect(ops.status).toBe(200);
     expect(ops.body.some((o: { id: string; role: string }) => o.id === superAdmin.userId && o.role === 'SUPER_ADMIN')).toBe(true);
+
+    const candidatesRes = await request(server())
+      .get(`/api/v1/admin/operators/candidates?q=${encodeURIComponent(target.email)}`)
+      .set('Authorization', `Bearer ${superAdmin.token}`);
+    expect(candidatesRes.status).toBe(200);
+    expect(candidatesRes.body.items.some((c: { id: string }) => c.id === target.userId)).toBe(true);
+
+    const auditRes = await request(server())
+      .get('/api/v1/admin/audit-logs?resource=role_change&page=1&pageSize=10')
+      .set('Authorization', `Bearer ${superAdmin.token}`);
+    expect(auditRes.status).toBe(200);
+    expect(auditRes.body.items.length).toBeGreaterThanOrEqual(1);
+    expect(auditRes.body.items[0].actionLabel).toBe('Concedió acceso administrativo');
+    expect(JSON.stringify(auditRes.body)).not.toContain(secretNote);
+
+    const sysRes = await request(server())
+      .get('/api/v1/admin/system')
+      .set('Authorization', `Bearer ${superAdmin.token}`);
+    expect(sysRes.status).toBe(200);
+    expect(sysRes.body.services.some((s: { id: string; state: string }) => s.id === 'database' && s.state === 'OPERATIVO')).toBe(true);
+    expect(JSON.stringify(sysRes.body)).not.toContain('test-access-secret');
 
     const billingRes = await request(server())
       .patch('/api/v1/admin/billing-settings')

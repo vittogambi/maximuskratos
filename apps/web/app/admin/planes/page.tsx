@@ -5,6 +5,7 @@ import { AdminPageHeader } from '@/features/admin/admin-page-header';
 import { Badge, Button, CheckboxField, TextAreaField, TextField } from '@/components/ui';
 import styles from '@/features/admin/admin.module.css';
 import {
+  apiAdminCreatePlan,
   apiAdminPlans,
   apiAdminUpdateBillingSettings,
   apiAdminUpdatePlan,
@@ -12,6 +13,8 @@ import {
   type Plan,
   type PlanInput,
 } from '@/lib/api';
+import { BottomSheet, Toast } from '@/components/ui';
+import opsStyles from '@/features/admin/admin-dossier.module.css';
 import { formatCurrency, formatPeriod } from '@/lib/billing-format';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
@@ -68,6 +71,58 @@ export default function AdminPlanesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savingTrial, setSavingTrial] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    code: '',
+    name: '',
+    periodMonths: '1',
+    priceAmount: '19900',
+    currency: 'CLP',
+    sortOrder: '10',
+    benefits: 'Acceso completo al ciclo de miembros',
+  });
+  const [toastMsg, setToastMsg] = useState('');
+
+  async function handleCreatePlan(e: FormEvent) {
+    e.preventDefault();
+    if (creating) return;
+    const token = getAccessToken();
+    if (!token || !createForm.code.trim() || !createForm.name.trim()) return;
+    setCreating(true);
+    setError('');
+    try {
+      const created = await apiAdminCreatePlan(token, {
+        code: createForm.code.trim().toLowerCase(),
+        name: createForm.name.trim(),
+        periodMonths: Math.max(1, Number(createForm.periodMonths) || 1),
+        priceAmount: Math.max(0, Number(createForm.priceAmount) || 0),
+        currency: createForm.currency.trim() || 'CLP',
+        sortOrder: Number(createForm.sortOrder) || 10,
+        benefits: createForm.benefits
+          .split('\n')
+          .map((b) => b.trim())
+          .filter(Boolean),
+        active: true,
+      });
+      setPlans((prev) => [...prev, created].sort((a, b) => a.sortOrder - b.sortOrder));
+      setCreateOpen(false);
+      setCreateForm({
+        code: '',
+        name: '',
+        periodMonths: '1',
+        priceAmount: '19900',
+        currency: 'CLP',
+        sortOrder: String(plans.length + 2),
+        benefits: 'Acceso completo al ciclo de miembros',
+      });
+      setToastMsg(`Plan «${created.name}» creado en el catálogo.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos crear el plan.');
+    } finally {
+      setCreating(false);
+    }
+  }
 
   useEffect(() => {
     const token = getAccessToken();
@@ -141,7 +196,14 @@ export default function AdminPlanesPage() {
     <div>
       <AdminPageHeader
         title="Catálogo de membresías"
-        description="Planes comerciales de suscripción. Son independientes de los planes personales de cambio de cada miembro."
+        description="Configuración comercial informativa (acceso anticipado sin cobro real). Independiente de los planes personales de cada miembro."
+        actions={
+          canEditCatalog ? (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              Nuevo plan
+            </Button>
+          ) : undefined
+        }
       />
 
       {error ? <p className="admin-alert admin-alert--error">{error}</p> : null}
@@ -222,6 +284,86 @@ export default function AdminPlanesPage() {
           </table>
         </div>
       </section>
+
+      <BottomSheet
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        title="Nuevo plan de catálogo"
+        description="Se guarda en el catálogo informativo. No activa cobros reales durante el acceso anticipado."
+        actions={
+          <div className={opsStyles.pagerActions}>
+            <Button variant="ghost" onClick={() => setCreateOpen(false)} disabled={creating}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="create-catalog-plan-form"
+              variant="primary"
+              loading={creating}
+              loadingLabel="Creando…"
+            >
+              Crear plan
+            </Button>
+          </div>
+        }
+      >
+        <form id="create-catalog-plan-form" onSubmit={handleCreatePlan} className={opsStyles.sectionStack}>
+          <TextField
+            id="new-plan-code"
+            label="Código único"
+            placeholder="ej. trimestral"
+            value={createForm.code}
+            onChange={(e) => setCreateForm((f) => ({ ...f, code: e.target.value }))}
+            required
+          />
+          <TextField
+            id="new-plan-name"
+            label="Nombre visible"
+            placeholder="ej. Trimestral"
+            value={createForm.name}
+            onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
+            required
+          />
+          <div className={styles.fieldGrid}>
+            <TextField
+              id="new-plan-months"
+              label="Meses"
+              type="number"
+              min={1}
+              value={createForm.periodMonths}
+              onChange={(e) => setCreateForm((f) => ({ ...f, periodMonths: e.target.value }))}
+              required
+            />
+            <TextField
+              id="new-plan-price"
+              label="Precio"
+              type="number"
+              min={0}
+              value={createForm.priceAmount}
+              onChange={(e) => setCreateForm((f) => ({ ...f, priceAmount: e.target.value }))}
+              required
+            />
+            <TextField
+              id="new-plan-currency"
+              label="Moneda"
+              value={createForm.currency}
+              onChange={(e) => setCreateForm((f) => ({ ...f, currency: e.target.value }))}
+              required
+            />
+          </div>
+          <TextAreaField
+            id="new-plan-benefits"
+            label="Beneficios (uno por línea)"
+            value={createForm.benefits}
+            onChange={(e) => setCreateForm((f) => ({ ...f, benefits: e.target.value }))}
+            rows={3}
+          />
+        </form>
+      </BottomSheet>
+
+      {toastMsg ? (
+        <Toast message={toastMsg} actionLabel="Cerrar" onAction={() => setToastMsg('')} />
+      ) : null}
     </div>
   );
 }
