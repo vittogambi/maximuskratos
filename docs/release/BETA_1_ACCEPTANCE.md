@@ -28,8 +28,8 @@ Verificadas en código y en paquetes previos (RC1 / RC2-E), pendientes de revali
 | --- | --- | --- |
 | `BETA-01` | Alinear docs vigentes, crear aceptación y `BETA_METHOD_DECISIONS.md` | Implementado (`38dfcb5`) |
 | `BETA-02A` | Retiro definitivo de Lab (web, API, tests, scripts, CSS huérfano) conservando tablas `Lab*` y `matrix-engine` | Implementado (`e9bade9`) |
-| `BETA-02B` | Roles `USER` / `ADMIN` / `SUPER_ADMIN` con autorización en BD, gestión de operadores, auditoría y bootstrap explícito | Implementado (verificación HTTP/migración en Postgres aislado pendiente de Docker) |
-| `BETA-03` | Admin operativo: paginación servidor, ficha, lectura de Fundación/Semana/planes, notas internas (`AdminAccountNote`), reset honesto, sin copy MVP | Pendiente |
+| `BETA-02B` | Roles `USER` / `ADMIN` / `SUPER_ADMIN` con autorización en BD, `MemberOnlyGuard`, gestión de operadores, auditoría y bootstrap explícito | Implementado (`912a139`, `dc5dbe2`; verificación HTTP/migración en Postgres aislado pendiente de Docker) |
+| `BETA-03` | Admin operativo: resumen verificable, Miembros/Contactos paginados en servidor, ficha con 6 pestañas en solo lectura, `AdminAccountNote`, reset honesto, sin copy MVP | Implementado (`1d7c29d`, `a075d08`; verificación en Postgres aislado y capturas Playwright 3010/4010 pendientes de Docker) |
 | `BETA-04` | Superadmin: operadores, auditoría filtrable, sistema/workers, flags solo lectura, catálogo restringido (+ nivel 2 opcional) | Pendiente |
 | `BETA-05A` | Pulido UX diario móvil/desktop: Inicio, Semana 320/390, tab bar, `LeaveGuard`, deep links, campana y errores honestos | Pendiente |
 | `BETA-05B` | Unificación de motion y microinteracciones mobile-first bajo `MOTION.md` sin librerías nuevas | Pendiente |
