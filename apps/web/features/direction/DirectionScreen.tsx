@@ -268,7 +268,7 @@ function DirectionSaved({
             </p>
             {status ? <p className={styles.statusHelp} style={{ textAlign: 'center' }}>{status.help}</p> : null}
             <div className={styles.actionsRow} style={{ justifyContent: 'center' }}>
-              <Button variant="primary" onClick={onChange}>Revisar mi dirección</Button>
+              <Button variant="primary" onClick={onChange}>Editar</Button>
               <ButtonLink
                 variant="secondary"
                 href="/disenar"
@@ -386,10 +386,14 @@ function DirectionSaved({
             )}
           </section>
 
+          <p className="mk-m-field-help">
+            <Link href="/memoria">Ver en Mi recorrido</Link>
+          </p>
+
           {older.length ? (
             <details className="mk-dir-ev">
               <summary className="mk-dir-ev__summary">
-                <span className="mk-dir-ev__title">Versiones anteriores</span>
+                <span className="mk-dir-ev__title">Historial</span>
                 <span className="mk-dir-ev__count">{older.length}</span>
               </summary>
               <ul className="mk-dir-ev__list">
@@ -436,6 +440,7 @@ export function DirectionScreen() {
   const [savedSnap, setSavedSnap] = useState<Snapshot | null>(null);
   const [phase, setPhase] = useState<PagePhase>('choose');
   const [saving, setSaving] = useState(false);
+  const commandKeyRef = useRef<string | null>(null);
   const [modeChangeOpen, setModeChangeOpen] = useState(false);
   const [pendingMode, setPendingMode] = useState<DirectionMode | null>(null);
   const [pickedMode, setPickedMode] = useState<DirectionMode | null>(null);
@@ -492,6 +497,7 @@ export function DirectionScreen() {
         }
         if (fromIkigai) {
           setNotice('Abre el resultado de IKIGAI y elige una conclusión para incorporarla.');
+          router.replace('/proposito', { scroll: false });
         }
         if (st.trim()) {
           setPhase('overview');
@@ -516,7 +522,7 @@ export function DirectionScreen() {
         }
       })
       .catch(() => setError('No pudimos cargar tu dirección. Inténtalo nuevamente.'));
-  }, [loadOverview]);
+  }, [fromIkigai, loadOverview, router]);
 
   useEffect(() => {
     load();
@@ -542,6 +548,10 @@ export function DirectionScreen() {
   const unchanged = !dirty && savedHasText;
   const editorLeaveDirty = (mode === 'CLEAR' || mode === 'EXPLORE') && phase === 'develop' && textDirty;
   useLeaveGuard(editorLeaveDirty && !saving);
+
+  useEffect(() => {
+    commandKeyRef.current = null;
+  }, [statement, desiredChange, mode]);
 
   function resumeExploration() {
     blockWizardReopen.current = false;
@@ -570,13 +580,15 @@ export function DirectionScreen() {
     setSaving(true);
     setError(null);
     try {
+      commandKeyRef.current = commandKeyRef.current ?? crypto.randomUUID();
       await saveDirection(token, {
         mode,
         statement: statementTrimmed,
         desiredChange: desiredChange.trim() || null,
-        commandKey: crypto.randomUUID(),
+        commandKey: commandKeyRef.current,
         ...(mode === 'EXPLORE' && usedSources.length ? { sourceIds: usedSources } : {}),
       });
+      commandKeyRef.current = null;
       setSavedSnap({
         mode,
         statement: statementTrimmed,
@@ -585,7 +597,8 @@ export function DirectionScreen() {
       setNotice(mode === 'CLEAR'
         ? 'Guardamos tu propósito. Lo tendrás a mano al diseñar un cambio.'
         : 'Guardamos tu idea como dirección provisional. Puedes ajustarla cuando quieras.');
-      load();
+      blockWizardReopen.current = true;
+      load({ allowWizardReopen: false });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar tu dirección. Inténtalo nuevamente.');
     } finally {
@@ -825,60 +838,28 @@ export function DirectionScreen() {
             ) : null}
           </section>
 
-          <nav className={styles.secondarySection} aria-label="Herramientas para conocerte">
-            <h2 className={styles.v4ToolsTitle}>Herramientas para conocerte</h2>
-            <Link href="/ikigai" className={styles.toolRow}>
-              <span className={styles.toolIcon}>
-                <MkIcon concept="tool.proposito" size={20} />
-              </span>
-              <span className={styles.modeText}>
-                <span className={styles.modeTitle}>Explorar mi IKIGAI</span>
-                <span className={styles.modeHint}>Encuentra conexiones entre lo que te importa.</span>
-              </span>
-              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-            </Link>
-            <Link href="/perfil" className={styles.toolRow}>
-              <span className={styles.toolIcon}>
-                <MkIcon concept="tool.recorrido" size={20} />
-              </span>
-              <span className={styles.modeText}>
-                <span className={styles.modeTitle}>Consultar Perfil Maestro</span>
-                <span className={styles.modeHint}>Vuelve a lo que has descubierto sobre ti.</span>
-              </span>
-              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-            </Link>
-            <Link href="/disenar" className={styles.toolRow}>
-              <span className={styles.toolIcon}>
-                <MkIcon concept="tool.idea" size={20} />
-              </span>
-              <span className={styles.modeText}>
-                <span className={styles.modeTitle}>Diseñar un cambio</span>
-                <span className={styles.modeHint}>Lleva una decisión a un plan concreto.</span>
-              </span>
-              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-            </Link>
+          <nav className={styles.secondarySection} aria-label="Otras entradas">
+            <h2 className={styles.v4ToolsTitle}>También puedes consultar</h2>
             <Link href="/proposito/hoja" className={styles.toolRow}>
               <span className={styles.toolIcon}>
                 <MkIcon concept="tool.proposito" size={20} />
               </span>
               <span className={styles.modeText}>
-                <span className={styles.modeTitle}>Mi hoja de propósito</span>
-                <span className={styles.modeHint}>Profundiza en los nueve componentes.</span>
+                <span className={styles.modeTitle}>Consultar mi Hoja de propósito</span>
+                <span className={styles.modeHint}>Nueve componentes, en el orden que prefieras.</span>
               </span>
               <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
             </Link>
-            {hasDirectionSources(data.sources) || overview?.evidence.some((row) => row.answered > 0) ? (
-              <Link href="/proposito/respuestas" className={styles.toolRow}>
-                <span className={styles.toolIcon}>
-                  <MkIcon concept="tool.recorrido" size={20} />
-                </span>
-                <span className={styles.modeText}>
-                  <span className={styles.modeTitle}>Consultar mis respuestas</span>
-                  <span className={styles.modeHint}>Visión, valores e IKIGAI que ya guardaste.</span>
-                </span>
-                <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
-              </Link>
-            ) : null}
+            <Link href="/ikigai/empezar" className={styles.toolRow}>
+              <span className={styles.toolIcon}>
+                <MkIcon concept="tool.exploracion" size={20} />
+              </span>
+              <span className={styles.modeText}>
+                <span className={styles.modeTitle}>Explorar mi IKIGAI</span>
+                <span className={styles.modeHint}>Una exploración aparte. Tú decides si te sirve.</span>
+              </span>
+              <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+            </Link>
           </nav>
         </>
       ) : (
