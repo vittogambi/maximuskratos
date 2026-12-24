@@ -13,7 +13,7 @@ import { JourneyApiError } from '@/lib/journey-api';
 import { readDesignResume } from '@/lib/design-resume';
 import { fetchDesign, fetchDesignContext, type DesignContext, type DesignView } from '@/lib/intervention-api';
 import { territoryLabel } from '@/lib/design-flow';
-import { DESIGN_STEPS } from '@/lib/plan-design';
+import { DESIGN_STEPS, loadLine, substantiveActionCount, weeksLabel } from '@/lib/plan-design';
 import { StepActions } from './StepActions';
 import { StepChange } from './StepChange';
 import { StepResult } from './StepResult';
@@ -25,21 +25,16 @@ import styles from './PlanDesignFlow.module.css';
 
 function FlowBar({
   step,
-  territory,
   onGo,
   onClose,
   onBackToPicker,
-  plansLink,
 }: {
   step: number;
-  territory: string;
   onGo: (n: number) => void;
   onClose: () => void;
   onBackToPicker: () => void;
-  plansLink: boolean;
 }) {
   const total = DESIGN_STEPS.length;
-  const territoryName = territoryLabel(territory);
   return (
     <header className={`mk-dn-bar ${styles.bar}`}>
       <div className={`mk-dn-bar__top ${styles.topRow}`}>
@@ -74,27 +69,58 @@ function FlowBar({
           })}
         </ol>
       </nav>
-      {step !== 1 ? (
-        <div className={`mk-dn-bar__meta ${styles.metaRow}`}>
-          <Link
-            href="/disenar?elegir=1"
-            className={`mk-dn-bar__territory ${styles.territoryBtn}`}
-            aria-label={`Cambiar ámbito, actualmente ${territoryName}`}
-          >
-            <span className={styles.territoryIcon} style={{ color: territoryIdentity(territory).color }}>
-              <MkIcon concept={territoryIdentity(territory).concept} size={16} />
-            </span>
-            <span className="mk-dn-bar__territory-value">{territoryName}</span>
-            <ChevronRight size={16} className="mk-dn-bar__territory-chev" aria-hidden="true" />
-          </Link>
-          {plansLink ? (
-            <ButtonLink href="/planes" variant="ghost">
-              Mis planes
-            </ButtonLink>
-          ) : null}
+    </header>
+  );
+}
+
+function DesktopPlanSummary({ design }: { design: DesignView }) {
+  const hasChange = Boolean(design.change.text?.trim());
+  const hasResult = Boolean(design.result.saved && design.result.soughtOutcome?.trim());
+  const strategyLabel =
+    design.strategy?.kind === 'CATALOG'
+      ? design.template?.title
+      : design.strategy?.kind === 'OWN'
+        ? design.strategy.approach?.trim() || 'Estrategia propia'
+        : null;
+  const hasActions = design.actions.length > 0;
+  if (!hasChange && !hasResult && !strategyLabel && !hasActions) return null;
+
+  return (
+    <aside className={styles.summaryAside} aria-label="Resumen de tu plan">
+      <p className={styles.summaryEyebrow}>Tu plan</p>
+      {hasChange ? (
+        <div className={styles.summaryBlock}>
+          <p className={styles.summaryLabel}>Cambio elegido</p>
+          <p className={styles.summaryValue}>{design.change.text}</p>
         </div>
       ) : null}
-    </header>
+      {hasResult ? (
+        <div className={styles.summaryBlock}>
+          <p className={styles.summaryLabel}>
+            {design.result.mode === 'EXPLORATION' ? 'Aprendizaje' : 'Objetivo'}
+          </p>
+          <p className={styles.summaryValue}>{design.result.soughtOutcome}</p>
+          <p className={styles.summaryMeta}>Revisión en {weeksLabel(design.result.horizonWeeks)}</p>
+        </div>
+      ) : null}
+      {strategyLabel ? (
+        <div className={styles.summaryBlock}>
+          <p className={styles.summaryLabel}>Estrategia</p>
+          <p className={styles.summaryValue}>{strategyLabel}</p>
+        </div>
+      ) : null}
+      {hasActions ? (
+        <div className={styles.summaryBlock}>
+          <p className={styles.summaryLabel}>Acciones ({design.actions.length})</p>
+          {design.actions.map((act) => (
+            <p key={act.key} className={styles.summaryValue}>{act.title || 'Acción en borrador'}</p>
+          ))}
+          <p className={styles.summaryMeta}>
+            {loadLine(design.load.byWeek, { substantiveActionCount: substantiveActionCount(design.actions) })}
+          </p>
+        </div>
+      ) : null}
+    </aside>
   );
 }
 
@@ -148,9 +174,10 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
   const reachable = design ? (design.resumeStep >= 4 ? 5 : design.resumeStep) : 1;
   const rawStep = planId ? (paso >= 1 && paso <= 5 ? paso : design?.resumeStep ?? 1) : 1;
   const step = planId && design ? Math.min(rawStep, reachable) : rawStep;
-
+  const prevStepRef = useRef(step);
+  const direction: 1 | -1 = step < prevStepRef.current ? -1 : 1;
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0 });
+    prevStepRef.current = step;
   }, [step]);
 
   function go(next: number, view?: DesignView) {
@@ -210,61 +237,89 @@ export function PlanDesignFlow({ territory, planId }: { territory: string; planI
     );
   }
 
+  const territoryName = territoryLabel(territory);
+  const showDesktopSummary = Boolean(design && step >= 2 && step <= 4 && design.change.text?.trim());
+
   return (
     <MkMotionProvider>
       <div className={`mk-ds-card mk-dp mk-dn-flow ${styles.flowRoot}`}>
         <FlowBar
           step={step}
-          territory={territory}
           onGo={(n) => navigate(n)}
           onClose={() => requestLeave(() => router.push('/planes'))}
           onBackToPicker={() => requestLeave(() => router.push('/disenar?elegir=1'))}
-          plansLink={step !== 1 && Boolean(user)}
         />
-        <DirectionalStage
-          stageKey={`design-step-${step}`}
-          direction={1}
-          onSceneEnter={() => {
-            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-            document.documentElement.scrollTop = 0;
-          }}
-        >
-          <div className={`mk-dn-step${step === 1 ? ' mk-dn-step--change' : ''}${step === 2 ? ' mk-dn-step--result' : ''}`}>
-            {step === 1 ? (
-              <StepChange
-                territory={territory}
-                context={context}
-                design={design}
-                onSaved={(view, meta) => {
-                  if (meta?.advance === false) {
-                    setDesign(view);
-                    setContext(view.context);
-                    if (!planId) {
-                      router.replace(`/disenar/${view.planId}?paso=1&territorio=${view.territory}`, { scroll: false });
-                    }
-                    if (meta.leaveTo) router.push(meta.leaveTo);
-                    return;
-                  }
-                  if (!planId) {
-                    router.push(`/disenar/${view.planId}?paso=2&territorio=${view.territory}`);
-                    return;
-                  }
-                  saved(view, 2);
-                }}
-              />
+        <div className={`${styles.bodyGrid} ${showDesktopSummary ? styles.bodyGridWithAside : ''}`}>
+          <div className={styles.mainCol}>
+            {step !== 1 ? (
+              <div className={styles.metaRow}>
+                <Link
+                  href="/disenar?elegir=1"
+                  className={styles.territoryBtn}
+                  aria-label={`Cambiar ámbito, actualmente ${territoryName}`}
+                >
+                  <span className={styles.territoryIcon} style={{ color: territoryIdentity(territory).color }}>
+                    <MkIcon concept={territoryIdentity(territory).concept} size={16} />
+                  </span>
+                  <span>{territoryName}</span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+                {user ? (
+                  <ButtonLink href="/planes" variant="ghost">
+                    Mis planes
+                  </ButtonLink>
+                ) : null}
+              </div>
             ) : null}
-            {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} /> : null}
-            {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} /> : null}
-            {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} /> : null}
-            {design && step === 5 ? (
-              <StepReview
-                design={design}
-                onGo={(targetStep) => navigate(targetStep, { fromReview: true })}
-                onReload={() => void load()}
-              />
-            ) : null}
+            <DirectionalStage
+              stageKey={`design-step-${step}`}
+              direction={direction}
+              onSceneEnter={() => {
+                window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+                document.documentElement.scrollTop = 0;
+              }}
+            >
+              <div className={`mk-dn-step${step === 1 ? ' mk-dn-step--change' : ''}${step === 2 ? ' mk-dn-step--result' : ''}`}>
+                {step === 1 ? (
+                  <StepChange
+                    territory={territory}
+                    context={context}
+                    design={design}
+                    onSaved={(view, meta) => {
+                      if (meta?.advance === false) {
+                        setDesign(view);
+                        setContext(view.context);
+                        if (!planId) {
+                          router.replace(`/disenar/${view.planId}?paso=1&territorio=${view.territory}`, { scroll: false });
+                        }
+                        if (meta.leaveTo) router.push(meta.leaveTo);
+                        return;
+                      }
+                      if (!planId) {
+                        setDesign(view);
+                        setContext(view.context);
+                        router.replace(`/disenar/${view.planId}?paso=2&territorio=${view.territory}`, { scroll: false });
+                        return;
+                      }
+                      saved(view, 2);
+                    }}
+                  />
+                ) : null}
+                {design && step === 2 ? <StepResult design={design} onSaved={(view) => saved(view, 3)} /> : null}
+                {design && step === 3 ? <StepStrategy design={design} onSaved={(view) => saved(view, 4)} /> : null}
+                {design && step === 4 ? <StepActions design={design} onSaved={(view, next) => saved(view, next)} /> : null}
+                {design && step === 5 ? (
+                  <StepReview
+                    design={design}
+                    onGo={(targetStep) => navigate(targetStep, { fromReview: true })}
+                    onReload={() => void load()}
+                  />
+                ) : null}
+              </div>
+            </DirectionalStage>
           </div>
-        </DirectionalStage>
+          {showDesktopSummary && design ? <DesktopPlanSummary design={design} /> : null}
+        </div>
       </div>
     </MkMotionProvider>
   );

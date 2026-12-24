@@ -2,6 +2,7 @@
 
 import type { DesignView } from '@/lib/intervention-api';
 import { weeksLabel } from '@/lib/plan-design';
+import styles from './DesignStepContext.module.css';
 
 type Props = {
   design: DesignView;
@@ -11,28 +12,39 @@ type Props = {
 
 export function DesignStepContext({ design, showResult = false, omitChange = false }: Props) {
   const { change, result } = design;
-  const hasExtra = Boolean(change.why) || (showResult && result.saved);
-  if (omitChange && !hasExtra) return null;
+  const hasChange = !omitChange && Boolean(change.text?.trim());
+  const hasWhy = Boolean(change.why?.trim());
+  const hasResult = Boolean(
+    showResult && result.saved && (result.soughtOutcome?.trim() || result.criterion?.trim()),
+  );
+
+  if (!hasChange && !hasWhy && !hasResult) return null;
+
   return (
-    <details className="mk-dp-context mk-dp-context--fold">
-      <summary className="mk-dp-context__summary">{omitChange ? 'Detalles adicionales' : 'Lo que ya elegiste'}</summary>
-      <div className="mk-dp-context__body">
-        {omitChange ? null : (
-          <>
-            <p className="mk-dp-context__title">Tu cambio</p>
-            <p>{change.text}</p>
-          </>
-        )}
-        {change.why ? <p className="mk-m-muted">{change.why}</p> : null}
-        {showResult && result.saved ? (
-          <>
-            <p className="mk-dp-context__title">
-              {result.mode === 'EXPLORATION' ? 'Exploración' : 'Resultado'}
-            </p>
-            {result.soughtOutcome ? <p className="mk-m-muted">{result.soughtOutcome}</p> : null}
-            {result.criterion ? <p className="mk-m-muted">{result.criterion}</p> : null}
-            <p className="mk-m-muted">Revisión en {weeksLabel(result.horizonWeeks)}</p>
-          </>
+    <details className={styles.fold}>
+      <summary className={styles.summary}>
+        <span>{omitChange ? 'Detalles adicionales' : 'Resumen de tu plan'}</span>
+      </summary>
+      <div className={styles.body}>
+        {hasChange ? (
+          <div className={styles.item}>
+            <p className={styles.label}>Cambio elegido</p>
+            <p className={styles.value}>{change.text}</p>
+          </div>
+        ) : null}
+        {hasWhy ? (
+          <div className={styles.item}>
+            <p className={styles.label}>Por qué importa</p>
+            <p className={styles.muted}>{change.why}</p>
+          </div>
+        ) : null}
+        {hasResult ? (
+          <div className={styles.item}>
+            <p className={styles.label}>{result.mode === 'EXPLORATION' ? 'Aprendizaje' : 'Objetivo'}</p>
+            {result.soughtOutcome ? <p className={styles.value}>{result.soughtOutcome}</p> : null}
+            {result.criterion ? <p className={styles.muted}>{result.criterion}</p> : null}
+            <p className={styles.muted}>Revisión en {weeksLabel(result.horizonWeeks)}</p>
+          </div>
         ) : null}
       </div>
     </details>

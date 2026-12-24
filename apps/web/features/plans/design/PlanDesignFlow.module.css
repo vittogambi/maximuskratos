@@ -1,7 +1,22 @@
+.flowRoot {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  box-sizing: border-box;
+  scroll-padding-top: 96px;
+}
+
 .bar {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 24;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--mk-canvas, #101113);
 }
 
 .topRow {
@@ -9,20 +24,28 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .backBtn {
-  margin-inline-start: -10px;
+  margin-inline-start: 0;
+  padding-inline: 6px 10px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--color-text-secondary, #a6a9b2);
+  color: var(--color-text-secondary, #b8bac0);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .exitBtn {
-  margin-inline-end: -10px;
+  margin-inline-end: 0;
+  padding-inline: 10px 6px;
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--color-text-secondary, #a6a9b2);
+  color: var(--color-text-secondary, #b8bac0);
+  flex-shrink: 0;
 }
 
 .flowTitle {
@@ -40,7 +63,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text-secondary, #a6a9b2);
+  color: var(--color-text-secondary, #b8bac0);
 }
 
 .trackBars {
@@ -50,6 +73,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .trackSeg {
@@ -61,7 +86,21 @@
 
 .trackSeg[data-state='reached'],
 .trackSeg[data-state='current'] {
-  background: var(--mk-gold, #ddb878);
+  background: var(--mk-gold, #d9b87b);
+}
+
+.bodyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+}
+
+.mainCol {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
 }
 
 .metaRow.metaRow.metaRow {
@@ -81,44 +120,94 @@
   min-height: 44px;
   padding: 0 12px;
   gap: 8px;
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 10%, transparent);
   border-radius: var(--radius-control, 12px);
-  background: transparent;
-  color: var(--color-text, #f3f1ed);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
   font-size: 14px;
   font-weight: 500;
+  text-decoration: none;
 }
 
 .territoryIcon {
   display: inline-flex;
   align-items: center;
-  color: var(--color-success, #62c48c);
+  color: var(--mk-gold, #d9b87b);
 }
 
-/* Persistent sticky CTA footer across all 5 DesignStudio steps (overrides legacy static footer without touching globals.css) */
-.flowRoot :global(.mk-ds-foot--after-content) {
-  position: sticky;
-  bottom: 0;
-  z-index: 20;
-  margin-top: 16px;
-  padding: 12px 0 max(14px, env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(
-    to top,
-    var(--mk-canvas, #0c0d10) 80%,
-    rgba(12, 13, 16, 0.94) 92%,
-    rgba(12, 13, 16, 0) 100%
-  );
-  border-top: 1px solid rgba(244, 240, 232, 0.08);
+/* Desktop contextual summary column */
+.summaryAside {
+  display: none;
 }
 
-@media (max-width: 767px) {
-  .flowRoot :global(.mk-ds-proposal) {
-    padding-bottom: 12px;
+@media (min-width: 1024px) {
+  .bodyGridWithAside {
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+    gap: 32px;
+  }
+
+  .summaryAside {
+    display: grid;
+    gap: 14px;
+    position: sticky;
+    top: 86px;
+    padding: 18px;
+    border-radius: var(--radius-panel, 16px);
+    background: var(--mk-surface, #17191c);
+    border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
   }
 }
 
-/* Persistent sticky CTA footer across all 5 DesignStudio steps (overrides legacy static footer without touching globals.css) */
-.flowRoot :global(.mk-ds-foot--after-content) {
+.summaryEyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #92959d);
+}
+
+.summaryBlock {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 7%, transparent);
+}
+
+.summaryBlock:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.summaryLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.summaryValue {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text, #f3f0ea);
+  overflow-wrap: anywhere;
+}
+
+.summaryMeta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #b8bac0);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Disable redundant CSS entry animation inside DirectionalStage */
+.flowRoot :global(.mk-ds-proposal > *) {
+  animation: none !important;
+}
+
+/* Persistent sticky CTA footer across all 5 DesignStudio steps (beats legacy static footer in globals.css) */
+.flowRoot.flowRoot :global(.mk-ds-foot.mk-ds-foot--after-content) {
   position: sticky;
   bottom: 0;
   z-index: 20;
@@ -126,11 +215,12 @@
   padding: 12px 0 max(14px, env(safe-area-inset-bottom, 0px));
   background: linear-gradient(
     to top,
-    var(--mk-canvas, #0c0d10) 80%,
-    rgba(12, 13, 16, 0.94) 92%,
-    rgba(12, 13, 16, 0) 100%
+    var(--mk-canvas, #101113) 82%,
+    color-mix(in srgb, var(--mk-canvas, #101113) 92%, transparent) 94%,
+    transparent 100%
   );
-  border-top: 1px solid rgba(244, 240, 232, 0.08);
+  border-top: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  pointer-events: auto;
 }
 
 @media (max-width: 767px) {
