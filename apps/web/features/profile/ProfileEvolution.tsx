@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, History } from 'lucide-react';
 import type { MemberIntelligenceView } from '@/lib/journey-api';
 import { Button } from '@/components/ui/Button';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import styles from './ProfileEvolution.module.css';
 
 export type ProfileEvolutionProps = {
@@ -86,6 +87,17 @@ export function ProfileEvolution({
               const fromVal = Math.round(older.general ?? 0);
               const toVal = Math.round(newer.general ?? 0);
               const delta = toVal - fromVal;
+              if (!SHOW_GENERAL_ALIGNMENT) {
+                return (
+                  <p className={styles.delta}>
+                    Lecturas del {formatNaturalDate(older.createdAt)} y del {formatNaturalDate(newer.createdAt)}
+                    {newer.eligible != null && newer.required != null
+                      ? ` (${newer.eligible}/${newer.required} señales)`
+                      : ''}
+                    .
+                  </p>
+                );
+              }
               return (
                 <>
                   <div className={styles.compareRow}>

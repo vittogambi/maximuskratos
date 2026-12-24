@@ -1,4 +1,5 @@
 import type { MemberIntelligenceView } from '@/lib/journey-api';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import { formatFocusArea, type FocusArea } from '@/lib/week-plan-api';
 
 const FOCUS: ReadonlySet<string> = new Set(['REST_BODY', 'TASKS', 'RELATIONSHIPS', 'MONEY', 'PERSONAL_SPACE']);
@@ -133,7 +134,7 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
       : { label: 'Ver mi dirección', href: '/proposito' };
   } else if (profile?.state === 'COMPLETE' && profile.next.action === 'SAVE_GLOBAL_CUT') {
     headline =
-      data.alignment.general != null
+      SHOW_GENERAL_ALIGNMENT && data.alignment.general != null
         ? `Tu lectura global marca ${Math.round(data.alignment.general)} de 100.`
         : 'Tu lectura personal está lista.';
     support = 'Guardar esta lectura la deja disponible en tu recorrido para compararla más adelante.';

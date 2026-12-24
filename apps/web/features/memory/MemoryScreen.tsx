@@ -28,6 +28,7 @@ import {
   type RoutineSnapshotDto,
 } from '@/lib/life/life-records-api';
 import { ikigaiApi } from '@/lib/ikigai-api';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import {
   buildMemoryTimeline,
   formatCivilDayShort,
@@ -680,7 +681,7 @@ export function MemoryScreen() {
                         {group.items.length > 1 ? `, ${group.items.length} registros` : ''}
                       </span>
                     </div>
-                    {snap.general != null ? (
+                    {SHOW_GENERAL_ALIGNMENT && snap.general != null ? (
                       <div className={styles.metricRow}>
                         <span className={styles.metricText}>
                           Alineación {Math.round(snap.general)} de 100
@@ -694,7 +695,9 @@ export function MemoryScreen() {
                       <p className={styles.meta}>
                         {isTerritory
                           ? 'Registro de respuestas del ámbito, sin índice numérico propio.'
-                          : `Progreso de exploración ${Math.round(snap.completionPct)}%, sin índice global completo.`}
+                          : snap.eligible != null && snap.required != null
+                            ? `${snap.eligible} de ${snap.required} señales. Progreso de exploración ${Math.round(snap.completionPct)}%.`
+                            : `Progreso de exploración ${Math.round(snap.completionPct)}%.`}
                       </p>
                     )}
                     {group.items.length > 1 ? (
@@ -707,7 +710,9 @@ export function MemoryScreen() {
                           {group.items.map((item, index) => (
                             <li key={item.id}>
                               Registro {index + 1}, {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}
-                              {item.general != null ? `, alineación ${Math.round(item.general)} de 100` : `, progreso de exploración ${Math.round(item.completionPct)}%`}
+                              {SHOW_GENERAL_ALIGNMENT && item.general != null
+                                ? `, alineación ${Math.round(item.general)} de 100`
+                                : `, progreso de exploración ${Math.round(item.completionPct)}%`}
                             </li>
                           ))}
                         </ul>

@@ -13,6 +13,7 @@ import {
 import { MemberPage } from '@/components/member/MemberPage';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { composeMasterProfile, type ComposedAction } from '@/features/profile/master-profile-compose';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import { ProfileHero } from './ProfileHero';
 import { ExplorationWidget } from './ExplorationWidget';
 import { HumanMasteryPortrait } from './HumanMasteryPortrait';
@@ -93,7 +94,9 @@ function recentChangeCopy(data: MemberIntelligenceView): { body: string; href: s
           previous.eligible === newestSnap.eligible;
         if (!sameCoverage) {
           return {
-            body: `Alineación ${Math.round(previous.general)} de 100 el ${formatNaturalDate(previous.createdAt)} y ${Math.round(newestSnap.general)} de 100 el ${formatNaturalDate(newestSnap.createdAt)}.`,
+            body: SHOW_GENERAL_ALIGNMENT
+              ? `Alineación ${Math.round(previous.general)} de 100 el ${formatNaturalDate(previous.createdAt)} y ${Math.round(newestSnap.general)} de 100 el ${formatNaturalDate(newestSnap.createdAt)}.`
+              : `Guardaste una lectura el ${formatNaturalDate(previous.createdAt)} y otra el ${formatNaturalDate(newestSnap.createdAt)}.`,
             href: '/memoria',
             label: 'Ver la comparación',
             changed: true,

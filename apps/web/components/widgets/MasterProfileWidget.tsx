@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Brain, ChevronDown, ChevronRight, Compass, Flame } from 'lucide-react';
 import type { MemberIntelligenceView } from '@/lib/journey-api';
 import { ProgressRing } from '@/components/ui/ProgressRing';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import styles from './MasterProfileWidget.module.css';
 
 export type MasterProfileWidgetProps = {
@@ -116,15 +117,29 @@ export function MasterProfileWidget({ intelligence }: MasterProfileWidgetProps) 
           </div>
 
           <div className={styles.indexStrip}>
-            <div className={styles.indexCell}>
-              <span className={styles.indexLabel}>Alineación integral</span>
-              <strong className={styles.indexValue}>{formatIndexScore(alignment.general)}</strong>
-              <span className={styles.indexSub}>
-                {alignment.coverage.eligible === 0
-                  ? `Sin señales elegibles todavía, de ${alignment.coverage.required} posibles.`
-                  : `${alignment.coverage.eligible} de ${alignment.coverage.required} señales elegibles`}
-              </span>
-            </div>
+            {SHOW_GENERAL_ALIGNMENT ? (
+              <div className={styles.indexCell}>
+                <span className={styles.indexLabel}>Alineación integral</span>
+                <strong className={styles.indexValue}>{formatIndexScore(alignment.general)}</strong>
+                <span className={styles.indexSub}>
+                  {alignment.coverage.eligible === 0
+                    ? `Sin señales elegibles todavía, de ${alignment.coverage.required} posibles.`
+                    : `${alignment.coverage.eligible} de ${alignment.coverage.required} señales elegibles`}
+                </span>
+              </div>
+            ) : (
+              <div className={styles.indexCell}>
+                <span className={styles.indexLabel}>Señales elegibles</span>
+                <strong className={styles.indexValue}>
+                  {alignment.coverage.eligible} de {alignment.coverage.required}
+                </strong>
+                <span className={styles.indexSub}>
+                  {alignment.coverage.eligible === 0
+                    ? 'Sin señales elegibles todavía.'
+                    : 'Cobertura de señales, no una nota personal.'}
+                </span>
+              </div>
+            )}
             <div className={styles.indexCell}>
               <span className={styles.indexLabel}>Exploración del propósito</span>
               <strong className={styles.indexValue}>

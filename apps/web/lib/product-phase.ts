@@ -7,6 +7,12 @@
  */
 export const EARLY_ACCESS_MODE = true;
 
+/**
+ * DEC-03: reversible member presentation of the global "Alineación general" score.
+ * Independent of EARLY_ACCESS_MODE. Does not change scoring or API contracts.
+ */
+export const SHOW_GENERAL_ALIGNMENT = false;
+
 export function isEarlyAccessMode(): boolean {
   return EARLY_ACCESS_MODE;
 }

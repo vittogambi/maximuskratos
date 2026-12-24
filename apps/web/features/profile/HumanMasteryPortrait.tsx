@@ -8,6 +8,7 @@ import type { MemberIntelligenceView } from '@/lib/journey-api';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { MkIcon, pillarIconConcept } from '@/components/ui/MkIcon';
 import { MK_EASE_OUT } from '@/components/motion/tokens';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import styles from './HumanMasteryPortrait.module.css';
 
 export type HumanMasteryPortraitProps = {
@@ -360,9 +361,9 @@ export function HumanMasteryPortrait({ pillars, alignment }: HumanMasteryPortrai
               {alignment.coverage.eligible} de {alignment.coverage.required}
             </strong>
             <p className={styles.sheetMeta}>
-              {alignment.general != null
+              {SHOW_GENERAL_ALIGNMENT && alignment.general != null
                 ? `Alineación integral actual: ${Math.round(alignment.general)} de 100.`
-                : 'Una señal sin respuesta no entra como cero. La lectura global aparece cuando se completan las señales requeridas.'}
+                : 'Una señal sin respuesta no entra como cero.'}
             </p>
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
 import { fetchMemberIntelligence, type MemberIntelligenceView } from '@/lib/journey-api';
 import { ButtonLink } from '@/components/ui/Button';
 import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
+import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import styles from './DiagnosticStoredScreen.module.css';
 
 const EXCEPTION_LABELS: Record<string, string> = {
@@ -265,25 +266,27 @@ export function DiagnosticStoredScreen() {
             </section>
           ) : null}
 
-          {/* 3. Calculated Methodological Reading vs Honest Empty State */}
-          <section className={styles.card} aria-label="Tu lectura integral">
-            <p className={styles.cardEyebrowGold}>Tu lectura integral</p>
-            {alignmentVal != null ? (
-              <>
-                <p className={styles.cardHeadline}>Alineación general: {Math.round(alignmentVal)} de 100</p>
-                <p className={styles.cardSub}>
-                  Emitida con tus respuestas registradas en tu lectura general. No es un diagnóstico clínico ni una etiqueta permanente.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className={styles.cardHeadline}>Lectura integral aún no disponible</p>
-                <p className={styles.cardSub}>
-                  Podrás consultar lo que has respondido en este módulo o en tu Perfil Maestro aunque no completes otros ámbitos.
-                </p>
-              </>
-            )}
-          </section>
+          {/* 3. Global alignment reserved by DEC-03 when SHOW_GENERAL_ALIGNMENT is false */}
+          {SHOW_GENERAL_ALIGNMENT ? (
+            <section className={styles.card} aria-label="Tu lectura integral">
+              <p className={styles.cardEyebrowGold}>Tu lectura integral</p>
+              {alignmentVal != null ? (
+                <>
+                  <p className={styles.cardHeadline}>Alineación general: {Math.round(alignmentVal)} de 100</p>
+                  <p className={styles.cardSub}>
+                    Emitida con tus respuestas registradas en tu lectura general. No es un diagnóstico clínico ni una etiqueta permanente.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className={styles.cardHeadline}>Lectura integral aún no disponible</p>
+                  <p className={styles.cardSub}>
+                    Podrás consultar lo que has respondido en este módulo o en tu Perfil Maestro aunque no completes otros ámbitos.
+                  </p>
+                </>
+              )}
+            </section>
+          ) : null}
 
           {/* 4. Next Connections */}
           <div className={styles.linksBox}>
