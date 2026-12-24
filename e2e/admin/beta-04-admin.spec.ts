@@ -88,10 +88,11 @@ test.describe('BETA-04D: Complete Admin & Superadmin visual and functional verif
     await page.getByPlaceholder('Buscar cuenta por correo').fill(CANDIDATE_EMAIL);
     await expect(page.getByText(CANDIDATE_EMAIL)).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Conceder acceso' }).first().click();
-    await expect(page.getByRole('button', { name: 'Confirmar promoción' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Conceder acceso de administrador' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Conceder acceso' }).last()).toBeVisible();
     await page.waitForTimeout(280);
     await page.screenshot({ path: resolve(OUT_DIR, '10-promover-operador.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Confirmar promoción' }).click();
+    await page.getByRole('button', { name: 'Conceder acceso' }).last().click();
     await expect(page.getByText(`Acceso administrativo concedido a ${CANDIDATE_EMAIL}.`)).toBeVisible({
       timeout: 15_000,
     });

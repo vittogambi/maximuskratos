@@ -1,7 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
-import { API_BUILD_META } from './build-meta';
+import { getApiBuildIdentity } from './build-identity';
 import { AUDIT_DATABASE, evaluateLifeGate, isDeclaredAuditDatabase } from '../journey/life/life-slice-gate';
 import { civilDateInSantiago, isReleaseRuntime, isTestClockAllowed } from '../journey/journey-clock';
 
@@ -12,17 +12,18 @@ export class HealthController {
 
   @Get()
   check() {
+    const build = getApiBuildIdentity();
     return {
       status: 'ok',
       service: 'maximus-kratos-api',
-      release: process.env.RAILWAY_GIT_COMMIT_SHA ?? process.env.GIT_COMMIT ?? API_BUILD_META.commit,
-      builtAt: API_BUILD_META.builtAt,
+      release: process.env.RAILWAY_GIT_COMMIT_SHA ?? process.env.GIT_COMMIT ?? build.commit,
+      builtAt: build.builtAt,
       catalog: 'formulario-completo',
       methods: ['ia-mk-cuest@0.1', 'profundidad-mk@0.1', 'iad-mk-0.1-borrador', 'cruce-cualitativo@2'],
     };
   }
 
-  /** Local/acceptance build identity (compile-time stamped, zero secrets). */
+  /** Local/acceptance build identity (runtime in development, stamped artifact in production, zero secrets). */
   @Get('build')
   async buildInfo() {
     const gate = evaluateLifeGate(process.env);
@@ -37,12 +38,13 @@ export class HealthController {
         liveAudit = false;
       }
     }
+    const build = getApiBuildIdentity();
     return {
       service: 'maximus-kratos-api',
-      commit: API_BUILD_META.commit,
-      branch: API_BUILD_META.branch,
-      dirty: API_BUILD_META.dirty,
-      builtAt: API_BUILD_META.builtAt,
+      commit: build.commit,
+      branch: build.branch,
+      dirty: build.dirty,
+      builtAt: build.builtAt,
       lifeProfile: gate.profile,
       lifeEnabled: gate.enabled,
       clockMode: deterministicClock ? 'deterministic' : 'real-santiago',

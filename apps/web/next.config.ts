@@ -1,16 +1,24 @@
 import { execSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 
-function stampGit(cmd: string, fallback = 'unknown'): string {
+const repoRoot = resolve(__dirname, '../..');
+
+function stampGit(cmd: string): string | null {
   try {
-    return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || fallback;
+    return execSync(cmd, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: repoRoot,
+    }).trim();
   } catch {
-    return fallback;
+    return null;
   }
 }
 
-const buildCommit = stampGit('git rev-parse --short HEAD');
-const buildDirty = stampGit('git status --porcelain -- apps packages', '') !== '' ? 'dirty' : 'clean';
+const buildCommit = stampGit('git rev-parse --short HEAD') || 'unknown';
+const porcelain = stampGit('git status --porcelain -- apps packages scripts e2e');
+const buildDirty = porcelain === null || porcelain !== '' ? 'dirty' : 'clean';
 const buildTime = new Date().toISOString();
 
 const apiOrigin = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';

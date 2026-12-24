@@ -19,6 +19,8 @@ coverage
 !.cursor/rules/**
 apps/api/dist
 apps/api/dist-*/
+apps/api/build-meta.stamp.json
+apps/api/src/health/build-meta.stamp.json
 apps/web/.next
 apps/web/.next-*/
 # Informes generados y capturas dentro de docs. La arquitectura y el producto sí se versionan.

@@ -3,10 +3,10 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "node ../../scripts/stamp-build-meta.mjs && nest build",
+    "build": "node ../../scripts/stamp-build-meta.mjs && nest build && node ../../scripts/stamp-build-meta.mjs --copy-dist",
     "build:test": "nest build -c nest-cli.test.json",
-    "dev:audit": "nest start --watch -c nest-cli.audit.json",
-    "dev": "sh ../../scripts/free-api-port.sh && nest start --watch",
+    "dev:audit": "MK_BUILD_IDENTITY=runtime nest start --watch -c nest-cli.audit.json",
+    "dev": "sh ../../scripts/free-api-port.sh && MK_BUILD_IDENTITY=runtime nest start --watch",
     "start": "node dist/main.js",
     "start:prod": "node dist/main.js",
     "test": "vitest run",

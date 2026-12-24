@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { API_BUILD_META } from '../health/build-meta';
+import { getApiBuildIdentity } from '../health/build-identity';
 import { civilDateInSantiago, isTestClockAllowed } from '../journey/journey-clock';
 import { evaluateLifeGate } from '../journey/life/life-slice-gate';
 import { isEarlyAccessMode } from '../product-phase';
@@ -275,14 +275,19 @@ export class AdminSystemService {
       workerState = 'NO_DISPONIBLE';
     }
 
+    const build = getApiBuildIdentity();
+    const environment = process.env.MK_APP_ENV || process.env.NODE_ENV || 'development';
+
     return {
       checkedAt,
       build: {
         service: 'maximus-kratos-api',
-        commit: API_BUILD_META.commit,
-        branch: API_BUILD_META.branch,
-        builtAt: API_BUILD_META.builtAt,
-        environment: process.env.MK_APP_ENV || process.env.NODE_ENV || 'development',
+        commit: build.commit,
+        branch: build.branch,
+        dirty: build.dirty,
+        builtAt: build.builtAt,
+        environment,
+        source: build.source,
       },
       clock: {
         mode: deterministicClock ? 'Determinista (prueba)' : 'Real (America/Santiago)',
@@ -308,10 +313,10 @@ export class AdminSystemService {
           label: 'Procesador de avisos',
           state: workerState,
           detail: workerHeartbeat.lastRunAt
-            ? `Último latido: ${workerHeartbeat.lastRunAt}`
+            ? 'El procesador registró actividad reciente.'
             : workerDisabled
-              ? 'Deshabilitado por configuración.'
-              : 'Aún sin latido registrado.',
+              ? 'El procesador de avisos está apagado en este entorno.'
+              : 'Todavía no hay un latido registrado.',
         },
       ],
       worker: workerHeartbeat,
@@ -322,35 +327,54 @@ export class AdminSystemService {
           label: 'Acceso anticipado',
           state: (earlyAccess ? 'OPERATIVO' : 'DESHABILITADO') as SystemComponentState,
           detail: earlyAccess
-            ? 'Activo: acceso abierto sin cobro productivo.'
-            : 'Desactivado.',
+            ? 'El acceso está abierto y no hay cobro productivo.'
+            : 'El acceso anticipado está desactivado.',
         },
         {
           id: 'life_slice',
-          label: 'Fundación y Semana (Life Slice)',
+          label: 'Fundación y Semana',
           state: (gate.enabled ? 'OPERATIVO' : 'DESHABILITADO') as SystemComponentState,
-          detail: `Perfil ${gate.profile} (${gate.reason}).`,
+          detail: gate.enabled
+            ? 'Fundación y Semana están disponibles en este entorno.'
+            : 'Fundación y Semana no están disponibles en este entorno.',
         },
         {
           id: 'mail_recovery',
           label: 'Recuperación por correo',
           state: (resendConfigured ? 'OPERATIVO' : 'SIN_CONFIGURAR') as SystemComponentState,
           detail: resendConfigured
-            ? 'Clave configurada (la presencia de credencial no garantiza entrega externa).'
-            : 'Falta configuración de proveedor de correo (RESEND_API_KEY).',
+            ? 'El envío de recuperación está configurado. Eso no garantiza que el correo llegue.'
+            : 'La recuperación por correo no está disponible porque el envío externo no está configurado.',
         },
         {
           id: 'commercial',
-          label: 'Integración comercial',
+          label: 'Catálogo y cobros',
           state: 'DESHABILITADO' as SystemComponentState,
-          detail: 'Modo catálogo informativo / sandbox (sin cobro real de Mercado Pago).',
+          detail: 'El catálogo es informativo. No hay cobros reales.',
         },
         {
           id: 'notification_channels',
-          label: 'Canales externos de notificación',
-          state: 'DESHABILITADO' as SystemComponentState,
-          detail: 'Modo sandbox (solo avisos in-app; sin envío push/SMTP productivo).',
+          label: 'Avisos internos',
+          state: 'OPERATIVO' as SystemComponentState,
+          detail: 'Los avisos se muestran dentro de la aplicación. No hay envío externo.',
         },
+      ],
+      technical: [
+        { label: 'Commit', value: build.commit },
+        { label: 'Rama', value: build.branch },
+        { label: 'Árbol de trabajo', value: build.dirty ? 'Con cambios relevantes' : 'Sin cambios relevantes' },
+        { label: 'Origen de identidad', value: build.source },
+        { label: 'Marca de tiempo', value: build.builtAt },
+        { label: 'Entorno', value: environment },
+        { label: 'Reloj', value: deterministicClock ? 'deterministic' : 'real-santiago' },
+        { label: 'Día civil', value: deterministicClock ? process.env.MK_CLOCK_DAY ?? '' : civilDateInSantiago(new Date()) },
+        { label: 'Perfil de Fundación y Semana', value: gate.profile },
+        { label: 'Motivo de Fundación y Semana', value: gate.reason },
+        { label: 'Credencial de correo', value: resendConfigured ? 'presente' : 'ausente' },
+        { label: 'Procesador de avisos', value: workerDisabled ? 'apagado' : workerHeartbeat.status },
+        { label: 'Último latido', value: workerHeartbeat.lastRunAt ?? 'sin registro' },
+        { label: 'Avisos procesados', value: String(workerHeartbeat.processedCount) },
+        { label: 'Avisos fallidos del procesador', value: String(workerHeartbeat.failedCount) },
       ],
     };
   }

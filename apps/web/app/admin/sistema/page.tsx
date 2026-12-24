@@ -10,7 +10,7 @@ import {
 } from '@/features/admin/admin-ops-api';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { Badge, Button } from '@/components/ui';
-import { formatAdminDateTime } from '@/lib/admin-format';
+import { formatAdminDateTime, formatRelativeAdmin } from '@/lib/admin-format';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { isSuperAdminRole } from '@/lib/auth/roles';
 import opsStyles from '@/features/admin/admin-dossier.module.css';
@@ -28,6 +28,23 @@ function badgeVariant(state: SystemStateCode): 'success' | 'admin' | 'muted' {
   if (state === 'OPERATIVO') return 'success';
   if (state === 'DEGRADADO' || state === 'NO_DISPONIBLE') return 'admin';
   return 'muted';
+}
+
+function environmentLabel(value: string): string {
+  if (value === 'development') return 'Desarrollo';
+  if (value === 'production') return 'Producción';
+  if (value === 'staging') return 'Pruebas';
+  if (value === 'test') return 'Pruebas';
+  return value;
+}
+
+function workerStatusLabel(status: string): string {
+  if (status === 'OK') return 'En marcha';
+  if (status === 'DEGRADED') return 'Con fallos recientes';
+  if (status === 'ERROR') return 'Con error';
+  if (status === 'DESHABILITADO') return 'Apagado';
+  if (status === 'SIN_EJECUCION' || status === 'NOT_YET_RUN') return 'Sin ejecución todavía';
+  return 'Sin información';
 }
 
 export default function AdminSistemaPage() {
@@ -110,13 +127,15 @@ export default function AdminSistemaPage() {
     );
   }
 
+  const workerService = data?.services.find((svc) => svc.id === 'worker');
+
   return (
     <div className={opsStyles.sectionStack}>
       <AdminPageHeader
         title="Sistema"
         description={
           data
-            ? `Vista de solo lectura · Última actualización: ${formatAdminDateTime(data.checkedAt)}`
+            ? `Vista de solo lectura. Última actualización: ${formatAdminDateTime(data.checkedAt)}`
             : 'Estado técnico de solo lectura.'
         }
         actions={
@@ -162,14 +181,23 @@ export default function AdminSistemaPage() {
             <div className="admin-card__header">
               <h2 className="admin-card__title">Servicios principales</h2>
             </div>
-            <div style={{ padding: '0 20px 18px' }} className={opsStyles.summaryGrid}>
+            <div className={`${opsStyles.cardBody} ${opsStyles.summaryGrid}`}>
               {data.services.map((svc) => (
                 <div key={svc.id} className={opsStyles.statBox}>
                   <div className={opsStyles.listItemTop}>
                     <p className={opsStyles.statLabel}>{svc.label}</p>
                     <Badge variant={badgeVariant(svc.state)}>{STATE_LABEL[svc.state]}</Badge>
                   </div>
-                  <p className={opsStyles.statSub}>{svc.detail}</p>
+                  {svc.id === 'worker' && data.worker.lastRunAt ? (
+                    <p className={opsStyles.statSub}>
+                      <time dateTime={data.worker.lastRunAt} title={formatAdminDateTime(data.worker.lastRunAt)}>
+                        Última actividad {formatRelativeAdmin(data.worker.lastRunAt)}
+                      </time>
+                      {` · ${workerStatusLabel(data.worker.status)}`}
+                    </p>
+                  ) : (
+                    <p className={opsStyles.statSub}>{svc.detail}</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -179,19 +207,23 @@ export default function AdminSistemaPage() {
             <div className="admin-card__header">
               <h2 className="admin-card__title">Colas y versión</h2>
             </div>
-            <div style={{ padding: '0 20px 18px' }} className={opsStyles.summaryGrid}>
+            <div className={`${opsStyles.cardBody} ${opsStyles.summaryGrid}`}>
               <div className={opsStyles.statBox}>
-                <p className={opsStyles.statLabel}>Avisos pendientes / fallidos</p>
-                <p className={opsStyles.statValue}>
-                  {data.queues.pendingNotifications} / {data.queues.failedNotifications}
-                </p>
-                <p className={opsStyles.statSub}>Webhooks pendientes: {data.queues.pendingWebhooks}</p>
+                <p className={opsStyles.statLabel}>Avisos pendientes</p>
+                <p className={opsStyles.statValue}>{data.queues.pendingNotifications}</p>
+                <p className={opsStyles.statSub}>Esperan procesamiento interno.</p>
               </div>
               <div className={opsStyles.statBox}>
-                <p className={opsStyles.statLabel}>Versión y entorno</p>
+                <p className={opsStyles.statLabel}>Avisos fallidos</p>
+                <p className={opsStyles.statValue}>{data.queues.failedNotifications}</p>
+                <p className={opsStyles.statSub}>No se pudieron completar.</p>
+              </div>
+              <div className={opsStyles.statBox}>
+                <p className={opsStyles.statLabel}>Versión en ejecución</p>
                 <p className={opsStyles.statValue}>{data.build.commit}</p>
                 <p className={opsStyles.statSub}>
-                  {data.build.environment} · {data.build.branch}
+                  {environmentLabel(data.build.environment)}
+                  {data.build.dirty ? ' · Con cambios locales' : ' · Sin cambios locales'}
                 </p>
               </div>
               <div className={opsStyles.statBox}>
@@ -204,19 +236,45 @@ export default function AdminSistemaPage() {
 
           <section className="admin-card">
             <div className="admin-card__header">
-              <h2 className="admin-card__title">Configuración e integraciones (solo lectura)</h2>
+              <h2 className="admin-card__title">Configuración e integraciones</h2>
             </div>
-            <ul className={opsStyles.listClean} style={{ padding: '0 20px 18px' }}>
-              {data.integrations.map((item) => (
-                <li key={item.id} className={opsStyles.listItem}>
-                  <div className={opsStyles.listItemTop}>
-                    <strong>{item.label}</strong>
-                    <Badge variant={badgeVariant(item.state)}>{STATE_LABEL[item.state]}</Badge>
-                  </div>
-                  <p className={opsStyles.noteMeta}>{item.detail}</p>
-                </li>
-              ))}
-            </ul>
+            <div className={opsStyles.cardBody}>
+              <ul className={opsStyles.listClean}>
+                {data.integrations.map((item) => (
+                  <li key={item.id} className={opsStyles.listItem}>
+                    <div className={opsStyles.listItemTop}>
+                      <strong>{item.label}</strong>
+                      <Badge variant={badgeVariant(item.state)}>{STATE_LABEL[item.state]}</Badge>
+                    </div>
+                    <p className={opsStyles.noteMeta}>{item.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section className="admin-card">
+            <div className="admin-card__header">
+              <h2 className="admin-card__title">Detalles técnicos</h2>
+            </div>
+            <div className={opsStyles.cardBody}>
+              <details className={opsStyles.techDetails}>
+                <summary>Ver lista técnica permitida</summary>
+                <dl className={opsStyles.techList}>
+                  {(data.technical ?? []).map((row) => (
+                    <div key={row.label} className={opsStyles.techRow}>
+                      <dt>{row.label}</dt>
+                      <dd>{row.value || 'Sin dato'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+              {workerService ? (
+                <p className={opsStyles.statSub} style={{ marginTop: 12 }}>
+                  Webhooks pendientes: {data.queues.pendingWebhooks}
+                </p>
+              ) : null}
+            </div>
           </section>
         </>
       ) : null}

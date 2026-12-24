@@ -460,14 +460,17 @@ export interface AdminSystemView {
     service: string;
     commit: string;
     branch: string;
+    dirty: boolean;
     builtAt: string;
     environment: string;
+    source: string;
   };
   clock: { mode: string; civilToday: string };
   services: Array<{ id: string; label: string; state: SystemStateCode; detail: string }>;
   worker: { lastRunAt: string | null; status: string; processedCount: number; failedCount: number };
   queues: { pendingNotifications: number; failedNotifications: number; pendingWebhooks: number };
   integrations: Array<{ id: string; label: string; state: SystemStateCode; detail: string }>;
+  technical: Array<{ label: string; value: string }>;
 }
 
 export async function fetchAdminAuditLogs(

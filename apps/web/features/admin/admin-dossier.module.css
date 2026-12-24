@@ -159,7 +159,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 200px;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -202,7 +202,7 @@
 
 .identityEmail {
   display: block;
-  max-width: 240px;
+  max-width: 100%;
   font-size: 13.5px;
   color: var(--color-text, #f3f0ea);
   overflow: hidden;
@@ -430,6 +430,88 @@
 .sectionStack {
   display: grid;
   gap: 16px;
+}
+
+.cardBody {
+  padding: 16px 20px 18px;
+}
+
+.membersTable {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.membersTable th:nth-child(1),
+.membersTable td:nth-child(1) {
+  width: 42%;
+  overflow: hidden;
+}
+
+.membersTable th:nth-child(2),
+.membersTable td:nth-child(2) {
+  width: 16%;
+}
+
+.membersTable th:nth-child(3),
+.membersTable td:nth-child(3) {
+  width: 12%;
+}
+
+.membersTable th:nth-child(4),
+.membersTable td:nth-child(4) {
+  width: 16%;
+}
+
+.membersTable th:nth-child(5),
+.membersTable td:nth-child(5) {
+  width: 14%;
+}
+
+.queueSplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.techDetails {
+  margin: 0;
+}
+
+.techDetails summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.techList {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.techRow {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: 13px;
+}
+
+.techRow dt {
+  color: var(--color-text-muted, #92959d);
+}
+
+.techRow dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text, #f3f0ea);
+}
+
+.promoteIdentity {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--color-text, #f3f0ea);
 }
 
 .listClean {

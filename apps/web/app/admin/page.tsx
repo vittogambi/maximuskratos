@@ -168,7 +168,7 @@ export default function AdminDashboardPage() {
               </ButtonLink>
             </div>
             <div className="admin-table-wrap">
-              <table className={`admin-table ${styles.mobileTable}`}>
+              <table className={`admin-table ${styles.mobileTable} ${opsStyles.membersTable}`}>
                 <thead>
                   <tr>
                     <th>Miembro</th>

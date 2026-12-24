@@ -363,7 +363,7 @@ export default function AdminOperadoresPage() {
           if (!open) setPromoteTarget(null);
         }}
         title="Conceder acceso de administrador"
-        description={`Cuenta seleccionada: ${promoteTarget?.email ?? ''}`}
+        description="Revisa la cuenta antes de conceder el acceso."
         actions={
           <div className={opsStyles.pagerActions}>
             <Button variant="ghost" onClick={() => setPromoteTarget(null)} disabled={mutating}>
@@ -375,17 +375,18 @@ export default function AdminOperadoresPage() {
               loading={mutating}
               loadingLabel="Aplicando…"
             >
-              Confirmar promoción
+              Conceder acceso
             </Button>
           </div>
         }
       >
         <div className={opsStyles.sectionStack}>
+          <p className={opsStyles.promoteIdentity}>{promoteTarget?.email ?? ''}</p>
           <p className={opsStyles.noteBody}>
-            Podrá consultar miembros, alertas, contactos, notas internas y solicitar enlaces de recuperación de acceso.
+            Esta cuenta podrá consultar miembros, revisar alertas, gestionar notas internas y solicitar recuperaciones de acceso.
           </p>
           <p className={`${opsStyles.statusBox} ${opsStyles.statusWarn}`} style={{ margin: 0 }}>
-            Mientras conserve el rol de administrador, esta cuenta operará en el panel administrativo y perderá el acceso al recorrido personal de miembro. Sus datos históricos no se borran.
+            Mientras sea administrador, dejará de tener acceso a su espacio personal. Sus datos se conservarán.
           </p>
         </div>
       </BottomSheet>
