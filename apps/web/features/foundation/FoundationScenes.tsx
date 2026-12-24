@@ -59,9 +59,11 @@ import {
   sleepBedtimeSentence,
   scheduleFromAsk,
   spansNextDay,
+  suggestedClockAsk,
   toggleDay,
   type Ask,
   type Draft,
+  type Scene,
 } from '@/lib/life/experience-model';
 import { CompactClock, DaySelector, DurationPillsEditor, FrequencyCounter, NightIntervalBar } from '@/components/time/TimeControls';
 import { TimeDistributionChart, WeeklyTimeline } from '@/features/foundation/Visualizations';
@@ -1412,6 +1414,7 @@ export function ActivityConfigureScene(props: {
   allLife: Activity[];
   ask: Ask;
   modeStep: boolean;
+  resume?: Scene | null;
   index: number;
   total: number;
   before: TimeReport;
@@ -1419,6 +1422,7 @@ export function ActivityConfigureScene(props: {
   onJump: (id: string) => void;
   onAsk: (ask: Ask) => void;
   onMode: (ask: Ask) => void;
+  onDefineClockSchedule?: () => void;
   onChangeMode: () => void;
   onUnquantified?: () => void;
   onApplyWorkPause?: (workActivityId: string, splitRanges: ClockRange[]) => void;
@@ -1496,16 +1500,29 @@ export function ActivityConfigureScene(props: {
   const configuredList = props.allLife.filter((item) => item.configured && item.id !== activity.id);
   const pendingList = props.allLife.filter((item) => !item.configured && item.id !== activity.id);
 
+  const contextualStep =
+    props.resume === 'map'
+      ? { label: 'Volver al mapa', stage: 4 }
+      : props.resume === 'insight'
+        ? { label: 'Volver a comprensión', stage: 4 }
+        : props.resume === 'review'
+          ? { label: 'Volver a revisar', stage: 5 }
+          : { label: '3 de 5. Tus tiempos', stage: 3 };
+
   return (
     <section className={styles.scene}>
       <FoundationTop
         back={props.onBack}
-        step="3 de 5. Tus tiempos"
-        stage={3}
-        rightAction={{
-          label: `Actividad ${props.index} de ${Math.max(props.total, 1)}`,
-          onClick: () => setIndexOpen(true),
-        }}
+        step={contextualStep.label}
+        stage={contextualStep.stage}
+        rightAction={
+          props.resume
+            ? undefined
+            : {
+                label: `Actividad ${props.index} de ${Math.max(props.total, 1)}`,
+                onClick: () => setIndexOpen(true),
+              }
+        }
       />
 
       <div>
@@ -1545,13 +1562,7 @@ export function ActivityConfigureScene(props: {
             showArrow
             title="Tengo un horario habitual"
             text="Eliges qué días y a qué hora empiezas y terminas."
-            onClick={() =>
-              props.onMode(
-                activity.type === 'work'
-                  ? { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', suggestion: true }
-                  : { kind: 'clock', days: [], start: '', end: '' },
-              )
-            }
+            onClick={() => props.onMode(suggestedClockAsk(activity, ask))}
           />
           <SelectionCard
             on={false}
@@ -1837,11 +1848,16 @@ export function ActivityConfigureScene(props: {
         </div>
       ) : null}
 
+      {!modeStep && ask.kind === 'count' && props.onDefineClockSchedule ? (
+        <button type="button" className={styles.altActionRow} onClick={props.onDefineClockSchedule}>
+          <span>Definir horarios habituales</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+      ) : null}
+
       {!modeStep ? (
         <button type="button" className={styles.altActionRow} onClick={props.onChangeMode}>
-          <span>
-            {ask.kind === 'count' ? 'Definir horarios habituales' : 'Cambiar la forma de indicarlo'}
-          </span>
+          <span>Cambiar la forma de indicarlo</span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
       ) : null}

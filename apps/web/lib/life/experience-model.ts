@@ -215,6 +215,61 @@ export function askFromSaved(activity: Activity): Ask | null {
   return null;
 }
 
+function pickEvenDays(count: number): Day[] {
+  const n = Math.max(1, Math.min(7, Math.round(count)));
+  const presets: Record<number, Day[]> = {
+    1: [3],
+    2: [2, 4],
+    3: [1, 3, 5],
+    4: [1, 2, 4, 5],
+    5: [1, 2, 3, 4, 5],
+    6: [1, 2, 3, 4, 5, 6],
+    7: [1, 2, 3, 4, 5, 6, 7],
+  };
+  return presets[n] ?? [1, 3, 5];
+}
+
+function addMinutesToClock(clock: string, deltaMinutes: number): string {
+  const [hh, mm] = clock.split(':').map((part) => Number(part));
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return '20:00';
+  const total = ((hh * 60 + mm + Math.max(5, Math.round(deltaMinutes))) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export function suggestedClockAsk(activity: Activity, fromAsk?: Ask | null): Ask {
+  if (fromAsk?.kind === 'clock' && fromAsk.days.length && fromAsk.start && fromAsk.end) {
+    return { ...fromAsk };
+  }
+  if (activity.configured && activity.schedule.kind === 'clock' && activity.schedule.ranges[0]) {
+    const r = activity.schedule.ranges[0];
+    return { kind: 'clock', days: [...r.days], start: r.start, end: r.end, suggestion: false };
+  }
+  if (fromAsk?.kind === 'count') {
+    const days = pickEvenDays(fromAsk.times || 3);
+    const start = activity.type === 'food' ? '13:00' : activity.type === 'learning' ? '09:00' : '19:00';
+    const duration = Math.max(15, fromAsk.minutesEach || 60);
+    return { kind: 'clock', days, start, end: addMinutesToClock(start, duration), suggestion: true };
+  }
+  if (activity.type === 'work') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', suggestion: true };
+  }
+  if (activity.type === 'learning' || activity.catalogKey === 'study') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '13:00', suggestion: true };
+  }
+  if (activity.type === 'food' || activity.catalogKey === 'lunch') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '13:00', end: '14:00', suggestion: true };
+  }
+  if (activity.type === 'sport' || activity.catalogKey === 'gym' || activity.catalogKey === 'train') {
+    const times = activity.schedule.kind === 'weekly_count' ? activity.schedule.times : 3;
+    const mins = activity.schedule.kind === 'weekly_count' ? activity.schedule.minutesEach : 60;
+    return { kind: 'clock', days: pickEvenDays(times), start: '19:00', end: addMinutesToClock('19:00', mins), suggestion: true };
+  }
+  if (activity.catalogKey === 'reading') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '21:30', end: '21:50', suggestion: true };
+  }
+  return { kind: 'clock', days: [1, 3, 5], start: '19:00', end: '19:30', suggestion: true };
+}
+
 export function initialAsk(activity: Activity): Ask {
   const schedule = activity.schedule;
   if (schedule.kind === 'weekly_count') {
@@ -224,21 +279,31 @@ export function initialAsk(activity: Activity): Ask {
     return { kind: 'weekly', minutes: schedule.minutes, suggestion: true };
   }
   if (schedule.kind === 'duration') {
-    return { kind: 'daily', days: [], minutes: 0, suggestion: true };
+    return { kind: 'daily', days: [...schedule.days], minutes: schedule.minutes, suggestion: true };
   }
   if (activity.type === 'work') {
     return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', suggestion: true };
   }
-  if (activity.type === 'learning') {
-    return { kind: 'clock', days: [], start: '', end: '' };
+  if (activity.type === 'learning' || activity.catalogKey === 'study') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '09:00', end: '13:00', suggestion: true };
   }
-  if (activity.type === 'transit') return { kind: 'weekly', minutes: 0, suggestion: false };
-  if (activity.type === 'food') return { kind: 'daily', days: [], minutes: 0, suggestion: false };
-  if (activity.type === 'home') return { kind: 'daily', days: [], minutes: 0, suggestion: false };
-  if (activity.type === 'social' || activity.type === 'leisure' || activity.type === 'care') {
-    return { kind: 'weekly', minutes: 0, suggestion: false };
+  if (activity.type === 'transit') {
+    return { kind: 'weekly', minutes: 300, suggestion: true };
   }
-  return { kind: 'weekly', minutes: 0, suggestion: false };
+  if (activity.type === 'food') {
+    return { kind: 'clock', days: [1, 2, 3, 4, 5], start: '13:00', end: '14:00', suggestion: true };
+  }
+  if (activity.catalogKey === 'reading') {
+    return { kind: 'daily', days: [1, 2, 3, 4, 5, 6, 7], minutes: 20, suggestion: true };
+  }
+  if (activity.type === 'leisure' || activity.catalogKey === 'personal') {
+    return { kind: 'daily', days: [1, 2, 3, 4, 5, 6, 7], minutes: 30, suggestion: true };
+  }
+  if (activity.type === 'home') return { kind: 'daily', days: [1, 2, 3, 4, 5], minutes: 30, suggestion: true };
+  if (activity.type === 'social' || activity.type === 'care') {
+    return { kind: 'weekly', minutes: 120, suggestion: true };
+  }
+  return { kind: 'weekly', minutes: 60, suggestion: true };
 }
 
 const QUESTION: Record<string, Partial<Record<Ask['kind'] | 'mode', string>>> = {

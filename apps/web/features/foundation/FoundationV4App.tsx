@@ -40,7 +40,9 @@ import {
   queueFromPicks,
   scheduleFromAsk,
   sleepActivity,
+  suggestedClockAsk,
   visibleHabitualActivities,
+  type Ask,
   type Draft,
   type Scene,
 } from '@/lib/life/experience-model';
@@ -263,7 +265,6 @@ export function FoundationV4App({
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
     window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       const heading = document.querySelector<HTMLElement>('main[data-screen] h1');
       if (heading) {
         if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
@@ -272,9 +273,70 @@ export function FoundationV4App({
     });
   }, []);
 
-  useEffect(() => {
-    resetScrollForNewStep();
-  }, [stepKey, resetScrollForNewStep]);
+  type NavSnapshot = {
+    scene: Scene;
+    queue: string[];
+    modeStep: boolean;
+    resume: Scene | null;
+    ask: Ask | null;
+  };
+  const navHistoryRef = useRef<NavSnapshot[]>([]);
+
+  function pushNavHistory(current: Draft) {
+    const snap: NavSnapshot = {
+      scene: current.scene,
+      queue: [...current.queue],
+      modeStep: current.modeStep,
+      resume: current.resume,
+      ask: current.ask,
+    };
+    const last = navHistoryRef.current[navHistoryRef.current.length - 1];
+    if (
+      last &&
+      last.scene === snap.scene &&
+      last.queue[0] === snap.queue[0] &&
+      last.modeStep === snap.modeStep &&
+      last.resume === snap.resume
+    ) {
+      return;
+    }
+    navHistoryRef.current = [...navHistoryRef.current.slice(-24), snap];
+  }
+
+  function popNavHistory(fallbackScene: Scene) {
+    setDirection(-1);
+    setSleepFocusRangeId(null);
+    setDraft((current) => {
+      const stack = navHistoryRef.current;
+      const prev = stack.length > 0 ? stack[stack.length - 1] : null;
+      if (prev) {
+        navHistoryRef.current = stack.slice(0, -1);
+        const restoredTarget = prev.queue[0]
+          ? current.activities.find((item) => item.id === prev.queue[0])
+          : undefined;
+        return {
+          ...current,
+          scene: prev.scene,
+          queue: prev.queue,
+          modeStep: prev.modeStep,
+          resume: prev.resume,
+          ask:
+            prev.scene === 'activity' && restoredTarget
+              ? (askFromSaved(restoredTarget) ?? prev.ask ?? initialAsk(restoredTarget))
+              : prev.ask,
+          editorId: null,
+        };
+      }
+      return {
+        ...current,
+        scene: fallbackScene,
+        resume: null,
+        modeStep: false,
+        editorId: null,
+      };
+    });
+  }
+
   const pendingSchedule = activity && draft.ask && !draft.modeStep ? scheduleFromAsk(draft.ask) : null;
 
   const previewActivities = useMemo(() => {
@@ -299,9 +361,13 @@ export function FoundationV4App({
     setDraft((current) => ({ ...current, ...partial }));
   }
 
-  function go(scene: Scene) {
+  function go(scene: Scene, options?: { recordHistory?: boolean }) {
     setDraft((current) => {
-      setDirection((SCENE_ORDER[scene] ?? 0) >= (SCENE_ORDER[current.scene] ?? 0) ? 1 : -1);
+      const nextDir = (SCENE_ORDER[scene] ?? 0) >= (SCENE_ORDER[current.scene] ?? 0) ? 1 : -1;
+      setDirection(nextDir);
+      if (options?.recordHistory ?? nextDir === 1) {
+        pushNavHistory(current);
+      }
       return { ...current, scene, editorId: null };
     });
   }
@@ -309,6 +375,7 @@ export function FoundationV4App({
   function saveSleepSchedule(schedule: Schedule) {
     setDirection(1);
     setDraft((current) => {
+      pushNavHistory(current);
       const base = ensureSleep(current);
       const rest = base.activities.find((item) => item.role === 'rest');
       if (!rest) return base;
@@ -326,6 +393,7 @@ export function FoundationV4App({
   function saveSleepFlex() {
     setDirection(1);
     setDraft((current) => {
+      pushNavHistory(current);
       const base = ensureSleep(current);
       const rest = base.activities.find((item) => item.role === 'rest');
       if (!rest) return base;
@@ -529,6 +597,7 @@ export function FoundationV4App({
   function startTimes() {
     setDirection(1);
     setDraft((current) => {
+      pushNavHistory(current);
       const queue = queueFromPicks(current.activities);
       const first = current.activities.find((item) => item.id === queue[0]);
       return {
@@ -542,9 +611,11 @@ export function FoundationV4App({
   }
 
   function jumpToActivity(id: string) {
+    setDirection(1);
     setDraft((current) => {
       const target = current.activities.find((item) => item.id === id);
       if (!target) return current;
+      pushNavHistory(current);
       const rest = current.queue.filter((item) => item !== id);
       return {
         ...current,
@@ -564,10 +635,11 @@ export function FoundationV4App({
       const schedule = scheduleFromAsk(current.ask);
       if (!schedule) return current;
       const activities = current.activities.map((item) => (item.id === target.id ? applySchedule(item, schedule) : item));
-      const rest = current.queue.slice(1);
       if (current.resume) {
         return { ...current, activities, queue: [], ask: null, modeStep: false, scene: current.resume, resume: null };
       }
+      pushNavHistory({ ...current, activities });
+      const rest = current.queue.slice(1);
       const next = activities.find((item) => item.id === rest[0]);
       return {
         ...current,
@@ -588,10 +660,11 @@ export function FoundationV4App({
       const activities = current.activities.map((item) =>
         item.id === target.id ? applySchedule(item, { kind: 'unquantified' }) : item,
       );
-      const rest = current.queue.slice(1);
       if (current.resume) {
         return { ...current, activities, queue: [], ask: null, modeStep: false, scene: current.resume, resume: null };
       }
+      pushNavHistory({ ...current, activities });
+      const rest = current.queue.slice(1);
       const next = activities.find((item) => item.id === rest[0]);
       return {
         ...current,
@@ -607,11 +680,12 @@ export function FoundationV4App({
   const [sleepFocusRangeId, setSleepFocusRangeId] = useState<string | null>(null);
 
   function editActivity(id: string, resume: Scene, rangeId?: string | null) {
-    setDirection(-1);
+    setDirection(1);
     setSleepFocusRangeId(rangeId ?? null);
     setDraft((current) => {
       const item = current.activities.find((row) => row.id === id);
       if (!item) return current;
+      pushNavHistory(current);
       if (item.role === 'rest') {
         return {
           ...current,
@@ -800,11 +874,15 @@ export function FoundationV4App({
               {draft.scene === 'hours' || draft.scene === 'sleep-mode' ? (
                 <SleepModeScene
                   mode={draft.activities.some((a) => a.role === 'rest' && a.configured) ? draft.sleepMode : null}
-                  onSelectMode={(sleepMode) =>
-                    patch({ sleepMode, scene: sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex' })
-                  }
+                  onSelectMode={(sleepMode) => {
+                    setDirection(1);
+                    setDraft((current) => {
+                      pushNavHistory(current);
+                      return { ...current, sleepMode, scene: sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex' };
+                    });
+                  }}
                   onUnquantified={() => saveSleepSchedule({ kind: 'unquantified' })}
-                  onBack={() => go('welcome')}
+                  onBack={() => popNavHistory('welcome')}
                 />
               ) : null}
 
@@ -814,8 +892,11 @@ export function FoundationV4App({
                   before={report}
                   after={previewReport}
                   initialEditRangeId={sleepFocusRangeId}
-                  onBack={() => { setSleepFocusRangeId(null); go(draft.resume ?? 'sleep-mode'); }}
-                  onSwitchFlex={() => patch({ sleepMode: 'flex', scene: 'sleep-flex' })}
+                  onBack={() => popNavHistory(draft.resume ?? 'sleep-mode')}
+                  onSwitchFlex={() => {
+                    setDirection(1);
+                    patch({ sleepMode: 'flex', scene: 'sleep-flex' });
+                  }}
                   onSave={(sched) => { setSleepFocusRangeId(null); saveSleepSchedule(sched); }}
                   onPreview={setSleepPreview}
                 />
@@ -829,8 +910,11 @@ export function FoundationV4App({
                   onMinutes={(sleepFlexMinutes) =>
                     patch({ sleepFlexMinutes, sleepHours: Math.round(sleepFlexMinutes / 60) })
                   }
-                  onBack={() => go(draft.resume ?? 'sleep-mode')}
-                  onSwitchClock={() => patch({ sleepMode: 'clock', scene: 'sleep-clock' })}
+                  onBack={() => popNavHistory(draft.resume ?? 'sleep-mode')}
+                  onSwitchClock={() => {
+                    setDirection(1);
+                    patch({ sleepMode: 'clock', scene: 'sleep-clock' });
+                  }}
                   onSave={saveSleepFlex}
                 />
               ) : null}
@@ -860,7 +944,7 @@ export function FoundationV4App({
                   onRemoveWish={removeWish}
                   onToggleMetric={toggleMetric}
                   onExtras={setExtras}
-                  onBack={() => go(draft.sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex')}
+                  onBack={() => popNavHistory(draft.sleepMode === 'clock' ? 'sleep-clock' : 'sleep-flex')}
                   onNext={startTimes}
                 />
               ) : null}
@@ -871,28 +955,47 @@ export function FoundationV4App({
                   allLife={others}
                   ask={draft.ask}
                   modeStep={draft.modeStep}
+                  resume={draft.resume}
                   index={progress.index}
                   total={progress.total}
                   before={report}
                   after={previewReport}
                   onJump={jumpToActivity}
                   onAsk={(ask) => patch({ ask })}
-                  onMode={(ask) => patch({ ask, modeStep: false })}
-                  onChangeMode={() => patch({ modeStep: true })}
+                  onMode={(ask) => {
+                    setDirection(1);
+                    patch({ ask, modeStep: false });
+                  }}
+                  onDefineClockSchedule={() => {
+                    setDirection(1);
+                    setDraft((current) => {
+                      const target = currentActivity(current);
+                      if (!target) return current;
+                      pushNavHistory(current);
+                      return {
+                        ...current,
+                        ask: suggestedClockAsk(target, current.ask),
+                        modeStep: false,
+                      };
+                    });
+                  }}
+                  onChangeMode={() => {
+                    setDirection(1);
+                    setDraft((current) => {
+                      pushNavHistory(current);
+                      return { ...current, modeStep: true };
+                    });
+                  }}
                   onUnquantified={commitUnquantified}
                   onApplyWorkPause={applyWorkPause}
                   onAllowTogether={allowTogether}
                   onCommitTogether={commitTogether}
                   onBack={() => {
-                    if (!draft.modeStep && needsModeStep({ ...activity, configured: false })) {
-                      patch({ modeStep: true });
-                      return;
-                    }
                     if (draft.resume) {
-                      go(draft.resume);
+                      popNavHistory(draft.resume);
                       return;
                     }
-                    go('pick');
+                    popNavHistory('pick');
                   }}
                   onNext={commitAsk}
                 />
@@ -902,7 +1005,7 @@ export function FoundationV4App({
                 <MapScene
                   draft={draft}
                   onEdit={(id, rangeId) => editActivity(id, 'map', rangeId)}
-                  onBack={() => go('pick')}
+                  onBack={() => popNavHistory('pick')}
                   onNext={() => go('insight')}
                 />
               ) : null}
@@ -917,7 +1020,7 @@ export function FoundationV4App({
                   onAccept={(overloadAccepted) => patch({ overloadAccepted })}
                   onEdit={(id) => editActivity(id, 'insight')}
                   onAllowTogether={allowTogether}
-                  onBack={() => go('map')}
+                  onBack={() => popNavHistory('map')}
                   onNext={() => go('review')}
                 />
               ) : null}
@@ -945,7 +1048,7 @@ export function FoundationV4App({
                       }),
                     }));
                   }}
-                  onBack={() => go('insight')}
+                  onBack={() => popNavHistory('insight')}
                   onNext={() => void confirmRoutine()}
                 />
               ) : null}
