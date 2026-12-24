@@ -21,18 +21,23 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationItemView[]>([]);
   const [unread, setUnread] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(() => {
     const token = getAccessToken();
     if (!token) return;
+    setLoadError(false);
     fetchNotificationsInbox(token)
       .then((res) => {
         setItems(res.items ?? []);
         setUnread(res.unreadCount ?? 0);
         setLoaded(true);
       })
-      .catch(() => setLoaded(true));
+      .catch(() => {
+        setLoadError(true);
+        setLoaded(true);
+      });
   }, []);
 
   const refreshCount = useCallback(() => {
@@ -108,8 +113,8 @@ export function NotificationBell() {
         title="Notificaciones"
         description={
           unread > 0
-            ? `${unread} aviso${unread > 1 ? 's' : ''} sin leer. Leer un aviso no completa la revisión.`
-            : 'No hay avisos sin leer. Una obligación pendiente sigue en Inicio aunque el aviso ya se haya leído.'
+            ? `${unread} aviso${unread > 1 ? 's' : ''} sin leer.`
+            : 'No tienes avisos sin leer.'
         }
         actions={
           <div className={styles.sheetFoot}>
@@ -126,6 +131,13 @@ export function NotificationBell() {
       >
         {!loaded ? (
           <p className={styles.empty}>Cargando avisos…</p>
+        ) : loadError ? (
+          <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+            <p className={styles.empty} role="alert">No pudimos cargar tus avisos. Revisa tu conexión e inténtalo de nuevo.</p>
+            <Button variant="secondary" onClick={load}>
+              Reintentar
+            </Button>
+          </div>
         ) : items.length === 0 ? (
           <p className={styles.empty}>No tienes notificaciones pendientes en este momento.</p>
         ) : (

@@ -115,10 +115,17 @@ export function MembershipScreen() {
             {entitlement.reason}
           </h2>
           <dl className={styles.metaGrid}>
-            <div>
-              <dt>Prueba al lanzamiento</dt>
-              <dd>{catalog.trialDays} días sin cobro previo</dd>
-            </div>
+            {display.phase === 'EARLY_ACCESS' || entitlement.state === 'EARLY_ACCESS' ? (
+              <div>
+                <dt>Estado vigente</dt>
+                <dd>Acceso anticipado activo sin cobros</dd>
+              </div>
+            ) : (
+              <div>
+                <dt>Prueba</dt>
+                <dd>{catalog.trialDays} días sin cobro previo</dd>
+              </div>
+            )}
             {display.showNextCharge && subscription?.currentPeriodEnd ? (
               <div>
                 <dt>{subscription.cancelAtPeriodEnd ? 'Acceso hasta' : 'Próximo cobro'}</dt>

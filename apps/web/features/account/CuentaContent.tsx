@@ -14,7 +14,6 @@ import { fetchMyMembership, type MembershipView } from '@/features/account/billi
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { canUseMemberProduct, isMemberPreview } from '@/lib/member-access';
 import { isEarlyAccessMode } from '@/lib/product-phase';
-import { useTrialDays } from '@/lib/use-trial-days';
 
 const STATUS_LABEL: Record<string, string> = {
   TRIAL: 'Período de prueba',
@@ -25,7 +24,6 @@ const STATUS_LABEL: Record<string, string> = {
 
 export function CuentaContent() {
   const { user, logout } = useAuthSession();
-  const trialDays = useTrialDays();
   const subscription = user?.subscription;
   const status = subscription?.status;
   const [commercial, setCommercial] = useState<MembershipView | null>(null);
@@ -95,22 +93,14 @@ export function CuentaContent() {
           <div className="mk-cuenta-info-row">
             <span>Estado</span>
             <span data-status={status ?? 'none'}>
-              {trialPending
+              {earlyAccess || trialPending
                 ? 'Acceso anticipado'
                 : status
                   ? (STATUS_LABEL[status] ?? status)
                   : 'Sin plan en marcha'}
             </span>
           </div>
-          {trialPending ? (
-            <div className="mk-cuenta-info-row">
-              <span>Prueba</span>
-              <span>
-                {trialDays} días al lanzamiento
-              </span>
-            </div>
-          ) : null}
-          {status === 'TRIAL' && !trialPending && subscription?.trialEnd ? (
+          {!earlyAccess && status === 'TRIAL' && !trialPending && subscription?.trialEnd ? (
             <div className="mk-cuenta-info-row">
               <span>Prueba hasta</span>
               <span>{formatAdminDate(subscription.trialEnd)}</span>
