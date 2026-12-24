@@ -85,7 +85,9 @@ export function computeDaySlotAvailability(input: {
   windowStartMin?: number;
   windowEndMin?: number;
 }): DaySlotAvailability[] {
-  const duration = Math.max(5, Math.min(240, Math.round(input.durationMinutes || 20)));
+  const known = Number.isFinite(input.durationMinutes) ? Math.round(input.durationMinutes) : 0;
+  if (known < 1) return [];
+  const duration = Math.max(5, Math.min(240, known));
   const step = Math.max(15, Math.min(60, input.stepMinutes ?? 30));
   const windowStart = input.windowStartMin ?? 7 * 60;
   const windowEnd = input.windowEndMin ?? 21 * 60 + 30;
@@ -195,7 +197,9 @@ export function suggestPlanSlots(input: {
   windowEndMin?: number;
   maxSlots?: number;
 }): SuggestedSlot[] {
-  const duration = Math.max(5, Math.min(240, Math.round(input.durationMinutes || 15)));
+  const known = Number.isFinite(input.durationMinutes) ? Math.round(input.durationMinutes) : 0;
+  if (known < 1) return [];
+  const duration = Math.max(5, Math.min(240, known));
   const windowStart = input.windowStartMin ?? 7 * 60;
   const windowEnd = input.windowEndMin ?? 21 * 60 + 30;
   const maxSlots = input.maxSlots ?? 4;

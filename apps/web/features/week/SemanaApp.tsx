@@ -1292,6 +1292,10 @@ export function SemanaApp() {
                   loading={slotPlanBusy}
                   onClick={() => {
                     if (!token || !slotTarget || !slotPlanAction || !planPlacements || !planWeekStart) return;
+                    if (!slotPlanAction.minutesPerOccasion || slotPlanAction.minutesPerOccasion < 1) {
+                      setSlotPlanError('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
+                      return;
+                    }
                     const pick = slotPlanPick ?? { day: slotTarget.day, start: slotTarget.start };
                     const current = planPlacements.placementsByActionId[slotPlanAction.actionId] ?? [];
                     if (current.length >= slotPlanAction.occasionsPerWeek) {
@@ -1380,7 +1384,7 @@ export function SemanaApp() {
               {slotPlanPick ? (
                 <ActionSlotPicker
                   activityName={briefActionTitle(slotPlanAction.title)}
-                  durationMinutes={slotPlanAction.minutesPerOccasion ?? 20}
+                  durationMinutes={slotPlanAction.minutesPerOccasion}
                   activities={shown}
                   weekStart={planWeekStart ?? ''}
                   todayIso={template?.today ?? ''}
@@ -1417,13 +1421,13 @@ export function SemanaApp() {
                 ))}
               </>
             ) : null}
-            {viewingCurrent && planPlacements?.actions?.length ? (
+            {viewingCurrent && planPlacements?.actions?.some((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek) ? (
               <>
                 <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
                   Acciones de mis planes
                 </p>
                 {planPlacements.actions
-                  .filter((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek)
+                  .filter((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek && Boolean(action.minutesPerOccasion && action.minutesPerOccasion >= 1))
                   .map((action) => (
                     <Button
                       key={action.actionId}
@@ -1439,6 +1443,11 @@ export function SemanaApp() {
                       {`${briefActionTitle(action.title)}${action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}`}
                     </Button>
                   ))}
+                {planPlacements.actions.some((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek && !(action.minutesPerOccasion && action.minutesPerOccasion >= 1)) ? (
+                  <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
+                    Hay acciones sin duración definida. Ábrelas en el plan para indicarla antes de agendar.
+                  </p>
+                ) : null}
               </>
             ) : null}
             <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>

@@ -422,7 +422,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
             <ActionSlotPicker
               key={activePlannerAction.key}
               activityName={activePlannerAction.title || 'Acción del plan'}
-              durationMinutes={activePlannerAction.schedule.minutesPerOccasion ?? 20}
+              durationMinutes={activePlannerAction.schedule.minutesPerOccasion ?? null}
               activities={habitualActivities}
               weekStart={currentWeekStart}
               todayIso={tpl.today}
@@ -433,7 +433,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
                   return {
                     day: v!.day,
                     start: v!.start,
-                    durationMinutes: other?.schedule.minutesPerOccasion ?? 20,
+                    durationMinutes: other?.schedule.minutesPerOccasion ?? undefined,
                     label: other?.title || 'Otra acción del plan',
                   };
                 })}

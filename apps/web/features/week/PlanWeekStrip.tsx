@@ -106,7 +106,7 @@ export function PlanWeekStrip({
         list.push({
           day: slot.day,
           start: slot.time.start,
-          durationMinutes: action.minutesPerOccasion ?? 20,
+          durationMinutes: action.minutesPerOccasion ?? undefined,
           label: briefActionTitle(action.title),
         });
       }
@@ -177,6 +177,10 @@ export function PlanWeekStrip({
   async function handleSaveSlot() {
     if (!data || !editing || weekStart !== mondayOf(todayIso)) return;
     const { action, placementId } = editing;
+    if (!action.minutesPerOccasion || action.minutesPerOccasion < 1) {
+      setFeedback('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
+      return;
+    }
     setFeedback(null);
     const current = data.placementsByActionId[action.actionId] ?? [];
 
@@ -368,7 +372,13 @@ export function PlanWeekStrip({
                     <Button
                       variant="secondary"
                       disabled={busyId === action.actionId}
-                      onClick={() => openAddSlot(action)}
+                      onClick={() => {
+                        if (!action.minutesPerOccasion || action.minutesPerOccasion < 1) {
+                          setFeedback('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
+                          return;
+                        }
+                        openAddSlot(action);
+                      }}
                     >
                       <Plus size={14} aria-hidden="true" />
                       <span>{slots.length > 0 ? 'Añadir horario' : 'Agendar'}</span>
@@ -454,7 +464,7 @@ export function PlanWeekStrip({
           <ActionSlotPicker
             key={`${editing.action.actionId}-${editing.placementId ?? 'new'}`}
             activityName={briefActionTitle(editing.action.title)}
-            durationMinutes={editing.action.minutesPerOccasion ?? 20}
+            durationMinutes={editing.action.minutesPerOccasion}
             activities={activities}
             weekStart={weekStart}
             todayIso={todayIso}

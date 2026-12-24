@@ -55,7 +55,7 @@ export function ActionSlotPicker({
   allowFlexible = true,
 }: {
   activityName: string;
-  durationMinutes: number;
+  durationMinutes: number | null;
   activities: Activity[];
   weekStart: string;
   todayIso: string;
@@ -64,7 +64,9 @@ export function ActionSlotPicker({
   onChange: (next: SlotSelection) => void;
   allowFlexible?: boolean;
 }) {
-  const duration = Math.max(5, Math.round(durationMinutes || 20));
+  const duration = durationMinutes != null && Number.isFinite(durationMinutes) && durationMinutes >= 1
+    ? Math.max(5, Math.round(durationMinutes))
+    : 0;
   const nowMin = useMemo(() => santiagoNowMinutes(), []);
 
   const days = useMemo(
@@ -135,6 +137,15 @@ export function ActionSlotPicker({
         onChange({ day, start: value.start });
       }
     }
+  }
+
+  if (duration < 1) {
+    return (
+      <div className={styles.root}>
+        <p className={styles.activityName}>{activityName}</p>
+        <p className={styles.meta}>Esta acción no tiene una duración definida. Indícala en el plan antes de elegir un horario.</p>
+      </div>
+    );
   }
 
   return (
