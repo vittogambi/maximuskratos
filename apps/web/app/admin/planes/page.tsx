@@ -140,8 +140,8 @@ export default function AdminPlanesPage() {
   return (
     <div>
       <AdminPageHeader
-        title="Planes"
-        description="Precios, descuentos y beneficios de cada plan de suscripción."
+        title="Catálogo de membresías"
+        description="Planes comerciales de suscripción. Son independientes de los planes personales de cambio de cada miembro."
       />
 
       {error ? <p className="admin-alert admin-alert--error">{error}</p> : null}

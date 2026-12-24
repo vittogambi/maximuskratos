@@ -1,18 +1,18 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { RecorridoScreen } from '@/features/admin/recorrido-screen';
+import { MemberDossierScreen } from '@/features/admin/member-dossier-screen';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Recorrido',
+  title: 'Ficha de miembro',
   robots: { index: false, follow: false },
 };
 
-export default function RecorridoPage() {
+export default function MemberDossierPage() {
   return (
-    <Suspense fallback={<p>Leyendo el recorrido.</p>}>
-      <RecorridoScreen />
+    <Suspense fallback={<p>Cargando ficha…</p>}>
+      <MemberDossierScreen />
     </Suspense>
   );
 }

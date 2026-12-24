@@ -13,13 +13,13 @@ import styles from './admin-shell.module.css';
 
 const PRIMARY = [
   { href: '/admin', label: 'Resumen', icon: 'layout-dashboard', exact: true },
-  { href: '/admin/users', label: 'Usuarios', icon: 'users' },
+  { href: '/admin/users', label: 'Miembros', icon: 'users' },
   { href: '/admin/alertas', label: 'Alertas', icon: 'shield' },
-  { href: '/admin/planes', label: 'Planes', icon: 'layout-grid' },
+  { href: '/admin/leads', label: 'Contactos', icon: 'mail' },
 ] as const;
 
 const MORE = [
-  { href: '/admin/leads', label: 'Leads', icon: 'mail' },
+  { href: '/admin/planes', label: 'Catálogo', icon: 'layout-grid' },
 ] as const;
 
 const NAV = [...PRIMARY, ...MORE] as const;
