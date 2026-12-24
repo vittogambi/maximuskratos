@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'usuario@ejemplo.cl' })
@@ -10,4 +10,9 @@ export class RegisterDto {
   @IsString()
   @MinLength(8)
   password!: string;
+
+  @ApiProperty({ required: false, description: 'Invitation token from the private-beta email link' })
+  @IsOptional()
+  @IsString()
+  inviteToken?: string;
 }

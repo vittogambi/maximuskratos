@@ -20,6 +20,7 @@ import { AdminActorGuard } from '../auth/admin-actor.guard';
 import { AdminMemberSupportService } from './admin-member-support.service';
 import { AdminService } from './admin.service';
 import { AdminSystemService } from './admin-system.service';
+import { BetaInvitationService } from '../auth/beta-invitation.service';
 import { CreateAccountNoteDto } from './dto/create-account-note.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { NoStoreInterceptor } from './no-store.interceptor';
@@ -34,6 +35,7 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly support: AdminMemberSupportService,
     private readonly system: AdminSystemService,
+    private readonly invitations: BetaInvitationService,
   ) {}
 
   private requestId(req: AuthenticatedRequest): string {
@@ -197,6 +199,42 @@ export class AdminController {
     @Query('pageSize') pageSize?: string,
   ) {
     return this.system.listAuditLogs({ from, to, actor, target, resource, page, pageSize });
+  }
+
+  @Get('beta-invitations')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'List private-beta invitations (SUPER_ADMIN only)' })
+  listBetaInvitations(
+    @Query('q') q?: string,
+    @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.invitations.list({ q, status, page, pageSize });
+  }
+
+  @Post('beta-invitations')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Authorize an email for private-beta registration (SUPER_ADMIN only)' })
+  authorizeBetaInvitation(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { email?: string },
+  ) {
+    return this.invitations.authorize(req.user.sub, body.email ?? '', this.requestId(req), req.header('origin'));
+  }
+
+  @Post('beta-invitations/:id/revoke')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Revoke a pending private-beta invitation (SUPER_ADMIN only)' })
+  revokeBetaInvitation(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.invitations.revoke(req.user.sub, id, this.requestId(req));
+  }
+
+  @Post('beta-invitations/:id/reissue')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Reissue a private-beta invitation (SUPER_ADMIN only)' })
+  reissueBetaInvitation(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.invitations.reissue(req.user.sub, id, this.requestId(req), req.header('origin'));
   }
 
   @Get('system')

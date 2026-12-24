@@ -10,6 +10,7 @@ import { MemberOnlyGuard } from './member-only.guard';
 import { RolesGuard } from './roles.guard';
 import { SubscriptionGuard } from './subscription.guard';
 import { MailModule } from '../mail/mail.module';
+import { BetaInvitationService } from './beta-invitation.service';
 
 @Module({
   imports: [
@@ -23,9 +24,10 @@ import { MailModule } from '../mail/mail.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, SubscriptionGuard, RolesGuard, AdminActorGuard, MemberOnlyGuard, MemberAccessService],
+  providers: [AuthService, BetaInvitationService, JwtAuthGuard, SubscriptionGuard, RolesGuard, AdminActorGuard, MemberOnlyGuard, MemberAccessService],
   exports: [
     AuthService,
+    BetaInvitationService,
     JwtAuthGuard,
     SubscriptionGuard,
     RolesGuard,

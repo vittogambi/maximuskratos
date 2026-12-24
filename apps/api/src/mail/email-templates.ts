@@ -249,6 +249,26 @@ export function welcomeEmailHtml(webUrl: string): {
   };
 }
 
+export function betaInvitationEmailHtml(
+  webUrl: string,
+  inviteUrl: string,
+): { subject: string; html: string } {
+  return {
+    subject: 'Tu invitación a Maximus Kratos',
+    html: renderBrandedEmail(webUrl, {
+      preheader: 'El enlace caduca en 7 días. Si no esperabas esta invitación, ignora este correo.',
+      eyebrow: 'Acceso por invitación',
+      title: 'Activa tu cuenta',
+      paragraphs: [
+        'Te invitaron a la beta privada de Maximus Kratos.',
+        'Abre el enlace y elige tu contraseña. La cuenta no se crea hasta que confirmes.',
+      ],
+      cta: { label: 'Activar invitación', href: inviteUrl },
+      footnote: 'Si no esperabas este correo, ignóralo. El enlace caduca en 7 días.',
+    }),
+  };
+}
+
 export function passwordResetEmailHtml(
   webUrl: string,
   resetUrl: string,

@@ -70,8 +70,34 @@ model User {
   lifeActivityLogs    LifeActivityLog[]
   lifeWeekReviews      LifeWeekReview[]
   lifeRoutineSnapshots LifeRoutineSnapshot[]
+  betaInvitationsCreated BetaInvitation[] @relation("BetaInvitationCreator")
+  betaInvitationsRevoked BetaInvitation[] @relation("BetaInvitationRevoker")
+  betaInvitationAccepted BetaInvitation?  @relation("BetaInvitationAccepted")
 
   @@map("users")
+}
+
+/// Private-beta admission. Stores only a hash of the invitation token.
+model BetaInvitation {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  tokenHash       String    @unique @map("token_hash")
+  expiresAt       DateTime  @map("expires_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  createdById     String    @map("created_by_id")
+  createdBy       User      @relation("BetaInvitationCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  revokedAt       DateTime? @map("revoked_at")
+  revokedById     String?   @map("revoked_by_id")
+  revokedBy       User?     @relation("BetaInvitationRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+  acceptedAt      DateTime? @map("accepted_at")
+  acceptedUserId  String?   @unique @map("accepted_user_id")
+  acceptedUser    User?     @relation("BetaInvitationAccepted", fields: [acceptedUserId], references: [id], onDelete: SetNull)
+  lastMailStatus  String?   @map("last_mail_status")
+  lastMailAt      DateTime? @map("last_mail_at")
+
+  @@index([createdAt])
+  @@index([expiresAt])
+  @@map("beta_invitations")
 }
 
 model Subscription {
@@ -1831,7 +1857,7 @@ model LifeOccurrence {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   @@unique([activityId, weekStart, slot])
-  @@unique([activityId, weekStart, habitualKey, lineOrdinal])
+  @@unique([activityId, weekStart, habitualKey, lineOrdinal], map: "life_occurrences_activity_id_week_start_habitual_key_line_ordin")
   @@index([activityId, weekStart])
   @@map("life_occurrences")
 }
@@ -1933,7 +1959,8 @@ model DailyReflection {
   linkedActionId   String?  @map("linked_action_id")
   linkedTerritory  String?  @map("linked_territory")
   createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  /// Historical migration default CURRENT_TIMESTAMP; Prisma still updates the field on writes.
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@unique([userId, day])
   @@index([userId, day])

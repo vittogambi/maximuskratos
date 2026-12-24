@@ -70,6 +70,12 @@ export function translateAuditAction(resource: string, meta: Record<string, stri
   if (resource === 'catalog_plan_create') return 'Creó un plan en el catálogo';
   if (resource === 'catalog_plan_update') return 'Actualizó el catálogo';
   if (resource === 'billing_settings_update') return 'Actualizó el período de prueba';
+  if (resource === 'beta_invitation') {
+    if (op === 'authorize') return 'Autorizó un correo para la beta';
+    if (op === 'revoke') return 'Revocó una invitación de beta';
+    if (op === 'reissue') return 'Reemitió una invitación de beta';
+    return 'Actualizó el acceso beta';
+  }
   if (resource === 'alerts_reconstruct') return 'Reconstruyó alertas';
   if (resource.includes('alert')) return 'Consultó alertas';
   if (resource.includes('response')) return 'Consultó respuestas diagnósticas';

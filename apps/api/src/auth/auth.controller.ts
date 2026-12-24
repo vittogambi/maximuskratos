@@ -51,6 +51,13 @@ function cookieRefreshToken(req: Request): string | undefined {
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @Get('admission')
+  @SkipThrottle({ auth: true })
+  @ApiOperation({ summary: 'Whether registration currently requires a private-beta invitation' })
+  admission() {
+    return this.auth.admissionMode();
+  }
+
   @Post('register')
   @Throttle({ auth: { limit: 30, ttl: 60_000 } })
   @ClientContractHeader()

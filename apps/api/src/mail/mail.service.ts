@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   newRegistrationNotifyEmailHtml,
+  betaInvitationEmailHtml,
   passwordResetEmailHtml,
   reengagementEmailHtml,
   welcomeEmailHtml,
@@ -133,6 +134,14 @@ export class MailService {
       `registration notify: ${userEmail}`,
       userEmail,
     );
+  }
+
+  async sendBetaInvitationEmailWithStatus(
+    to: string,
+    inviteUrl: string,
+  ): Promise<MailDeliveryStatus> {
+    const { subject, html } = betaInvitationEmailHtml(this.getWebUrl(), inviteUrl);
+    return this.sendHtmlWithStatus(to, subject, html, 'beta invitation email');
   }
 
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<boolean> {

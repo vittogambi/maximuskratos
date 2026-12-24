@@ -27,6 +27,8 @@ import {
 } from './auth.constants';
 import type { ClientKind } from './client-kind';
 import { MemberAccessService } from './member-access';
+import { BetaInvitationService } from './beta-invitation.service';
+import { isPrivateBetaEnabled } from './private-beta';
 import { UpdateWelcomeDto } from './dto/welcome.dto';
 import { readWelcome, updateWelcome, WelcomeStoreUnavailable, writeInitialWelcome } from './welcome.store';
 
@@ -53,32 +55,48 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly memberAccess: MemberAccessService,
+    private readonly invitations: BetaInvitationService,
   ) {}
 
+  admissionMode() {
+    return this.invitations.admissionMode();
+  }
+
   async register(dto: RegisterDto, client: ClientKind, res: Response) {
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
-    });
-    if (existing) {
-      throw new ConflictException('Este correo electrónico ya está registrado.');
-    }
+    const email = dto.email.toLowerCase();
+    let user;
+    if (isPrivateBetaEnabled()) {
+      await this.invitations.assertCanRegister(email, dto.inviteToken);
+      user = await this.invitations.acceptInvitation({
+        email,
+        password: dto.password,
+        inviteToken: dto.inviteToken ?? '',
+      });
+    } else {
+      const existing = await this.prisma.user.findUnique({
+        where: { email },
+      });
+      if (existing) {
+        throw new ConflictException('Este correo electrónico ya está registrado.');
+      }
 
-    const passwordHash = await bcrypt.hash(dto.password, 12);
+      const passwordHash = await bcrypt.hash(dto.password, 12);
 
-    // Early access: reserve founder access without starting the trial clock.
-    // trialEnd is set when the platform launches (then + billing trialDays).
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email.toLowerCase(),
-        passwordHash,
-        subscription: {
-          create: {
-            status: SubscriptionStatus.TRIAL,
-            trialEnd: null,
+      // Early access: reserve founder access without starting the trial clock.
+      // trialEnd is set when the platform launches (then + billing trialDays).
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          subscription: {
+            create: {
+              status: SubscriptionStatus.TRIAL,
+              trialEnd: null,
+            },
           },
         },
-      },
-    });
+      });
+    }
 
     const tokens = await this.issueTokens(user.id, user.email, user.role);
     await writeInitialWelcome(this.prisma, user.id).catch((err: unknown) => {
