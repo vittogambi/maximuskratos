@@ -19,6 +19,7 @@ import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard'
 import { AdminActorGuard } from '../auth/admin-actor.guard';
 import { AdminMemberSupportService } from './admin-member-support.service';
 import { AdminService } from './admin.service';
+import { AdminSystemService } from './admin-system.service';
 import { CreateAccountNoteDto } from './dto/create-account-note.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { NoStoreInterceptor } from './no-store.interceptor';
@@ -32,6 +33,7 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly support: AdminMemberSupportService,
+    private readonly system: AdminSystemService,
   ) {}
 
   private requestId(req: AuthenticatedRequest): string {
@@ -180,5 +182,27 @@ export class AdminController {
     @Body() dto: UpdateUserRoleDto,
   ) {
     return this.admin.updateUserRole(req.user.sub, userId, dto.role, this.requestId(req));
+  }
+
+  @Get('audit-logs')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Filterable, paginated administrative audit trail (SUPER_ADMIN only)' })
+  listAuditLogs(
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('actor') actor?: string,
+    @Query('target') target?: string,
+    @Query('resource') resource?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.system.listAuditLogs({ from, to, actor, target, resource, page, pageSize });
+  }
+
+  @Get('system')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Read-only system health, workers, version, and operational flags (SUPER_ADMIN only)' })
+  systemHealth() {
+    return this.system.systemHealth();
   }
 }

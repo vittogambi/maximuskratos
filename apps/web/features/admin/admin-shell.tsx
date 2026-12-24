@@ -28,6 +28,8 @@ const OPERATION_NAV: readonly AdminNavItem[] = [
 
 const SUPER_ADMIN_NAV: readonly AdminNavItem[] = [
   { href: '/admin/operadores', label: 'Operadores', icon: 'user-check' },
+  { href: '/admin/auditoria', label: 'Auditoría', icon: 'book-open' },
+  { href: '/admin/sistema', label: 'Sistema', icon: 'activity' },
 ];
 
 const MOBILE_PRIMARY = OPERATION_NAV.slice(0, 4);

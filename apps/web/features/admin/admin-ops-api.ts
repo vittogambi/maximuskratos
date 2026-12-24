@@ -424,6 +424,95 @@ export async function fetchOperatorCandidates(
   return res.json();
 }
 
+export interface AdminAuditLogItem {
+  id: string;
+  createdAt: string;
+  actor: { id: string; label: string; role: string | null };
+  target: { id: string; label: string };
+  resource: string;
+  resourceId: string | null;
+  actionLabel: string;
+  outcome: string | null;
+  requestId: string;
+  details: Record<string, string | number | boolean>;
+}
+
+export interface AdminAuditLogsPage {
+  items: AdminAuditLogItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  coverageNote: string;
+}
+
+export type SystemStateCode =
+  | 'OPERATIVO'
+  | 'DEGRADADO'
+  | 'NO_DISPONIBLE'
+  | 'SIN_CONFIGURAR'
+  | 'DESHABILITADO'
+  | 'SIN_INFORMACION';
+
+export interface AdminSystemView {
+  checkedAt: string;
+  build: {
+    service: string;
+    commit: string;
+    branch: string;
+    builtAt: string;
+    environment: string;
+  };
+  clock: { mode: string; civilToday: string };
+  services: Array<{ id: string; label: string; state: SystemStateCode; detail: string }>;
+  worker: { lastRunAt: string | null; status: string; processedCount: number; failedCount: number };
+  queues: { pendingNotifications: number; failedNotifications: number; pendingWebhooks: number };
+  integrations: Array<{ id: string; label: string; state: SystemStateCode; detail: string }>;
+}
+
+export async function fetchAdminAuditLogs(
+  token: string,
+  params: {
+    from?: string;
+    to?: string;
+    actor?: string;
+    target?: string;
+    resource?: string;
+    page?: number;
+    pageSize?: number;
+  } = {},
+  signal?: AbortSignal,
+): Promise<AdminAuditLogsPage> {
+  const qs = new URLSearchParams();
+  if (params.from) qs.set('from', params.from);
+  if (params.to) qs.set('to', params.to);
+  if (params.actor?.trim()) qs.set('actor', params.actor.trim());
+  if (params.target?.trim()) qs.set('target', params.target.trim());
+  if (params.resource && params.resource !== 'ALL') qs.set('resource', params.resource);
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/audit-logs${suffix}`, {
+    headers: headers(token),
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json();
+}
+
+export async function fetchAdminSystem(token: string, signal?: AbortSignal): Promise<AdminSystemView> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/system`, {
+    headers: headers(token),
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json();
+}
+
 export async function triggerMemberPasswordReset(
   token: string,
   userId: string,
