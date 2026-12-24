@@ -351,7 +351,7 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
   const [blockedQueryTerritory, setBlockedQueryTerritory] = useState('');
   const [provenance, setProvenance] = useState<DirectionExploreHandoff | null>(() => {
     if (isDirectionExploreHandoffDismissed()) return null;
-    return readDirectionExploreHandoff();
+    return readDirectionExploreHandoff('DESIGN');
   });
 
   useEffect(() => {
@@ -359,7 +359,7 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
     const token = getAccessToken();
     if (!token) return;
     let cancelled = false;
-    void resolveDirectionExploreHandoff(token).then((resolved) => {
+    void resolveDirectionExploreHandoff(token, 'DESIGN').then((resolved) => {
       if (!cancelled && resolved) setProvenance(resolved);
     });
     return () => {
@@ -533,9 +533,14 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
             <Link className="mk-mx__textlink" href={`/disenar/${sameTerritoryDraft.id}?territorio=${territory}`}>
               Continuar diseño
             </Link>
+            {provenance?.sourceKind === 'IKIGAI'
+              ? ' La conclusión de IKIGAI no se inserta en ese borrador.'
+              : ''}
           </p>
         ) : null}
-        <PlanDesignFlow key={`${planId ?? 'new'}-${territory}`} territory={territory} planId={planId} />
+        {sameTerritoryDraft && provenance?.sourceKind === 'IKIGAI' && !planId ? null : (
+          <PlanDesignFlow key={`${planId ?? 'new'}-${territory}`} territory={territory} planId={planId} />
+        )}
       </>
     );
   }

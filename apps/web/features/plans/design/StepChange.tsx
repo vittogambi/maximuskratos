@@ -10,9 +10,11 @@ import {
   writeDesignResume,
 } from '@/lib/design-resume';
 import {
+  dismissDirectionExploreHandoff,
   isDirectionExploreHandoffDismissed,
   readDirectionExploreHandoff,
   resolveDirectionExploreHandoff,
+  type DirectionExploreHandoff,
 } from '@/lib/direction-explore-handoff';
 import { designSaveError, territoryLabel } from '@/lib/design-flow';
 import {
@@ -77,6 +79,8 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [fromExploration, setFromExploration] = useState(false);
+  const [ikigaiHandoff, setIkigaiHandoff] = useState<DirectionExploreHandoff | null>(null);
+  const [usedIkigai, setUsedIkigai] = useState(false);
   const keyRef = useRef<string | null>(null);
   const changeRef = useRef<HTMLTextAreaElement>(null);
   const savedText = design?.change.text ?? '';
@@ -111,8 +115,12 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
     let cancelled = false;
     const token = getAccessToken();
     if (!token) return;
-    void resolveDirectionExploreHandoff(token).then((handoff) => {
+    void resolveDirectionExploreHandoff(token, 'DESIGN').then((handoff) => {
       if (cancelled || !handoff) return;
+      if (handoff.sourceKind === 'IKIGAI') {
+        setIkigaiHandoff(handoff);
+        return;
+      }
       const brought = handoff.trialWhat?.trim() || '';
       if (brought) {
         setChange((current) => current || brought);
@@ -181,11 +189,15 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         return await patchDesign(token, territory, design.planId, { section: 'change', ...body });
       }
       keyRef.current = keyRef.current ?? newCommandKey('design');
-      const activeHandoff = isDirectionExploreHandoffDismissed() ? null : readDirectionExploreHandoff();
+      const activeHandoff = isDirectionExploreHandoffDismissed() ? null : readDirectionExploreHandoff('DESIGN');
+      const attachOrigin = Boolean(
+        activeHandoff?.origin
+        && (activeHandoff.sourceKind !== 'IKIGAI' || usedIkigai),
+      );
       return await createDesign(token, territory, {
         ...body,
         commandKey: keyRef.current,
-        ...(activeHandoff?.origin ? { origin: activeHandoff.origin } : {}),
+        ...(attachOrigin && activeHandoff?.origin ? { origin: activeHandoff.origin } : {}),
       });
     } catch (err) {
       setSaveFailed(true);
@@ -250,6 +262,60 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
           </p>
         </header>
 
+        {ikigaiHandoff && (ikigaiHandoff.sourceExcerpt?.trim() || ikigaiHandoff.statement.trim()) ? (
+          <aside className={styles.ikigaiOrigin} aria-label="Desde mi IKIGAI">
+            <p className={styles.ikigaiEyebrow}>Desde mi IKIGAI</p>
+            <p className={styles.ikigaiQuote}>«{(ikigaiHandoff.sourceExcerpt || ikigaiHandoff.statement).trim()}»</p>
+            <p className={styles.note}>Puedes usarla como inspiración. No se convierte sola en una acción.</p>
+            {!change.trim() ? (
+              <Button
+                onClick={() => {
+                  const text = (ikigaiHandoff.sourceExcerpt || ikigaiHandoff.statement).trim().slice(0, 180);
+                  setChange(text);
+                  setUsedIkigai(true);
+                  setFromExploration(true);
+                  focusChangeField();
+                }}
+              >
+                Usar como punto de partida
+              </Button>
+            ) : null}
+            {ikigaiHandoff.trialWhat?.trim() ? (
+              <div className={styles.ikigaiExperiment}>
+                <p className={styles.note}>Experimento vigente: {ikigaiHandoff.trialWhat.trim()}</p>
+                {ikigaiHandoff.trialDiscover?.trim() ? (
+                  <p className={styles.note}>Foco: {ikigaiHandoff.trialDiscover.trim()}</p>
+                ) : null}
+                {ikigaiHandoff.trialObserve?.trim() ? (
+                  <p className={styles.note}>Señal: {ikigaiHandoff.trialObserve.trim()}</p>
+                ) : null}
+                {!change.trim() ? (
+                  <Button
+                    onClick={() => {
+                      setChange(ikigaiHandoff.trialWhat!.trim().slice(0, 180));
+                      setUsedIkigai(true);
+                      setFromExploration(true);
+                      focusChangeField();
+                    }}
+                  >
+                    Usar la acción del experimento
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            <Button
+              variant="ghost"
+              onClick={() => {
+                dismissDirectionExploreHandoff();
+                setIkigaiHandoff(null);
+                setUsedIkigai(false);
+              }}
+            >
+              Descartar esta referencia
+            </Button>
+          </aside>
+        ) : null}
+
         <div className={`mk-ds-field ${styles.field}`}>
           <TextAreaField
             ref={changeRef}
@@ -268,7 +334,9 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
             }}
           />
           {fromExploration && change.trim() ? (
-            <p id="design-change-explore" className={`mk-ds-help ${styles.note}`}>Viene de tu exploración. Puedes editarlo.</p>
+            <p id="design-change-explore" className={`mk-ds-help ${styles.note}`}>
+              {usedIkigai ? 'Desde mi IKIGAI. Puedes editarlo.' : 'Viene de tu exploración. Puedes editarlo.'}
+            </p>
           ) : null}
         </div>
 
