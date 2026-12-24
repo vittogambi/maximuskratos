@@ -74,10 +74,18 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--color-text-secondary, #a6a9b2);
+  color: var(--color-text-secondary, #b8bac0);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .closeBtn:hover {
+    background: color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+    color: var(--color-text, #f3f0ea);
+  }
 }
 
 .closeBtn:focus-visible {
@@ -90,6 +98,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
   padding: 14px 16px 24px;
   scroll-padding-bottom: 24px;

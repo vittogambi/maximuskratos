@@ -18,19 +18,20 @@
   min-height: 56px;
   margin: 0;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--color-text, #f4f0e8) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
   border-radius: var(--radius-panel, 16px);
-  background: var(--mk-surface, #23211e);
-  color: var(--color-text, #f4f0e8);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
   font-family: var(--font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 150ms ease,
-    border-color 150ms ease,
-    background-color 150ms ease;
+    transform var(--mk-dur-press, 90ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--mk-dur-state, 160ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--mk-dur-state, 160ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--mk-dur-state, 160ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 button.option {
@@ -39,25 +40,26 @@ button.option {
 
 @media (hover: hover) and (pointer: fine) {
   .option:hover:not([data-disabled]):not(:disabled) {
-    border-color: color-mix(in srgb, var(--color-text, #f3f1ed) 20%, transparent);
+    border-color: color-mix(in srgb, var(--color-text, #f3f0ea) 20%, transparent);
+    background: var(--mk-elevated, #1d2024);
   }
 }
 
 .option:active:not([data-disabled]):not(:disabled) {
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 .option:focus-visible {
-  outline: 2px solid var(--color-focus, #e4ca95);
+  outline: 2px solid var(--color-focus, #e8cc98);
   outline-offset: 2px;
 }
 
 .option[data-checked],
 .option[aria-pressed='true'],
 .static {
-  border-color: var(--mk-gold, #d6b878);
-  background: var(--color-selected-fill, #332c20);
-  box-shadow: 0 0 0 1px var(--mk-gold, #d6b878);
+  border-color: var(--mk-gold, #d9b87b);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 13%, var(--mk-surface, #17191c));
+  box-shadow: 0 0 0 1px var(--mk-gold, #d9b87b);
 }
 
 .static {
@@ -78,14 +80,16 @@ button.option {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--color-text, #f4f0e8) 6%, transparent);
-  color: var(--color-text-secondary, #c6bdad);
+  background: color-mix(in srgb, var(--color-text, #f3f0ea) 6%, transparent);
+  color: var(--color-text-secondary, #b8bac0);
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
 .option[data-checked] .icon,
 .option[aria-pressed='true'] .icon,
 .static .icon {
-  color: var(--mk-gold, #d6b878);
+  color: var(--mk-gold, #d9b87b);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 14%, transparent);
 }
 
 .text {
@@ -107,7 +111,7 @@ button.option {
   font-size: 14px;
   font-weight: 400;
   line-height: 1.4;
-  color: var(--color-text-secondary, #c6bdad);
+  color: var(--color-text-secondary, #b8bac0);
   overflow-wrap: anywhere;
 }
 
@@ -119,30 +123,41 @@ button.option {
   width: 22px;
   height: 22px;
   box-sizing: border-box;
-  border: 2px solid var(--color-border-functional, #938671);
+  border: 2px solid color-mix(in srgb, var(--color-text-secondary, #b8bac0) 45%, transparent);
   border-radius: 50%;
-  color: var(--mk-canvas, #181715);
+  color: var(--mk-canvas, #101113);
+  transition:
+    border-color 160ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 160ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .indicator svg {
   opacity: 0;
+  transform: scale(0.65);
+  transition:
+    opacity 150ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 150ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .option[data-checked] .indicator,
 .option[aria-pressed='true'] .indicator,
 .static .indicator {
-  border-color: var(--mk-gold, #d6b878);
-  background: var(--mk-gold, #d6b878);
+  border-color: var(--mk-gold, #d9b87b);
+  background: var(--mk-gold, #d9b87b);
 }
 
 .option[data-checked] .indicator svg,
 .option[aria-pressed='true'] .indicator svg,
 .static .indicator svg {
   opacity: 1;
+  transform: scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .option {
+  .option,
+  .icon,
+  .indicator,
+  .indicator svg {
     transition: none;
   }
 
