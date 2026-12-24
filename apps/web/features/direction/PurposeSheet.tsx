@@ -119,9 +119,13 @@ export function PurposeSheet() {
   const [draft, setDraft] = useState<SheetRow | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reloadPending, setReloadPending] = useState(false);
   const lastOpenedKeyRef = useRef<string | null>(null);
   const tileRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const saveGen = useRef(0);
+  const selectedKeyRef = useRef<string | null>(null);
   const requestLeave = useLeaveConfirm();
+  selectedKeyRef.current = selectedKey;
 
   useEffect(() => {
     if (!status) return;
@@ -153,7 +157,10 @@ export function PurposeSheet() {
       return;
     }
     fetchMemberIntelligence(token)
-      .then((data) => setRows(data.purposeSheet ?? []))
+      .then((data) => {
+        setRows(data.purposeSheet ?? []);
+        setReloadPending(false);
+      })
       .catch(() => setError('No pudimos cargar los componentes. Inténtalo nuevamente.'));
   }, []);
 
@@ -200,29 +207,68 @@ export function PurposeSheet() {
     }
     setSaving(true);
     setStatus(null);
+    const component = draft.component;
+    const confirmed = { ...draft };
+    const gen = ++saveGen.current;
     try {
       await savePurposeComponent(token, {
-        component: draft.component,
-        meaning: draft.meaning,
-        matters: draft.matters,
-        change: draft.change,
-        link: draft.link,
-        evidence: draft.evidence,
-        decision: draft.decision ?? undefined,
+        component,
+        meaning: confirmed.meaning,
+        matters: confirmed.matters,
+        change: confirmed.change,
+        link: confirmed.link,
+        evidence: confirmed.evidence,
+        decision: confirmed.decision ?? undefined,
       });
-      // Refresh canonical server state before transitioning back to editorial read view
-      const refreshed = await fetchMemberIntelligence(token);
-      const nextRows = refreshed.purposeSheet ?? [];
-      setRows(nextRows);
-      const updatedRow = nextRows.find((r) => r.component === draft.component) ?? draft;
-      setDraft({ ...updatedRow });
-      setEditing(false);
-      setStatus('Reflexión guardada. La versión anterior se conserva en tu historial.');
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'No pudimos guardar el componente.');
+      setSaving(false);
+      return;
+    }
+    setRows((current) =>
+      (current ?? []).map((row) => (row.component === component ? { ...row, ...confirmed, origin: 'escrito' } : row)),
+    );
+    if (selectedKeyRef.current === component) {
+      setDraft({ ...confirmed, origin: 'escrito' });
+      setEditing(false);
+    }
+    setStatus('Reflexión guardada.');
+    try {
+      const refreshed = await fetchMemberIntelligence(token);
+      if (gen !== saveGen.current) return;
+      const nextRows = refreshed.purposeSheet ?? [];
+      setRows(nextRows);
+      setReloadPending(false);
+      if (selectedKeyRef.current === component) {
+        const updatedRow = nextRows.find((row) => row.component === component);
+        if (updatedRow) setDraft({ ...updatedRow });
+      }
+    } catch {
+      if (gen !== saveGen.current) return;
+      setReloadPending(true);
+      setStatus('Reflexión guardada. La actualización de la hoja quedó pendiente.');
     } finally {
       setSaving(false);
     }
+  };
+
+  const retryReload = () => {
+    const token = getAccessToken();
+    if (!token) return;
+    fetchMemberIntelligence(token)
+      .then((data) => {
+        setRows(data.purposeSheet ?? []);
+        setReloadPending(false);
+        setStatus('Reflexión guardada.');
+        const current = selectedKeyRef.current;
+        if (!current) return;
+        const updated = (data.purposeSheet ?? []).find((row) => row.component === current);
+        if (updated) setDraft({ ...updated });
+      })
+      .catch(() => {
+        setReloadPending(true);
+        setStatus('Reflexión guardada. La actualización de la hoja quedó pendiente.');
+      });
   };
 
   function handleDesignFromComponent(row: SheetRow) {
@@ -243,7 +289,6 @@ export function PurposeSheet() {
   if (!rows) return <MemberLoading label="Cargando tus perspectivas…" lines={3} />;
 
   const workedRows = rows.filter((row) => hasSavedReflection(row));
-  const highlighted = workedRows[0] ?? null;
 
   // ─── DEDICATED COMPONENT STUDIO (READ-FIRST OR EDIT) ───
   if (selectedKey && savedSelected && draft) {
@@ -300,6 +345,11 @@ export function PurposeSheet() {
                   <p className={styles.statusBanner} role="status">
                     {status}
                   </p>
+                ) : null}
+                {reloadPending ? (
+                  <Button variant="secondary" onClick={retryReload}>
+                    Reintentar actualización
+                  </Button>
                 ) : null}
 
                 {!editing && isWorked ? (
@@ -485,31 +535,15 @@ export function PurposeSheet() {
   return (
       <MemberPage
         eyebrow="MI HOJA DE PROPÓSITO"
-        title="Reconoce quién eres."
-        intro="Nueve perspectivas. Explora en el orden que tenga sentido para ti."
+        title="Hoja de propósito"
+        intro="Explora los nueve componentes en el orden que prefieras."
       >
         <div className={styles.studioWrap}>
-          {highlighted ? (
-            <RevealBlock delay={0}>
-              <section className={styles.highlightCard} aria-label="Reflexión ya construida">
-                <p className={styles.highlightEyebrow}>{`Una reflexión tuya · ${highlighted.label}`}</p>
-                <p className={styles.highlightQuote}>«{highlighted.meaning.trim()}»</p>
-                <div className={styles.highlightFoot}>
-                  <span className={styles.highlightMeta}>
-                    Escrito por ti
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.linkBtn}
-                    onClick={() => openComponent(highlighted)}
-                  >
-                    Volver a leer →
-                  </button>
-                </div>
-              </section>
-            </RevealBlock>
+          {reloadPending ? (
+            <Button variant="secondary" onClick={retryReload}>
+              Reintentar actualización
+            </Button>
           ) : null}
-
           <div className={styles.summaryRow}>
             {workedRows.length > 0 ? (
               <p className={styles.summaryNote}>
