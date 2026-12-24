@@ -12,16 +12,171 @@ export type SuggestedSlot = {
   reason: string;
 };
 
-function minToClock(min: number): string {
+export type SlotPeriod = 'morning' | 'afternoon' | 'evening';
+
+export type AvailableSlot = {
+  start: string;
+  end: string;
+  startMin: number;
+  period: SlotPeriod;
+};
+
+export type BusyInterval = {
+  start: number;
+  end: number;
+  label: string;
+};
+
+export type DaySlotAvailability = {
+  day: number;
+  dayIso: string;
+  dayLabel: string;
+  shortLabel: string;
+  dayNumber: number;
+  isPast: boolean;
+  busyBlocks: BusyInterval[];
+  slots: AvailableSlot[];
+};
+
+export type ExistingSlotBlock = {
+  day: number;
+  start: string;
+  durationMinutes?: number;
+  label?: string;
+  exclude?: boolean;
+};
+
+export function clockToMin(clock: string): number | null {
+  const [hh, mm] = clock.split(':').map((n) => Number(n));
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+}
+
+export function minToClock(min: number): string {
   const m = ((min % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
 
+function periodForMinute(min: number): SlotPeriod {
+  if (min < 12 * 60) return 'morning';
+  if (min < 18 * 60) return 'afternoon';
+  return 'evening';
+}
+
+function dayNumberFromIso(iso: string): number {
+  const parts = iso.split('-');
+  return Number(parts[2] ?? 0);
+}
+
+/**
+ * Computes day-by-day open start slots and busy blocks for a given week,
+ * respecting routine blocks, overnight spans, existing plan placements, and past days.
+ * Local and deterministic: never writes or invents availability outside known MK data.
+ */
+export function computeDaySlotAvailability(input: {
+  activities: Activity[];
+  weekStart: string;
+  todayIso: string;
+  durationMinutes: number;
+  existingPlacements?: ExistingSlotBlock[];
+  stepMinutes?: number;
+  windowStartMin?: number;
+  windowEndMin?: number;
+}): DaySlotAvailability[] {
+  const duration = Math.max(5, Math.min(240, Math.round(input.durationMinutes || 20)));
+  const step = Math.max(15, Math.min(60, input.stepMinutes ?? 30));
+  const windowStart = input.windowStartMin ?? 7 * 60;
+  const windowEnd = input.windowEndMin ?? 21 * 60 + 30;
+  const projection = projectAgenda(input.activities);
+
+  const days: DaySlotAvailability[] = [];
+
+  for (let day = 1; day <= 7; day++) {
+    const dayIso = isoFromWeekday(input.weekStart, day);
+    const isPast = dayIso < input.todayIso;
+    const slice = projection.days[day - 1];
+
+    const busyBlocks: BusyInterval[] = (slice?.clock ?? [])
+      .map((row) => ({
+        start: Math.max(0, row.order),
+        end: Math.min(1440, row.order + row.minutes),
+        label: row.name,
+      }))
+      .filter((seg) => seg.end > seg.start);
+
+    for (const placed of input.existingPlacements ?? []) {
+      if (placed.exclude || placed.day !== day) continue;
+      const startMin = clockToMin(placed.start);
+      if (startMin === null) continue;
+      const dur = Math.max(5, placed.durationMinutes ?? duration);
+      busyBlocks.push({
+        start: startMin,
+        end: Math.min(1440, startMin + dur),
+        label: placed.label || 'Sesión agendada',
+      });
+    }
+
+    busyBlocks.sort((a, b) => a.start - b.start);
+
+    const slots: AvailableSlot[] = [];
+    if (!isPast) {
+      for (let cursor = windowStart; cursor + duration <= windowEnd; cursor += step) {
+        const end = cursor + duration;
+        const overlaps = busyBlocks.some((seg) => cursor < seg.end && end > seg.start);
+        if (!overlaps) {
+          slots.push({
+            start: minToClock(cursor),
+            end: minToClock(end),
+            startMin: cursor,
+            period: periodForMinute(cursor),
+          });
+        }
+      }
+    }
+
+    const label = DAY_LABEL[day] ?? '';
+    days.push({
+      day,
+      dayIso,
+      dayLabel: label,
+      shortLabel: label.slice(0, 3),
+      dayNumber: dayNumberFromIso(dayIso),
+      isPast,
+      busyBlocks,
+      slots,
+    });
+  }
+
+  return days;
+}
+
+export function detectSlotConflict(
+  busyBlocks: BusyInterval[],
+  startClock: string,
+  durationMinutes: number,
+): BusyInterval | null {
+  const start = clockToMin(startClock);
+  if (start === null) return null;
+  const end = Math.min(1440, start + Math.max(5, durationMinutes));
+  return busyBlocks.find((seg) => start < seg.end && end > seg.start) ?? null;
+}
+
+export function formatSlotSummaryDate(dayIso: string): string {
+  const [y, m, d] = dayIso.split('-').map(Number);
+  if (!y || !m || !d) return dayIso;
+  const date = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const raw = new Intl.DateTimeFormat('es-CL', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 /**
  * Deterministic, local-only slot suggestion helper for plan actions (no external AI, no writes).
- * Inspects known clocked blocks (routine + projected occurrences) and suggests up to `maxSlots`
- * candidate gaps within reasonable waking hours [windowStart, windowEnd], never on past days
- * and never assuming a gap guarantees true availability.
  */
 export function suggestPlanSlots(input: {
   activities: Activity[];
@@ -34,8 +189,8 @@ export function suggestPlanSlots(input: {
   maxSlots?: number;
 }): SuggestedSlot[] {
   const duration = Math.max(5, Math.min(240, Math.round(input.durationMinutes || 15)));
-  const windowStart = input.windowStartMin ?? 7 * 60; // 07:00
-  const windowEnd = input.windowEndMin ?? 21 * 60 + 30; // 21:30
+  const windowStart = input.windowStartMin ?? 7 * 60;
+  const windowEnd = input.windowEndMin ?? 21 * 60 + 30;
   const maxSlots = input.maxSlots ?? 4;
   const allowedDays = input.allowedDays?.length ? input.allowedDays : [1, 2, 3, 4, 5, 6, 7];
 
@@ -53,7 +208,6 @@ export function suggestPlanSlots(input: {
       .filter((s) => s.end > s.start)
       .sort((a, b) => a.start - b.start);
 
-    // Merge overlapping busy intervals
     const merged: { start: number; end: number }[] = [];
     for (const seg of busy) {
       const prev = merged[merged.length - 1];
@@ -64,13 +218,11 @@ export function suggestPlanSlots(input: {
       }
     }
 
-    // Find gaps inside [windowStart, windowEnd]
     let cursor = windowStart;
     for (const seg of merged) {
       if (seg.end <= cursor) continue;
       if (seg.start >= windowEnd) break;
       const gapEnd = Math.min(seg.start, windowEnd);
-      // Leave 15 min breathing room after previous block when possible
       const candidateStart = cursor > windowStart ? Math.ceil((cursor + 15) / 15) * 15 : cursor;
       if (gapEnd - candidateStart >= duration) {
         out.push({
@@ -82,7 +234,7 @@ export function suggestPlanSlots(input: {
           end: minToClock(candidateStart + duration),
           reason: 'Posible horario sin bloque fijo conocido',
         });
-        break; // At most one suggestion per day so suggestions span the week
+        break;
       }
       cursor = Math.max(cursor, seg.end);
     }

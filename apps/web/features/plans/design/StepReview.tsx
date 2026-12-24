@@ -14,7 +14,7 @@ import { activateInterventionPlan, newCommandKey, type DesignView } from '@/lib/
 import { getLife } from '@/lib/life/life-client';
 import { toInventoryActivity } from '@/lib/life/present';
 import type { TemplateResponse } from '@/lib/life/life-types';
-import { suggestPlanSlots, type SuggestedSlot } from '@/features/plans/plan-slot-suggestions';
+import { ActionSlotPicker } from '@/components/time/ActionSlotPicker';
 import { savePlanPlacements, type PlanPlacement } from '@/lib/plan-placements-api';
 import { DAY_LABEL } from '@/lib/life/model';
 import { mondayOf } from '@/lib/life/life-week';
@@ -48,6 +48,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
   const [active, setActive] = useState(false);
   const [tpl, setTpl] = useState<TemplateResponse | null>(null);
   const [plannerOpen, setPlannerOpen] = useState(false);
+  const [plannerActionKey, setPlannerActionKey] = useState<string>(design.actions[0]?.key ?? '');
   const [draftSlots, setDraftSlots] = useState<Record<string, { day: number; start: string } | null>>({});
   const [confirmedNext, setConfirmedNext] = useState<{ title: string; label: string } | null>(null);
   const [placementError, setPlacementError] = useState<string | null>(null);
@@ -72,21 +73,8 @@ export function StepReview({ design, onGo, onReload }: Props) {
     () => (tpl?.activities ?? []).filter((r) => !r.archivedAt).map(toInventoryActivity).filter((a) => a.incorporation === 'INCORPORATED'),
     [tpl],
   );
-  const suggestedSlotsByKey = useMemo(() => {
-    const out: Record<string, SuggestedSlot[]> = {};
-    if (!tpl || !currentWeekStart) return out;
-    for (const act of design.actions) {
-      const dur = act.schedule.minutesPerOccasion ?? 15;
-      out[act.key] = suggestPlanSlots({
-        activities: habitualActivities,
-        weekStart: currentWeekStart,
-        todayIso: tpl.today,
-        durationMinutes: dur,
-        maxSlots: 3,
-      });
-    }
-    return out;
-  }, [tpl, currentWeekStart, habitualActivities, design.actions]);
+  const activePlannerAction =
+    design.actions.find((act) => act.key === plannerActionKey) ?? design.actions[0] ?? null;
 
   const plannedCount = Object.values(draftSlots).filter(Boolean).length;
 
@@ -400,126 +388,60 @@ export function StepReview({ design, onGo, onReload }: Props) {
         open={plannerOpen}
         onOpenChange={setPlannerOpen}
         title="Hazle espacio en tu semana"
-        description="Elige un posible horario para esta semana o deja cualquier acción flexible. Nada se escribe hasta que actives el plan."
+        description="Elige un día y hora sugeridos según tu rutina conocida, o deja cualquier acción sin horario fijo."
         actions={
           <Button variant="primary" block onClick={() => setPlannerOpen(false)}>
-            Listo
+            Confirmar horario
           </Button>
         }
       >
         <div style={{ display: 'grid', gap: 14 }}>
-          {design.actions.map((act) => {
-            const chosen = draftSlots[act.key] ?? null;
-            const suggestions = suggestedSlotsByKey[act.key] ?? [];
-            return (
-              <div
-                key={act.key}
-                style={{
-                  display: 'grid',
-                  gap: 8,
-                  padding: 12,
-                  borderRadius: 12,
-                  background: '#14161a',
-                  border: '1px solid rgba(244, 240, 232, 0.08)',
-                }}
-              >
-                <strong style={{ fontSize: 14 }}>{act.title || 'Acción'}</strong>
-                {suggestions.length > 0 ? (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {suggestions.map((slot) => {
-                      const activeSlot = chosen?.day === slot.day && chosen?.start === slot.start;
-                      return (
-                        <button
-                          key={slot.id}
-                          type="button"
-                          aria-pressed={activeSlot}
-                          onClick={() =>
-                            setDraftSlots((prev) => ({
-                              ...prev,
-                              [act.key]: activeSlot ? null : { day: slot.day, start: slot.start },
-                            }))
-                          }
-                          style={{
-                            minHeight: 40,
-                            padding: '6px 10px',
-                            borderRadius: 10,
-                            border: activeSlot ? '1px solid #ddb878' : '1px solid rgba(244,240,232,0.12)',
-                            background: activeSlot ? 'rgba(221,184,120,0.16)' : '#0c0d10',
-                            color: activeSlot ? '#f8e5bf' : '#f3f1ed',
-                            font: 'inherit',
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {`${slot.dayLabel.slice(0, 3)} ${slot.start}`}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="mk-m-muted" style={{ margin: 0, fontSize: 12.5 }}>
-                    No encontramos un hueco libre evidente. Puedes elegir cualquier día y hora o dejarla flexible.
-                  </p>
-                )}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                  <select
-                    aria-label={`Día para ${act.title}`}
-                    value={chosen?.day ?? ''}
-                    onChange={(e) => {
-                      const d = Number(e.target.value);
-                      if (!d) {
-                        setDraftSlots((prev) => ({ ...prev, [act.key]: null }));
-                      } else {
-                        setDraftSlots((prev) => ({
-                          ...prev,
-                          [act.key]: { day: d, start: prev[act.key]?.start ?? '18:30' },
-                        }));
-                      }
-                    }}
-                    style={{
-                      minHeight: 44,
-                      padding: '8px 10px',
-                      borderRadius: 10,
-                      border: '1px solid rgba(244,240,232,0.14)',
-                      background: '#0c0d10',
-                      color: '#f3f1ed',
-                      fontSize: 16,
-                    }}
+          {design.actions.length > 1 ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="tablist" aria-label="Acciones del plan">
+              {design.actions.map((act) => {
+                const isSelected = activePlannerAction?.key === act.key;
+                return (
+                  <Button
+                    key={act.key}
+                    variant={isSelected ? 'primary' : 'secondary'}
+                    onClick={() => setPlannerActionKey(act.key)}
                   >
-                    <option value="">Flexible (sin hora fija)</option>
-                    {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                      <option key={d} value={d}>{DAY_LABEL[d]}</option>
-                    ))}
-                  </select>
-                  {chosen ? (
-                    <input
-                      type="time"
-                      aria-label={`Hora para ${act.title}`}
-                      value={chosen.start}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (!val) return;
-                        setDraftSlots((prev) => ({
-                          ...prev,
-                          [act.key]: { day: chosen.day, start: val },
-                        }));
-                      }}
-                      style={{
-                        minHeight: 44,
-                        padding: '8px 10px',
-                        borderRadius: 10,
-                        border: '1px solid rgba(244,240,232,0.14)',
-                        background: '#0c0d10',
-                        color: '#f3f1ed',
-                        fontSize: 16,
-                      }}
-                    />
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+                    {act.title || 'Acción'}
+                  </Button>
+                );
+              })}
+            </div>
+          ) : null}
+          {activePlannerAction && tpl && currentWeekStart ? (
+            <ActionSlotPicker
+              key={activePlannerAction.key}
+              activityName={activePlannerAction.title || 'Acción del plan'}
+              durationMinutes={activePlannerAction.schedule.minutesPerOccasion ?? 20}
+              activities={habitualActivities}
+              weekStart={currentWeekStart}
+              todayIso={tpl.today}
+              existingPlacements={Object.entries(draftSlots)
+                .filter(([k, v]) => k !== activePlannerAction.key && Boolean(v))
+                .map(([k, v]) => {
+                  const other = design.actions.find((a) => a.key === k);
+                  return {
+                    day: v!.day,
+                    start: v!.start,
+                    durationMinutes: other?.schedule.minutesPerOccasion ?? 20,
+                    label: other?.title || 'Otra acción del plan',
+                  };
+                })}
+              value={draftSlots[activePlannerAction.key] ?? null}
+              onChange={(next) =>
+                setDraftSlots((prev) => ({
+                  ...prev,
+                  [activePlannerAction.key]: next,
+                }))
+              }
+            />
+          ) : (
+            <p className={styles.mutedText}>Cargando tus horarios de esta semana…</p>
+          )}
         </div>
       </BottomSheet>
 
