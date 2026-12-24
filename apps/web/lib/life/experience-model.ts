@@ -215,9 +215,9 @@ export function askFromSaved(activity: Activity): Ask | null {
   return null;
 }
 
-function pickEvenDays(count: number): Day[] {
+function pickEvenDays(count: number): number[] {
   const n = Math.max(1, Math.min(7, Math.round(count)));
-  const presets: Record<number, Day[]> = {
+  const presets: Record<number, number[]> = {
     1: [3],
     2: [2, 4],
     3: [1, 3, 5],
