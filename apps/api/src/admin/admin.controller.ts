@@ -156,8 +156,19 @@ export class AdminController {
   @Get('operators')
   @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'List ADMIN and SUPER_ADMIN operator accounts (SUPER_ADMIN only)' })
-  listOperators() {
-    return this.admin.listOperators();
+  listOperators(@Query('q') q?: string, @Query('role') role?: string) {
+    return this.admin.listOperators({ q, role });
+  }
+
+  @Get('operators/candidates')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Paginated search of existing USER accounts for ADMIN promotion (SUPER_ADMIN only)' })
+  listOperatorCandidates(
+    @Query('q') q?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.admin.listOperatorCandidates({ q, page, pageSize });
   }
 
   @Patch('users/:userId/role')

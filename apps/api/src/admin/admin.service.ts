@@ -363,10 +363,21 @@ export class AdminService {
   }
 
   /** Lists accounts holding administrative roles (explicit projection, no personal data). */
-  async listOperators() {
+  async listOperators(query: { q?: string; role?: string } = {}) {
+    const and: Prisma.UserWhereInput[] = [];
+    const roleFilter = query.role?.trim().toUpperCase();
+    if (roleFilter === 'ADMIN' || roleFilter === 'SUPER_ADMIN') {
+      and.push({ role: roleFilter as Role });
+    } else {
+      and.push({ role: { in: [Role.ADMIN, Role.SUPER_ADMIN] } });
+    }
+    const q = query.q?.trim();
+    if (q) {
+      and.push({ email: { contains: q, mode: 'insensitive' } });
+    }
     return this.prisma.user.findMany({
-      where: { role: { in: [Role.ADMIN, Role.SUPER_ADMIN] } },
-      orderBy: [{ role: 'desc' }, { createdAt: 'asc' }],
+      where: { AND: and },
+      orderBy: [{ role: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         email: true,
@@ -374,6 +385,42 @@ export class AdminService {
         createdAt: true,
       },
     });
+  }
+
+  /**
+   * Limited, paginated search of existing USER accounts eligible for ADMIN promotion.
+   * Never returns operators or personal journey data.
+   */
+  async listOperatorCandidates(query: { q?: string; page?: string; pageSize?: string } = {}) {
+    const q = query.q?.trim() ?? '';
+    const page = clampInt(query.page, 1, 1, 200);
+    const pageSize = clampInt(query.pageSize, 10, 1, 20);
+    const where: Prisma.UserWhereInput = {
+      AND: [
+        this.hiddenEmailFilter,
+        { role: Role.USER },
+        ...(q ? [{ email: { contains: q, mode: 'insensitive' as const } }] : []),
+      ],
+    };
+
+    const [total, items] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: { id: true, email: true, createdAt: true },
+      }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
   }
 
   /**

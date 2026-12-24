@@ -26,8 +26,9 @@ const OPERATION_NAV: readonly AdminNavItem[] = [
   { href: '/admin/planes', label: 'Catálogo', icon: 'layout-grid' },
 ];
 
-// Populated as BETA-04B / BETA-04C pages land (zero dead links).
-const SUPER_ADMIN_NAV: readonly AdminNavItem[] = [];
+const SUPER_ADMIN_NAV: readonly AdminNavItem[] = [
+  { href: '/admin/operadores', label: 'Operadores', icon: 'user-check' },
+];
 
 const MOBILE_PRIMARY = OPERATION_NAV.slice(0, 4);
 

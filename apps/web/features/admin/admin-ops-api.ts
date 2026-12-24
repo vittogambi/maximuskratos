@@ -371,6 +371,59 @@ export async function createMemberNote(
   return res.json();
 }
 
+export interface AdminOperatorCandidate {
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface AdminOperatorCandidatesPage {
+  items: AdminOperatorCandidate[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export async function fetchAdminOperatorsFiltered(
+  token: string,
+  params: { q?: string; role?: string } = {},
+  signal?: AbortSignal,
+): Promise<Array<{ id: string; email: string; role: 'ADMIN' | 'SUPER_ADMIN'; createdAt: string }>> {
+  const qs = new URLSearchParams();
+  if (params.q?.trim()) qs.set('q', params.q.trim());
+  if (params.role && params.role !== 'ALL') qs.set('role', params.role);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/operators${suffix}`, {
+    headers: headers(token),
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json();
+}
+
+export async function fetchOperatorCandidates(
+  token: string,
+  params: { q?: string; page?: number; pageSize?: number } = {},
+  signal?: AbortSignal,
+): Promise<AdminOperatorCandidatesPage> {
+  const qs = new URLSearchParams();
+  if (params.q?.trim()) qs.set('q', params.q.trim());
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/admin/operators/candidates${suffix}`, {
+    headers: headers(token),
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json();
+}
+
 export async function triggerMemberPasswordReset(
   token: string,
   userId: string,
