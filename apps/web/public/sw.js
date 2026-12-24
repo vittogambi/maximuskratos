@@ -4,8 +4,9 @@
  * - Only caches public static PWA icons (/icons/*) for installable launcher reliability.
  * - Push & notificationclick handlers accept ONLY internal same-origin paths and never persist personal payloads.
  */
-const CACHE_NAME = 'mk-static-icons-v2';
-const STATIC_ICONS = [
+const CACHE_NAME = 'mk-static-icons-v3';
+const STATIC_ASSETS = [
+  '/offline.html',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
@@ -14,7 +15,7 @@ const STATIC_ICONS = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ICONS)).catch(() => {}),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {}),
   );
 });
 
@@ -38,10 +39,17 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (!url.pathname.startsWith('/icons/')) return;
-  event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req)),
-  );
+  if (url.pathname.startsWith('/icons/')) {
+    event.respondWith(
+      caches.match(req).then((cached) => cached || fetch(req)),
+    );
+    return;
+  }
+  if (req.mode === 'navigate' && !url.pathname.startsWith('/api/')) {
+    event.respondWith(
+      fetch(req).catch(() => caches.match('/offline.html')),
+    );
+  }
 });
 
 function safeInternalPath(value) {
