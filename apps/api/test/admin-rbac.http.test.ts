@@ -22,9 +22,8 @@ async function register(label: string) {
 }
 
 beforeAll(async () => {
-  const booted = await bootApi();
-  app = booted.app;
-  prisma = booted.prisma;
+  app = await bootApi();
+  prisma = new PrismaClient();
 });
 
 afterAll(async () => {
@@ -101,12 +100,111 @@ describe('BETA-02B: HTTP RBAC (USER / ADMIN / SUPER_ADMIN)', () => {
     }
 
     // 3b. ADMIN and SUPER_ADMIN cannot invoke personal member-only endpoints directly
-    expect(
-      (await request(server()).get('/api/v1/journey/dashboard').set('Authorization', `Bearer ${admin.token}`)).status,
-    ).toBe(403);
-    expect(
-      (await request(server()).get('/api/v1/journey/dashboard').set('Authorization', `Bearer ${superAdmin.token}`)).status,
-    ).toBe(403);
+    for (const personalPath of [
+      '/api/v1/journey/dashboard',
+      '/api/v1/diagnostic/state',
+      '/api/v1/ikigai/sessions',
+      '/api/v1/notifications',
+    ]) {
+      expect(
+        (await request(server()).get(personalPath).set('Authorization', `Bearer ${admin.token}`)).status,
+        `ADMIN on ${personalPath}`,
+      ).toBe(403);
+      expect(
+        (await request(server()).get(personalPath).set('Authorization', `Bearer ${superAdmin.token}`)).status,
+        `SUPER_ADMIN on ${personalPath}`,
+      ).toBe(403);
+    }
+
+    // 3c. BETA-03 operational endpoints: stats, server pagination/search, read-only projections, notes, password reset
+    const statsRes = await request(server())
+      .get('/api/v1/admin/stats')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.timezone).toBe('America/Santiago');
+    expect(typeof statsRes.body.members.total).toBe('number');
+
+    const pagedUsers = await request(server())
+      .get(`/api/v1/admin/users?q=${encodeURIComponent(member.email)}&page=1&pageSize=10`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(pagedUsers.status).toBe(200);
+    expect(pagedUsers.body.items).toHaveLength(1);
+    expect(pagedUsers.body.items[0].email).toBe(member.email);
+    expect(pagedUsers.body.total).toBe(1);
+
+    // Read-only projections NEVER create weeks or occurrences
+    const realizationsBefore = await prisma.lifeWeekRealization.count({ where: { userId: member.userId } });
+    const occurrencesBefore = await prisma.lifeOccurrence.count({ where: { activity: { userId: member.userId } } });
+
+    const overviewRes = await request(server())
+      .get(`/api/v1/admin/users/${member.userId}/overview`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(overviewRes.status).toBe(200);
+    expect(overviewRes.body.account.email).toBe(member.email);
+
+    const lifeRes = await request(server())
+      .get(`/api/v1/admin/users/${member.userId}/life?weekStart=2026-12-21`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(lifeRes.status).toBe(200);
+    expect(lifeRes.body.week.applied).toBe(false);
+
+    const plansRes = await request(server())
+      .get(`/api/v1/admin/users/${member.userId}/plans`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(plansRes.status).toBe(200);
+
+    const timelineRes = await request(server())
+      .get(`/api/v1/admin/users/${member.userId}/timeline`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(timelineRes.status).toBe(200);
+    expect(timelineRes.body.items.length).toBeGreaterThanOrEqual(1);
+
+    expect(await prisma.lifeWeekRealization.count({ where: { userId: member.userId } })).toBe(realizationsBefore);
+    expect(await prisma.lifeOccurrence.count({ where: { activity: { userId: member.userId } } })).toBe(occurrencesBefore);
+
+    // Internal notes: ADMIN creates & reads; USER gets 403; note body never copied to AdminAccessLog
+    const secretNote = 'Seguimiento interno BETA-03D confidencial';
+    const noteCreate = await request(server())
+      .post(`/api/v1/admin/users/${member.userId}/notes`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({ body: secretNote });
+    expect(noteCreate.status, JSON.stringify(noteCreate.body)).toBe(201);
+    expect(noteCreate.body.body).toBe(secretNote);
+
+    const noteList = await request(server())
+      .get(`/api/v1/admin/users/${member.userId}/notes`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(noteList.status).toBe(200);
+    expect(noteList.body.items[0].body).toBe(secretNote);
+
+    const memberTryNotes = await request(server())
+      .get(`/api/v1/admin/users/${member.userId}/notes`)
+      .set('Authorization', `Bearer ${member.token}`);
+    expect(memberTryNotes.status).toBe(403);
+
+    const noteAudit = await prisma.adminAccessLog.findFirst({
+      where: { targetUserId: member.userId, resource: 'member_note_create' },
+    });
+    expect(noteAudit).toBeTruthy();
+    expect(JSON.stringify(noteAudit)).not.toContain(secretNote);
+
+    // Password reset: fixture protected (never sends real email), no token leak, cooldown enforced, operator blocked
+    const resetOp = await request(server())
+      .post(`/api/v1/admin/users/${superAdmin.userId}/password-reset`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(resetOp.status).toBe(403);
+
+    const reset1 = await request(server())
+      .post(`/api/v1/admin/users/${member.userId}/password-reset`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(reset1.status, JSON.stringify(reset1.body)).toBe(201);
+    expect(reset1.body.status).toBe('fixture_skipped');
+    expect(JSON.stringify(reset1.body)).not.toContain('token=');
+
+    const resetCooldown = await request(server())
+      .post(`/api/v1/admin/users/${member.userId}/password-reset`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(resetCooldown.status).toBe(429);
 
     // 4. ADMIN receives 403 on restricted commercial/catalog writes
     expect(
@@ -190,12 +288,32 @@ describe('BETA-02B: HTTP RBAC (USER / ADMIN / SUPER_ADMIN)', () => {
     const loginRes = await request(server())
       .post('/api/v1/auth/login')
       .send({ email: superAdmin.email, password: 'Recorrido2026' });
-    expect(loginRes.status).toBe(200);
+    expect(loginRes.status).toBe(201);
     expect(loginRes.body.user.role).toBe('SUPER_ADMIN');
     const meRes = await request(server())
       .get('/api/v1/auth/me')
       .set('Authorization', `Bearer ${loginRes.body.accessToken}`);
     expect(meRes.status).toBe(200);
     expect(meRes.body.role).toBe('SUPER_ADMIN');
+  });
+
+  it('serializes concurrent bootstrap attempts so only one SUPER_ADMIN can be bootstrapped', async () => {
+    const a = await register('conc-a');
+    const b = await register('conc-b');
+    await prisma.user.updateMany({ where: { role: Role.SUPER_ADMIN }, data: { role: Role.ADMIN } });
+
+    const dbUrl = process.env.DATABASE_URL ?? '';
+    const dbName = new URL(dbUrl).pathname.replace(/^\//, '');
+
+    const results = await Promise.allSettled([
+      bootstrapFirstSuperAdmin(prisma, { email: a.email, env: 'local', expectedDatabase: dbName, databaseUrl: dbUrl }),
+      bootstrapFirstSuperAdmin(prisma, { email: b.email, env: 'local', expectedDatabase: dbName, databaseUrl: dbUrl }),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(await prisma.user.count({ where: { role: Role.SUPER_ADMIN } })).toBe(1);
   });
 });

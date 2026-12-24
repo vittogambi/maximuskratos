@@ -55,6 +55,8 @@ model User {
   weekPlans           WeekPlan[]
   weekPlanSnapshots   WeekPlanSnapshot[]
   notificationPref    NotificationPreference?
+  adminNotesReceived  AdminAccountNote[]   @relation("AdminAccountNoteTarget")
+  adminNotesAuthored  AdminAccountNote[]   @relation("AdminAccountNoteAuthor")
   notifications       NotificationItem[]
   pushSubscriptions   PushSubscriptionRecord[]
   lifeActivities      LifeActivity[]
@@ -1008,7 +1010,9 @@ model AdminAccessLog {
 model AdminAccountNote {
   id           String   @id @default(uuid())
   targetUserId String   @map("target_user_id")
+  targetUser   User     @relation("AdminAccountNoteTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
   authorId     String   @map("author_id")
+  author       User     @relation("AdminAccountNoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   body         String
   createdAt    DateTime @default(now()) @map("created_at")
 

@@ -14,6 +14,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard';
+import { MemberOnlyGuard } from '../auth/member-only.guard';
 import { CommercialWriteGuard } from '../billing/commercial-write.guard';
 import { DiagnosticOpenGuard } from './diagnostic-open.guard';
 import { FoundationAccessGuard } from '../journey/life/foundation.guard';
@@ -22,7 +23,7 @@ import { SubmitResponseDto } from './dto/submit-response.dto';
 
 @ApiTags('diagnostic')
 @Controller('diagnostic')
-@UseGuards(JwtAuthGuard, CommercialWriteGuard, FoundationAccessGuard)
+@UseGuards(JwtAuthGuard, MemberOnlyGuard, CommercialWriteGuard, FoundationAccessGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 // The 30/min "auth" limit is for credential endpoints; one diagnostic answer costs several

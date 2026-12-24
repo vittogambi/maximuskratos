@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AppIcon } from '@/components/app-icon';
+import { ArrowLeft } from 'lucide-react';
 import { Badge, BottomSheet, Button, TextAreaField } from '@/components/ui';
 import {
   createMemberNote,
@@ -53,7 +53,11 @@ const TERRITORY_LABEL: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
+  EXPECTED: 'Prevista',
   PLANNED: 'Prevista',
+  MOVED: 'Reprogramada',
+  EXTRA: 'Adicional',
+  EXCEPTED: 'Exceptuada',
   DONE: 'Realizada',
   PARTIAL: 'Parcial',
   SKIPPED: 'No realizada',
@@ -309,7 +313,7 @@ export function MemberDossierScreen() {
       <div className={styles.dossierHead}>
         <div>
           <Link href={backHref} className={styles.breadcrumb}>
-            <AppIcon name="arrow-left" size={14} />
+            <ArrowLeft size={16} aria-hidden="true" />
             <span>Volver a Miembros</span>
           </Link>
           <h1 className="admin-page-header__title" style={{ margin: '4px 0 0' }}>
@@ -327,7 +331,7 @@ export function MemberDossierScreen() {
             </div>
           ) : null}
         </div>
-        {account && !isOperatorAccount ? (
+        {account && !isOperatorAccount && activeTab !== 'soporte' ? (
           <Button variant="secondary" onClick={() => selectTab('soporte')}>
             Soporte y acceso
           </Button>
@@ -394,7 +398,9 @@ export function MemberDossierScreen() {
               </div>
               <div className={styles.statBox}>
                 <p className={styles.statLabel}>Planes personales</p>
-                <p className={styles.statValue}>{summary.plans.active} activos</p>
+                <p className={styles.statValue}>
+                  {summary.plans.active} {summary.plans.active === 1 ? 'activo' : 'activos'}
+                </p>
                 <p className={styles.statSub}>
                   {summary.plans.preparing} en preparación · {summary.plans.total} en total
                 </p>

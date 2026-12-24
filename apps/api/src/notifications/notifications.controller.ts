@@ -3,11 +3,12 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
+import { MemberOnlyGuard } from '../auth/member-only.guard';
 import { NotificationsService } from './notifications.service';
 
 @ApiTags('notifications')
 @Controller('notifications')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, MemberOnlyGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })

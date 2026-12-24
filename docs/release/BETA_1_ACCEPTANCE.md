@@ -28,13 +28,13 @@ Verificadas en código y en paquetes previos (RC1 / RC2-E), pendientes de revali
 | --- | --- | --- |
 | `BETA-01` | Alinear docs vigentes, crear aceptación y `BETA_METHOD_DECISIONS.md` | Implementado (`38dfcb5`) |
 | `BETA-02A` | Retiro definitivo de Lab (web, API, tests, scripts, CSS huérfano) conservando tablas `Lab*` y `matrix-engine` | Implementado (`e9bade9`) |
-| `BETA-02B` | Roles `USER` / `ADMIN` / `SUPER_ADMIN` con autorización en BD, `MemberOnlyGuard`, gestión de operadores, auditoría y bootstrap explícito | Implementado (`912a139`, `dc5dbe2`; verificación HTTP/migración en Postgres aislado pendiente de Docker) |
-| `BETA-03` | Admin operativo: resumen verificable, Miembros/Contactos paginados en servidor, ficha con 6 pestañas en solo lectura, `AdminAccountNote`, reset honesto, sin copy MVP | Implementado (`1d7c29d`, `a075d08`; verificación en Postgres aislado y capturas Playwright 3010/4010 pendientes de Docker) |
+| `BETA-02B` | Roles `USER` / `ADMIN` / `SUPER_ADMIN` con autorización en BD, `MemberOnlyGuard` en todas las superficies personales, gestión de operadores, auditoría y bootstrap explícito | Cerrado y verificado en Postgres aislado (`912a139`, `dc5dbe2`, `BETA-03D`: 56/56 migraciones, `admin-rbac.http.test.ts` + `admin-journey.http.test.ts` 4/4) |
+| `BETA-03` | Admin operativo: resumen verificable, Miembros/Contactos paginados en servidor, ficha con 6 pestañas en solo lectura, `AdminAccountNote`, reset honesto, sin copy MVP | Cerrado y verificado en Postgres aislado y Playwright Chromium 1440/390/320 + WebKit 390 (`1d7c29d`, `a075d08`, `816d3df`, `BETA-03D`; 18 capturas + vídeo + contact sheet en `docs/ui/evidence/beta-03/`) |
 | `BETA-04` | Superadmin: operadores, auditoría filtrable, sistema/workers, flags solo lectura, catálogo restringido (+ nivel 2 opcional) | Pendiente |
 | `BETA-05A` | Pulido UX diario móvil/desktop: Inicio, Semana 320/390, tab bar, `LeaveGuard`, deep links, campana y errores honestos | Pendiente |
 | `BETA-05B` | Unificación de motion y microinteracciones mobile-first bajo `MOTION.md` sin librerías nuevas | Pendiente |
 | `BETA-05C` | Integración localizada de DEC-01 a DEC-06 (reserva reversible de alineación general, handoff IKIGAI -> Dirección/Diseñar, estado IKIGAI en Perfil Maestro y Memoria) | Pendiente |
-| `BETA-06` | Preparación reproducible de entorno beta privado (builds, migraciones aisladas, runbook env/HTTPS/correo/backups/operador) | Parcialmente verificado (`BETA-06A` `3aa70be`; pendiente `db:migrate:deploy` y `db:check-drift` en Postgres aislado con Docker activo) |
+| `BETA-06` | Preparación reproducible de entorno beta privado (builds, migraciones aisladas, runbook env/HTTPS/correo/backups/operador) | `BETA-06A` verificado (`3aa70be` + `BETA-03D`: 56/56 migraciones desde cero; 0 drift en tablas `BETA-02B`/`BETA-03A`; 2 ítems históricos preexistentes en `daily_reflections` y `life_occurrences`) |
 | `BETA-07` | Integración final, suites `test:life` + `test:acceptance` + Playwright Chromium/WebKit + evidencias visuales 320–1440 px | Pendiente |
 
 ---

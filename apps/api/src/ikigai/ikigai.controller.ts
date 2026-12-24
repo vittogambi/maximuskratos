@@ -20,6 +20,7 @@ import { Throttle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../admin/no-store.interceptor';
 import type { JwtPayload } from '../auth/auth.service';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
+import { MemberOnlyGuard } from '../auth/member-only.guard';
 import { IkigaiAccessGuard } from './ikigai-access.guard';
 import { CreateIkigaiSessionDto, NextExperimentDto, PatchIkigaiDraftDto, SessionWriteDto } from './ikigai.dto';
 import { IkigaiService } from './ikigai.service';
@@ -56,7 +57,7 @@ export class IkigaiController {
 
   @Get('sessions')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, MemberOnlyGuard)
   @UseInterceptors(NoStoreInterceptor)
   listMine(@Req() req: AuthenticatedRequest, @Query('limit') limit?: string) {
     const parsed = limit ? Number(limit) : 20;
@@ -75,7 +76,7 @@ export class IkigaiController {
   @Post('sessions/:id/claim')
   @HttpCode(200)
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, MemberOnlyGuard)
   @UseInterceptors(NoStoreInterceptor)
   claim(
     @Req() req: AuthenticatedRequest,
