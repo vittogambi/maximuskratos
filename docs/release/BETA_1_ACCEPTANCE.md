@@ -34,7 +34,7 @@ Verificadas en código y en paquetes previos (RC1 / RC2-E), pendientes de revali
 | `BETA-05A` | Pulido UX diario móvil/desktop: Inicio, Semana 320/390, tab bar, `LeaveGuard`, deep links, campana y errores honestos | Pendiente |
 | `BETA-05B` | Unificación de motion y microinteracciones mobile-first bajo `MOTION.md` sin librerías nuevas | Pendiente |
 | `BETA-05C` | Integración localizada de DEC-01 a DEC-06 (reserva reversible de alineación general, handoff IKIGAI -> Dirección/Diseñar, estado IKIGAI en Perfil Maestro y Memoria) | Pendiente |
-| `BETA-06` | Preparación reproducible de entorno beta privado (builds, migraciones aisladas, runbook env/HTTPS/correo/backups/operador) | `BETA-06A` verificado. `BETA-06B` implementado en código: admisión por invitación, panel `/admin/acceso-beta`, alineación declarativa de drift histórico. Pendiente `BETA-06C`: aplicar migraciones, comprobar drift en Postgres aislado, Resend, HTTPS y alta del primer `SUPER_ADMIN`. |
+| `BETA-06` | Preparación reproducible de entorno beta privado (builds, migraciones aisladas, runbook env/HTTPS/correo/backups/operador) | `BETA-06A` verificado. `BETA-06B` implementado en código: admisión por invitación, panel `/admin/acceso-beta`, alineación declarativa de drift histórico. `BETA-06C.1` deja en código el bootstrap de la invitación inicial, el endurecimiento de tokens, los correos transaccionales, la configuración Railway y el runbook. Pendiente `BETA-06C.2`: aplicar migraciones en base aislada, comprobar drift, Resend, HTTPS, cookies y alta real del primer `SUPER_ADMIN`. Ninguna de esas ejecuciones se declara hecha. |
 | `BETA-07` | Integración final, suites `test:life` + `test:acceptance` + Playwright Chromium/WebKit + evidencias visuales 320–1440 px | Pendiente |
 
 ---
@@ -96,7 +96,7 @@ Todas figuran como **propuestas provisionales de producto (Vitto) para Beta 1.0*
 
 - **Validación humana en hardware físico**: iPhone Safari y Android Chrome reales (teclado móvil, safe areas, VoiceOver/TalkBack).
 - **Ratificación metodológica**: sesión Vitto + Rafa sobre DEC-01 a DEC-06.
-- **Externos de beta privada**: dominio HTTPS, `RESEND_API_KEY` + dominio verificado para recuperación e invitaciones, `MK_PRIVATE_BETA=1`, base Postgres dedicada con backups automáticos, migración `beta_invitations`, y alta explícita del primer `SUPER_ADMIN`.
+- **Externos de beta privada**: dominio HTTPS, `RESEND_API_KEY` + dominio verificado para recuperación e invitaciones, `MK_PRIVATE_BETA=1`, base Postgres dedicada con backups automáticos, migraciones `beta_invitations` y procedencia de bootstrap, invitación inicial por comando y promoción explícita del primer `SUPER_ADMIN`. Pendiente de ejecutar y validar en `BETA-06C.2`.
 - **Fuera de Beta 1.0 (lanzamiento comercial posterior)**: adaptador productivo de Mercado Pago (hoy `FakeMercadoPagoAdapter`, `NOT_IMPLEMENTED`), transición de prueba de 30 días, y credenciales VAPID/SMTP productivas (hoy `sandboxMode: true`).
 
 ---
