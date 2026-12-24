@@ -74,6 +74,8 @@ export function translateAuditAction(resource: string, meta: Record<string, stri
     if (op === 'authorize') return 'Autorizó un correo para la beta';
     if (op === 'revoke') return 'Revocó una invitación de beta';
     if (op === 'reissue') return 'Reemitió una invitación de beta';
+    if (op === 'bootstrap_authorize') return 'Emitió la invitación inicial de bootstrap';
+    if (op === 'bootstrap_reissue') return 'Reemitió la invitación inicial de bootstrap';
     return 'Actualizó el acceso beta';
   }
   if (resource === 'alerts_reconstruct') return 'Reconstruyó alertas';

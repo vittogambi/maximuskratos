@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient, Role } from '@prisma/client';
+import { assertBootstrapTarget, BOOTSTRAP_INVITE_ACTOR_ID } from './bootstrap-target';
 
 export const BOOTSTRAP_ACTOR_ID = 'system:bootstrap_super_admin' as const;
-const ALLOWED_BOOTSTRAP_ENVS = new Set(['local', 'staging', 'beta', 'production']);
+export { parseDatabaseName } from './bootstrap-target';
 
 export type BootstrapSuperAdminInput = {
   email: string;
@@ -27,16 +28,6 @@ export type BootstrapSuperAdminResult =
       email: string;
     };
 
-export function parseDatabaseName(url: string | undefined): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    return decodeURIComponent(parsed.pathname.replace(/^\//, '')).split('/')[0] || null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Explicit, manual, idempotent bootstrap of the FIRST SUPER_ADMIN account.
  *
@@ -52,25 +43,7 @@ export async function bootstrapFirstSuperAdmin(
   prisma: Pick<PrismaClient, '$transaction'>,
   input: BootstrapSuperAdminInput,
 ): Promise<BootstrapSuperAdminResult> {
-  const email = input.email.trim().toLowerCase();
-  if (!email || !email.includes('@')) {
-    throw new Error('INVALID_EMAIL: MK_SUPER_ADMIN_EMAIL must be a valid email address.');
-  }
-
-  const env = input.env.trim().toLowerCase();
-  if (!ALLOWED_BOOTSTRAP_ENVS.has(env)) {
-    throw new Error(
-      `INVALID_BOOTSTRAP_ENV: MK_BOOTSTRAP_ENV must be one of ${[...ALLOWED_BOOTSTRAP_ENVS].join(', ')}.`,
-    );
-  }
-
-  const expectedDatabase = input.expectedDatabase.trim();
-  const actualDatabase = parseDatabaseName(input.databaseUrl);
-  if (!expectedDatabase || !actualDatabase || expectedDatabase !== actualDatabase) {
-    throw new Error(
-      `DATABASE_MISMATCH: MK_BOOTSTRAP_DATABASE (${expectedDatabase || 'empty'}) must exactly match DATABASE_URL database (${actualDatabase || 'unknown'}).`,
-    );
-  }
+  const { email, env } = assertBootstrapTarget(input);
 
   const requestId = input.requestId?.trim() || randomUUID();
 
@@ -89,6 +62,23 @@ export async function bootstrapFirstSuperAdmin(
         throw new Error(
           `ACCOUNT_NOT_FOUND: No existing account found for ${email}. Create the account normally first; bootstrap never creates accounts or passwords.`,
         );
+      }
+
+      if (typeof tx.betaInvitation?.findMany === 'function') {
+        const bootstrapInvites = await tx.betaInvitation.findMany({
+          where: { createdBySystem: BOOTSTRAP_INVITE_ACTOR_ID },
+          select: { email: true, acceptedAt: true, acceptedUserId: true },
+        });
+        if (bootstrapInvites.length > 0) {
+          const accepted = bootstrapInvites.find(
+            (row) => row.email === email && row.acceptedAt && row.acceptedUserId === target.id,
+          );
+          if (!accepted) {
+            throw new Error(
+              'INVITATION_NOT_ACCEPTED: Promote only the account that registered with the bootstrap invitation for this email.',
+            );
+          }
+        }
       }
 
       const existingSuperAdmins = await tx.user.findMany({

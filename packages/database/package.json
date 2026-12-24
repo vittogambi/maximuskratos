@@ -12,7 +12,8 @@
     "studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
     "seed:plans": "tsx prisma/seed-plans.ts",
-    "admin:promote-super": "tsx src/promote-super-admin.ts"
+    "admin:promote-super": "tsx src/promote-super-admin.ts",
+    "admin:bootstrap-invite": "tsx ../../apps/api/scripts/bootstrap-invite.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
