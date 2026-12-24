@@ -1,14 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { IkigaiCircles } from '@/features/ikigai/ikigai-circles';
+import { ResultNextActions } from '@/features/ikigai/ResultNextActions';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';
 import { IkigaiLensMark } from '@/features/ikigai/lens-mark';
-import { getAccessToken } from '@/lib/auth/auth-storage';
-import { writeDirectionExploreHandoff } from '@/lib/direction-explore-handoff';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import type {
   ExperimentContext,
   IkigaiDefinition,
@@ -16,6 +15,7 @@ import type {
   IkigaiNextExperiment,
   IkigaiResult,
 } from '@/lib/ikigai-api';
+import styles from './ResultNextActions.module.css';
 import { trackIkigai } from '@/lib/ikigai-ui/analytics';
 import {
   ANSWERS_FRAME,
@@ -24,7 +24,6 @@ import {
   EXPERIMENT_FOCUS,
   EXPERIMENT_FOCUS_PLACEHOLDER,
   EXPERIMENT_HORIZON_NOTE,
-  EXPERIMENT_INVITE,
   EXPERIMENT_LEAD,
   EXPERIMENT_SAVE,
   EXPERIMENT_SAVED,
@@ -122,6 +121,8 @@ export function ResultView({
   result,
   definition,
   experiment = { state: 'NONE' },
+  sessionOwned = false,
+  persisted = true,
   onReopen,
   onSaveExperiment,
   busy,
@@ -132,30 +133,54 @@ export function ResultView({
   revision: number;
   definition: IkigaiDefinition;
   experiment?: ExperimentContext;
+  sessionOwned?: boolean;
+  persisted?: boolean;
   onReopen: () => void;
   onSaveExperiment: (body: Omit<IkigaiNextExperiment, 'savedAt' | 'reviewStatus'>) => Promise<void>;
   busy?: boolean;
   error?: string | null;
 }) {
-  const router = useRouter();
-  const [isMember, setIsMember] = useState(false);
+  const { status } = useAuthSession();
+  const isMember = status === 'authenticated';
+  const usableHypotheses = result.hypotheses.filter((hyp) => hyp.text.trim());
+  const initialChosen =
+    (result.selectedHypothesisId
+      && usableHypotheses.some((hyp) => hyp.id === result.selectedHypothesisId)
+      ? result.selectedHypothesisId
+      : usableHypotheses.length === 1
+        ? usableHypotheses[0].id
+        : null);
+  const [chosenId, setChosenId] = useState<string | null>(initialChosen);
   const primary = result.selectedHypothesisId
     ? (result.hypotheses.find((hyp) => hyp.id === result.selectedHypothesisId) ?? null)
     : null;
+  const chosen = usableHypotheses.find((hyp) => hyp.id === chosenId) ?? primary;
   const others = result.hypotheses.filter((hyp) => hyp.id !== primary?.id);
   const live = experiment.state === 'NONE' ? null : experiment.experiment;
-  const needsReview = experiment.state === 'NEEDS_REVIEW';
-  const [focus, setFocus] = useState(live?.focus ?? '');
-  const [horizon, setHorizon] = useState<30 | 60 | 90>(live?.horizonDays ?? 30);
-  const [action, setAction] = useState(live?.action ?? '');
-  const [signal, setSignal] = useState(live?.signal ?? '');
-  const [saved, setSaved] = useState(experiment.state === 'CURRENT');
-  const [showExperiment, setShowExperiment] = useState(experiment.state !== 'NONE');
+  const experimentForChosen =
+    live && chosen && live.hypothesisId === chosen.id ? live : null;
+  const needsReview = experiment.state === 'NEEDS_REVIEW' && Boolean(experimentForChosen);
+  const [focus, setFocus] = useState(experimentForChosen?.focus ?? '');
+  const [horizon, setHorizon] = useState<30 | 60 | 90>(experimentForChosen?.horizonDays ?? 30);
+  const [action, setAction] = useState(experimentForChosen?.action ?? '');
+  const [signal, setSignal] = useState(experimentForChosen?.signal ?? '');
+  const [saved, setSaved] = useState(experiment.state === 'CURRENT' && Boolean(experimentForChosen));
+  const [showExperiment, setShowExperiment] = useState(Boolean(experimentForChosen));
 
   useEffect(() => {
     trackIkigai('result_viewed');
-    setIsMember(Boolean(getAccessToken()));
   }, []);
+
+  useEffect(() => {
+    const liveRow = experiment.state === 'NONE' ? null : experiment.experiment;
+    const match = liveRow && chosenId && liveRow.hypothesisId === chosenId ? liveRow : null;
+    setFocus(match?.focus ?? '');
+    setHorizon(match?.horizonDays ?? 30);
+    setAction(match?.action ?? '');
+    setSignal(match?.signal ?? '');
+    setSaved(experiment.state === 'CURRENT' && Boolean(match));
+    setShowExperiment(Boolean(match));
+  }, [chosenId, experiment]);
 
   const material = FIELD_STEPS.map((key) => ({
     key,
@@ -237,6 +262,9 @@ export function ResultView({
           );
         })}
       </div>
+      <p className={styles.caption}>
+        El diagrama es una herramienta visual de MK. Encontrar sentido no exige monetizar tu propósito.
+      </p>
       {focusedMaterial ? (
         <div
           aria-live="polite"
@@ -320,15 +348,15 @@ export function ResultView({
         ) : null}
 
         {result.hypotheses.length ? (
-          <section className="ik-rsec">
-            <h2>Posibilidades guardadas</h2>
+          <details className={styles.fold}>
+            <summary>Posibilidades guardadas</summary>
             <OtherDirections definition={definition} hypotheses={result.hypotheses} fieldOf={fieldOf} />
-          </section>
+          </details>
         ) : null}
 
         {questions.length ? (
-          <section className="ik-rsec">
-            <h2>Qué falta descubrir</h2>
+          <details className={styles.fold}>
+            <summary>Qué falta descubrir</summary>
             <ul className="ik-notes ik-notes--ask">
               {questions.map((note) => (
                 <li key={note}>
@@ -336,8 +364,19 @@ export function ResultView({
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         ) : null}
+
+        <ResultNextActions
+          sessionId={sessionId}
+          sessionOwned={sessionOwned}
+          isMember={isMember}
+          hypotheses={usableHypotheses}
+          chosenId={chosenId}
+          onChoose={setChosenId}
+          experiment={experiment}
+          persisted={persisted}
+        />
 
         <div className="ik-rend">
           <Button variant="primary" size="lg" block onClick={onReopen}>
@@ -377,23 +416,6 @@ export function ResultView({
 
   const canSave = Boolean(focus.trim() && action.trim() && signal.trim());
 
-  function handleDesignFromSynthesis() {
-    if (!primary) return;
-    writeDirectionExploreHandoff({
-      statement: primary.text.trim(),
-      desiredChange: live?.focus?.trim() || live?.action?.trim() || null,
-      trialWhat: live?.action?.trim() || undefined,
-      trialDiscover: live?.focus?.trim() || undefined,
-      trialObserve: live?.signal?.trim() || undefined,
-      sourceKind: 'IKIGAI',
-      sourceLabel: 'Tu síntesis de IKIGAI',
-      sourceHref: sessionId ? `/ikigai/s/${sessionId}/resultado` : (typeof window !== 'undefined' ? window.location.pathname : '/ikigai/empezar'),
-      sourceExcerpt: primary.text.trim(),
-      origin: sessionId ? { kind: 'IKIGAI_SESSION', sourceId: sessionId } : null,
-    });
-    router.push('/disenar');
-  }
-
   return (
     <>
       <h1 className="ik-hero-title">Lo que empieza a tomar sentido.</h1>
@@ -414,8 +436,8 @@ export function ResultView({
         </article>
       </section>
 
-      <section className="ik-rsec">
-        <h2>Cómo se ve hoy</h2>
+      <details className={styles.fold}>
+        <summary>Cómo se ve hoy</summary>
         <p className="ik-rsec__lead">{ANSWERS_FRAME}.</p>
         <div className="ik-rcard ik-read">
           {bands.map(({ band, items }) =>
@@ -437,19 +459,19 @@ export function ResultView({
             ) : null,
           )}
         </div>
-      </section>
+      </details>
 
       {tensions.length ? (
-        <section className="ik-rsec">
-          <h2>Qué aparece al mirar el conjunto</h2>
+        <details className={styles.fold}>
+          <summary>Qué aparece al mirar el conjunto</summary>
           <SignalList blocks={clusterSignals(tensions, definition)} />
           <p className="ik-rsec__foot">Un hueco o una incertidumbre. No significa que algo esté mal.</p>
-        </section>
+        </details>
       ) : null}
 
       {discoveries.length ? (
-        <section className="ik-rsec">
-          <h2>Qué falta descubrir</h2>
+        <details className={styles.fold}>
+          <summary>Qué falta descubrir</summary>
           <ul className="ik-notes ik-notes--ask">
             {discoveries.map((note) => (
               <li key={note}>
@@ -457,14 +479,14 @@ export function ResultView({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ) : null}
 
       {others.length ? (
-        <section className="ik-rsec">
-          <h2>Otras direcciones que aparecieron</h2>
+        <details className={styles.fold}>
+          <summary>Otras direcciones que aparecieron</summary>
           <OtherDirections definition={definition} hypotheses={others} fieldOf={fieldOf} />
-        </section>
+        </details>
       ) : null}
 
       {needsReview ? (
@@ -472,7 +494,7 @@ export function ResultView({
           Este experimento necesita revisión. Conservamos lo que escribiste; revísalo antes de volver a usarlo.
         </p>
       ) : null}
-      {showExperiment && primary ? (
+      {showExperiment && chosen ? (
         <section className="ik-experiment">
           <h2>Ponla a prueba</h2>
           <p className="ik-experiment__lead">{EXPERIMENT_LEAD}</p>
@@ -522,7 +544,7 @@ export function ResultView({
             loadingLabel="Guardando…"
             onClick={() => {
               void onSaveExperiment({
-                hypothesisId: primary.id,
+                hypothesisId: chosen.id,
                 focus: focus.trim(),
                 horizonDays: horizon,
                 action: action.trim(),
@@ -538,50 +560,22 @@ export function ResultView({
           {saved ? (
             <div className="ik-after">
               <p className="ik-hint">{EXPERIMENT_SAVED}</p>
-              <p className="ik-note">
-                {isMember
-                  ? 'Puedes llevar esta síntesis a tu dirección o diseñar un cambio cuando lo decidas.'
-                  : '¿Quieres seguir trabajando esta dirección con MK?'}
-              </p>
-              {isMember ? (
-                <Button variant="secondary" onClick={handleDesignFromSynthesis}>
-                  Diseñar un cambio desde esta síntesis
-                </Button>
-              ) : (
-                <ButtonLink href="/acceso" variant="secondary">
-                  Quiero seguir trabajando esto
-                </ButtonLink>
-              )}
             </div>
           ) : null}
         </section>
-      ) : (
-        <div className="ik-rend">
-          <Button variant="primary" size="lg" block onClick={() => setShowExperiment(true)}>
-            {EXPERIMENT_INVITE}
-          </Button>
-        </div>
-      )}
-
-      {isMember ? (
-        <section className="ik-rsec" aria-label="Cómo usar esta síntesis">
-          <h2>Siguiente paso opcional</h2>
-          <p className="ik-rsec__lead">
-            Tu dirección personal no se sobrescribe automáticamente. Tú decides si quieres usar esta síntesis como apoyo.
-          </p>
-          <div style={{ display: 'grid', gap: 10 }}>
-            <ButtonLink href="/proposito?desde=ikigai" variant="secondary" block>
-              Usar como apoyo en Mi dirección
-            </ButtonLink>
-            <Button variant="secondary" block onClick={handleDesignFromSynthesis}>
-              Diseñar un cambio desde esta síntesis
-            </Button>
-            <ButtonLink href="/perfil" variant="ghost" block>
-              Volver a mi Perfil Maestro
-            </ButtonLink>
-          </div>
-        </section>
       ) : null}
+
+      <ResultNextActions
+        sessionId={sessionId}
+        sessionOwned={sessionOwned}
+        isMember={isMember}
+        hypotheses={usableHypotheses}
+        chosenId={chosenId}
+        onChoose={setChosenId}
+        experiment={experiment}
+        persisted={persisted}
+        onTryExperiment={() => setShowExperiment(true)}
+      />
 
       <div className={`ik-rend${showExperiment ? '' : ' ik-rend--tight'}`}>
         <Button variant="ghost" onClick={onReopen}>

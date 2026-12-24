@@ -1,0 +1,47 @@
+.choice {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.leadQuote {
+  margin: 0 0 16px;
+  font-family: var(--font-editorial);
+  font-size: 1.15rem;
+  line-height: 1.45;
+  color: var(--color-text, #f4f0e8);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.note {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a4a7b0);
+}
+
+.fold {
+  margin-top: 2rem;
+}
+
+.fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.caption {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #a4a7b0);
+}

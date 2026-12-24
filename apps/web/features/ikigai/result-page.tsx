@@ -26,6 +26,7 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
   const [draftVersion, setDraftVersion] = useState(0);
   const [definitionSha, setDefinitionSha] = useState('');
   const [revision, setRevision] = useState(1);
+  const [sessionOwned, setSessionOwned] = useState(false);
   const [definition, setDefinition] = useState<IkigaiDefinition | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
       ]);
       setAccessDenied(false);
       setDefinition(sessionRes.definition);
+      setSessionOwned(Boolean(sessionRes.session.owned));
       setResult(resultRes.result);
       setExperiment(resultRes.experiment);
       setDraftVersion(sessionRes.session.draftVersion);
@@ -139,6 +141,8 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
         revision={revision}
         definition={definition}
         experiment={experiment}
+        sessionOwned={sessionOwned}
+        persisted
         onReopen={() => void onReopen()}
         onSaveExperiment={onSaveExperiment}
         busy={busy}
