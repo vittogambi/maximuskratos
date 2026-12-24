@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { isAdminRole } from '@/lib/auth/roles';
 import { publicNavAuth } from '@/lib/design';
 
 type PublicAuthActionsProps = {
@@ -23,7 +24,7 @@ export function PublicAuthActions({
   }
 
   if (status === 'authenticated' && user) {
-    const isAdmin = user.role === 'ADMIN';
+    const isAdmin = isAdminRole(user.role);
 
     if (variant === 'drawer') {
       return (

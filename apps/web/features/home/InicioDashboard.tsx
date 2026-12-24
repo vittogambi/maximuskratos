@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { isAdminRole } from '@/lib/auth/roles';
 import { AppReveal, useAppEntranceOnce } from '@/components/motion/app-reveal';
 import { APP_MOTION } from '@/components/motion/tokens';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
@@ -288,7 +289,7 @@ export function InicioDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean
 
   useEffect(() => {
     if (status !== 'authenticated' || !user) return;
-    if (user.role === 'ADMIN') return;
+    if (isAdminRole(user.role)) return;
 
     const token = getAccessToken();
     if (!token) { setLoaded(true); return; }

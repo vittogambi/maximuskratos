@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { isAdminRole } from '../../auth/admin-roles';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JourneyClock } from '../journey-clock';
 import { payloadHash } from './command';
@@ -81,7 +82,7 @@ export class FoundationService {
     this.guard();
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
     if (!user) throw new LifeError('NOT_FOUND', 'No encontramos esa cuenta.');
-    if (user.role === 'ADMIN') {
+    if (isAdminRole(user.role)) {
       return { allowed: true, reason: 'admin' as const, role: user.role, confirmed: true };
     }
     const foundation = await this.prisma.lifeFoundation.findUnique({ where: { userId } });

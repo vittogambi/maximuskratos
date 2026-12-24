@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { isAdminRole } from '@/lib/auth/roles';
 
 type AuthCtaProps = {
   href?: string;
@@ -19,7 +20,7 @@ export function AuthCta({ href = '/register', className, children }: AuthCtaProp
   }
 
   if (status === 'authenticated' && user) {
-    const panelHref = user.role === 'ADMIN' ? '/admin' : '/panel';
+    const panelHref = isAdminRole(user.role) ? '/admin' : '/panel';
     return (
       <Link href={panelHref} className={className}>
         Ir a tu panel
@@ -55,7 +56,7 @@ export function GuestAuthLinks({
   }
 
   if (status === 'authenticated' && user) {
-    const panelHref = user.role === 'ADMIN' ? '/admin' : '/panel';
+    const panelHref = isAdminRole(user.role) ? '/admin' : '/panel';
     return (
       <>
         <Link href={panelHref} className={registerClassName}>

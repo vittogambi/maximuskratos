@@ -1,0 +1,193 @@
+import type { INestApplication } from '@nestjs/common';
+import { PrismaClient, Role } from '@prisma/client';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BOOTSTRAP_ACTOR_ID, bootstrapFirstSuperAdmin } from '@mk/database';
+import { bootApi } from './journey-http-app';
+
+let app: INestApplication;
+let prisma: PrismaClient;
+
+function server() {
+  return app.getHttpServer();
+}
+
+async function register(label: string) {
+  const email = `mk.rbac.${label}.${Date.now()}.${Math.round(Math.random() * 1e5)}@fixtures.mk.invalid`;
+  const res = await request(server())
+    .post('/api/v1/auth/register')
+    .send({ email, password: 'Recorrido2026' });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return { email, token: res.body.accessToken as string, userId: res.body.user.id as string };
+}
+
+beforeAll(async () => {
+  const booted = await bootApi();
+  app = booted.app;
+  prisma = booted.prisma;
+});
+
+afterAll(async () => {
+  await app?.close();
+  await prisma?.$disconnect();
+});
+
+describe('BETA-02B: HTTP RBAC (USER / ADMIN / SUPER_ADMIN)', () => {
+  it('enforces 401/403 matrix, immediate revocation, role safeguards, audit logs, and bootstrap idempotence', async () => {
+    const member = await register('member');
+    const admin = await register('admin');
+    const superAdmin = await register('superadmin');
+    const target = await register('target');
+
+    // Clean any pre-existing SUPER_ADMIN in disposable test DB to test initial bootstrap cleanly
+    await prisma.user.updateMany({ where: { role: Role.SUPER_ADMIN }, data: { role: Role.ADMIN } });
+
+    // 14. Idempotent bootstrap of first SUPER_ADMIN
+    const dbUrl = process.env.DATABASE_URL ?? '';
+    const dbName = new URL(dbUrl).pathname.replace(/^\//, '');
+    const boot1 = await bootstrapFirstSuperAdmin(prisma, {
+      email: superAdmin.email,
+      env: 'local',
+      expectedDatabase: dbName,
+      databaseUrl: dbUrl,
+    });
+    expect(boot1.status).toBe('promoted');
+    const boot2 = await bootstrapFirstSuperAdmin(prisma, {
+      email: superAdmin.email,
+      env: 'local',
+      expectedDatabase: dbName,
+      databaseUrl: dbUrl,
+    });
+    expect(boot2.status).toBe('already_super_admin');
+
+    // Bootstrap refuses a second account once a SUPER_ADMIN exists
+    await expect(
+      bootstrapFirstSuperAdmin(prisma, {
+        email: admin.email,
+        env: 'local',
+        expectedDatabase: dbName,
+        databaseUrl: dbUrl,
+      }),
+    ).rejects.toThrow(/SUPER_ADMIN_ALREADY_EXISTS/);
+
+    const bootLog = await prisma.adminAccessLog.findFirst({
+      where: { targetUserId: superAdmin.userId, resource: 'role_bootstrap' },
+    });
+    expect(bootLog?.actorId).toBe(BOOTSTRAP_ACTOR_ID);
+
+    // Promote admin via SUPER_ADMIN API (7. Valid promotion USER -> ADMIN)
+    // Note: superAdmin.token still has JWT role 'USER'; DB-backed guard must accept it!
+    const promote = await request(server())
+      .patch(`/api/v1/admin/users/${admin.userId}/role`)
+      .set('Authorization', `Bearer ${superAdmin.token}`)
+      .send({ role: 'ADMIN' });
+    expect(promote.status, JSON.stringify(promote.body)).toBe(200);
+    expect(promote.body).toMatchObject({ id: admin.userId, role: 'ADMIN', previousRole: 'USER', changed: true });
+
+    // 2. Unauthenticated -> 401
+    expect((await request(server()).get('/api/v1/admin/users')).status).toBe(401);
+    expect((await request(server()).get('/api/v1/admin/operators')).status).toBe(401);
+
+    // 1. USER -> 403 on all admin routes
+    for (const path of ['/api/v1/admin/users', '/api/v1/admin/stats', '/api/v1/admin/leads', '/api/v1/admin/plans', '/api/v1/admin/operators']) {
+      const res = await request(server()).get(path).set('Authorization', `Bearer ${member.token}`);
+      expect(res.status, path).toBe(403);
+    }
+
+    // 3. ADMIN queries authorized resources
+    for (const path of ['/api/v1/admin/users', '/api/v1/admin/stats', '/api/v1/admin/leads', '/api/v1/admin/plans']) {
+      const res = await request(server()).get(path).set('Authorization', `Bearer ${admin.token}`);
+      expect(res.status, path).toBe(200);
+    }
+
+    // 4. ADMIN receives 403 on restricted commercial/catalog writes
+    expect(
+      (
+        await request(server())
+          .patch('/api/v1/admin/billing-settings')
+          .set('Authorization', `Bearer ${admin.token}`)
+          .send({ trialDays: 30 })
+      ).status,
+    ).toBe(403);
+
+    // 5. ADMIN receives 403 on role management & alert reconstruct
+    expect(
+      (
+        await request(server())
+          .get('/api/v1/admin/operators')
+          .set('Authorization', `Bearer ${admin.token}`)
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(server())
+          .patch(`/api/v1/admin/users/${target.userId}/role`)
+          .set('Authorization', `Bearer ${admin.token}`)
+          .send({ role: 'ADMIN' })
+      ).status,
+    ).toBe(403);
+
+    // 6. SUPER_ADMIN accesses operator listing & billing settings
+    const ops = await request(server())
+      .get('/api/v1/admin/operators')
+      .set('Authorization', `Bearer ${superAdmin.token}`);
+    expect(ops.status).toBe(200);
+    expect(ops.body.some((o: { id: string; role: string }) => o.id === superAdmin.userId && o.role === 'SUPER_ADMIN')).toBe(true);
+
+    const billingRes = await request(server())
+      .patch('/api/v1/admin/billing-settings')
+      .set('Authorization', `Bearer ${superAdmin.token}`)
+      .send({ trialDays: 30 });
+    expect(billingRes.status).toBe(200);
+
+    // 10. Reject self-change & 11. Reject invalid role / SUPER_ADMIN assignment
+    expect(
+      (
+        await request(server())
+          .patch(`/api/v1/admin/users/${superAdmin.userId}/role`)
+          .set('Authorization', `Bearer ${superAdmin.token}`)
+          .send({ role: 'USER' })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(server())
+          .patch(`/api/v1/admin/users/${target.userId}/role`)
+          .set('Authorization', `Bearer ${superAdmin.token}`)
+          .send({ role: 'SUPER_ADMIN' })
+      ).status,
+    ).toBe(400);
+
+    // 8. Valid demotion ADMIN -> USER & 9. Immediate revocation using the SAME JWT
+    const demote = await request(server())
+      .patch(`/api/v1/admin/users/${admin.userId}/role`)
+      .set('Authorization', `Bearer ${superAdmin.token}`)
+      .send({ role: 'USER' });
+    expect(demote.status).toBe(200);
+    expect(demote.body).toMatchObject({ id: admin.userId, role: 'USER', previousRole: 'ADMIN', changed: true });
+
+    const afterDemote = await request(server())
+      .get('/api/v1/admin/users')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(afterDemote.status).toBe(403);
+
+    // 13. Audit log recorded both promote & demote
+    const roleLogs = await prisma.adminAccessLog.findMany({
+      where: { targetUserId: admin.userId, resource: 'role_change' },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(roleLogs.length).toBeGreaterThanOrEqual(2);
+
+    // 15. Login & /auth/me reflect live SUPER_ADMIN role
+    const loginRes = await request(server())
+      .post('/api/v1/auth/login')
+      .send({ email: superAdmin.email, password: 'Recorrido2026' });
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.user.role).toBe('SUPER_ADMIN');
+    const meRes = await request(server())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${loginRes.body.accessToken}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.role).toBe('SUPER_ADMIN');
+  });
+});

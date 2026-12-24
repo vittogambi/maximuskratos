@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { fullRoleLabel } from '@/lib/auth/roles';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { PwaInstallCard } from '@/components/pwa/PwaInstallCard';
 import styles from './CuentaContent.module.css';
@@ -82,7 +83,7 @@ export function CuentaContent() {
           ) : null}
           <p className="mk-cuenta-email">{(user?.email ?? '—').replace('@', '\u200b@')}</p>
           <p className="mk-cuenta-role">
-            {user?.role === 'ADMIN' ? 'Administrador' : 'Miembro'}
+            {fullRoleLabel(user?.role)}
           </p>
         </div>
       </div>

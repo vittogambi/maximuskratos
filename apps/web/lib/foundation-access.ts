@@ -1,5 +1,6 @@
 import { fetchAuthed, type MeResponse } from '@/lib/api';
 import { getPostAuthPath, safeNextPath } from '@/lib/auth/auth-redirect';
+import { isAdminRole } from '@/lib/auth/roles';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 
@@ -83,7 +84,7 @@ export async function resolvePostAuthPath(
   token: string | null = getAccessToken(),
 ): Promise<string> {
   const base = getPostAuthPath(user, next);
-  if (user.role === 'ADMIN') return base;
+  if (isAdminRole(user.role)) return base;
   const access = await readFoundationAccess(token);
   if (access.status === 'unauthenticated') return `/login${next ? `?next=${encodeURIComponent(next)}` : ''}`;
   if (access.status === 'off') return base;

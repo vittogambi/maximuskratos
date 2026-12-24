@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, Suspense } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { isAdminRole } from '@/lib/auth/roles';
 import { AppTopBar } from './AppTopBar';
 import { BottomTabBar } from './BottomTabBar';
 import { MemberSideNav } from './MemberSideNav';
@@ -163,7 +164,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === 'loading') return;
     if (status === 'guest') return;
-    if (user?.role === 'ADMIN') router.replace('/admin');
+    if (isAdminRole(user?.role)) router.replace('/admin');
   }, [status, user, router]);
 
   useEffect(() => {
@@ -248,7 +249,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
     );
   }
 
-  if (status === 'guest' || user?.role === 'ADMIN') {
+  if (status === 'guest' || isAdminRole(user?.role)) {
     return null;
   }
 

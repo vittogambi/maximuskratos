@@ -1,4 +1,5 @@
 import type { MeResponse } from '@/lib/api';
+import { isAdminRole } from '@/lib/auth/roles';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { shouldOpenWelcome, type WelcomeState } from '@/lib/welcome';
 
@@ -54,7 +55,7 @@ export function getPostAuthPath(
   },
   next?: string | null,
 ): string {
-  if (user.role === 'ADMIN') return '/admin';
+  if (isAdminRole(user.role)) return '/admin';
   const safe = safeNextPath(next);
   if (safe) return safe;
   if (shouldOpenWelcome(user.welcome, user.id)) return '/bienvenida';

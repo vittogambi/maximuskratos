@@ -455,6 +455,46 @@ export async function apiAdminPlans(accessToken: string): Promise<Plan[]> {
   return res.json();
 }
 
+export interface AdminOperator {
+  id: string;
+  email: string;
+  role: 'ADMIN' | 'SUPER_ADMIN';
+  createdAt: string;
+}
+
+export interface RoleChangeResult {
+  id: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+  previousRole: 'USER' | 'ADMIN';
+  changed: boolean;
+}
+
+export async function apiAdminOperators(accessToken: string): Promise<AdminOperator[]> {
+  const res = await fetch(`${apiBaseUrl()}/api/v1/admin/operators`, {
+    headers: authHeaders(accessToken),
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function apiAdminUpdateUserRole(
+  accessToken: string,
+  userId: string,
+  role: 'USER' | 'ADMIN',
+): Promise<RoleChangeResult> {
+  const res = await fetch(`${apiBaseUrl()}/api/v1/admin/users/${encodeURIComponent(userId)}/role`, {
+    method: 'PATCH',
+    headers: { ...authHeaders(accessToken), 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ role }),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
 export async function apiAdminCreatePlan(accessToken: string, data: PlanInput): Promise<Plan> {
   const res = await fetch(`${apiBaseUrl()}/api/v1/admin/plans`, {
     method: 'POST',

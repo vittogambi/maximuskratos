@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { isAdminRole } from '../../auth/admin-roles';
 import { PrismaService } from '../../prisma/prisma.service';
 import { addIsoDays, isMonday, weekStartMonday } from '../civil-date';
 import { JourneyClock } from '../journey-clock';
@@ -64,7 +65,7 @@ export class LifeService {
     this.guard();
     if (lifeLabEnabled()) return;
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
-    if (user?.role === 'ADMIN') return;
+    if (isAdminRole(user?.role)) return;
     const foundation = await this.prisma.lifeFoundation.findUnique({ where: { userId } });
     if (!foundation) {
       throw new LifeError('FOUNDATION_REQUIRED', 'Completa la fundación de tu semana para entrar.');

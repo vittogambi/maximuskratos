@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
+import { isAdminRole } from '@/lib/auth/roles';
 import { UnsavedChangesProvider, useUnsavedChanges } from '@/features/admin/unsaved-changes';
 import { BottomSheet, Button, ButtonLink } from '@/components/ui';
 import styles from './admin-shell.module.css';
@@ -48,7 +49,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === 'loading') return;
     if (status === 'guest') return;
-    if (user?.role !== 'ADMIN') {
+    if (!isAdminRole(user?.role)) {
       router.replace('/');
     }
   }, [status, user, router]);
@@ -57,7 +58,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     setMoreOpen(false);
   }, [pathname]);
 
-  const ready = status === 'authenticated' && user?.role === 'ADMIN';
+  const ready = status === 'authenticated' && isAdminRole(user?.role);
   const email = user?.email ?? '';
 
   async function handleLogout() {

@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   USER
   ADMIN
+  SUPER_ADMIN
 }
 
 enum SubscriptionStatus {
@@ -996,6 +997,7 @@ model AdminAccessLog {
   resource     String
   resourceId   String?  @map("resource_id")
   requestId    String   @map("request_id")
+  meta         Json?
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([actorId, createdAt])

@@ -22,6 +22,7 @@ import {
   formatRelativeAdmin,
 } from '@/lib/admin-format';
 import { getAccessToken } from '@/lib/auth/auth-storage';
+import { isAdminRole, shortRoleLabel } from '@/lib/auth/roles';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -200,8 +201,8 @@ export default function AdminDashboardPage() {
                     <tr key={user.id}>
                       <td className="admin-table__email" data-label="Correo">{user.email.replace(/([.@])/g, '$1\u200b')}</td>
                       <td data-label="Rol">
-                        <Badge variant={user.role === 'ADMIN' ? 'admin' : 'user'}>
-                          {user.role === 'ADMIN' ? 'Admin' : 'Miembro'}
+                        <Badge variant={isAdminRole(user.role) ? 'admin' : 'user'}>
+                          {shortRoleLabel(user.role)}
                         </Badge>
                       </td>
                       <td data-label="Onboarding">

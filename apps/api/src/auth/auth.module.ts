@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AdminActorGuard } from './admin-actor.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { MemberAccessService } from './member-access';
 import { RolesGuard } from './roles.guard';
@@ -21,12 +22,13 @@ import { MailModule } from '../mail/mail.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, SubscriptionGuard, RolesGuard, MemberAccessService],
+  providers: [AuthService, JwtAuthGuard, SubscriptionGuard, RolesGuard, AdminActorGuard, MemberAccessService],
   exports: [
     AuthService,
     JwtAuthGuard,
     SubscriptionGuard,
     RolesGuard,
+    AdminActorGuard,
     MemberAccessService,
     JwtModule,
   ],

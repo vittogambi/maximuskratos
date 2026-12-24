@@ -112,5 +112,6 @@ Prohibidas en beta/release: `MK_CLOCK_DAY`, `MK_WEEK_HOOK` (el arranque de `main
   ```
 - **Prueba de restauración**: restaurar el `.dump` en una base temporal vacía (`pg_restore --clean --if-exists --dbname "$RESTORE_TEST_URL"`) y verificar conteo de `users`, `personal_plans` y `life_activities`.
 - **Rollback de release**:
-  1. Detener tráfico o volver al artefacto/commit anterior de web y API.
-  2. Como todas las migraciones de Beta 1.0 son **aditivas y compatibles hacia atrás**, el commit anterior puede operar sin perder datos; solo en incidente de datos restaurar el backup previo a la ventana de despliegue.
+  1. Detener tráfico o evaluar compatibilidad del artefacto anterior frente al estado real de la base de datos antes de revertir.
+  2. **No asumir compatibilidad automática de rollback solo porque una migración sea aditiva**: por ejemplo, una vez existan filas con `Role = 'SUPER_ADMIN'` o datos que solo entiende la versión nueva, código anterior que solo conoce `USER`/`ADMIN` puede rechazar o desalinear permisos.
+  3. Validar explícitamente compatibilidad de aplicación y datos antes de revertir binario; ante incidente de esquema o datos, restaurar el backup previo a la ventana de despliegue sobre base aislada y promover.

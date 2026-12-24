@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { isAdminRole } from '../../auth/admin-roles';
 import type { AuthenticatedRequest } from '../../auth/jwt-auth.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { lifeLabEnabled, lifeSliceEnabled } from './life-slice-gate';
@@ -33,7 +34,7 @@ export class FoundationAccessGuard implements CanActivate {
     const userId = req.user?.sub;
     if (!userId) throw new UnauthorizedException('Missing access token');
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
-    if (user?.role === 'ADMIN') return true;
+    if (isAdminRole(user?.role)) return true;
     const foundation = await this.prisma.lifeFoundation.findUnique({ where: { userId } });
     if (foundation) return true;
     throw new ForbiddenException({

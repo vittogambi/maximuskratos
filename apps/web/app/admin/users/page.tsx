@@ -9,8 +9,9 @@ import { Badge } from '@/components/ui/badge';
 import { apiAdminUsers, type AdminUser } from '@/lib/api';
 import { formatAdminDate, formatOnboarding } from '@/lib/admin-format';
 import { getAccessToken } from '@/lib/auth/auth-storage';
+import { isAdminRole, shortRoleLabel } from '@/lib/auth/roles';
 
-type RoleFilter = 'ALL' | 'ADMIN' | 'USER';
+type RoleFilter = 'ALL' | 'SUPER_ADMIN' | 'ADMIN' | 'USER';
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -73,10 +74,10 @@ export default function AdminUsersPage() {
           placeholder="Buscar por correo, plan u onboarding…"
         >
           <div className={styles.chips} role="group" aria-label="Filtrar por rol">
-            {(['ALL', 'ADMIN', 'USER'] as const).map((role) => (
+            {(['ALL', 'SUPER_ADMIN', 'ADMIN', 'USER'] as const).map((role) => (
               <AdminFilterChip
                 key={role}
-                label={role === 'ALL' ? 'Todos' : role === 'ADMIN' ? 'Admin' : 'Miembro'}
+                label={role === 'ALL' ? 'Todos' : shortRoleLabel(role)}
                 active={roleFilter === role}
                 onClick={() => setRoleFilter(role)}
               />
@@ -102,7 +103,7 @@ export default function AdminUsersPage() {
                 <tr key={u.id}>
                   <td className="admin-table__email" data-label="Correo">{u.email.replace(/([.@])/g, '$1\u200b')}</td>
                   <td data-label="Rol">
-                    <Badge variant={u.role === 'ADMIN' ? 'admin' : 'user'}>{u.role === 'ADMIN' ? 'Admin' : 'Miembro'}</Badge>
+                    <Badge variant={isAdminRole(u.role) ? 'admin' : 'user'}>{shortRoleLabel(u.role)}</Badge>
                   </td>
                   <td data-label="Onboarding">
                     <Badge variant="muted">{formatOnboarding(u.onboardingStep)}</Badge>

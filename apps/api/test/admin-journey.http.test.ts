@@ -126,12 +126,19 @@ describe('admin journey', () => {
     expect(mixed.status).toBe(404);
     expect(JSON.stringify(mixed.body)).not.toContain('secreto-de-otra-cuenta');
 
-    const preview = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${admin.token}`).send({ userId: member.userId, sessionId: session.id, execute: false });
+    // Reconstruct is restricted to SUPER_ADMIN; ADMIN receives 403.
+    const adminReconstruct = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${admin.token}`).send({ userId: member.userId, sessionId: session.id, execute: false });
+    expect(adminReconstruct.status).toBe(403);
+
+    const superAdmin = await register('superadmin');
+    await prisma.user.update({ where: { id: superAdmin.userId }, data: { role: 'SUPER_ADMIN' } });
+
+    const preview = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${superAdmin.token}`).send({ userId: member.userId, sessionId: session.id, execute: false });
     expect(preview.status).toBe(201);
     expect(preview.body.fired).toBe(1);
     expect(await prisma.questionnaireAlert.count({ where: { userId: member.userId } })).toBe(0);
-    const first = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${admin.token}`).send({ userId: member.userId, sessionId: session.id, execute: true });
-    const second = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${admin.token}`).send({ userId: member.userId, sessionId: session.id, execute: true });
+    const first = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${superAdmin.token}`).send({ userId: member.userId, sessionId: session.id, execute: true });
+    const second = await request(server()).post('/api/v1/admin/alerts/reconstruct').set('Authorization', `Bearer ${superAdmin.token}`).send({ userId: member.userId, sessionId: session.id, execute: true });
     expect(first.body.created).toBe(1);
     expect(second.body.created).toBe(0);
     expect(await prisma.questionnaireAlert.count({ where: { userId: member.userId } })).toBe(1);

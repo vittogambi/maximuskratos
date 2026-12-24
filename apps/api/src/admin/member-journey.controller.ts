@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query, Req, UseGuards, UseIntercept
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
+import { Roles } from '../auth/roles.guard';
 import { AdminActorGuard } from './admin-actor.guard';
 import { ReconstructAlertsDto } from './dto/reconstruct-alerts.dto';
 import { MemberJourneyService } from './member-journey.service';
@@ -11,6 +12,7 @@ import { NoStoreInterceptor } from './no-store.interceptor';
 @ApiBearerAuth()
 @Controller('admin')
 @UseGuards(JwtAuthGuard, AdminActorGuard)
+@Roles('ADMIN', 'SUPER_ADMIN')
 @UseInterceptors(NoStoreInterceptor)
 export class MemberJourneyController {
   constructor(private readonly journey: MemberJourneyService) {}
@@ -65,6 +67,7 @@ export class MemberJourneyController {
   }
 
   @Post('alerts/reconstruct')
+  @Roles('SUPER_ADMIN')
   reconstruct(@Req() req: AuthenticatedRequest, @Body() body: ReconstructAlertsDto) {
     return this.journey.reconstruct(req.user.sub, body.userId, body.sessionId, body.execute, this.requestId(req));
   }

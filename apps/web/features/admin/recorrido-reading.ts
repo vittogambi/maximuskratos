@@ -281,6 +281,7 @@ export function phaseLabel(phase: string | undefined): string {
 }
 
 export function roleLabel(role: string): string {
+  if (role === 'SUPER_ADMIN') return 'Superadministrador';
   if (role === 'ADMIN') return 'Administrador';
   if (role === 'USER') return 'Miembro';
   return role;

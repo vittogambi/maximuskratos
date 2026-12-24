@@ -2,6 +2,13 @@ import { PrismaClient } from '@prisma/client';
 import { budgetDatabaseUrl, resolvePrismaPoolSize } from './prisma-pool';
 
 export { PrismaClient, Role } from '@prisma/client';
+export {
+  BOOTSTRAP_ACTOR_ID,
+  bootstrapFirstSuperAdmin,
+  parseDatabaseName,
+  type BootstrapSuperAdminInput,
+  type BootstrapSuperAdminResult,
+} from './promote-super-admin';
 export { budgetDatabaseUrl, resolvePrismaPoolSize, DEFAULT_PRISMA_POOL_SIZE, MAX_PRISMA_POOL_SIZE } from './prisma-pool';
 export { ensureDiagnosticCatalog, ensureDiagnosticV1 } from './bootstrap-diagnostic';
 export { ensureFormulariosXPaso, FORMULARIOS_X_PASO_REF } from './formularios-previos';

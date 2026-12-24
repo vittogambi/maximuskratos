@@ -46,6 +46,7 @@ describe('member access on the web', () => {
     expect(getPostAuthPath(reviewer)).toBe('/panel');
     expect(getPostAuthPath({ ...reviewer, onboardingStep: 'PROFILE_COMPLETE' })).toBe('/panel');
     expect(getPostAuthPath({ ...reviewer, role: 'ADMIN' })).toBe('/admin');
+    expect(getPostAuthPath({ ...reviewer, role: 'SUPER_ADMIN' })).toBe('/admin');
   });
 
   it('safeNextPath accepts member routes only', () => {

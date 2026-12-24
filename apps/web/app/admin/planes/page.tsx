@@ -13,7 +13,9 @@ import {
   type PlanInput,
 } from '@/lib/api';
 import { formatCurrency, formatPeriod } from '@/lib/billing-format';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
+import { isSuperAdminRole } from '@/lib/auth/roles';
 
 type PlanFormValues = {
   priceAmount: string;
@@ -56,6 +58,8 @@ function formValuesToInput(values: PlanFormValues): PlanInput {
 }
 
 export default function AdminPlanesPage() {
+  const { user } = useAuthSession();
+  const canEditCatalog = isSuperAdminRole(user?.role);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [trialDays, setTrialDays] = useState<number | null>(null);
   const [trialDaysInput, setTrialDaysInput] = useState('');
@@ -152,21 +156,25 @@ export default function AdminPlanesPage() {
             </p>
           </div>
         </div>
-        <form className={`admin-plan-form ${styles.inlineForm}`} onSubmit={handleSaveTrialDays}>
-          <TextField
-            className={styles.narrowField}
-            id="trial-days"
-            label="Días de prueba"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            value={trialDaysInput}
-            onChange={(e) => setTrialDaysInput(e.target.value)}
-          />
-          <Button type="submit" variant="primary" loading={savingTrial} loadingLabel="Guardando…">
-            Guardar
-          </Button>
-        </form>
+        {canEditCatalog ? (
+          <form className={`admin-plan-form ${styles.inlineForm}`} onSubmit={handleSaveTrialDays}>
+            <TextField
+              className={styles.narrowField}
+              id="trial-days"
+              label="Días de prueba"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={trialDaysInput}
+              onChange={(e) => setTrialDaysInput(e.target.value)}
+            />
+            <Button type="submit" variant="primary" loading={savingTrial} loadingLabel="Guardando…">
+              Guardar
+            </Button>
+          </form>
+        ) : (
+          <p className="admin-card__note">Solo lectura. La edición comercial del catálogo está reservada a Superadmin.</p>
+        )}
       </section>
 
       <section className="admin-card">
@@ -194,7 +202,8 @@ export default function AdminPlanesPage() {
                 <PlanRow
                   key={plan.id}
                   plan={plan}
-                  editing={editingId === plan.id}
+                  canEdit={canEditCatalog}
+                  editing={canEditCatalog && editingId === plan.id}
                   saving={saving}
                   onEdit={() => setEditingId(plan.id)}
                   onCancelEdit={() => setEditingId(null)}
@@ -219,6 +228,7 @@ export default function AdminPlanesPage() {
 
 function PlanRow({
   plan,
+  canEdit,
   editing,
   saving,
   onEdit,
@@ -227,6 +237,7 @@ function PlanRow({
   onSave,
 }: {
   plan: Plan;
+  canEdit: boolean;
   editing: boolean;
   saving: boolean;
   onEdit: () => void;
@@ -246,15 +257,23 @@ function PlanRow({
         <td data-label="Precio">{formatCurrency(plan.priceAmount, plan.currency)}</td>
         <td className="admin-table__muted" data-label="Descuento">{plan.discountPct != null ? `${plan.discountPct}%` : '—'}</td>
         <td data-label="Estado">
-          <Button variant="ghost" onClick={onToggleActive}>
+          {canEdit ? (
+            <Button variant="ghost" onClick={onToggleActive}>
+              <Badge variant={plan.active ? 'success' : 'muted'}>{plan.active ? 'Activo' : 'Inactivo'}</Badge>
+            </Button>
+          ) : (
             <Badge variant={plan.active ? 'success' : 'muted'}>{plan.active ? 'Activo' : 'Inactivo'}</Badge>
-          </Button>
+          )}
         </td>
         <td className="admin-table__muted" data-label="Orden">{plan.sortOrder}</td>
         <td data-label="Acciones">
-          <Button aria-expanded={editing} onClick={editing ? onCancelEdit : onEdit}>
-            {editing ? 'Cerrar' : 'Editar'}
-          </Button>
+          {canEdit ? (
+            <Button aria-expanded={editing} onClick={editing ? onCancelEdit : onEdit}>
+              {editing ? 'Cerrar' : 'Editar'}
+            </Button>
+          ) : (
+            <span className="admin-table__muted">Solo lectura</span>
+          )}
         </td>
       </tr>
       {editing ? (
