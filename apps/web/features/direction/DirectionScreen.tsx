@@ -4,7 +4,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { writeDirectionExploreHandoff, handoffFromExplorationDraft } from '@/lib/direction-explore-handoff';
+import {
+  handoffFromExplorationDraft,
+  readDirectionExploreHandoff,
+  writeDirectionExploreHandoff,
+  type DirectionExploreHandoff,
+} from '@/lib/direction-explore-handoff';
+import { IkigaiDirectionIncorporate } from './IkigaiDirectionIncorporate';
 import {
   fetchDirection,
   fetchDirectionExploration,
@@ -61,7 +67,7 @@ type Snapshot = {
   desiredChange: string;
 };
 
-type PagePhase = 'overview' | 'choose' | 'develop';
+type PagePhase = 'overview' | 'choose' | 'develop' | 'ikigai';
 
 /** CLEAR y EXPLORE se persisten con `saveDirection` y el `mode` del contrato; el backend asigna el estado de dirección. La UI no convierte EXPLORE en propósito confirmado. */
 const CLEAR_FIELD = {
@@ -215,7 +221,7 @@ function DirectionSaved({
       writeDirectionExploreHandoff({
         statement: data.statement.trim(),
         desiredChange: data.desiredChange ?? null,
-      });
+      }, 'DESIGN');
     }
     router.push('/disenar');
   }
@@ -278,7 +284,7 @@ function DirectionSaved({
                       origin: data.purposeRevisionId
                         ? { kind: 'DIRECTION', sourceId: data.purposeRevisionId, versionId: data.purposeRevisionId }
                         : null,
-                    });
+                    }, 'DESIGN');
                   }
                 }}
               >
@@ -420,6 +426,7 @@ export function DirectionScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromIkigai = searchParams.get('desde') === 'ikigai';
+  const [ikigaiHandoff, setIkigaiHandoff] = useState<DirectionExploreHandoff | null>(null);
   const blockWizardReopen = useRef(false);
   const [data, setData] = useState<MemberDirection | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -474,10 +481,17 @@ export function DirectionScreen() {
         setDesiredChange(dc);
         setSavedSnap({ mode: m, statement: st, desiredChange: dc });
         setUsedSources([]);
-        if (fromIkigai) {
-          setMode(m === 'CLEAR' ? 'CLEAR' : 'EXPLORE');
-          setPhase('develop');
+        const incoming = readDirectionExploreHandoff('DIRECTION');
+        if (incoming?.sourceKind === 'IKIGAI' && (incoming.sourceExcerpt?.trim() || incoming.statement.trim())) {
+          setIkigaiHandoff(incoming);
+          setPhase('ikigai');
+          fetchDirectionExploration(token)
+            .then((exp) => setExploration(exp.draft))
+            .catch(() => setExploration(null));
           return;
+        }
+        if (fromIkigai) {
+          setNotice('Abre el resultado de IKIGAI y elige una conclusión para incorporarla.');
         }
         if (st.trim()) {
           setPhase('overview');
@@ -538,7 +552,7 @@ export function DirectionScreen() {
 
   function goToDesignFromExploration() {
     const payload = exploration ? handoffFromExplorationDraft(exploration) : null;
-    if (payload) writeDirectionExploreHandoff(payload);
+    if (payload) writeDirectionExploreHandoff(payload, 'DESIGN');
     router.push('/disenar');
   }
 
@@ -697,6 +711,28 @@ export function DirectionScreen() {
 
   const sources = data.sources;
 
+  if (phase === 'ikigai' && ikigaiHandoff) {
+    return (
+      <div className="mk-m-page mk-dir-page">
+        <IkigaiDirectionIncorporate
+          handoff={ikigaiHandoff}
+          direction={data}
+          exploration={exploration}
+          onCancel={() => {
+            setIkigaiHandoff(null);
+            setPhase(data.statement ? 'overview' : 'choose');
+          }}
+          onSaved={(savedNotice) => {
+            setIkigaiHandoff(null);
+            setNotice(savedNotice);
+            setPhase('overview');
+            load({ allowWizardReopen: false });
+          }}
+        />
+      </div>
+    );
+  }
+
   if (phase === 'overview' && data.statement) {
     return (
       <div className="mk-m-page mk-dir-page">
@@ -725,6 +761,7 @@ export function DirectionScreen() {
               Volver a tu dirección
             </Button>
           ) : null}
+          {notice ? <MemberNote tone="info">{notice}</MemberNote> : null}
           <header className={styles.hero} style={{ alignItems: 'flex-start', textAlign: 'left' }}>
             <p className={styles.eyebrow} style={{ color: 'var(--mk-gold, #ddb878)', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '11px', fontWeight: 700 }}>
               Mi dirección
