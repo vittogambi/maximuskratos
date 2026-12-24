@@ -100,6 +100,14 @@ describe('BETA-02B: HTTP RBAC (USER / ADMIN / SUPER_ADMIN)', () => {
       expect(res.status, path).toBe(200);
     }
 
+    // 3b. ADMIN and SUPER_ADMIN cannot invoke personal member-only endpoints directly
+    expect(
+      (await request(server()).get('/api/v1/journey/dashboard').set('Authorization', `Bearer ${admin.token}`)).status,
+    ).toBe(403);
+    expect(
+      (await request(server()).get('/api/v1/journey/dashboard').set('Authorization', `Bearer ${superAdmin.token}`)).status,
+    ).toBe(403);
+
     // 4. ADMIN receives 403 on restricted commercial/catalog writes
     expect(
       (

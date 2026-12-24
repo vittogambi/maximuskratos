@@ -15,6 +15,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { AllowAdminAccess, MemberOnlyGuard } from '../../auth/member-only.guard';
 import { LifeError } from './errors';
 import { FoundationService } from './foundation.service';
 import { lifeSliceEnabled } from './life-slice-gate';
@@ -47,7 +48,7 @@ function wrap<T>(work: () => Promise<T>): Promise<T> {
 
 @ApiTags('life-foundation')
 @Controller('life/foundation')
-@UseGuards(LifeSliceGuard, JwtAuthGuard)
+@UseGuards(LifeSliceGuard, JwtAuthGuard, MemberOnlyGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })
@@ -55,6 +56,7 @@ export class FoundationController {
   constructor(private readonly foundation: FoundationService) {}
 
   @Get('access')
+  @AllowAdminAccess()
   access(@Request() req: AuthenticatedRequest) {
     return wrap(() => this.foundation.access(req.user.sub));
   }

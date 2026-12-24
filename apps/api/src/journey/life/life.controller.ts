@@ -18,6 +18,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { MemberOnlyGuard } from '../../auth/member-only.guard';
 import { CalendarExportService } from './calendar-export.service';
 import { LifeError } from './errors';
 import { FoundationAccessGuard } from './foundation.guard';
@@ -57,7 +58,7 @@ function wrap<T>(work: () => Promise<T>): Promise<T> {
 
 @ApiTags('life')
 @Controller('life')
-@UseGuards(LifeSliceGuard, JwtAuthGuard, FoundationAccessGuard)
+@UseGuards(LifeSliceGuard, JwtAuthGuard, MemberOnlyGuard, FoundationAccessGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })

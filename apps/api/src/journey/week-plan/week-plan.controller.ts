@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../../admin/no-store.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../auth/jwt-auth.guard';
+import { MemberOnlyGuard } from '../../auth/member-only.guard';
 import { CommercialWriteGuard } from '../../billing/commercial-write.guard';
 import { DiagnosticOpenGuard } from '../../diagnostic/diagnostic-open.guard';
 import { FoundationAccessGuard } from '../life/foundation.guard';
@@ -10,7 +11,7 @@ import { WeekPlanService } from './week-plan.service';
 
 @ApiTags('journey')
 @Controller('journey/week-plans')
-@UseGuards(JwtAuthGuard, DiagnosticOpenGuard, CommercialWriteGuard, FoundationAccessGuard)
+@UseGuards(JwtAuthGuard, MemberOnlyGuard, DiagnosticOpenGuard, CommercialWriteGuard, FoundationAccessGuard)
 @UseInterceptors(NoStoreInterceptor)
 @ApiBearerAuth()
 @SkipThrottle({ auth: true })

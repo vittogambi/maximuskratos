@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { AdminActorGuard } from './admin-actor.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { MemberAccessService } from './member-access';
+import { MemberOnlyGuard } from './member-only.guard';
 import { RolesGuard } from './roles.guard';
 import { SubscriptionGuard } from './subscription.guard';
 import { MailModule } from '../mail/mail.module';
@@ -22,13 +23,14 @@ import { MailModule } from '../mail/mail.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, SubscriptionGuard, RolesGuard, AdminActorGuard, MemberAccessService],
+  providers: [AuthService, JwtAuthGuard, SubscriptionGuard, RolesGuard, AdminActorGuard, MemberOnlyGuard, MemberAccessService],
   exports: [
     AuthService,
     JwtAuthGuard,
     SubscriptionGuard,
     RolesGuard,
     AdminActorGuard,
+    MemberOnlyGuard,
     MemberAccessService,
     JwtModule,
   ],

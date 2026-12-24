@@ -5,6 +5,7 @@ import { Role } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { BOOTSTRAP_ACTOR_ID, bootstrapFirstSuperAdmin } from '@mk/database';
 import { AdminActorGuard } from '../src/auth/admin-actor.guard';
+import { MemberOnlyGuard } from '../src/auth/member-only.guard';
 import { AdminService } from '../src/admin/admin.service';
 
 function mockContext(user: { sub?: string; role?: string } | undefined, roles?: string[]): {
@@ -84,6 +85,33 @@ describe('BETA-02B: AdminActorGuard (DB-backed, deny-by-default)', () => {
     const guard = new AdminActorGuard(prisma, reflector);
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(req.user?.role).toBe(Role.SUPER_ADMIN);
+  });
+});
+
+describe('BETA-02B.1: MemberOnlyGuard blocks ADMIN and SUPER_ADMIN from personal member endpoints', () => {
+  it('blocks ADMIN and SUPER_ADMIN with 403 and allows USER', async () => {
+    const prisma = {
+      user: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce({ role: Role.ADMIN })
+          .mockResolvedValueOnce({ role: Role.SUPER_ADMIN })
+          .mockResolvedValueOnce({ role: Role.USER }),
+      },
+    } as never;
+    const noBypass = { getAllAndOverride: vi.fn().mockReturnValue(false) } as unknown as Reflector;
+    const guard = new MemberOnlyGuard(prisma, noBypass);
+
+    await expect(guard.canActivate(mockContext({ sub: 'a-1' }).context)).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(mockContext({ sub: 'sa-1' }).context)).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(mockContext({ sub: 'u-1' }).context)).resolves.toBe(true);
+  });
+
+  it('allows explicitly annotated shared endpoints (@AllowAdminAccess)', async () => {
+    const prisma = { user: { findUnique: vi.fn() } } as never;
+    const bypass = { getAllAndOverride: vi.fn().mockReturnValue(true) } as unknown as Reflector;
+    const guard = new MemberOnlyGuard(prisma, bypass);
+    await expect(guard.canActivate(mockContext({ sub: 'a-1' }).context)).resolves.toBe(true);
   });
 });
 

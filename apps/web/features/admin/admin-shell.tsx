@@ -168,7 +168,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             onClick={(event) => guardClick('/admin', event)}
           />
         </header>
-        <main className="admin-main">{children}</main>
+        <main key={user?.id ?? 'admin'} className="admin-main">{children}</main>
         <nav className={styles.tabbar} aria-label="Admin móvil">
           {PRIMARY.map((item) => {
             const active = 'exact' in item && item.exact ? pathname === item.href : pathname.startsWith(item.href);
