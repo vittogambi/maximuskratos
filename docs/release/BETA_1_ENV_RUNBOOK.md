@@ -22,7 +22,8 @@ Objetivo: preparar un entorno beta privado independiente de desarrollo local (`m
 
 ## 2. Migraciones y control de drift (aislado)
 
-- **Aplicar migraciones**: `npm run db:migrate:deploy` sobre la `DATABASE_URL` del entorno beta.
+- **Aplicar migraciones**: `npm run db:migrate:deploy` sobre la `DATABASE_URL` del entorno beta. Incluye la migración aditiva `20261224190000_beta06b_private_beta_invitations` cuando se autorice `BETA-06C`. Esta entrega no la aplica.
+- **Drift histórico**: el esquema declara el default de `daily_reflections.updated_at` y el nombre truncado del unique de `life_occurrences`. La comprobación contra PostgreSQL aislado queda para `BETA-06C`. No se declara drift cero.
 - **Rechazar drift antes de liberar**:
   ```bash
   SHADOW_DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/mk_beta_shadow" npm run db:check-drift
@@ -58,6 +59,7 @@ Objetivo: preparar un entorno beta privado independiente de desarrollo local (`m
 | `CONTACT_EMAIL` | Buzón operativo | Destino de alertas de contacto/leads si aplica. |
 | `MK_THROTTLE_DEFAULT_LIMIT` | `100` | Límite por minuto; auth mantiene 30/min y leads 3/h. |
 | `MK_WORKER_DISABLED` | *No definir* | Dejar activo para `notifications-dispatcher` (heartbeat cada 5 min). |
+| `MK_PRIVATE_BETA` | `1` | Control de admisión en servidor. `0` solo en desarrollo local. Si falta en staging/producción, el registro queda cerrado. Nunca `NEXT_PUBLIC_*`. |
 
 Prohibidas en beta/release: `MK_CLOCK_DAY`, `MK_WEEK_HOOK` (el arranque de `main.ts` rechaza relojes deterministas en entornos de release).
 
@@ -86,7 +88,9 @@ Prohibidas en beta/release: `MK_CLOCK_DAY`, `MK_WEEK_HOOK` (el arranque de `main
 
 ## 5. Control de acceso, operador inicial y catálogo
 
-- **Acceso a la beta privada**: proteger la entrada con dominio privado / lista de invitados controlada (y `robots: noindex` en superficies de miembro ya activo).
+- **Acceso a la beta privada**: `MK_PRIVATE_BETA=1`. Un `SUPER_ADMIN` autoriza correos en `/admin/acceso-beta`. El servidor envía un enlace de un solo uso (`/invitar?token=…`). La visita GET no crea la cuenta: la persona confirma correo y contraseña en `/register`. El token se guarda solo como hash, caduca a los 7 días y se invalida al revocar o reemitir. `EARLY_ACCESS_MODE` no sustituye este control. Las cuentas ya existentes no se bloquean ni se degradan. La población inicial de una base beta dedicada se forma solo con invitaciones aceptadas más el `SUPER_ADMIN` creado de forma explícita.
+- **Correo de invitación**: requiere `RESEND_API_KEY` y dominio verificado. Si el proveedor no está configurado, la autorización queda registrada y el panel informa envío pendiente. No se declara entrega al buzón.
+- Superficies de miembro siguen con `robots: noindex`.
 - **Alta del primer `SUPER_ADMIN` (`BETA-02B`)**: se definirá mediante comando/script explícito e idempotente sobre un correo autorizado por Vitto, **nunca** promoviendo en silencio cuentas existentes ni ejecutando seeds destructivos en la base de beta.
 - **Catálogo inicial**: sembrar planes de referencia con `npm run db:seed:plans` (no destructivo) únicamente si la tabla está vacía; las pantallas muestran estado de acceso anticipado sin cobrar.
 - **Separación de datos**: las cuentas sintéticas de QA (`*@fixtures.mk.invalid` o cuentas `sim.*`) solo se siembran en bases aisladas (`mk_browser_audit`, `mk_journey_it`, `mk_life_test`), nunca en la base con personas reales de la beta.
