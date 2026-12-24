@@ -218,16 +218,18 @@ export function StepReview({ design, onGo, onReload }: Props) {
     );
   }
 
+  const hasProtectNote = Boolean(design.protectNote?.trim());
+
   return (
-    <div className="mk-ds-proposal">
-      <article className="mk-plan-sheet">
-        <header className="mk-plan-sheet__head">
-          <div className="mk-plan-sheet__row">
-            <p className="mk-plan-sheet__eyebrow">Tu plan listo para revisar</p>
-            <Button variant="ghost" aria-label={"Editar tu cambio"} onClick={() => onGo(1)}>Editar</Button>
+    <div className={`mk-ds-proposal ${styles.reviewStack}`}>
+      <article className={styles.sheet}>
+        <header className={styles.sheetHead}>
+          <div className={styles.rowHead}>
+            <p className={styles.eyebrow}>Resumen de tu plan</p>
+            <Button variant="ghost" aria-label="Editar tu cambio" onClick={() => onGo(1)}>Editar</Button>
           </div>
           <h2 className={styles.changeTitle}>{design.change.text}</h2>
-          {design.change.why ? <p className="mk-ds-help">{design.change.why}</p> : null}
+          {design.change.why ? <p className={styles.mutedText}>{design.change.why}</p> : null}
           {design.directionAtDraft?.statement ? <p className={styles.directionQuote}>{design.directionAtDraft.statement}</p> : null}
         </header>
 
@@ -245,84 +247,93 @@ export function StepReview({ design, onGo, onReload }: Props) {
           </section>
         ) : null}
 
-        <p className="mk-plan-sheet__meta">
-          {exploring ? 'Aprender' : 'Conseguir'} en {weeksLabel(result.horizonWeeks)}
-          {design.actions.length
-            ? `, ${loadLine(design.load.byWeek, { substantiveActionCount: substantiveActionCount(design.actions) })}`
-            : ''}
-          {design.loadConfirmed ? '. Confirmaste que puedes dedicar ese tiempo' : ''}
-        </p>
+        <div className={styles.metaStrip}>
+          <div className={styles.metaCell}>
+            <p className={styles.metaLabel}>Revisión</p>
+            <p className={styles.metaValue}>En {weeksLabel(result.horizonWeeks)}</p>
+          </div>
+          {design.actions.length ? (
+            <div className={styles.metaCell}>
+              <p className={styles.metaLabel}>Dedicación semanal</p>
+              <p className={styles.metaValue}>
+                {loadLine(design.load.byWeek, { substantiveActionCount: substantiveActionCount(design.actions) })}
+              </p>
+            </div>
+          ) : null}
+        </div>
 
         {result.soughtOutcome ? (
-          <section className="mk-plan-sheet__block">
-            <div className="mk-plan-sheet__row">
-              <h3>{exploring ? 'Aprendizaje' : 'Resultado'}</h3>
-              <Button variant="ghost" aria-label={"Editar el resultado"} onClick={() => onGo(2)}>Editar</Button>
+          <section className={styles.section}>
+            <div className={styles.rowHead}>
+              <h3 className={styles.sectionTitle}>{exploring ? 'Aprendizaje esperado' : 'Objetivo'}</h3>
+              <Button variant="ghost" aria-label="Editar el resultado" onClick={() => onGo(2)}>Editar</Button>
             </div>
-            <p className="mk-plan-sheet__result">{result.soughtOutcome}</p>
-            {result.criterion ? <p className="mk-plan-sheet__note">{result.criterion}</p> : null}
+            <p className={styles.bodyText}>{result.soughtOutcome}</p>
+            {result.criterion ? <p className={styles.mutedText}>Cómo lo comprobarás: {result.criterion}</p> : null}
           </section>
         ) : null}
 
-        <section className="mk-plan-sheet__block">
-          <div className="mk-plan-sheet__row">
-            <h3>{strategyTitle || 'Qué vas a hacer'}</h3>
-            <Button variant="ghost" aria-label={"Editar la estrategia"} onClick={() => onGo(3)}>Editar</Button>
+        <section className={styles.section}>
+          <div className={styles.rowHead}>
+            <h3 className={styles.sectionTitle}>{strategyTitle || 'Acciones'}</h3>
+            <Button variant="ghost" aria-label="Editar las acciones" onClick={() => onGo(4)}>Editar</Button>
           </div>
-          {strategy?.kind === 'OWN' && strategy.approach ? <p className="mk-plan-sheet__note">{strategy.approach}</p> : null}
-          {pattern && pattern.label !== strategyTitle ? <p className="mk-plan-sheet__note">{pattern.label}</p> : null}
-          {template?.notes.map((note) => <p key={note} className="mk-ds-help">{note}</p>)}
+          {strategy?.kind === 'OWN' && strategy.approach ? <p className={styles.mutedText}>{strategy.approach}</p> : null}
+          {pattern && pattern.label !== strategyTitle ? <p className={styles.mutedText}>{pattern.label}</p> : null}
+          {template?.notes.map((note) => <p key={note} className={styles.mutedText}>{note}</p>)}
           {design.actions.length ? (
-            <>
-              <div className="mk-plan-sheet__row">
-                <span className="mk-m-muted">Acciones</span>
-                <Button variant="ghost" aria-label={"Editar las acciones"} onClick={() => onGo(4)}>Editar</Button>
-              </div>
-              <ul className="mk-plan-sheet__actions">
-                {design.actions.map((row) => (
-                  <li key={row.key}>
-                    <strong>{row.title || 'Acción sin describir'}</strong>
-                    {row.doneWhen ? <span>{row.doneWhen}</span> : null}
-                    <span>{row.cue ? `${scheduleLabel(row.schedule)}. ${row.cue}` : scheduleLabel(row.schedule)}</span>
-                    {row.contentTags.length ? <span>{row.contentTags.map((tag) => MARK_LABELS[tag]).join(', ')}</span> : null}
+            <ul className={styles.actionList}>
+              {design.actions.map((row) => {
+                const chosenSlot = draftSlots[row.key];
+                return (
+                  <li key={row.key} className={styles.actionItem}>
+                    <div className={styles.actionTop}>
+                      <strong className={styles.actionTitle}>{row.title || 'Acción sin describir'}</strong>
+                      {chosenSlot ? (
+                        <span className={styles.slotBadge}>
+                          {DAY_LABEL[chosenSlot.day]?.slice(0, 3)} {chosenSlot.start}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className={styles.mutedText}>
+                      {row.cue ? `${scheduleLabel(row.schedule)}. ${row.cue}` : scheduleLabel(row.schedule)}
+                    </span>
+                    {row.doneWhen ? <span className={styles.mutedText}>Hecha cuando: {row.doneWhen}</span> : null}
+                    {row.contentTags.length ? (
+                      <span className={styles.mutedText}>{row.contentTags.map((tag) => MARK_LABELS[tag]).join(', ')}</span>
+                    ) : null}
                   </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <Button variant="ghost" aria-label={"Editar las acciones"} onClick={() => onGo(4)}>Editar</Button>
-          )}
+                );
+              })}
+            </ul>
+          ) : null}
         </section>
 
         {design.origin ? (
-          <section className="mk-plan-sheet__block" aria-label="Origen de este cambio">
-            <div className="mk-plan-sheet__row">
-              <h3>Este cambio nace de</h3>
-              <span className="mk-m-muted" style={{ fontSize: 12 }}>{design.origin.label}</span>
+          <section className={styles.section} aria-label="Origen de este cambio">
+            <div className={styles.rowHead}>
+              <h3 className={styles.sectionTitle}>Este cambio nace de</h3>
+              <span className={styles.mutedText}>{design.origin.label}</span>
             </div>
-            <p
-              className="mk-plan-sheet__result"
-              style={{ fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: 17 }}
-            >
-              «{design.origin.capturedText}»
-            </p>
-            <p className="mk-plan-sheet__note">
-              Referencia verificada del{' '}
-              {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(design.origin.capturedAt))}
-              . Al activar el plan, este origen queda conservado tal como lo elegiste.
+            <p className={styles.originQuote}>«{design.origin.capturedText}»</p>
+            <p className={styles.mutedText}>
+              Referencia del{' '}
+              {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(design.origin.capturedAt))}.
             </p>
           </section>
         ) : null}
 
-        <p className="mk-plan-sheet__note">
-          Cuida lo que importa: {displayProtectNote(design.protectNote)}
-        </p>
-        {planHasTriggerActions(design.actions) ? (
-          <p className="mk-ds-help">{TRIGGER_LOAD_NOTE}</p>
+        {hasProtectNote || design.resources || design.obstacles.length > 0 || resultIndicators[0] || planHasTriggerActions(design.actions) ? (
+          <section className={styles.section}>
+            {hasProtectNote ? <p className={styles.mutedText}>Cuida lo que importa: {displayProtectNote(design.protectNote)}</p> : null}
+            {planHasTriggerActions(design.actions) ? <p className={styles.mutedText}>{TRIGGER_LOAD_NOTE}</p> : null}
+            {design.resources ? <p className={styles.mutedText}>A mano: {design.resources}</p> : null}
+            {design.obstacles.map((row) => (
+              <p key={row.obstacle} className={styles.mutedText}>Si {row.obstacle}, {row.response}</p>
+            ))}
+            {resultIndicators[0] ? <p className={styles.mutedText}>{resultIndicators[0].question}</p> : null}
+          </section>
         ) : null}
-        {design.resources ? <p className="mk-plan-sheet__note">A mano: {design.resources}</p> : null}
-        {design.obstacles.map((row) => <p key={row.obstacle} className="mk-plan-sheet__note">Si {row.obstacle}, {row.response}</p>)}
-        {resultIndicators[0] ? <p className="mk-plan-sheet__note">{resultIndicators[0].question}</p> : null}
       </article>
 
       {design.safety.health ? (
@@ -362,29 +373,23 @@ export function StepReview({ design, onGo, onReload }: Props) {
       ) : null}
 
       {design.actions.length > 0 ? (
-        <section
-          className={cn(cardClassName({ tone: 'raised', padded: true }))}
-          aria-label="Hazle espacio en tu semana"
-          style={{ display: 'grid', gap: 10, borderColor: 'rgba(98, 196, 140, 0.35)' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#62c48c' }}>
-              Hazle espacio en tu semana
-            </span>
-            <Calendar size={16} color="#62c48c" aria-hidden="true" />
+        <section className={styles.scheduleCard} aria-label="Hazle espacio en tu semana">
+          <div className={styles.scheduleHead}>
+            <span className={styles.scheduleEyebrow}>Hazle espacio en tu semana</span>
+            <Calendar size={16} color="var(--mk-gold, #d9b87b)" aria-hidden="true" />
           </div>
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
+          <p className={styles.mutedText}>
             {plannedCount > 0
               ? `Tienes ${plannedCount === 1 ? '1 acción con día y hora elegidos' : `${plannedCount} acciones con día y hora elegidos`} para guardar al activar. Tu rutina habitual no cambia.`
-              : 'Puedes elegir un día y hora para empezar, o dejar las acciones flexibles para registrarlas cuando ocurran.'}
+              : 'Elige un día y hora para empezar esta semana, o deja las acciones flexibles para registrarlas cuando ocurran.'}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className={styles.scheduleBtns}>
             <Button variant="secondary" onClick={() => setPlannerOpen(true)}>
               {plannedCount > 0 ? 'Ajustar días y horas' : 'Elegir día y hora'}
             </Button>
             {plannedCount > 0 ? (
               <Button variant="ghost" onClick={() => setDraftSlots({})}>
-                Dejar flexible por ahora
+                Dejar flexible
               </Button>
             ) : null}
           </div>
@@ -518,19 +523,9 @@ export function StepReview({ design, onGo, onReload }: Props) {
         </div>
       </BottomSheet>
 
-      <div
-        style={{
-          borderLeft: '2px solid #a88c55',
-          background: 'rgba(221, 184, 120, 0.08)',
-          padding: '10px 12px',
-          borderRadius: '0 10px 10px 0',
-          color: '#d4c7ae',
-          fontSize: 12.5,
-          lineHeight: 1.4,
-        }}
-      >
+      <p className={styles.callout}>
         Podrás registrar tus acciones cuando las hagas. El resultado comienza sin comprobar.
-      </div>
+      </p>
 
       <CheckboxField
         checked={confirmed}
@@ -542,8 +537,6 @@ export function StepReview({ design, onGo, onReload }: Props) {
       <div className="mk-ds-foot mk-ds-foot--after-content">
         {!design.readiness.ready ? (
           <p className="mk-ds-foot__hint">Completa lo que falta arriba para activar.</p>
-        ) : !confirmed ? (
-          <p className="mk-ds-foot__hint">Marca «Quiero activar este plan.» para activar.</p>
         ) : null}
         <Button
           variant="primary"

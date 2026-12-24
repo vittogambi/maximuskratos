@@ -245,3 +245,44 @@ fieldset.action {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.weekPicker {
+  display: grid;
+  gap: 8px;
+}
+
+.weekLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #f3f0ea);
+}
+
+.weekGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.weekBtn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 10%, transparent);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease;
+}
+
+.weekBtn:active {
+  transform: scale(0.97);
+}
+
+.weekBtnActive {
+  border-color: var(--mk-gold, #d9b87b);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 16%, var(--mk-surface, #17191c));
+  color: var(--color-focus, #e8cc98);
+}

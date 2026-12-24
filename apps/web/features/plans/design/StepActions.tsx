@@ -207,9 +207,9 @@ function ActionEditor({
               onChange={(value) => onChange({ ...action, schedule: { ...schedule, week: Number(value) } })}
             />
           ) : (
-            <div style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 14.5, fontWeight: 600 }}>¿En qué semana?</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="radiogroup" aria-label="¿En qué semana?">
+            <div className={styles.weekPicker}>
+              <span className={styles.weekLabel}>¿En qué semana?</span>
+              <div className={styles.weekGroup} role="radiogroup" aria-label="¿En qué semana?">
                 {Array.from({ length: horizon }, (_, n) => n + 1).map((n) => {
                   const active = schedule.week === n;
                   return (
@@ -219,18 +219,7 @@ function ActionEditor({
                       role="radio"
                       aria-checked={active}
                       onClick={() => onChange({ ...action, schedule: { ...schedule, week: n } })}
-                      style={{
-                        minHeight: 44,
-                        padding: '6px 12px',
-                        borderRadius: 10,
-                        border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                        background: active ? 'rgba(221,184,120,0.16)' : '#101216',
-                        color: active ? '#f8e5bf' : '#f3f1ed',
-                        font: 'inherit',
-                        fontSize: 14,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
+                      className={`${styles.weekBtn} ${active ? styles.weekBtnActive : ''}`}
                     >
                       {`Semana ${n}`}
                     </button>

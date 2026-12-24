@@ -21,7 +21,9 @@ export function StepStrategy({ design, onSaved }: Props) {
   const [choice, setChoice] = useState<{ kind: 'CATALOG'; templateId: string } | { kind: 'OWN'; pattern: WorkPattern } | null>(
     current ? (current.kind === 'CATALOG' ? { kind: 'CATALOG', templateId: current.templateId } : { kind: 'OWN', pattern: current.pattern }) : null,
   );
-  const [showCatalog, setShowCatalog] = useState(false);
+  const [showCatalog, setShowCatalog] = useState(
+    recommendations.basis !== 'PERSONAL' && context.catalog.length > 0,
+  );
   const [editFocus, setEditFocus] = useState(false);
   const [editStage, setEditStage] = useState(false);
   const [showOwn, setShowOwn] = useState(
@@ -69,7 +71,7 @@ export function StepStrategy({ design, onSaved }: Props) {
 
   function openChoose() {
     setPhase('choose');
-    setShowCatalog(false);
+    setShowCatalog(recommendations.basis !== 'PERSONAL' && context.catalog.length > 0);
     setShowOwn(false);
     setEditFocus(false);
     setEditStage(false);
@@ -210,12 +212,12 @@ export function StepStrategy({ design, onSaved }: Props) {
       <div>
         <h2 className="mk-ds-question">
           {phase === 'choose'
-            ? 'Elige cómo empezar'
-            : template?.focusPrompt || template?.stagePrompt || 'Ajusta tu enfoque'}
+            ? '¿Cómo quieres empezar?'
+            : template?.focusPrompt || template?.stagePrompt || 'Ajusta tu estrategia'}
         </h2>
         <p className="mk-ds-help">
           {phase === 'choose'
-            ? 'Escoge un enfoque práctico para trabajar este cambio según tu realidad.'
+            ? 'Elige una propuesta o crea tu propia estrategia.'
             : 'Personaliza estos datos antes de definir tus acciones.'}
         </p>
       </div>
@@ -225,8 +227,8 @@ export function StepStrategy({ design, onSaved }: Props) {
       {phase === 'choose' ? (
         <>
           {recommendations.basis === 'PERSONAL' ? (
-            <section className="mk-dp-group" aria-label="Una forma de empezar">
-              <p className="mk-dp-legend" style={{ margin: '0 0 4px' }}>Una forma de empezar</p>
+            <section className="mk-dp-group" aria-label="Propuestas recomendadas">
+              <p className="mk-dp-legend" style={{ margin: '0 0 4px' }}>Propuestas para empezar</p>
               {recommendations.items.map((row) => {
                 if (row.kind === 'OWN') {
                   const pattern = context.patterns.find((item) => item.id === row.pattern)!;
@@ -254,30 +256,22 @@ export function StepStrategy({ design, onSaved }: Props) {
                     selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
                     onSelect={() => chooseTemplate(item)}
                   >
-                    <span className="mk-m-muted">Qué vas a hacer: {item.action}</span>
+                    <span className="mk-m-muted">Qué harás: {item.action}</span>
                     {row.reasons.length ? row.reasons.map((reason) => <span key={reason} className="mk-m-muted">{reason}</span>) : null}
                   </ChoiceToggle>
                 ) : null;
               })}
             </section>
-          ) : (
-            <p className="mk-ds-help">
-              Explora ideas que puedes adaptar a tu objetivo o diseña tu propio enfoque.
-            </p>
-          )}
+          ) : null}
 
           <div className="mk-dp-strategy__more">
-            {dedupedGroups.length > 0 ? (
+            {dedupedGroups.length > 0 && recommendations.basis === 'PERSONAL' ? (
               <Button aria-expanded={showCatalog} onClick={() => setShowCatalog((value) => !value)}>
-                {showCatalog
-                  ? 'Ocultar otras ideas'
-                  : recommendations.items.length > 0
-                    ? 'Ver otras ideas'
-                    : 'Explorar ideas'}
+                {showCatalog ? 'Ocultar más propuestas' : 'Ver más propuestas'}
               </Button>
             ) : null}
             <Button aria-expanded={showOwn} onClick={() => setShowOwn((value) => !value)}>
-              {showOwn ? 'Cerrar' : 'Diseñar mi propio enfoque'}
+              {showOwn ? 'Ocultar estrategia propia' : 'Crear mi propia estrategia'}
             </Button>
           </div>
 
