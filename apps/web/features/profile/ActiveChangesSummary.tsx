@@ -32,7 +32,7 @@ export function ActiveChangesSummary({ life }: ActiveChangesSummaryProps) {
   return (
     <section className={styles.section} aria-labelledby="mk-active-changes-heading">
       <h3 id="mk-active-changes-heading" className={styles.heading}>
-        En marcha y aprendizajes
+        Mis planes
       </h3>
 
       <div className={styles.card}>

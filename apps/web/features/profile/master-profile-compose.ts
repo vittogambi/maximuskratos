@@ -84,9 +84,9 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
   const showMatrix = (data.matrix ?? []).some((cell) => cell.state === 'CON_INFORMACION' || cell.state === 'PARCIAL');
   const pause = life?.pause ?? null;
 
-  let headline = 'Conócete. A tu ritmo.';
+  let headline = 'Lo que ya conoces de ti';
   let headlineVariant: 'editorial' | 'personal' = 'personal';
-  let support = profile?.reason ?? 'Tu espacio personal reúne lo que ya documentaste.';
+  let support = 'Aquí se reúne tu rutina, tus ámbitos, tu dirección y tus planes.';
   let primary: ComposedAction = {
     label: profile?.next.label ?? 'Explorar un ámbito',
     href: profile?.next.href ?? '/diagnostico',
@@ -97,25 +97,25 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
 
   if (profile?.state === 'NEW' && !hasDeclaredDirection && !hasWeek && !hasPlans && !hasPurpose && !pause) {
     headline = 'Tu punto de partida';
-    support = 'Todavía no hay una exploración.';
-    primary = { label: 'Planificar acciones', href: '/semana/organizar', kind: 'navigate' };
+    support = 'Tu rutina y tus ámbitos aparecen aquí a medida que los uses.';
+    primary = { label: 'Ver rutina habitual', href: '/semana?vista=habitual', kind: 'navigate' };
     secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (pause && !hasAnswers && profile?.state !== 'RECENT_CHANGE') {
     headline = `Tu historial sigue aquí desde el ${formatDay(pause.weekStart)}.`;
-    support = 'Volver no exige repetir el cuestionario. Puedes retomar tu semana o explorar un ámbito.';
+    support = 'Puedes retomar tu semana o explorar un ámbito.';
     primary = { label: 'Ver esa semana', href: `/semana?semana=${pause.weekStart}`, kind: 'navigate' };
     secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (!hasAnswers && hasWeek && !hasPlans && !hasPurpose) {
     const area = focusLabel(life?.week?.focusArea);
-    headline = area ? `Esta semana tu prioridad es ${area}` : 'Ya diste estructura a tu semana';
+    headline = area ? `Esta semana tu prioridad es ${area}` : 'Tu semana ya tiene estructura';
     support = life?.week?.focusNote
       ? life.week.focusNote
-      : 'Puedes seguir desde tu agenda o explorar un ámbito cuando quieras.';
+      : 'Puedes seguir desde tu agenda o explorar un ámbito.';
     primary = { label: 'Abrir la semana', href: `/semana?semana=${life!.week!.weekStart}`, kind: 'navigate' };
     secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (!hasAnswers && hasPlans && !hasPurpose) {
     headline = focusPlan ? `Estás trabajando en «${focusPlan.title}»` : 'Tienes un cambio en marcha';
-    support = 'Tu plan avanza a su propio ritmo. Explorar un ámbito es opcional.';
+    support = 'Consulta tu plan o explora un ámbito.';
     primary = { label: 'Ver el plan', href: focusPlan ? `/planes/${focusPlan.id}` : '/planes', kind: 'navigate' };
     secondary = { label: 'Comenzar cuestionario', href: '/diagnostico' };
   } else if (hasPurpose && !hasAnswers) {
@@ -127,7 +127,7 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
     }
     support = life?.direction?.desiredChange
       ? life.direction.desiredChange
-      : 'Puedes avanzar en cualquier componente a tu ritmo.';
+      : 'Puedes seguir con tu hoja de propósito.';
     primary = { label: 'Abrir la hoja de propósito', href: '/proposito/hoja', kind: 'navigate' };
     secondary = focusPlan
       ? { label: 'Ver el plan en marcha', href: `/planes/${focusPlan.id}` }
@@ -162,10 +162,11 @@ export function composeMasterProfile(data: MemberIntelligenceView): ComposedProf
     if (hasDeclaredDirection && life?.direction?.statement) {
       headline = life.direction.statement;
       headlineVariant = 'editorial';
+      support = profile.next.reason;
     } else {
       headline = profile.reason;
+      support = profile.next.reason;
     }
-    support = profile.next.reason;
     primary = {
       label: profile.next.label,
       href: profile.next.action === 'SAVE_GLOBAL_CUT' ? null : profile.next.href,

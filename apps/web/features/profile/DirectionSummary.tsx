@@ -91,7 +91,7 @@ export function DirectionSummary({ direction, shownInHero = false, purposeSheet,
   return (
     <section className={styles.section} aria-labelledby="mk-direction-heading">
       <h3 id="mk-direction-heading" className={styles.heading}>
-        {shownInHero ? 'Herramientas de orientación' : 'Tu dirección'}
+        {shownInHero ? 'Hoja de propósito' : 'Mi dirección'}
       </h3>
 
       <div className={styles.card}>

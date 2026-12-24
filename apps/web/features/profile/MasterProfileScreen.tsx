@@ -29,7 +29,6 @@ import { toInventoryActivity } from '@/lib/life/present';
 import { projectAgenda } from '@/lib/life/agenda';
 import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';
 import type { TemplateResponse } from '@/lib/life/life-types';
-import { RevealBlock } from '@/components/motion/MkMotion';
 import { ProfileEvolution } from './ProfileEvolution';
 import { ProfileMethodology } from './ProfileMethodology';
 import styles from './MasterProfileScreen.module.css';
@@ -140,6 +139,7 @@ export function MasterProfileScreen() {
   const [cutError, setCutError] = useState<string | null>(null);
   const [showHabitualDetail, setShowHabitualDetail] = useState(false);
   const [latestReflection, setLatestReflection] = useState<DailyReflectionDto | null>(null);
+  const [habitualStatus, setHabitualStatus] = useState<'loading' | 'ok' | 'empty' | 'error'>('loading');
   const [habitualWeek, setHabitualWeek] = useState<{
     activityCount: number;
     sampleNames: string[];
@@ -182,30 +182,44 @@ export function MasterProfileScreen() {
         setLoading(false);
         setRetrying(false);
       });
+    setHabitualStatus('loading');
     getLife(token, '/life/template')
       .then((res) => {
-        if (res.unknown || res.status >= 400 || !res.body) return;
+        if (!isCurrent()) return;
+        if (res.unknown || res.status >= 400 || !res.body) {
+          setHabitualWeek(null);
+          setHabitualStatus(res.status === 403 || res.status === 404 ? 'empty' : 'error');
+          return;
+        }
         const tpl = res.body as unknown as TemplateResponse;
         const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
         const incorporated = activeActivities
           .map(toInventoryActivity)
           .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (incorporated.length > 0) {
-          const proj = projectAgenda(incorporated);
-          setHabitualWeek({
-            activityCount: incorporated.length,
-            sampleNames: incorporated
-              .map((a) => a.name)
-              .filter((t): t is string => Boolean(t))
-              .slice(0, 3),
-            described: proj.describedMinutes,
-            clocked: proj.clockedMinutes,
-            flex: proj.unscheduledMinutes,
-            undescribed: proj.undescribedMinutes,
-          });
+        if (incorporated.length === 0) {
+          setHabitualWeek(null);
+          setHabitualStatus('empty');
+          return;
         }
+        const proj = projectAgenda(incorporated);
+        setHabitualWeek({
+          activityCount: incorporated.length,
+          sampleNames: incorporated
+            .map((a) => a.name)
+            .filter((t): t is string => Boolean(t))
+            .slice(0, 3),
+          described: proj.describedMinutes,
+          clocked: proj.clockedMinutes,
+          flex: proj.unscheduledMinutes,
+          undescribed: proj.undescribedMinutes,
+        });
+        setHabitualStatus('ok');
       })
-      .catch(() => setHabitualWeek(null));
+      .catch(() => {
+        if (!isCurrent()) return;
+        setHabitualWeek(null);
+        setHabitualStatus('error');
+      });
     fetchDailyReflections(token)
       .then((rows) => {
         const withNote = rows
@@ -277,17 +291,21 @@ export function MasterProfileScreen() {
   const flexPct = habitualWeek ? Math.min(100 - clockPct, (habitualWeek.flex / denom) * 100) : 0;
 
   const declaredDirection = data.life?.direction ?? null;
-  const hasDirectionQuote = Boolean(declaredDirection?.statement?.trim()) && !notableRecent;
-  const heroShowsDirection = hasDirectionQuote;
-  const directionProvenance =
-    declaredDirection?.mode === 'CONFIRMED' || declaredDirection?.mode === 'DECIDED'
-      ? 'Tu dirección vigente, escrita por ti.'
-      : 'Tu dirección provisional, escrita por ti.';
+  const heroShowsDirection = headlineVariant === 'editorial' && Boolean(declaredDirection?.statement?.trim());
+  const directionStatus =
+    declaredDirection?.mode === 'CONFIRMED' || declaredDirection?.mode === 'DECIDED' || declaredDirection?.mode === 'CLEAR'
+      ? 'Dirección vigente, escrita por ti.'
+      : declaredDirection?.statement
+        ? 'Dirección provisional, escrita por ti.'
+        : null;
 
   const suppressPurposePrimaryCta =
     !notableRecent &&
     primary.kind === 'navigate' &&
-    primary.href === '/proposito/hoja';
+    primary.href === '/proposito/hoja' &&
+    heroShowsDirection;
+
+  const saveCutVisibleInHero = primary.kind === 'save-cut';
 
   return (
       <MemberPage
@@ -296,176 +314,170 @@ export function MasterProfileScreen() {
       >
         <div className={styles.layout}>
           <div className={styles.mainCol}>
-            {hasDirectionQuote && declaredDirection?.statement ? (
-              <RevealBlock delay={0}>
-                <header className={styles.directionLead}>
-                  <blockquote className={styles.directionQuote}>
-                    «{declaredDirection.statement.trim()}»
-                  </blockquote>
-                  <p className={styles.directionMeta}>{directionProvenance}</p>
-                  {composed.readOnlyNote ? (
-                    <p className={styles.readOnlyNote} role="status">
-                      {composed.readOnlyNote}
-                    </p>
-                  ) : null}
-                </header>
-              </RevealBlock>
-            ) : (
-              <RevealBlock delay={0}>
-                <ProfileHero
-                  headline={headline}
-                  headlineVariant={headlineVariant}
-                  support={support}
-                  readOnlyNote={composed.readOnlyNote}
-                  primary={primary}
-                  secondary={suppressPurposePrimaryCta ? null : secondary}
-                  hidePrimaryAction={primaryInWidget || suppressPurposePrimaryCta}
-                  savingCut={savingCut}
-                  onSaveCut={() => void handleSaveCut()}
-                  cutMessage={cutMessage}
-                  cutError={cutError}
-                />
-              </RevealBlock>
-            )}
+            <ProfileHero
+              headline={headline}
+              headlineVariant={headlineVariant}
+              support={heroShowsDirection && directionStatus ? directionStatus : support}
+              readOnlyNote={composed.readOnlyNote}
+              primary={primary}
+              secondary={suppressPurposePrimaryCta ? null : secondary}
+              hidePrimaryAction={primaryInWidget || suppressPurposePrimaryCta}
+              savingCut={savingCut}
+              onSaveCut={() => void handleSaveCut()}
+              cutMessage={cutMessage}
+              cutError={cutError}
+            />
 
-            <RevealBlock delay={0.04}>
-              <HumanMasteryPortrait pillars={data.pillars} alignment={data.alignment} />
-            </RevealBlock>
-
-            <RevealBlock delay={0.08}>
-              <TerritoryOverview heading="Autoconocimiento" territories={data.territories} />
-            </RevealBlock>
-
-            {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
-              <RevealBlock delay={0.11}>
-                <details className={styles.matrixDisclosure}>
-                  <summary className={styles.matrixSummary}>
-                    Ver cruce metodológico de pilares y ámbitos
-                  </summary>
-                  <div className={styles.matrixBody}>
-                    <PillarTerritoryMatrix matrix={data.matrix} />
-                  </div>
-                </details>
-              </RevealBlock>
-            ) : null}
+            <TerritoryOverview heading="Autoconocimiento" territories={data.territories} />
 
             {composed.showExplorationWidget ? (
-              <RevealBlock delay={0.14}>
-                <ExplorationWidget
-                  settled={totals.settled}
-                  required={totals.required}
-                  exceptions={totals.exceptions}
-                  ctaLabel={primaryInWidget ? primary.label : undefined}
-                  ctaHref={primaryInWidget ? primary.href : undefined}
-                  ctaVariant="secondary"
-                />
-              </RevealBlock>
+              <ExplorationWidget
+                settled={totals.settled}
+                required={totals.required}
+                exceptions={totals.exceptions}
+                ctaLabel={primaryInWidget ? primary.label : undefined}
+                ctaHref={primaryInWidget ? primary.href : undefined}
+                ctaVariant="secondary"
+              />
+            ) : (
+              <p className={styles.habitualNote}>
+                Explora Mentalidad, Relaciones, Finanzas y Salud física cuando quieras.
+              </p>
+            )}
+
+            <section className={styles.habitualCard} aria-labelledby="mk-routine-heading">
+              <div className={styles.habitualHead}>
+                <h3 id="mk-routine-heading" className={styles.habitualEyebrow}>
+                  <Calendar size={14} aria-hidden="true" />
+                  Mi rutina
+                </h3>
+                {habitualWeek && habitualWeek.described > 0 ? (
+                  <button
+                    type="button"
+                    className={styles.habitualLink}
+                    style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
+                    aria-expanded={showHabitualDetail}
+                    onClick={() => setShowHabitualDetail((open) => !open)}
+                  >
+                    {showHabitualDetail ? 'Ocultar distribución' : 'Consultar horas'}
+                  </button>
+                ) : null}
+              </div>
+              {habitualStatus === 'loading' ? (
+                <p className={styles.habitualNote}>Cargando tu rutina…</p>
+              ) : habitualStatus === 'error' ? (
+                <>
+                  <p className={styles.habitualNote} role="alert">
+                    No pudimos leer tu rutina ahora.
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.habitualLink}
+                    style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
+                    onClick={() => load()}
+                  >
+                    Reintentar
+                  </button>
+                </>
+              ) : habitualWeek ? (
+                <>
+                  <p style={{ margin: '2px 0 4px', fontSize: 16, fontWeight: 650, color: 'var(--color-text, #f3f0ea)' }}>
+                    {habitualWeek.activityCount === 1
+                      ? '1 actividad en tu rutina'
+                      : `${habitualWeek.activityCount} actividades en tu rutina`}
+                  </p>
+                  <p className={styles.habitualNote}>
+                    {habitualWeek.sampleNames.length > 0
+                      ? `${habitualWeek.sampleNames.join(', ')}${habitualWeek.activityCount > habitualWeek.sampleNames.length ? ' y otras actividades.' : '.'}`
+                      : 'Consulta cómo organizas tu semana.'}
+                  </p>
+                  {showHabitualDetail && habitualWeek.described > 0 ? (
+                    <>
+                      <div className={styles.habitualRow}>
+                        <strong className={styles.habitualBig}>{formatMinutes(habitualWeek.described)}</strong>
+                        <span className={styles.habitualDenom}>tiempo indicado en tu rutina</span>
+                      </div>
+                      <div className={styles.habitualTrack} aria-hidden="true">
+                        {clockPct > 0 ? <i className={styles.habitualClock} style={{ width: `${clockPct}%` }} /> : null}
+                        {flexPct > 0 ? <i className={styles.habitualFlex} style={{ width: `${flexPct}%` }} /> : null}
+                      </div>
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <p className={styles.habitualNote}>
+                  Cuando confirmes tu rutina, verás aquí tus actividades habituales.
+                </p>
+              )}
+              <Link href="/semana?vista=habitual" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
+                Ver rutina habitual
+              </Link>
+            </section>
+
+            {composed.showMatrix && data.matrix && data.matrix.length > 0 ? (
+              <details className={styles.matrixDisclosure}>
+                <summary className={styles.matrixSummary}>
+                  Ver cruce metodológico de pilares y ámbitos
+                </summary>
+                <div className={styles.matrixBody}>
+                  <PillarTerritoryMatrix matrix={data.matrix} />
+                </div>
+              </details>
             ) : null}
           </div>
 
-          <aside className={styles.sideCol} aria-label="Aprendizajes, cambios, rutina y recorrido">
+          <aside className={styles.sideCol} aria-label="Dirección, planes, recorrido y metodología">
             {latestReflection ? (
-              <RevealBlock delay={0.04}>
-                <section aria-label="Lo que estás aprendiendo" style={{ display: 'grid', gap: 10 }}>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 650, color: '#f4f1ea' }}>
-                    Lo que estás aprendiendo
-                  </h3>
-                  <blockquote
+              <section aria-label="Lo que estás aprendiendo" style={{ display: 'grid', gap: 10 }}>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 650, color: 'var(--color-text, #f3f0ea)' }}>
+                  Lo que estás aprendiendo
+                </h3>
+                <blockquote
+                  style={{
+                    margin: 0,
+                    padding: '16px 18px',
+                    borderRadius: 16,
+                    border: '1px solid rgba(221, 184, 120, 0.28)',
+                    background: 'var(--mk-surface, #17191c)',
+                    display: 'grid',
+                    gap: 10,
+                  }}
+                >
+                  <span
                     style={{
-                      margin: 0,
-                      padding: '16px 18px',
-                      borderRadius: 16,
-                      border: '1px solid rgba(221, 184, 120, 0.28)',
-                      background: 'linear-gradient(160deg, rgba(221, 184, 120, 0.06) 0%, #14161a 72%)',
-                      display: 'grid',
-                      gap: 10,
+                      fontSize: 11,
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      fontWeight: 700,
+                      color: 'var(--mk-gold, #d9b87b)',
                     }}
                   >
-                    <span
-                      style={{
-                        fontSize: 11,
-                        letterSpacing: '0.1em',
-                        textTransform: 'uppercase',
-                        fontWeight: 700,
-                        color: '#ddb878',
-                      }}
-                    >
-                      {`TU REFLEXIÓN · ${formatNaturalDate(latestReflection.day).toUpperCase()}`}
-                    </span>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontFamily: 'var(--font-editorial)',
-                        fontSize: 18,
-                        lineHeight: 1.48,
-                        color: '#f4f1ea',
-                      }}
-                    >
-                      «{latestReflection.note}»
-                    </p>
-                    <footer style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <span style={{ fontSize: 12.5, color: '#9b9fa9' }}>
-                        Escrito por ti
-                        {latestReflection.linkedTerritory && TERRITORY_SHORT[latestReflection.linkedTerritory]
-                          ? `, ${TERRITORY_SHORT[latestReflection.linkedTerritory]}`
-                          : ''}
-                      </span>
-                      <Link href="/memoria?filtro=reflexiones" className={styles.habitualLink}>
-                        Ver todas →
-                      </Link>
-                    </footer>
-                  </blockquote>
-                </section>
-              </RevealBlock>
-            ) : null}
-
-            <ActiveChangesSummary life={data.life} />
-
-            {habitualWeek ? (
-              <RevealBlock delay={0.1} className={styles.habitualCard}>
-                <div className={styles.habitualHead}>
-                  <span className={styles.habitualEyebrow}>
-                    <Calendar size={14} aria-hidden="true" />
-                    Tu rutina
+                    {`Tu reflexión, ${formatNaturalDate(latestReflection.day)}`}
                   </span>
-                  {habitualWeek.described > 0 ? (
-                    <button
-                      type="button"
-                      className={styles.habitualLink}
-                      style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit' }}
-                      aria-expanded={showHabitualDetail}
-                      onClick={() => setShowHabitualDetail((open) => !open)}
-                    >
-                      {showHabitualDetail ? 'Ocultar distribución' : 'Consultar horas'}
-                    </button>
-                  ) : null}
-                </div>
-                <p style={{ margin: '2px 0 4px', fontSize: 16, fontWeight: 650, color: '#f4f1ea' }}>
-                  {habitualWeek.activityCount === 1
-                    ? '1 actividad reconocida'
-                    : `${habitualWeek.activityCount} actividades reconocidas`}
-                </p>
-                <p className={styles.habitualNote}>
-                  {habitualWeek.sampleNames.length > 0
-                    ? `${habitualWeek.sampleNames.join(', ')}${habitualWeek.activityCount > habitualWeek.sampleNames.length ? ' y otras actividades de tu rutina.' : '.'}`
-                    : 'Consulta cómo organizas tu semana cuando lo necesites.'}
-                </p>
-                {showHabitualDetail && habitualWeek.described > 0 ? (
-                  <>
-                    <div className={styles.habitualRow}>
-                      <strong className={styles.habitualBig}>{formatMinutes(habitualWeek.described)}</strong>
-                      <span className={styles.habitualDenom}>de 168 h descritas</span>
-                    </div>
-                    <div className={styles.habitualTrack} aria-hidden="true">
-                      {clockPct > 0 ? <i className={styles.habitualClock} style={{ width: `${clockPct}%` }} /> : null}
-                      {flexPct > 0 ? <i className={styles.habitualFlex} style={{ width: `${flexPct}%` }} /> : null}
-                    </div>
-                  </>
-                ) : null}
-                <Link href="/semana?vista=habitual" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
-                  Ver rutina habitual
-                </Link>
-              </RevealBlock>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontFamily: 'var(--font-editorial)',
+                      fontSize: 18,
+                      lineHeight: 1.48,
+                      color: 'var(--color-text, #f3f0ea)',
+                    }}
+                  >
+                    «{latestReflection.note}»
+                  </p>
+                  <footer style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary, #b8bac0)' }}>
+                      Escrito por ti
+                      {latestReflection.linkedTerritory && TERRITORY_SHORT[latestReflection.linkedTerritory]
+                        ? `, ${TERRITORY_SHORT[latestReflection.linkedTerritory]}`
+                        : ''}
+                    </span>
+                    <Link href="/memoria?filtro=reflexiones" className={styles.habitualLink}>
+                      Ver todas
+                    </Link>
+                  </footer>
+                </blockquote>
+              </section>
             ) : null}
 
             <DirectionSummary
@@ -475,39 +487,43 @@ export function MasterProfileScreen() {
               depth={data.depth}
             />
 
-            {!latestReflection ? (
-              <RevealBlock delay={0.14} className={styles.habitualCard}>
-                <div className={styles.habitualHead}>
-                  <span className={styles.habitualEyebrow}>
-                    <Clock size={14} aria-hidden="true" />
-                    Mi recorrido
-                  </span>
-                </div>
-                <p style={{ margin: '2px 0 4px', fontSize: 15.5, fontWeight: 650, color: '#f4f1ea' }}>
-                  Decisiones y experiencias
-                </p>
-                <p className={styles.habitualNote}>
-                  Vuelve a lo que has vivido, aprendido y decidido.
-                </p>
-                <Link href="/memoria" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
-                  Abrir Mi recorrido
-                </Link>
-              </RevealBlock>
+            <ActiveChangesSummary life={data.life} />
+
+            <section className={styles.habitualCard} aria-labelledby="mk-journey-heading">
+              <div className={styles.habitualHead}>
+                <h3 id="mk-journey-heading" className={styles.habitualEyebrow}>
+                  <Clock size={14} aria-hidden="true" />
+                  Mi recorrido
+                </h3>
+              </div>
+              <p className={styles.habitualNote}>
+                Consulta lo que has vivido, aprendido y decidido.
+              </p>
+              <Link href="/memoria" className={styles.habitualLink} style={{ marginTop: 4, display: 'inline-block' }}>
+                Abrir Mi recorrido
+              </Link>
+            </section>
+
+            {showEvolutionSection ? (
+              <ProfileEvolution
+                intelligence={data}
+                canWrite={canWrite}
+                hideSaveButton={saveCutVisibleInHero}
+                savingCut={savingCut}
+                onSaveCut={() => void handleSaveCut()}
+              />
             ) : null}
 
-          {showEvolutionSection ? (
-            <ProfileEvolution
-              intelligence={data}
-              canWrite={canWrite}
-              hideSaveButton={primary.kind === 'save-cut'}
-              savingCut={savingCut}
-              onSaveCut={() => void handleSaveCut()}
-            />
-          ) : null}
+            <details className={styles.matrixDisclosure}>
+              <summary className={styles.matrixSummary}>Human Mastery</summary>
+              <div className={styles.matrixBody}>
+                <HumanMasteryPortrait pillars={data.pillars} alignment={data.alignment} />
+              </div>
+            </details>
 
-          <ProfileMethodology alignment={data.alignment} depth={data.depth} />
-        </aside>
-      </div>
+            <ProfileMethodology alignment={data.alignment} depth={data.depth} />
+          </aside>
+        </div>
     </MemberPage>
   );
 }
