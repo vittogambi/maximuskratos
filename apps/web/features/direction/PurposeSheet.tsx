@@ -11,7 +11,6 @@ import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { useLeaveConfirm, useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
-import { RevealBlock } from '@/components/motion/MkMotion';
 import { PurposeEmblem } from './PurposeEmblem';
 import styles from './PurposeSheet.module.css';
 
@@ -334,8 +333,7 @@ export function PurposeSheet() {
               })}
             </nav>
 
-            <RevealBlock delay={0}>
-              <article className={styles.detailCard}>
+            <article className={styles.detailCard}>
                 <div className={styles.detailHero}>
                   <PurposeEmblem component={savedSelected.component} size={46} active={isWorked || editing} />
                   <p className={styles.detailPrompt}>{ORIGIN[savedSelected.origin]}</p>
@@ -525,7 +523,6 @@ export function PurposeSheet() {
                   </form>
                 )}
               </article>
-            </RevealBlock>
           </div>
         </MemberPage>
     );

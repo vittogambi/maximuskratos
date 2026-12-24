@@ -90,7 +90,7 @@ function ReviewLead({ view }: { view: InterventionPlanView }) {
   }
 
   const aside = !withoutBasis && missingCriterion && (view.review.code === 'CHECK' || view.review.code === 'EXPLORE')
-    ? 'Esa lectura usa la pregunta semanal. El resultado del plan aún no tiene criterio escrito.'
+    ? 'El resultado del plan todavía no tiene un criterio escrito.'
     : null;
   return (
     <>
@@ -123,7 +123,7 @@ const MEANINGS = [
 function ClosePanel({ territory, busy, closeNote, onCloseNote, onClose }: { territory: string; busy: boolean; closeNote: string; onCloseNote: (value: string) => void; onClose: () => void }) {
   return (
     <div className={styles.callout}>
-      <p>Tus prioridades pueden cambiar. Si decides cerrar este plan, puedes guardar lo que aprendiste y elegir otro cambio cuando quieras.</p>
+      <p>Puedes guardar lo que aprendiste y cerrar el plan. El historial se conserva.</p>
       <TextAreaField label="¿Qué aprendiste de este ciclo? (opcional)" rows={2} value={closeNote} onChange={(e) => onCloseNote(e.target.value)} />
       <div className={styles.actions}>
         <Button loading={busy} onClick={onClose}>Guardar aprendizaje y cerrar el plan</Button>

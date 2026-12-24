@@ -44,7 +44,7 @@ import { formatMinutes } from '@/lib/life/time';
 import type { TemplateResponse } from '@/lib/life/life-types';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { MkMotionProvider } from '@/components/motion/MkMotion';
 import { MemberPage } from '@/components/member/MemberPage';
 import styles from './MemoryScreen.module.css';
 
@@ -478,7 +478,7 @@ export function MemoryScreen() {
         ) : null}
 
         {isHistory && !isGlobalEmpty && timelineMonthGroups.length > 0 ? (
-          <RevealBlock delay={0.04} className={styles.section}>
+          <div className={styles.section}>
             {timelineMonthGroups.map((group) => (
               <div key={group.monthKey} style={{ display: 'grid', gap: 10 }}>
                 <p
@@ -520,17 +520,17 @@ export function MemoryScreen() {
                 {`Ver más de mi historia (${filteredTimeline.length - historyLimit} restantes)`}
               </Button>
             ) : null}
-          </RevealBlock>
+          </div>
         ) : null}
 
         {isEvolution && !isGlobalEmpty ? (
           <div className={styles.evolutionStack}>
             {hasRoutineSnapshots && routineSnapshots.length >= 2 ? (
-              <RevealBlock delay={0.04} className={styles.section}>
+              <div className={styles.section}>
                 <RoutineEvolutionDiff snapshots={routineSnapshots} />
-              </RevealBlock>
+              </div>
             ) : (
-              <RevealBlock delay={0.04} className={styles.section}>
+              <div className={styles.section}>
                 <div className={styles.storyRailCard}>
                   <div className={styles.storyRailMeta}>
                     <span className={styles.storyRailDot} aria-hidden="true" />
@@ -545,11 +545,11 @@ export function MemoryScreen() {
                     </p>
                   </div>
                 </div>
-              </RevealBlock>
+              </div>
             )}
 
             {hasDirectionHistory ? (
-              <RevealBlock delay={0.07} className={styles.section}>
+              <div className={styles.section}>
                 <div className={styles.sectionHead}>
                   <h2 className="mk-m-section-title">Dirección en el tiempo</h2>
                   <span className={styles.countPill}>{history.length}</span>
@@ -574,11 +574,11 @@ export function MemoryScreen() {
                     );
                   })}
                 </ul>
-              </RevealBlock>
+              </div>
             ) : null}
 
             {hasOutcomes ? (
-              <RevealBlock delay={0.1} className={styles.section}>
+              <div className={styles.section}>
                 <div className={styles.sectionHead}>
                   <h2 className="mk-m-section-title">Comprobaciones de resultados</h2>
                   <span className={styles.countPill}>{outcomeHistory.length}</span>
@@ -598,11 +598,11 @@ export function MemoryScreen() {
                     </li>
                   ))}
                 </ul>
-              </RevealBlock>
+              </div>
             ) : null}
 
             {hasRoutine && routineSummary ? (
-              <RevealBlock delay={0.12} className={styles.section}>
+              <div className={styles.section}>
                 <div className={styles.storyRailCard}>
                   <div className={styles.storyRailMeta}>
                     <span className={styles.storyRailDot} aria-hidden="true" />
@@ -623,13 +623,13 @@ export function MemoryScreen() {
                     </Link>
                   </div>
                 </div>
-              </RevealBlock>
+              </div>
             ) : null}
           </div>
         ) : null}
 
         {isHistory && data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
-          <RevealBlock delay={0.07} className={styles.section}>
+          <div className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className="mk-m-section-title">Cambios en marcha</h2>
               <span className={styles.countPill}>{data.plans.filter((p) => p.stage !== 'CLOSED').length}</span>
@@ -655,7 +655,7 @@ export function MemoryScreen() {
                   </li>
                 ))}
             </ul>
-          </RevealBlock>
+          </div>
         ) : null}
 
         {isGlobalEmpty && !documentsRequested ? (

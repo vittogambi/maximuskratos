@@ -34,7 +34,7 @@ import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
 import { cn } from '@/lib/utils/cn';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DirectionCompass } from '@/components/member/visuals/MasteryArt';
-import { MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
+import { MkMotionProvider } from '@/components/motion/MkMotion';
 import styles from './Direction.module.css';
 import { DirectionExplorationWizard } from './DirectionExplorationWizard';
 import { DirectionSynthesisContext } from './DirectionSynthesisContext';
@@ -246,7 +246,6 @@ function DirectionSaved({
 
       <div className={styles.overviewGrid}>
         <div className={styles.overviewMain}>
-          <RevealBlock delay={0}>
           <section className={styles.statementPanel} aria-label="Tu dirección actual">
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
               <DirectionCompass angleDeg={mode === 'EXPLORE' ? 18 : 0} />
@@ -298,7 +297,6 @@ function DirectionSaved({
               </p>
             </details>
           </section>
-          </RevealBlock>
 
           {explorationShowsOnOverview(exploration) ? (
             <section className={styles.panelSection} aria-labelledby="dir-exploration-resume">
