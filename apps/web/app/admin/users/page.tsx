@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { AdminEmailCell } from '@/features/admin/admin-email-cell';
 import { AdminFilterChip, AdminToolbar } from '@/features/admin/admin-toolbar';
 import { AdminPageHeader } from '@/features/admin/admin-page-header';
 import {
@@ -231,8 +232,8 @@ function AdminMembersInner() {
                   ) : (
                     items.map((member) => (
                       <tr key={member.id}>
-                        <td className="admin-table__email" data-label="Correo">
-                          {member.email.replace(/([.@])/g, '$1\u200b')}
+                        <td data-label="Correo">
+                          <AdminEmailCell email={member.email} />
                         </td>
                         <td className="admin-table__muted" data-label="Registro">
                           {formatAdminDate(member.createdAt)}

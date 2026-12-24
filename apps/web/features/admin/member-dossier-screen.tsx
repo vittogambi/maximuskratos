@@ -5,6 +5,8 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Badge, BottomSheet, Button, TextAreaField } from '@/components/ui';
+import { AdminEmailCell } from '@/features/admin/admin-email-cell';
+import { useUnsavedChanges } from '@/features/admin/unsaved-changes';
 import {
   createMemberNote,
   fetchMemberLife,
@@ -120,6 +122,22 @@ export function MemberDossierScreen() {
   const [resetSending, setResetSending] = useState(false);
   const [resetResult, setResetResult] = useState<AdminPasswordResetResult | null>(null);
   const [resetError, setResetError] = useState('');
+  const { register } = useUnsavedChanges();
+
+  useEffect(() => {
+    register({
+      isDirty: () => noteDraft.trim().length > 0,
+      save: async () => {
+        const token = getAccessToken();
+        const trimmed = noteDraft.trim();
+        if (!token || !trimmed) return;
+        await createMemberNote(token, userId, trimmed);
+        setNoteDraft('');
+      },
+      discard: () => setNoteDraft(''),
+    });
+    return () => register(null);
+  }, [noteDraft, register, userId]);
 
   const selectTab = useCallback(
     (nextTab: DossierTab) => {
@@ -316,9 +334,18 @@ export function MemberDossierScreen() {
             <ArrowLeft size={16} aria-hidden="true" />
             <span>Volver a Miembros</span>
           </Link>
-          <h1 className="admin-page-header__title" style={{ margin: '4px 0 0' }}>
-            {account?.email ?? (overviewLoading ? 'Cargando ficha…' : 'Ficha de miembro')}
-          </h1>
+          <div style={{ marginTop: 6 }}>
+            {account ? (
+              <AdminEmailCell email={account.email} />
+            ) : (
+              <h1 className="admin-page-header__title" style={{ margin: 0 }}>
+                {overviewLoading ? 'Cargando ficha…' : 'Ficha de miembro'}
+              </h1>
+            )}
+            {account ? (
+              <h1 className="sr-only">{account.email}</h1>
+            ) : null}
+          </div>
           {account ? (
             <div className={styles.metaRow}>
               <Badge variant={isOperatorAccount ? 'admin' : 'user'}>
@@ -695,6 +722,9 @@ export function MemberDossierScreen() {
                   maxLength={2000}
                   rows={3}
                 />
+                {noteDraft.length >= 1400 ? (
+                  <p className={styles.charCount}>{noteDraft.length} / 2000</p>
+                ) : null}
                 {noteSaveError ? (
                   <p className="admin-alert admin-alert--error" role="alert" style={{ margin: 0 }}>
                     {noteSaveError}
@@ -735,13 +765,19 @@ export function MemberDossierScreen() {
                 <p className={styles.noteMeta}>Todavía no hay notas internas para esta cuenta.</p>
               ) : notes ? (
                 <>
-                  <ul className={styles.listClean}>
+                  <ul className={styles.noteTimeline}>
                     {notes.items.map((note) => (
-                      <li key={note.id} className={styles.listItem}>
+                      <li key={note.id} className={styles.noteEntry}>
+                        <div className={styles.noteEntryHead}>
+                          <span className={styles.noteAuthor}>
+                            <span className={`${styles.avatar} ${styles.avatarSm}`} aria-hidden="true">
+                              {note.author.email.slice(0, 2).toUpperCase()}
+                            </span>
+                            <span>{note.author.email}</span>
+                          </span>
+                          <span className={styles.noteMeta}>{formatAdminDateTime(note.createdAt)}</span>
+                        </div>
                         <p className={styles.noteBody}>{note.body}</p>
-                        <p className={styles.noteMeta}>
-                          {note.author.email} · {formatAdminDateTime(note.createdAt)}
-                        </p>
                       </li>
                     ))}
                   </ul>
@@ -773,7 +809,7 @@ export function MemberDossierScreen() {
               <div>
                 <h2 className="admin-card__title">Recuperación de acceso</h2>
                 <p className="admin-card__subtitle">
-                  Envía un enlace seguro al correo del miembro. Nunca cambia la contraseña actual hasta que la persona complete el proceso.
+                  Envía un enlace para que el miembro pueda crear una nueva contraseña.
                 </p>
               </div>
             </div>

@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { AdminEmailCell, humanizeLeadSource } from '@/features/admin/admin-email-cell';
 import { AdminKpiCard } from '@/features/admin/admin-kpi-card';
-import { AdminPageHeader, AdminStatusBadge } from '@/features/admin/admin-page-header';
+import { AdminPageHeader } from '@/features/admin/admin-page-header';
 import {
   fetchAdminLeadsPage,
   fetchAdminMembers,
@@ -14,7 +16,6 @@ import {
 } from '@/features/admin/admin-ops-api';
 import { AppIcon } from '@/components/app-icon';
 import { Badge, Button, ButtonLink } from '@/components/ui';
-import { getApiBaseUrl } from '@/lib/api';
 import { formatAdminDate, formatRelativeAdmin } from '@/lib/admin-format';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import styles from '@/features/admin/admin.module.css';
@@ -22,13 +23,18 @@ import opsStyles from '@/features/admin/admin-dossier.module.css';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
+function pctLabel(numerator: number, denominator: number): string {
+  if (denominator <= 0) return 'Sin miembros aún';
+  const pct = Math.round((numerator / denominator) * 100);
+  return `${pct}% de ${denominator}`;
+}
+
 export default function AdminDashboardPage() {
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
   const [stats, setStats] = useState<AdminOperationalStats | null>(null);
   const [recentMembers, setRecentMembers] = useState<AdminMemberListItem[]>([]);
   const [recentLeads, setRecentLeads] = useState<AdminLeadItem[]>([]);
-  const [apiOnline, setApiOnline] = useState(false);
 
   const load = useCallback(() => {
     const token = getAccessToken();
@@ -45,15 +51,11 @@ export default function AdminDashboardPage() {
       fetchAdminStats(token, ctrl.signal),
       fetchAdminMembers(token, { page: 1, pageSize: 6, sort: 'createdAt', dir: 'desc' }, ctrl.signal),
       fetchAdminLeadsPage(token, { page: 1, pageSize: 5, sort: 'createdAt', dir: 'desc' }, ctrl.signal),
-      fetch(`${getApiBaseUrl()}/health`, { signal: ctrl.signal })
-        .then((r) => r.ok)
-        .catch(() => false),
     ])
-      .then(([statsData, membersData, leadsData, healthOk]) => {
+      .then(([statsData, membersData, leadsData]) => {
         setStats(statsData);
         setRecentMembers(membersData.items);
         setRecentLeads(leadsData.items);
-        setApiOnline(healthOk);
         setState('ready');
       })
       .catch((e) => {
@@ -72,13 +74,10 @@ export default function AdminDashboardPage() {
   if (state === 'loading') {
     return (
       <div className="admin-dashboard" aria-busy="true">
-        <AdminPageHeader
-          title="Resumen"
-          description="Estado operativo de miembros, alertas y contactos."
-        />
-        <section className="admin-kpi-grid" aria-label="Cargando indicadores">
+        <AdminPageHeader title="Resumen" />
+        <section className={opsStyles.kpiGrid} aria-label="Cargando indicadores">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={opsStyles.skeletonCard} aria-hidden="true" />
+            <div key={i} className={opsStyles.skeletonCard} style={{ height: 122 }} aria-hidden="true" />
           ))}
         </section>
       </div>
@@ -88,10 +87,7 @@ export default function AdminDashboardPage() {
   if (state === 'error') {
     return (
       <div className="admin-dashboard">
-        <AdminPageHeader
-          title="Resumen"
-          description="Estado operativo de miembros, alertas y contactos."
-        />
+        <AdminPageHeader title="Resumen" />
         <div className="admin-card" role="alert">
           <div className="admin-card__header">
             <div>
@@ -110,26 +106,24 @@ export default function AdminDashboardPage() {
   const membersTotal = stats?.members.total ?? 0;
   const membersLast7d = stats?.members.last7Days ?? 0;
   const withFoundation = stats?.members.withFoundation ?? 0;
+  const pendingFoundation = Math.max(0, membersTotal - withFoundation);
   const withActivePlans = stats?.members.withActivePlans ?? 0;
-  const alertsPending = stats?.alerts.pending ?? 0;
+  const alertsTotal = stats?.alerts.pending ?? 0;
   const leadsTotal = stats?.leads.total ?? 0;
 
   return (
     <div className="admin-dashboard">
-      <AdminPageHeader
-        title="Resumen"
-        description="Estado operativo de miembros, alertas y contactos."
-        actions={<AdminStatusBadge online={apiOnline} />}
-      />
+      <AdminPageHeader title="Resumen" />
 
-      <section className="admin-kpi-grid" aria-label="Indicadores operativos">
+      <section className={opsStyles.kpiGrid} aria-label="Indicadores operativos">
         <Link href="/admin/users" className={opsStyles.kpiLink}>
           <AdminKpiCard
             icon="users"
             label="Miembros"
             value={membersTotal}
             trend={membersLast7d}
-            hint="Cuentas de miembros (excluye operadores)"
+            context={membersLast7d === 0 ? 'Sin altas en 7 días' : undefined}
+            tone="neutral"
           />
         </Link>
         <Link href="/admin/users?foundation=confirmed" className={opsStyles.kpiLink}>
@@ -137,7 +131,8 @@ export default function AdminDashboardPage() {
             icon="user-check"
             label="Fundación completada"
             value={withFoundation}
-            hint={`De ${membersTotal} miembros`}
+            context={pctLabel(withFoundation, membersTotal)}
+            tone="success"
           />
         </Link>
         <Link href="/admin/users?plans=active" className={opsStyles.kpiLink}>
@@ -145,15 +140,17 @@ export default function AdminDashboardPage() {
             icon="activity"
             label="Con planes activos"
             value={withActivePlans}
-            hint={`De ${membersTotal} miembros`}
+            context={pctLabel(withActivePlans, membersTotal)}
+            tone="gold"
           />
         </Link>
         <Link href="/admin/alertas" className={opsStyles.kpiLink}>
           <AdminKpiCard
             icon="shield"
             label="Alertas registradas"
-            value={alertsPending}
-            hint="Avisos de seguimiento de cuestionario"
+            value={alertsTotal}
+            context={alertsTotal === 0 ? 'Sin alertas' : 'Seguimiento de cuestionario'}
+            tone={alertsTotal > 0 ? 'alert' : 'neutral'}
           />
         </Link>
       </section>
@@ -163,10 +160,7 @@ export default function AdminDashboardPage() {
           <section className="admin-card">
             <div className="admin-card__header">
               <div>
-                <h2 className="admin-card__title">Últimos miembros registrados</h2>
-                <p className="admin-card__subtitle">
-                  Cuentas recientes con estado de Fundación y planes activos
-                </p>
+                <h2 className="admin-card__title">Últimos miembros</h2>
               </div>
               <ButtonLink href="/admin/users" variant="ghost">
                 Ver todos
@@ -177,9 +171,9 @@ export default function AdminDashboardPage() {
               <table className={`admin-table ${styles.mobileTable}`}>
                 <thead>
                   <tr>
-                    <th>Correo</th>
+                    <th>Miembro</th>
                     <th>Fundación</th>
-                    <th>Planes activos</th>
+                    <th>Planes</th>
                     <th>Registro</th>
                     <th>Ficha</th>
                   </tr>
@@ -187,15 +181,15 @@ export default function AdminDashboardPage() {
                 <tbody>
                   {recentMembers.map((member) => (
                     <tr key={member.id}>
-                      <td className="admin-table__email" data-label="Correo">
-                        {member.email.replace(/([.@])/g, '$1\u200b')}
+                      <td data-label="Miembro">
+                        <AdminEmailCell email={member.email} />
                       </td>
                       <td data-label="Fundación">
                         <Badge variant={member.foundationConfirmed ? 'success' : 'muted'}>
                           {member.foundationConfirmed ? 'Completada' : 'Pendiente'}
                         </Badge>
                       </td>
-                      <td className="admin-table__muted" data-label="Planes activos">
+                      <td className="admin-table__muted" data-label="Planes">
                         {member.activePlansCount}
                       </td>
                       <td className="admin-table__muted" data-label="Registro">
@@ -225,7 +219,9 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="admin-card__title">Últimos contactos</h2>
                 <p className="admin-card__subtitle">
-                  {leadsTotal} contactos recibidos desde el sitio público
+                  {leadsTotal === 1
+                    ? '1 contacto recibido'
+                    : `${leadsTotal} contactos recibidos`}
                 </p>
               </div>
               <ButtonLink href="/admin/leads" variant="ghost">
@@ -246,12 +242,11 @@ export default function AdminDashboardPage() {
                 <tbody>
                   {recentLeads.map((lead) => (
                     <tr key={lead.id}>
-                      <td className="admin-table__primary" data-label="Contacto">
-                        <span className="admin-table__name">{lead.name ?? 'Sin nombre'}</span>
-                        <span className="admin-table__meta">{lead.email}</span>
+                      <td data-label="Contacto">
+                        <AdminEmailCell email={lead.email} name={lead.name} />
                       </td>
                       <td data-label="Origen">
-                        <Badge variant="muted">{lead.source ?? 'contacto'}</Badge>
+                        <Badge variant="muted">{humanizeLeadSource(lead.source)}</Badge>
                       </td>
                       <td className="admin-table__truncate" data-label="Mensaje">
                         {lead.message ?? '—'}
@@ -276,17 +271,49 @@ export default function AdminDashboardPage() {
 
         <aside className="admin-dashboard__rail">
           <section className="admin-card">
-            <h2 className="admin-card__title">Accesos frecuentes</h2>
-            <div className={opsStyles.sectionStack} style={{ marginTop: 12 }}>
-              <ButtonLink href="/admin/users?foundation=pending" variant="secondary" block>
-                Miembros con Fundación pendiente
-              </ButtonLink>
-              <ButtonLink href="/admin/alertas" variant="secondary" block>
-                Revisar alertas
-              </ButtonLink>
-              <ButtonLink href="/admin/planes" variant="ghost" block>
-                Catálogo de membresías
-              </ButtonLink>
+            <div className="admin-card__header">
+              <h2 className="admin-card__title">Accesos rápidos</h2>
+            </div>
+            <div className={opsStyles.quickList}>
+              <Link href="/admin/users?foundation=pending" className={opsStyles.quickRow}>
+                <span className={opsStyles.quickLeft}>
+                  <AppIcon name="users" size={16} />
+                  <span>Fundación pendiente</span>
+                </span>
+                <span className={opsStyles.quickRight}>
+                  <span>{pendingFoundation}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </span>
+              </Link>
+              <Link href="/admin/alertas" className={opsStyles.quickRow}>
+                <span className={opsStyles.quickLeft}>
+                  <AppIcon name="shield" size={16} />
+                  <span>Revisar alertas</span>
+                </span>
+                <span className={opsStyles.quickRight}>
+                  <span>{alertsTotal}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </span>
+              </Link>
+              <Link href="/admin/leads" className={opsStyles.quickRow}>
+                <span className={opsStyles.quickLeft}>
+                  <AppIcon name="mail" size={16} />
+                  <span>Contactos</span>
+                </span>
+                <span className={opsStyles.quickRight}>
+                  <span>{leadsTotal}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </span>
+              </Link>
+              <Link href="/admin/planes" className={opsStyles.quickRow}>
+                <span className={opsStyles.quickLeft}>
+                  <AppIcon name="layout-grid" size={16} />
+                  <span>Catálogo de membresías</span>
+                </span>
+                <span className={opsStyles.quickRight}>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </span>
+              </Link>
             </div>
           </section>
         </aside>

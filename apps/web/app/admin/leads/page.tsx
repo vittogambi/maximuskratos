@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AdminEmailCell, humanizeLeadSource } from '@/features/admin/admin-email-cell';
 import { AdminFilterChip, AdminToolbar } from '@/features/admin/admin-toolbar';
 import { AdminPageHeader } from '@/features/admin/admin-page-header';
 import {
@@ -187,12 +188,11 @@ export default function AdminLeadsPage() {
                   ) : (
                     items.map((lead) => (
                       <tr key={lead.id}>
-                        <td className="admin-table__primary" data-label="Contacto">
-                          <span className="admin-table__name">{lead.name ?? 'Sin nombre'}</span>
-                          <span className="admin-table__meta">{lead.email}</span>
+                        <td data-label="Contacto">
+                          <AdminEmailCell email={lead.email} name={lead.name} />
                         </td>
                         <td data-label="Origen">
-                          <Badge variant="muted">{lead.source ?? 'contacto'}</Badge>
+                          <Badge variant="muted">{humanizeLeadSource(lead.source)}</Badge>
                         </td>
                         <td className="admin-table__truncate" data-label="Mensaje">
                           {lead.message ?? '—'}
