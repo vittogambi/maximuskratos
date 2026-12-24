@@ -14,6 +14,7 @@ import {
 } from '@/lib/journey-api';
 import { MemberPage } from '@/components/member/MemberPage';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { savedDateLabel } from '@/lib/direction-ui';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { TextAreaField } from '@/components/ui/Field';
 import styles from './TerritoryReevaluation.module.css';
@@ -182,16 +183,21 @@ export function TerritoryReevaluation() {
               Actualiza solo las preguntas de un ámbito sin repetir todo el cuestionario. Puedes guardar un borrador y retomarlo después.
             </p>
           </div>
-          <ChoiceGroup value={territory} onValueChange={setTerritory} aria-label="Ámbito a revisar">
+          <ChoiceGroup
+            value={territory}
+            onValueChange={(next) => {
+              setTerritory(next);
+              void load(next);
+            }}
+            aria-label="Ámbito a revisar"
+          >
             {TERRITORIES.map((item) => (
               <ChoiceOption key={item.id} value={item.id} title={item.title} />
             ))}
           </ChoiceGroup>
           <div className={styles.actions}>
-            <Button variant="primary" disabled={!territory} loading={busy} onClick={() => territory && void load(territory)}>
-              Ver este ámbito
-            </Button>
             <ButtonLink variant="secondary" href="/perfil">Volver al perfil</ButtonLink>
+            <ButtonLink variant="ghost" href="/memoria">Ver Mi recorrido</ButtonLink>
           </div>
           {error ? <p className={styles.alert} role="alert">{error}</p> : null}
         </section>
@@ -215,8 +221,18 @@ export function TerritoryReevaluation() {
             </div>
 
             <p className={styles.body}>
-              La lectura vigente no cambia al guardar el borrador. Cambia solo cuando guardas tu evolución, y la respuesta anterior queda en el historial.
+              Puedes volver a explorar este ámbito. Las respuestas anteriores se conservan. El borrador no cambia la lectura vigente hasta que guardes tu evolución.
             </p>
+            {view.latestCut?.createdAt ? (
+              <p className={styles.body}>Última actualización de este ámbito: {savedDateLabel(view.latestCut.createdAt)}.</p>
+            ) : (
+              <p className={styles.body}>Todavía no hay una actualización guardada de este ámbito.</p>
+            )}
+            {view.draft ? (
+              <p className={styles.body}>Tienes un borrador en curso. Puedes retomarlo aquí.</p>
+            ) : (
+              <p className={styles.body}>Al guardar una respuesta se abre un borrador. Consultar este ámbito no crea una reevaluación nueva.</p>
+            )}
             {view.canApplyToQuestionnaire === false ? (
               <div className={styles.notice} role="note">
                 <AlertCircle size={16} aria-hidden />
