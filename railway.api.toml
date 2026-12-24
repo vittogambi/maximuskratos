@@ -1,6 +1,12 @@
-# API service only — in Railway: Settings → Config file path = railway.api.toml
-# Or rely on default railpack.json at repo root.
+# API service only. In Railway: Settings → Config file path = railway.api.toml
+# Migrations run once via a release command, not on every replica start.
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "npm ci && npm run db:generate && npm run build -w @mk/database && npm run build -w @mk/matrix-engine && npm run build -w @mk/experience-engine && npm run build -w @mk/ikigai-engine && npm run build -w @mk/api"
 
 [deploy]
-startCommand = "npm run start:api"
-healthcheckPath = "/health"
+startCommand = "npm run start -w @mk/api"
+healthcheckPath = "/api/v1/health/live"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"

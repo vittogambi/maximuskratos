@@ -1,5 +1,12 @@
-# Web service only — in Railway: Settings → Config file path = railway.web.toml
+# Web service only. In Railway: Settings → Config file path = railway.web.toml
+# NEXT_PUBLIC_* must be present at build time.
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "npm ci && npm run build -w @mk/web"
 
 [deploy]
 startCommand = "npm run start -w @mk/web"
 healthcheckPath = "/login"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"

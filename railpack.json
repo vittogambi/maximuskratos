@@ -3,7 +3,7 @@
   "steps": {
     "build": {
       "commands": [
-        "npm install",
+        "npm ci",
         "npm run db:generate",
         "npm run build -w @mk/database",
         "npm run build -w @mk/matrix-engine",
@@ -14,6 +14,6 @@
     }
   },
   "deploy": {
-    "startCommand": "npm run start:api"
+    "startCommand": "npm run start -w @mk/api"
   }
 }
