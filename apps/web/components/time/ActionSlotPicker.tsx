@@ -25,6 +25,24 @@ const PERIOD_LABEL: Record<SlotPeriod, string> = {
 
 const INITIAL_SLOTS_PER_PERIOD = 6;
 
+function santiagoNowMinutes(): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Santiago',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date());
+    const hh = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+    const mm = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+    if (Number.isFinite(hh) && Number.isFinite(mm)) return hh * 60 + mm;
+  } catch {
+    // Fallback to local clock if Intl timezone fails
+  }
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
 export function ActionSlotPicker({
   activityName,
   durationMinutes,
@@ -47,6 +65,7 @@ export function ActionSlotPicker({
   allowFlexible?: boolean;
 }) {
   const duration = Math.max(5, Math.round(durationMinutes || 20));
+  const nowMin = useMemo(() => santiagoNowMinutes(), []);
 
   const days = useMemo(
     () =>
@@ -54,10 +73,11 @@ export function ActionSlotPicker({
         activities,
         weekStart,
         todayIso,
+        nowMinutes: nowMin,
         durationMinutes: duration,
         existingPlacements,
       }),
-    [activities, weekStart, todayIso, duration, existingPlacements],
+    [activities, weekStart, todayIso, nowMin, duration, existingPlacements],
   );
 
   const initialDay = useMemo(() => {

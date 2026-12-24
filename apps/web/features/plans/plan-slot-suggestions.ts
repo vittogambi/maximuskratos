@@ -78,6 +78,7 @@ export function computeDaySlotAvailability(input: {
   activities: Activity[];
   weekStart: string;
   todayIso: string;
+  nowMinutes?: number | null;
   durationMinutes: number;
   existingPlacements?: ExistingSlotBlock[];
   stepMinutes?: number;
@@ -95,6 +96,11 @@ export function computeDaySlotAvailability(input: {
   for (let day = 1; day <= 7; day++) {
     const dayIso = isoFromWeekday(input.weekStart, day);
     const isPast = dayIso < input.todayIso;
+    const isToday = dayIso === input.todayIso;
+    const minTodayStart =
+      isToday && typeof input.nowMinutes === 'number' && Number.isFinite(input.nowMinutes)
+        ? Math.ceil((input.nowMinutes + 5) / step) * step
+        : windowStart;
     const slice = projection.days[day - 1];
 
     const busyBlocks: BusyInterval[] = (slice?.clock ?? [])
@@ -121,7 +127,8 @@ export function computeDaySlotAvailability(input: {
 
     const slots: AvailableSlot[] = [];
     if (!isPast) {
-      for (let cursor = windowStart; cursor + duration <= windowEnd; cursor += step) {
+      const startCursor = Math.max(windowStart, minTodayStart);
+      for (let cursor = startCursor; cursor + duration <= windowEnd; cursor += step) {
         const end = cursor + duration;
         const overlaps = busyBlocks.some((seg) => cursor < seg.end && end > seg.start);
         if (!overlaps) {

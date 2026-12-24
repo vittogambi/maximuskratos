@@ -31,6 +31,19 @@ export type DayContextBlock = {
 
 const QUICK_STARTS = ['07:00', '18:00', '19:00', '20:00'];
 
+function computeOpenStarts(blocks: DayContextBlock[], durationMinutes: number): string[] {
+  const dur = Math.max(15, Math.round(durationMinutes || 30));
+  const slots: string[] = [];
+  for (let cursor = 7 * 60; cursor + dur <= 21 * 60 + 30; cursor += 30) {
+    const end = cursor + dur;
+    const overlaps = blocks.some((b) => cursor < b.endMin && end > b.startMin);
+    if (!overlaps) {
+      slots.push(`${String(Math.floor(cursor / 60)).padStart(2, '0')}:${String(cursor % 60).padStart(2, '0')}`);
+    }
+  }
+  return slots;
+}
+
 export function SessionEditor({
   session,
   weekStart,
@@ -322,7 +335,7 @@ export function SessionEditor({
             </div>
           ) : null}
 
-          {/* 3. Quick starts + On-demand Exact Hour & Day Disclosure Rows */}
+          {/* 3. Open-slot suggestions (SimpleHora pattern) + On-demand Exact Hour */}
           {!withHour ? (
             <Button
               variant="secondary"
@@ -334,42 +347,50 @@ export function SessionEditor({
             >
               Elegir hora
             </Button>
-          ) : (
-            <div style={{ display: 'grid', gap: '10px' }}>
-              <div className={styles.quickHours} style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="group" aria-label="Horas habituales">
-                {QUICK_STARTS.map((preset) => (
+          ) : (() => {
+            const blocks = dayBlocksFor ? dayBlocksFor(day) : [];
+            const openStarts = computeOpenStarts(blocks, session?.minutes ?? 30);
+            const shownStarts = openStarts.length > 0 ? openStarts.slice(0, 8) : QUICK_STARTS;
+            return (
+              <div style={{ display: 'grid', gap: '10px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                  {openStarts.length > 0 ? 'Horarios sugeridos sin bloques conocidos' : 'Horas habituales'}
+                </span>
+                <div className={styles.quickHours} style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="group" aria-label="Horarios sugeridos">
+                  {shownStarts.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={start === preset ? styles.quickHourBtnOn : styles.quickHourBtn}
+                      aria-pressed={start === preset}
+                      onClick={() => setStart(preset)}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.editorDayRow}>
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '13.5px' }}>Hora exacta</strong>
+                    <span style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>{start}</span>
+                  </div>
                   <button
-                    key={preset}
                     type="button"
-                    className={start === preset ? styles.quickHourBtnOn : styles.quickHourBtn}
-                    aria-pressed={start === preset}
-                    onClick={() => setStart(preset)}
+                    className={styles.editorLinkBtn}
+                    aria-expanded={hourPickerOpen}
+                    onClick={() => setHourPickerOpen((open) => !open)}
                   >
-                    {preset}
+                    {hourPickerOpen ? 'Ocultar' : 'Otra hora'}
                   </button>
-                ))}
-              </div>
-              <div className={styles.editorDayRow}>
-                <div>
-                  <strong style={{ display: 'block', fontSize: '13.5px' }}>Hora exacta</strong>
-                  <span style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>{start}</span>
                 </div>
-                <button
-                  type="button"
-                  className={styles.editorLinkBtn}
-                  aria-expanded={hourPickerOpen}
-                  onClick={() => setHourPickerOpen((open) => !open)}
-                >
-                  {hourPickerOpen ? 'Ocultar' : 'Cambiar'}
-                </button>
+                <CollapseMotion open={hourPickerOpen}>
+                  <div style={{ paddingTop: '4px' }}>
+                    <ClockField label="Hora de inicio" value={start} onChange={setStart} />
+                  </div>
+                </CollapseMotion>
               </div>
-              <CollapseMotion open={hourPickerOpen}>
-                <div style={{ paddingTop: '4px' }}>
-                  <ClockField label="Hora de inicio" value={start} onChange={setStart} />
-                </div>
-              </CollapseMotion>
-            </div>
-          )}
+            );
+          })()}
 
           {/* 4. Contextual Day Selector (on-demand disclosure) */}
           <div style={{ display: 'grid', gap: '8px' }}>
