@@ -1196,12 +1196,12 @@ export function LifeHome({
                 <SlidersHorizontal size={17} aria-hidden="true" />
                 <span>Añadir a mi rutina</span>
               </Button>
-              {draftPlan ? (
+              {draftPlan && !isToday ? (
                 <ButtonLink variant="secondary" size="lg" block href={draftPlan.href}>
                   <Target size={17} aria-hidden="true" />
                   <span>Continuar diseño</span>
                 </ButtonLink>
-              ) : !leadPlan ? (
+              ) : !leadPlan && !draftPlan ? (
                 <ButtonLink variant="secondary" size="lg" block href="/disenar">
                   <Target size={17} aria-hidden="true" />
                   <span>Diseñar un cambio</span>
@@ -1219,7 +1219,7 @@ export function LifeHome({
               )}
             </div>
           )}
-          {!isFuture && !todayReflection && (draftPlan || !leadPlan) ? (
+          {!isFuture && !todayReflection && !leadPlan && !draftPlan ? (
             <Button variant="ghost" onClick={() => setReflectionOpen(true)}>
               <BookOpen size={17} aria-hidden="true" />
               <span>Escribir reflexión</span>
