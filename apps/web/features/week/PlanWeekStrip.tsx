@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, Check, Plus, X } from 'lucide-react';
+import { Calendar, Check, ChevronDown, ChevronUp, Clock, Plus, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { Button, ButtonLink } from '@/components/ui/Button';
-import { DAY_LABEL, DAY_SHORT } from '@/lib/life/model';
+import { Button } from '@/components/ui/Button';
+import { ActionSlotPicker, type SlotSelection } from '@/components/time/ActionSlotPicker';
+import { DAY_LABEL, DAY_SHORT, type Activity } from '@/lib/life/model';
 import { journeyCalendar, saveRecord, type CalendarPayload } from '@/lib/journey-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { isoFromWeekday, mondayOf } from '@/lib/life/life-week';
@@ -29,10 +30,16 @@ function slotLabel(slot: PlanPlacement): string {
   return `${day} (flexible)`;
 }
 
+type EditingTarget = {
+  action: PlanPlacementsActionDto;
+  placementId: string | null;
+};
+
 export function PlanWeekStrip({
   token,
   weekStart,
   todayIso,
+  activities = [],
   planFilterId,
   onSelectPlan,
   onClearPlan,
@@ -41,6 +48,7 @@ export function PlanWeekStrip({
   token: string;
   weekStart: string;
   todayIso: string;
+  activities?: Activity[];
   planFilterId: string | null;
   onSelectPlan: (planId: string) => void;
   onClearPlan: () => void;
@@ -51,9 +59,9 @@ export function PlanWeekStrip({
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [editingAction, setEditingAction] = useState<PlanPlacementsActionDto | null>(null);
-  const [newDay, setNewDay] = useState<number>(1);
-  const [newStart, setNewStart] = useState<string>('18:30');
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState<EditingTarget | null>(null);
+  const [slotValue, setSlotValue] = useState<SlotSelection>(null);
 
   const reload = useCallback(async () => {
     if (!token || !weekStart) return;
@@ -74,6 +82,25 @@ export function PlanWeekStrip({
     void reload();
   }, [reload]);
 
+  const otherPlacements = useMemo(() => {
+    if (!data || !editing) return [];
+    const list: Array<{ day: number; start: string; durationMinutes?: number; label?: string }> = [];
+    for (const action of data.actions) {
+      const slots = data.placementsByActionId[action.actionId] ?? [];
+      for (const slot of slots) {
+        if (editing.placementId && slot.id === editing.placementId) continue;
+        if (slot.time.kind !== 'AT') continue;
+        list.push({
+          day: slot.day,
+          start: slot.time.start,
+          durationMinutes: action.minutesPerOccasion ?? 20,
+          label: briefActionTitle(action.title),
+        });
+      }
+    }
+    return list;
+  }, [data, editing]);
+
   if (!data && !loading) return null;
 
   if (planFilterId && data?.planNotFound) {
@@ -92,7 +119,6 @@ export function PlanWeekStrip({
     );
   }
 
-  // Unfiltered mode: show subtle 1-tap plan filter chips if user has active plans
   if (!planFilterId) {
     const activePlans = data?.plans ?? [];
     if (activePlans.length === 0) return null;
@@ -121,31 +147,54 @@ export function PlanWeekStrip({
   const totalScheduled = actions.reduce((sum, a) => sum + Math.max(1, a.occasionsPerWeek), 0);
   const doneCount = records.filter((r) => r.status === 'DONE').length;
   const partialCount = records.filter((r) => r.status === 'PARTIAL').length;
-  const recordedOther = records.filter((r) => r.status !== 'DONE' && r.status !== 'PARTIAL').length;
-  const unrecordedCount = Math.max(0, totalScheduled - doneCount - partialCount - recordedOther);
   const canRecordToday = todayIso >= weekStart && todayIso <= isoFromWeekday(weekStart, 7);
   const currentWeek = weekStart === mondayOf(todayIso);
+  const visibleActions = expanded || actions.length <= 1 ? actions : actions.slice(0, 1);
 
-  async function handleAddPlacement(action: PlanPlacementsActionDto) {
-    if (!data || weekStart !== mondayOf(todayIso)) return;
+  function openAddSlot(action: PlanPlacementsActionDto) {
+    setEditing({ action, placementId: null });
+    setSlotValue(null);
+  }
+
+  function openEditSlot(action: PlanPlacementsActionDto, slot: PlanPlacement) {
+    setEditing({ action, placementId: slot.id });
+    setSlotValue(slot.time.kind === 'AT' ? { day: slot.day, start: slot.time.start } : null);
+  }
+
+  async function handleSaveSlot() {
+    if (!data || !editing || weekStart !== mondayOf(todayIso)) return;
+    const { action, placementId } = editing;
     setFeedback(null);
     const current = data.placementsByActionId[action.actionId] ?? [];
-    if (current.length >= action.occasionsPerWeek) {
+
+    if (!slotValue) {
+      if (placementId) {
+        await handleRemovePlacement(action, placementId);
+      }
+      setEditing(null);
+      return;
+    }
+
+    const base = placementId ? current.filter((p) => p.id !== placementId) : current;
+    if (!placementId && base.length >= action.occasionsPerWeek) {
       setFeedback('Esta acción ya tiene todas sus sesiones ubicadas.');
       return;
     }
-    const sameSlot = current.some((slot) => slot.day === newDay && slot.time.kind === 'AT' && slot.time.start === newStart);
-    if (sameSlot) {
-      setFeedback('Esa sesión ya está ubicada.');
+    const duplicate = base.some(
+      (slot) => slot.day === slotValue.day && slot.time.kind === 'AT' && slot.time.start === slotValue.start,
+    );
+    if (duplicate) {
+      setFeedback('Ya tienes esa sesión en ese mismo horario.');
       return;
     }
+
     setBusyId(action.actionId);
     const next: PlanPlacement[] = [
-      ...current,
+      ...base,
       {
-        id: `pl-${action.actionId.slice(0, 8)}-${Date.now().toString(36)}`,
-        day: newDay,
-        time: { kind: 'AT', start: newStart },
+        id: placementId ?? `pl-${action.actionId.slice(0, 8)}-${Date.now().toString(36)}`,
+        day: slotValue.day,
+        time: { kind: 'AT', start: slotValue.start },
       },
     ];
     const res = await savePlanPlacements(token, weekStart, {
@@ -158,8 +207,8 @@ export function PlanWeekStrip({
       setFeedback(res.message ?? 'No pudimos guardar el horario.');
       return;
     }
-    setEditingAction(null);
-    setFeedback(`Sesión ubicada el ${DAY_LABEL[newDay].toLowerCase()} a las ${newStart}.`);
+    setEditing(null);
+    setFeedback(`Sesión agendada para ${DAY_LABEL[slotValue.day].toLowerCase()} a las ${slotValue.start}.`);
     await reload();
     onChanged?.();
   }
@@ -177,9 +226,11 @@ export function PlanWeekStrip({
     });
     setBusyId(null);
     if (!res.ok) {
-      setFeedback(res.message ?? 'No pudimos quitar la ubicación.');
+      setFeedback(res.message ?? 'No pudimos quitar el horario.');
       return;
     }
+    setEditing(null);
+    setFeedback('Horario quitado. La acción queda flexible para esta semana.');
     await reload();
     onChanged?.();
   }
@@ -208,7 +259,7 @@ export function PlanWeekStrip({
         status: 'DONE',
         expectedRevision: expectedRevisionOf(target),
       });
-      setFeedback(`Registraste «${briefActionTitle(action.title)}» como realizada hoy.`);
+      setFeedback(`Registraste «${briefActionTitle(action.title)}» como realizada.`);
       await reload();
       onChanged?.();
     } catch {
@@ -219,34 +270,33 @@ export function PlanWeekStrip({
   }
 
   return (
-    <section className={styles.wrap} aria-label="Plan filtrado en Semana" data-testid="plan-week-strip">
-      <div className={styles.filterRow}>
-        <span className={styles.chip}>
-          <span className={styles.chipText}>{activePlan ? activePlan.title : 'Plan'}</span>
-          <button
-            type="button"
-            className={styles.chipClose}
-            aria-label="Quitar filtro de plan"
-            onClick={onClearPlan}
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        </span>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <button type="button" className={styles.linkBtn} onClick={onClearPlan}>
-            Ver todo
-          </button>
-          <Link href={`/semana/revision?planId=${encodeURIComponent(planFilterId)}&semana=${encodeURIComponent(weekStart)}`} className={styles.linkBtn}>
-            Revisar plan
-          </Link>
-        </div>
-      </div>
-
+    <section className={styles.wrap} aria-label="Plan activo en Semana" data-testid="plan-week-strip">
       <div className={styles.card}>
-        <div className={styles.progressHead}>
-          <span>Acciones de la semana</span>
-          {currentWeek ? <strong>{`${doneCount} de ${totalScheduled}`}</strong> : null}
+        <div className={styles.headerRow}>
+          <div className={styles.titleGroup}>
+            <p className={styles.planTitle}>{activePlan ? activePlan.title : 'Plan activo'}</p>
+            {currentWeek ? (
+              <span className={styles.progressBadge}>{`${doneCount} de ${totalScheduled}`}</span>
+            ) : null}
+          </div>
+          <div className={styles.headerActions}>
+            <Link
+              href={`/planes/${encodeURIComponent(planFilterId)}`}
+              className={styles.linkBtn}
+            >
+              Ver plan
+            </Link>
+            <button
+              type="button"
+              className={styles.closeBtn}
+              aria-label="Quitar filtro de plan"
+              onClick={onClearPlan}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
+
         {currentWeek && totalScheduled > 0 ? (
           <div className={styles.progressBar} aria-hidden="true">
             {Array.from({ length: Math.min(totalScheduled, 12) }).map((_, idx) => (
@@ -259,112 +309,105 @@ export function PlanWeekStrip({
             ))}
           </div>
         ) : null}
-        <p className={styles.meta}>
-          {currentWeek
-            ? `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}${partialCount > 0 ? ` · ${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : ''} · ${unrecordedCount} sin registro`
-            : `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}${partialCount > 0 ? ` · ${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : ''}. Esta semana muestra los registros guardados.`}
-        </p>
 
         {feedback ? (
-          <p className={styles.meta} role="status" style={{ color: 'var(--color-success, #62c48c)' }}>
+          <p className={styles.feedback} role="status">
             {feedback}
           </p>
         ) : null}
 
         <ul className={styles.actionList}>
-          {actions.map((action) => {
+          {visibleActions.map((action) => {
             const slots = data?.placementsByActionId[action.actionId] ?? [];
             const weekRecords = records.filter((r) => r.actionId === action.actionId);
             const done = weekRecords.filter((r) => r.status === 'DONE').length;
-            const partial = weekRecords.filter((r) => r.status === 'PARTIAL').length;
-            const skipped = weekRecords.filter((r) => r.status === 'SKIPPED').length;
             const weekDone = done >= action.occasionsPerWeek;
             const canPlace = slots.length < action.occasionsPerWeek;
-            const unplaced = Math.max(0, action.occasionsPerWeek - slots.length);
+            const hasSlotToday =
+              slots.length === 0 || slots.some((s) => isoFromWeekday(weekStart, s.day) === todayIso);
+
             return (
               <li key={action.actionId} className={styles.actionItem} data-action-id={action.actionId}>
-                <div className={styles.actionTop}>
-                  <div>
-                    <div className={styles.actionTitle}>{briefActionTitle(action.title)}</div>
-                    <p className={styles.meta}>
-                      {`${action.occasionsPerWeek} ${action.occasionsPerWeek === 1 ? 'vez' : 'veces'} por semana`}
-                      {action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}
-                      {unplaced > 0 ? ` · ${unplaced} sin hora fija` : ''}
-                      {partial > 0 ? ` · ${partial} ${partial === 1 ? 'parcial' : 'parciales'}` : ''}
-                      {skipped > 0 ? ` · ${skipped} ${skipped === 1 ? 'no realizada' : 'no realizadas'}` : ''}
-                    </p>
-                  </div>
-                  <span className={styles.meta} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {`${done}/${action.occasionsPerWeek}`}
-                  </span>
+                <div className={styles.actionInfo}>
+                  <span className={styles.actionTitle}>{briefActionTitle(action.title)}</span>
+                  <p className={styles.meta}>
+                    {`${action.occasionsPerWeek} ${action.occasionsPerWeek === 1 ? 'vez' : 'veces'}/sem`}
+                    {action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}
+                  </p>
                 </div>
 
-                {slots.length > 0 ? (
-                  <div className={styles.slotList}>
-                    {slots.map((slot) => (
-                      <span key={slot.id} className={styles.slotPill}>
-                        {slotLabel(slot)}
-                        {currentWeek ? (
-                        <button
-                          type="button"
-                          className={styles.chipClose}
-                          aria-label={`Quitar horario ${slotLabel(slot)}`}
-                          disabled={busyId === action.actionId}
-                          onClick={() => void handleRemovePlacement(action, slot.id)}
-                        >
-                          <X size={12} aria-hidden="true" />
-                        </button>
-                        ) : null}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
+                <div className={styles.actionControls}>
+                  {slots.map((slot) => (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      className={styles.slotBtn}
+                      disabled={!currentWeek || busyId === action.actionId}
+                      aria-label={`Cambiar horario ${slotLabel(slot)}`}
+                      onClick={() => openEditSlot(action, slot)}
+                    >
+                      <Clock size={13} aria-hidden="true" />
+                      <span>{slotLabel(slot)}</span>
+                    </button>
+                  ))}
 
-                {currentWeek ? (
-                <div className={styles.actionBtns}>
-                  {weekDone ? (
-                    <span className={styles.meta} style={{ color: 'var(--color-success)', fontWeight: 600 }}>
-                      Realizada esta semana
-                    </span>
-                  ) : null}
-                  {canPlace ? (
+                  {currentWeek && canPlace ? (
                     <Button
                       variant="secondary"
                       disabled={busyId === action.actionId}
-                      onClick={() => {
-                        setEditingAction(action);
-                        setNewDay(1);
-                        setNewStart('18:30');
-                      }}
+                      onClick={() => openAddSlot(action)}
                     >
                       <Plus size={14} aria-hidden="true" />
-                      {slots.length > 0 ? 'Añadir horario' : 'Agendar sesión'}
+                      <span>{slots.length > 0 ? 'Añadir horario' : 'Agendar'}</span>
                     </Button>
                   ) : null}
-                  {!weekDone && canRecordToday ? (
+
+                  {currentWeek && weekDone ? (
+                    <span className={styles.doneBadge}>
+                      <Check size={14} aria-hidden="true" />
+                      <span>Realizada</span>
+                    </span>
+                  ) : currentWeek && canRecordToday ? (
                     <Button
                       variant="ghost"
                       loading={busyId === action.actionId}
                       onClick={() => void handleQuickDone(action)}
                     >
                       <Check size={14} aria-hidden="true" />
-                      Marcar como realizada hoy
+                      <span>{hasSlotToday ? 'Registrar hoy' : 'Registrar'}</span>
                     </Button>
                   ) : null}
                 </div>
-                ) : null}
               </li>
             );
           })}
         </ul>
+
+        {actions.length > 1 ? (
+          <button
+            type="button"
+            className={styles.expandBtn}
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+            <span>{expanded ? 'Mostrar menos' : `Ver todas las acciones (${actions.length})`}</span>
+          </button>
+        ) : null}
       </div>
 
       <BottomSheet
-        open={editingAction !== null}
+        open={editing !== null}
         onOpenChange={(open) => {
-          if (!open) setEditingAction(null);
+          if (!open) setEditing(null);
         }}
-        title={editingAction ? `Ubicar · ${editingAction.title}` : 'Ubicar sesión'}
+        title={
+          editing
+            ? editing.placementId
+              ? 'Cambiar horario'
+              : 'Agendar sesión'
+            : 'Agendar sesión'
+        }
         description="Elige un día y hora para esta semana. Tu rutina habitual no cambia."
         actions={
           <>
@@ -372,55 +415,42 @@ export function PlanWeekStrip({
               variant="primary"
               block
               loading={busyId !== null}
-              onClick={() => editingAction && void handleAddPlacement(editingAction)}
+              onClick={() => void handleSaveSlot()}
             >
-              Guardar en esta semana
+              Confirmar horario
             </Button>
-            <Button variant="ghost" block onClick={() => setEditingAction(null)}>
+            {editing?.placementId ? (
+              <Button
+                variant="danger"
+                block
+                disabled={busyId !== null}
+                onClick={() =>
+                  editing.placementId && void handleRemovePlacement(editing.action, editing.placementId)
+                }
+              >
+                Quitar horario
+              </Button>
+            ) : null}
+            <Button variant="ghost" block onClick={() => setEditing(null)}>
               Cancelar
             </Button>
           </>
         }
       >
-        <div style={{ display: 'grid', gap: 12 }}>
-          <label style={{ display: 'grid', gap: 6, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
-            Día
-            <select
-              value={newDay}
-              onChange={(e) => setNewDay(Number(e.target.value))}
-              style={{
-                minHeight: 44,
-                padding: '8px 12px',
-                borderRadius: 10,
-                border: '1px solid rgba(244,240,232,0.14)',
-                background: '#0c0d10',
-                color: '#f3f1ed',
-                fontSize: 16,
-              }}
-            >
-              {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                <option key={d} value={d}>{DAY_LABEL[d]}</option>
-              ))}
-            </select>
-          </label>
-          <label style={{ display: 'grid', gap: 6, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
-            Hora (24 h)
-            <input
-              type="time"
-              value={newStart}
-              onChange={(e) => setNewStart(e.target.value)}
-              style={{
-                minHeight: 44,
-                padding: '8px 12px',
-                borderRadius: 10,
-                border: '1px solid rgba(244,240,232,0.14)',
-                background: '#0c0d10',
-                color: '#f3f1ed',
-                fontSize: 16,
-              }}
-            />
-          </label>
-        </div>
+        {editing ? (
+          <ActionSlotPicker
+            key={`${editing.action.actionId}-${editing.placementId ?? 'new'}`}
+            activityName={briefActionTitle(editing.action.title)}
+            durationMinutes={editing.action.minutesPerOccasion ?? 20}
+            activities={activities}
+            weekStart={weekStart}
+            todayIso={todayIso}
+            existingPlacements={otherPlacements}
+            value={slotValue}
+            onChange={setSlotValue}
+            allowFlexible={Boolean(editing.placementId)}
+          />
+        ) : null}
       </BottomSheet>
     </section>
   );

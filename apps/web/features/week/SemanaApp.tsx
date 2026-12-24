@@ -887,6 +887,7 @@ export function SemanaApp() {
             token={token}
             weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
             todayIso={template.today}
+            activities={shown}
             planFilterId={requestedPlanId}
             onSelectPlan={(planId) => {
               const params = new URLSearchParams(searchParams.toString());
@@ -913,7 +914,7 @@ export function SemanaApp() {
           </Button>
         </div>
         {surface === 'dated' && template ? (
-          <div style={requestedPlanId ? { opacity: 0.84 } : undefined} data-plan-context={requestedPlanId ? '1' : '0'}>
+          <div data-plan-context={requestedPlanId ? '1' : '0'}>
           <WeekSurface
             scope={surface}
             viewingCurrent={viewingCurrent}
