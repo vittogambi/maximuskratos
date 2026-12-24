@@ -51,6 +51,7 @@ export class MailService {
     html: string,
     logLabel: string,
     replyTo?: string,
+    text?: string,
   ): Promise<MailDeliveryStatus> {
     if (isFixtureAddress(to)) {
       this.logger.warn(`Skipped ${logLabel}: fixture address`);
@@ -77,6 +78,7 @@ export class MailService {
           to: [to],
           subject,
           html,
+          ...(text ? { text } : {}),
           ...(replyTo ? { reply_to: replyTo } : {}),
         }),
       });
@@ -88,8 +90,7 @@ export class MailService {
     }
 
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      this.logger.error(`Resend ${logLabel} failed (${res.status}): ${body}`);
+      this.logger.error(`Resend ${logLabel} failed (${res.status})`);
       return 'provider_error';
     }
 
@@ -102,8 +103,9 @@ export class MailService {
     html: string,
     logLabel: string,
     replyTo?: string,
+    text?: string,
   ): Promise<boolean> {
-    const status = await this.sendHtmlWithStatus(to, subject, html, logLabel, replyTo);
+    const status = await this.sendHtmlWithStatus(to, subject, html, logLabel, replyTo, text);
     return status === 'accepted';
   }
 
@@ -140,8 +142,8 @@ export class MailService {
     to: string,
     inviteUrl: string,
   ): Promise<MailDeliveryStatus> {
-    const { subject, html } = betaInvitationEmailHtml(this.getWebUrl(), inviteUrl);
-    return this.sendHtmlWithStatus(to, subject, html, 'beta invitation email');
+    const { subject, html, text } = betaInvitationEmailHtml(this.getWebUrl(), inviteUrl);
+    return this.sendHtmlWithStatus(to, subject, html, 'beta invitation email', undefined, text);
   }
 
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<boolean> {
@@ -153,8 +155,8 @@ export class MailService {
     to: string,
     resetUrl: string,
   ): Promise<MailDeliveryStatus> {
-    const { subject, html } = passwordResetEmailHtml(this.getWebUrl(), resetUrl);
-    return this.sendHtmlWithStatus(to, subject, html, 'password reset email');
+    const { subject, html, text } = passwordResetEmailHtml(this.getWebUrl(), resetUrl);
+    return this.sendHtmlWithStatus(to, subject, html, 'password reset email', undefined, text);
   }
 
   async sendReengagementEmail(

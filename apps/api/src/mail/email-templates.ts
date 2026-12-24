@@ -26,6 +26,7 @@ export type EmailContent = {
   title: string;
   paragraphs: string[];
   cta?: { label: string; href: string };
+  fallbackUrl?: string;
   footnote?: string;
 };
 
@@ -77,6 +78,32 @@ function renderFootnote(footnote: string | undefined): string {
         ${escapeHtml(footnote)}
       </td>
     </tr>`;
+}
+
+function renderFallbackUrl(url: string | undefined): string {
+  if (!url) return '';
+  return `
+    <tr>
+      <td style="padding:0 0 16px 0;font-family:${FONT_BODY};font-size:13px;line-height:21px;color:${C.muted};word-break:break-all;">
+        Si el botón no funciona, copia este enlace en el navegador:<br />
+        <a href="${escapeHtml(url)}" style="color:${C.crimson};">${escapeHtml(url)}</a>
+      </td>
+    </tr>`;
+}
+
+export function renderPlainTextEmail(content: EmailContent): string {
+  const lines = [content.title, '', ...content.paragraphs];
+  if (content.cta) {
+    lines.push('', `${content.cta.label}: ${content.cta.href}`);
+  }
+  if (content.fallbackUrl && content.fallbackUrl !== content.cta?.href) {
+    lines.push('', content.fallbackUrl);
+  }
+  if (content.footnote) {
+    lines.push('', content.footnote);
+  }
+  lines.push('', 'Maximus Kratos');
+  return lines.join('\n');
 }
 
 /** Shared dark MK shell: logo, crimson accent, marble type. */
@@ -163,6 +190,7 @@ export function renderBrandedEmail(
                 </tr>
                 ${renderParagraphs(content.paragraphs)}
                 ${renderCta(content.cta)}
+                ${renderFallbackUrl(content.fallbackUrl ?? content.cta?.href)}
                 ${renderFootnote(content.footnote)}
               </table>
             </td>
@@ -252,44 +280,49 @@ export function welcomeEmailHtml(webUrl: string): {
 export function betaInvitationEmailHtml(
   webUrl: string,
   inviteUrl: string,
-): { subject: string; html: string } {
+): { subject: string; html: string; text: string } {
+  const content: EmailContent = {
+    preheader: 'Esta invitación vence en 7 días. Si no esperabas este correo, ignóralo.',
+    eyebrow: 'Acceso por invitación',
+    title: 'Te invitamos a Maximus Kratos',
+    paragraphs: [
+      'Ya puedes crear tu cuenta y comenzar a organizar tu semana, explorar tu perfil y trabajar en tus planes.',
+      'La cuenta no se crea hasta que confirmes el correo y elijas una contraseña.',
+    ],
+    cta: { label: 'Crear mi cuenta', href: inviteUrl },
+    fallbackUrl: inviteUrl,
+    footnote: 'Esta invitación vence en 7 días. Si no esperabas este correo, ignóralo.',
+  };
   return {
-    subject: 'Tu invitación a Maximus Kratos',
-    html: renderBrandedEmail(webUrl, {
-      preheader: 'El enlace caduca en 7 días. Si no esperabas esta invitación, ignora este correo.',
-      eyebrow: 'Acceso por invitación',
-      title: 'Activa tu cuenta',
-      paragraphs: [
-        'Te invitaron a la beta privada de Maximus Kratos.',
-        'Abre el enlace y elige tu contraseña. La cuenta no se crea hasta que confirmes.',
-      ],
-      cta: { label: 'Activar invitación', href: inviteUrl },
-      footnote: 'Si no esperabas este correo, ignóralo. El enlace caduca en 7 días.',
-    }),
+    subject: 'Te invitamos a Maximus Kratos',
+    html: renderBrandedEmail(webUrl, content),
+    text: renderPlainTextEmail(content),
   };
 }
 
 export function passwordResetEmailHtml(
   webUrl: string,
   resetUrl: string,
-): { subject: string; html: string } {
+): { subject: string; html: string; text: string } {
+  const content: EmailContent = {
+    preheader: 'Si no solicitaste este cambio, puedes ignorar este correo.',
+    eyebrow: 'Seguridad de cuenta',
+    title: 'Recupera el acceso a tu cuenta',
+    paragraphs: [
+      'Recibimos una solicitud para cambiar tu contraseña.',
+      'El enlace caduca en 1 hora.',
+    ],
+    cta: {
+      label: 'Crear una nueva contraseña',
+      href: resetUrl,
+    },
+    fallbackUrl: resetUrl,
+    footnote: 'Si no solicitaste este cambio, puedes ignorar este correo.',
+  };
   return {
-    subject: 'Restablece tu contraseña',
-    html: renderBrandedEmail(webUrl, {
-      preheader: 'Enlace válido por 1 hora. Si no fuiste tú, ignora este correo.',
-      eyebrow: 'Seguridad de cuenta',
-      title: 'Restablecer contraseña',
-      paragraphs: [
-        'Recibimos una solicitud para restablecer la contraseña de tu cuenta en Maximus Kratos.',
-        'El enlace caduca en 1 hora.',
-      ],
-      cta: {
-        label: 'Restablecer contraseña',
-        href: resetUrl,
-      },
-      footnote:
-        'Si no solicitaste este cambio, ignora este correo. Tu contraseña no se modificará.',
-    }),
+    subject: 'Recupera el acceso a tu cuenta',
+    html: renderBrandedEmail(webUrl, content),
+    text: renderPlainTextEmail(content),
   };
 }
 
