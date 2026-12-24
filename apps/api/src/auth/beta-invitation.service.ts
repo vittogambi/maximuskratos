@@ -47,74 +47,69 @@ export class BetaInvitationService {
     return { invitationRequired: isPrivateBetaEnabled() };
   }
 
-  async assertCanRegister(email: string, inviteToken?: string | null) {
-    if (!isPrivateBetaEnabled()) return null;
-    const token = inviteToken?.trim();
-    if (!token) {
-      throw new ForbiddenException('El registro está disponible por invitación.');
-    }
-    const invitation = await this.prisma.betaInvitation.findUnique({
-      where: { tokenHash: hashToken(token) },
-    });
-    if (
-      !invitation ||
-      invitation.revokedAt ||
-      invitation.acceptedAt ||
-      invitation.expiresAt.getTime() <= Date.now() ||
-      invitation.email !== normalizeEmail(email)
-    ) {
-      throw new ForbiddenException('Esta invitación no es válida o ya no está disponible.');
-    }
-    return invitation;
-  }
-
   async acceptInvitation(input: {
     email: string;
     password: string;
     inviteToken: string;
   }) {
     const email = normalizeEmail(input.email);
-    const tokenHash = hashToken(input.inviteToken.trim());
+    const token = input.inviteToken.trim();
+    if (!token) {
+      throw new ForbiddenException('El registro está disponible por invitación.');
+    }
+    const tokenHash = hashToken(token);
     const passwordHash = await bcrypt.hash(input.password, 12);
 
-    return this.prisma.$transaction(async (tx) => {
-      const invitation = await tx.betaInvitation.findUnique({ where: { tokenHash } });
-      if (
-        !invitation ||
-        invitation.revokedAt ||
-        invitation.acceptedAt ||
-        invitation.expiresAt.getTime() <= Date.now() ||
-        invitation.email !== email
-      ) {
-        throw new ForbiddenException('Esta invitación no es válida o ya no está disponible.');
-      }
-      const existing = await tx.user.findUnique({ where: { email } });
-      if (existing) {
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const invitation = await tx.betaInvitation.findUnique({ where: { tokenHash } });
+          if (
+            !invitation ||
+            invitation.revokedAt ||
+            invitation.acceptedAt ||
+            invitation.expiresAt.getTime() <= Date.now() ||
+            invitation.email !== email
+          ) {
+            throw new ForbiddenException('Esta invitación no es válida o ya no está disponible.');
+          }
+          const existing = await tx.user.findUnique({ where: { email } });
+          if (existing) {
+            throw new ConflictException('No pudimos crear la cuenta con esos datos.');
+          }
+          const user = await tx.user.create({
+            data: {
+              email,
+              passwordHash,
+              subscription: {
+                create: { status: SubscriptionStatus.TRIAL, trialEnd: null },
+              },
+            },
+          });
+          const consumed = await tx.betaInvitation.updateMany({
+            where: {
+              id: invitation.id,
+              tokenHash,
+              acceptedAt: null,
+              revokedAt: null,
+              expiresAt: { gt: new Date() },
+            },
+            data: { acceptedAt: new Date(), acceptedUserId: user.id },
+          });
+          if (consumed.count !== 1) {
+            throw new ForbiddenException('Esta invitación no es válida o ya no está disponible.');
+          }
+          return user;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (err) {
+      if (err instanceof ForbiddenException || err instanceof ConflictException) throw err;
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         throw new ConflictException('No pudimos crear la cuenta con esos datos.');
       }
-      const user = await tx.user.create({
-        data: {
-          email,
-          passwordHash,
-          subscription: {
-            create: { status: SubscriptionStatus.TRIAL, trialEnd: null },
-          },
-        },
-      });
-      const consumed = await tx.betaInvitation.updateMany({
-        where: {
-          id: invitation.id,
-          acceptedAt: null,
-          revokedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-        data: { acceptedAt: new Date(), acceptedUserId: user.id },
-      });
-      if (consumed.count !== 1) {
-        throw new ForbiddenException('Esta invitación no es válida o ya no está disponible.');
-      }
-      return user;
-    });
+      throw err;
+    }
   }
 
   async list(query: { q?: string; status?: string; page?: string; pageSize?: string }) {
@@ -179,50 +174,62 @@ export class BetaInvitationService {
     if (!email || !email.includes('@')) {
       throw new BadRequestException('Indica un correo válido.');
     }
-    const existingUser = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     const rawToken = randomBytes(32).toString('hex');
     const tokenHash = hashToken(rawToken);
     const expiresAt = new Date(Date.now() + PRIVATE_BETA_INVITE_TTL_MS);
-    const current = await this.prisma.betaInvitation.findUnique({ where: { email } });
 
-    if (current?.acceptedAt || existingUser) {
+    const prepared = await this.prisma.$transaction(async (tx) => {
+      const existingUser = await tx.user.findUnique({ where: { email }, select: { id: true } });
+      const current = await tx.betaInvitation.findUnique({ where: { email } });
+      if (current?.acceptedAt || existingUser) {
+        return {
+          kind: 'registered' as const,
+          id: current?.id ?? null,
+          memberId: existingUser?.id ?? current?.acceptedUserId ?? null,
+          mailStatus: current?.lastMailStatus ?? null,
+        };
+      }
+      const invitation = current
+        ? await tx.betaInvitation.update({
+            where: { id: current.id },
+            data: {
+              tokenHash,
+              expiresAt,
+              revokedAt: null,
+              revokedById: null,
+              createdById: actorId,
+              createdBySystem: null,
+            },
+          })
+        : await tx.betaInvitation.create({
+            data: {
+              email,
+              tokenHash,
+              expiresAt,
+              createdById: actorId,
+            },
+          });
+      return { kind: 'pending' as const, invitation, reissue: Boolean(current) };
+    });
+
+    if (prepared.kind === 'registered') {
       return {
-        id: current?.id ?? null,
+        id: prepared.id,
         email,
         status: 'REGISTERED' as const,
-        memberId: existingUser?.id ?? current?.acceptedUserId ?? null,
-        mailStatus: current?.lastMailStatus ?? null,
+        memberId: prepared.memberId,
+        mailStatus: prepared.mailStatus,
       };
     }
 
-    const invitation = current
-      ? await this.prisma.betaInvitation.update({
-          where: { id: current.id },
-          data: {
-            tokenHash,
-            expiresAt,
-            revokedAt: null,
-            revokedById: null,
-            createdById: actorId,
-          },
-        })
-      : await this.prisma.betaInvitation.create({
-          data: {
-            email,
-            tokenHash,
-            expiresAt,
-            createdById: actorId,
-          },
-        });
-
     const mailStatus = await this.sendInvite(email, rawToken, requestOrigin);
     await this.prisma.betaInvitation.update({
-      where: { id: invitation.id },
+      where: { id: prepared.invitation.id },
       data: { lastMailStatus: mailStatus, lastMailAt: new Date() },
     });
-    await this.audit(actorId, invitation.id, requestId, current ? 'reissue' : 'authorize');
+    await this.audit(actorId, prepared.invitation.id, requestId, prepared.reissue ? 'reissue' : 'authorize');
     return {
-      id: invitation.id,
+      id: prepared.invitation.id,
       email,
       status: 'PENDING' as const,
       memberId: null,
@@ -258,7 +265,7 @@ export class BetaInvitationService {
 
   private async sendInvite(email: string, rawToken: string, requestOrigin?: string): Promise<MailDeliveryStatus> {
     const webUrl = publicWebUrl(requestOrigin);
-    const inviteUrl = `${webUrl}/invitar?token=${rawToken}`;
+    const inviteUrl = `${webUrl}/invitar#${rawToken}`;
     try {
       return await this.mail.sendBetaInvitationEmailWithStatus(email, inviteUrl);
     } catch (err) {

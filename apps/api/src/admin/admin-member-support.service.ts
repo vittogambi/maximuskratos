@@ -652,7 +652,7 @@ export class AdminMemberSupportService {
       },
     });
 
-    const resetUrl = `${publicWebUrl(requestOrigin)}/reset-password?token=${rawToken}`;
+    const resetUrl = `${publicWebUrl(requestOrigin)}/reset-password#${rawToken}`;
     const deliveryStatus = await this.mail.sendPasswordResetEmailWithStatus(target.email, resetUrl);
 
     await this.logAccess(actorId, target.id, 'member_password_reset', requestId, target.id, {

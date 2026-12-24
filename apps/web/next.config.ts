@@ -70,6 +70,27 @@ const nextConfig: NextConfig = {
       { source: '/fonts/:path*', headers: longCache },
       { source: '/brand/:path*', headers: longCache },
       { source: '/:path*', headers: securityHeaders },
+      {
+        source: '/invitar',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
+      {
+        source: '/register',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
+      {
+        source: '/reset-password',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
     ];
   },
   async redirects() {

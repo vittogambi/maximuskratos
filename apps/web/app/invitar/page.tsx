@@ -3,16 +3,18 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { AuthShell } from '@/features/auth/auth-shell';
+import { stripInviteTokenFromUrl, takeInviteToken } from '@/lib/auth/private-link-token';
 
 function InviteRedirect() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const queryToken = searchParams.get('token') ?? '';
 
   useEffect(() => {
-    const next = token ? `/register?token=${encodeURIComponent(token)}` : '/register';
-    router.replace(next);
-  }, [router, token]);
+    takeInviteToken(queryToken);
+    stripInviteTokenFromUrl();
+    router.replace('/register');
+  }, [router, queryToken]);
 
   return (
     <AuthShell title="Acceso por invitación" description="Preparando el formulario de activación.">

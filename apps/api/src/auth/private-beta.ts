@@ -9,7 +9,14 @@ export function isPrivateBetaEnabled(): boolean {
       process.env.MK_APP_ENV !== 'production';
     return !local;
   }
-  return process.env.NODE_ENV === 'production' || process.env.MK_APP_ENV === 'staging' || process.env.MK_APP_ENV === 'production';
+  if (!raw) {
+    return (
+      process.env.NODE_ENV === 'production' ||
+      process.env.MK_APP_ENV === 'staging' ||
+      process.env.MK_APP_ENV === 'production'
+    );
+  }
+  return true;
 }
 
 export const PRIVATE_BETA_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

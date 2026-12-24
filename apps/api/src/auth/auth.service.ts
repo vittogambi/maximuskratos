@@ -66,7 +66,6 @@ export class AuthService {
     const email = dto.email.toLowerCase();
     let user;
     if (isPrivateBetaEnabled()) {
-      await this.invitations.assertCanRegister(email, dto.inviteToken);
       user = await this.invitations.acceptInvitation({
         email,
         password: dto.password,
@@ -263,7 +262,7 @@ export class AuthService {
     });
 
     const webUrl = publicWebUrl(requestOrigin);
-    const resetUrl = `${webUrl}/reset-password?token=${rawToken}`;
+    const resetUrl = `${webUrl}/reset-password#${rawToken}`;
     await this.mail.sendPasswordResetEmail(user.email, resetUrl);
 
     return { success: true };

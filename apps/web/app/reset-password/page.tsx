@@ -2,19 +2,32 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { AuthShell } from '@/features/auth/auth-shell';
 import { AuthSubmitButton } from '@/features/auth/auth-submit-button';
 import { PasswordInput } from '@/features/auth/password-input';
 import { apiResetPassword } from '@/lib/api';
+import {
+  clearResetToken,
+  stripResetTokenFromUrl,
+  takeResetToken,
+} from '@/lib/auth/private-link-token';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const queryToken = searchParams.get('token') ?? '';
+  const [token, setToken] = useState('');
+  const [ready, setReady] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setToken(takeResetToken(queryToken));
+    stripResetTokenFromUrl();
+    setReady(true);
+  }, [queryToken]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -26,12 +39,17 @@ function ResetPasswordForm() {
     setLoading(true);
     try {
       await apiResetPassword(token, password);
+      clearResetToken();
       router.push('/login');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo restablecer la contraseña.');
     } finally {
       setLoading(false);
     }
+  }
+
+  if (!ready) {
+    return <p className="auth-loading">Cargando…</p>;
   }
 
   if (!token) {

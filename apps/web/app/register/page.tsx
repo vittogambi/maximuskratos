@@ -13,6 +13,11 @@ import { resolvePostAuthPath } from '@/lib/foundation-access';
 import { apiAdmissionMode, apiMe, apiRegister } from '@/lib/api';
 import { useRequireGuest } from '@/features/auth/use-require-guest';
 import { setAccessToken } from '@/lib/auth/auth-storage';
+import {
+  clearInviteToken,
+  stripRegisterTokenFromUrl,
+  takeInviteToken,
+} from '@/lib/auth/private-link-token';
 
 function RegisterDescription() {
   return (
@@ -27,7 +32,9 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next');
-  const inviteToken = searchParams.get('token') ?? searchParams.get('invite') ?? '';
+  const queryInviteToken = searchParams.get('token') ?? searchParams.get('invite') ?? '';
+  const [inviteToken, setInviteToken] = useState('');
+  const [inviteReady, setInviteReady] = useState(false);
   const { refresh, status: authStatus, user } = useAuthSession();
   const status = useRequireGuest();
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
@@ -47,12 +54,19 @@ function RegisterForm() {
     void apiAdmissionMode().then((mode) => setInvitationRequired(mode.invitationRequired));
   }, []);
 
+  useEffect(() => {
+    setInviteToken(takeInviteToken(queryInviteToken));
+    stripRegisterTokenFromUrl();
+    setInviteReady(true);
+  }, [queryInviteToken]);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       const data = await apiRegister(email, password, inviteToken || undefined);
+      clearInviteToken();
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
       router.replace(await resolvePostAuthPath(me, next, data.accessToken));
@@ -79,7 +93,7 @@ function RegisterForm() {
     );
   }
 
-  if (invitationRequired === null) {
+  if (invitationRequired === null || !inviteReady) {
     return (
       <AuthShell title="Acceso" description="Comprobando cómo crear la cuenta.">
         <p>Preparando el acceso.</p>
