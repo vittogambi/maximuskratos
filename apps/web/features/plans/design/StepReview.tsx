@@ -301,9 +301,15 @@ export function StepReview({ design, onGo, onReload }: Props) {
           <section className={styles.section} aria-label="Origen de este cambio">
             <div className={styles.rowHead}>
               <h3 className={styles.sectionTitle}>Este cambio nace de</h3>
-              <span className={styles.mutedText}>{design.origin.label}</span>
+              <span className={styles.mutedText}>
+                {design.origin.kind === 'IKIGAI_SESSION' ? 'Mi IKIGAI' : design.origin.label}
+              </span>
             </div>
-            <p className={styles.originQuote}>«{design.origin.capturedText}»</p>
+            {design.origin.kind === 'IKIGAI_SESSION' ? (
+              <p className={styles.originQuote}>Diseñado desde tu exploración de IKIGAI.</p>
+            ) : (
+              <p className={styles.originQuote}>«{design.origin.capturedText}»</p>
+            )}
             <p className={styles.mutedText}>
               Referencia del{' '}
               {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(design.origin.capturedAt))}.

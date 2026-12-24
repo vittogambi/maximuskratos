@@ -880,9 +880,13 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       {summary.origin ? (
         <section className={`mk-mx-surface mk-plans-block ${styles.originCard}`} aria-label="De dónde nació este cambio">
           <span className={styles.originEyebrow}>De dónde nació este cambio</span>
-          <p className={styles.originQuote}>«{summary.origin.capturedText}»</p>
+          {summary.origin.kind === 'IKIGAI_SESSION' ? (
+            <p className={styles.originQuote}>Diseñado desde tu exploración de IKIGAI.</p>
+          ) : (
+            <p className={styles.originQuote}>«{summary.origin.capturedText}»</p>
+          )}
           <p className={styles.originMeta}>
-            {summary.origin.label}
+            {summary.origin.kind === 'IKIGAI_SESSION' ? 'Mi IKIGAI' : summary.origin.label}
             {summary.origin.capturedAt
               ? `, ${new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(summary.origin.capturedAt))}`
               : ''}
