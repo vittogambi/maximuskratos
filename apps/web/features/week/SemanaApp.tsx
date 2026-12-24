@@ -22,6 +22,15 @@ import { InsightScreen } from '@/features/week/InsightScreen';
 import { HabitualLibrary } from '@/features/week/routine/HabitualLibrary';
 import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
 import { PlanWeekStrip } from '@/features/week/PlanWeekStrip';
+import { ActionSlotPicker, type SlotSelection } from '@/components/time/ActionSlotPicker';
+import {
+  fetchPlanPlacements,
+  savePlanPlacements,
+  type PlanPlacement,
+  type PlanPlacementsActionDto,
+  type PlanPlacementsWeekDto,
+} from '@/lib/plan-placements-api';
+import { briefActionTitle } from '@/lib/catalog-presentation';
 import { HelpSheet } from '@/features/search/HelpSheet';
 import { CalendarExportSheet } from '@/features/week/CalendarExportSheet';
 import styles from '@/components/time/Fundacion.module.css';
@@ -202,6 +211,13 @@ export function SemanaApp() {
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
   const [sessionSeed, setSessionSeed] = useState<{ day: number; start?: string | null } | null>(null);
   const [slotTarget, setSlotTarget] = useState<{ day: number; minute: number; start: string } | null>(null);
+  const [planPlacements, setPlanPlacements] = useState<PlanPlacementsWeekDto | null>(null);
+  const [planPlacementsLoading, setPlanPlacementsLoading] = useState(false);
+  const [slotPlanAction, setSlotPlanAction] = useState<PlanPlacementsActionDto | null>(null);
+  const [slotPlanPick, setSlotPlanPick] = useState<SlotSelection>(null);
+  const [slotPlanBusy, setSlotPlanBusy] = useState(false);
+  const [slotPlanError, setSlotPlanError] = useState<string | null>(null);
+  const planPlacementsReq = useRef(0);
   const [gapChoice, setGapChoice] = useState<{ day: number; start: string; options: { id: string; name: string; minutes: number }[] } | null>(null);
   const [scopeTarget, setScopeTarget] = useState<{ activityId: string; name: string; dayIso: string | null } | null>(null);
   const [scopeKind, setScopeKind] = useState<Exclude<RowScope, { kind: 'session' }> | null>(null);
@@ -506,6 +522,30 @@ export function SemanaApp() {
   const metrics = template?.metrics ?? [];
   const liveSnapshot = dated ?? snapshot;
   const viewingCurrent = !selectedMonday || selectedMonday === currentMonday;
+  const planWeekStart = selectedMonday ?? liveSnapshot?.weekStart ?? template?.weekStart ?? null;
+
+  const reloadPlanPlacements = useCallback(() => {
+    if (!token || !planWeekStart) return;
+    const request = ++planPlacementsReq.current;
+    setPlanPlacementsLoading(true);
+    void fetchPlanPlacements(token, planWeekStart, requestedPlanId)
+      .then((res) => {
+        if (request !== planPlacementsReq.current) return;
+        setPlanPlacements(res);
+      })
+      .catch(() => {
+        if (request !== planPlacementsReq.current) return;
+        setPlanPlacements(null);
+      })
+      .finally(() => {
+        if (request === planPlacementsReq.current) setPlanPlacementsLoading(false);
+      });
+  }, [token, planWeekStart, requestedPlanId]);
+
+  useEffect(() => {
+    if (surface !== 'dated') return;
+    reloadPlanPlacements();
+  }, [surface, reloadPlanPlacements, summaryBump]);
   const readOnly = Boolean(datedMode && datedMode !== 'REALIZED');
   const modeLabel =
     datedMode === 'VIRTUAL'
@@ -891,6 +931,9 @@ export function SemanaApp() {
               todayIso={template.today}
               activities={shown}
               planFilterId={requestedPlanId}
+              sharedPlacements={planPlacements}
+              sharedLoading={planPlacementsLoading}
+              onReloadPlacements={reloadPlanPlacements}
               onSelectPlan={(planId) => {
                 const params = new URLSearchParams(searchParams.toString());
                 params.set('planId', planId);
@@ -969,6 +1012,9 @@ export function SemanaApp() {
                   todayIso={template.today}
                   activities={shown}
                   planFilterId={requestedPlanId}
+                  sharedPlacements={planPlacements}
+                  sharedLoading={planPlacementsLoading}
+                  onReloadPlacements={reloadPlanPlacements}
                   onSelectPlan={(planId) => {
                     const params = new URLSearchParams(searchParams.toString());
                     params.set('planId', planId);
@@ -1223,22 +1269,134 @@ export function SemanaApp() {
         <BottomSheet
           open={slotTarget !== null}
           onOpenChange={(open) => {
-            if (!open) setSlotTarget(null);
+            if (!open) {
+              setSlotTarget(null);
+              setSlotPlanAction(null);
+              setSlotPlanPick(null);
+              setSlotPlanError(null);
+            }
           }}
           finalFocus={sheetReturnFocusRef}
-          title={slotTarget ? `${DAY_LABEL[slotTarget.day]} · ${slotTarget.start}` : 'Agendar en este horario'}
-          description="Elige qué quieres ubicar en esta franja horaria."
+          title="Agendar sesión"
+          description={
+            slotTarget
+              ? `${DAY_LABEL[slotTarget.day]} · ${slotTarget.start}`
+              : 'Elige qué quieres agendar.'
+          }
           actions={
-            <Button variant="ghost" block onClick={() => setSlotTarget(null)}>
-              Cancelar
-            </Button>
+            slotPlanAction ? (
+              <>
+                <Button
+                  variant="primary"
+                  block
+                  loading={slotPlanBusy}
+                  onClick={() => {
+                    if (!token || !slotTarget || !slotPlanAction || !planPlacements || !planWeekStart) return;
+                    const pick = slotPlanPick ?? { day: slotTarget.day, start: slotTarget.start };
+                    const current = planPlacements.placementsByActionId[slotPlanAction.actionId] ?? [];
+                    if (current.length >= slotPlanAction.occasionsPerWeek) {
+                      setSlotPlanError('Esta acción ya tiene todas sus sesiones ubicadas.');
+                      return;
+                    }
+                    const duplicate = current.some(
+                      (slot) => slot.day === pick.day && slot.time.kind === 'AT' && slot.time.start === pick.start,
+                    );
+                    if (duplicate) {
+                      setSlotPlanError('Ya tienes esa sesión en ese mismo horario.');
+                      return;
+                    }
+                    const next: PlanPlacement[] = [
+                      ...current,
+                      {
+                        id: `pl-${slotPlanAction.actionId.slice(0, 8)}-${Date.now().toString(36)}`,
+                        day: pick.day,
+                        time: { kind: 'AT', start: pick.start },
+                      },
+                    ];
+                    setSlotPlanBusy(true);
+                    setSlotPlanError(null);
+                    void savePlanPlacements(token, planWeekStart, {
+                      actionId: slotPlanAction.actionId,
+                      placements: next,
+                      expectedRevision: planPlacements.revision,
+                    }).then((res) => {
+                      setSlotPlanBusy(false);
+                      if (!res.ok) {
+                        setSlotPlanError(res.message ?? 'No pudimos guardar el horario.');
+                        return;
+                      }
+                      setSlotTarget(null);
+                      setSlotPlanAction(null);
+                      setSlotPlanPick(null);
+                      reloadPlanPlacements();
+                      setSummaryBump((b) => b + 1);
+                    });
+                  }}
+                >
+                  Confirmar horario
+                </Button>
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={() => {
+                    setSlotPlanPick(slotPlanPick ?? (slotTarget ? { day: slotTarget.day, start: slotTarget.start } : null));
+                  }}
+                >
+                  Cambiar horario
+                </Button>
+                <Button
+                  variant="ghost"
+                  block
+                  onClick={() => {
+                    setSlotPlanAction(null);
+                    setSlotPlanPick(null);
+                    setSlotPlanError(null);
+                  }}
+                >
+                  Volver
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="ghost"
+                block
+                onClick={() => {
+                  setSlotTarget(null);
+                  setSlotPlanAction(null);
+                }}
+              >
+                Cancelar
+              </Button>
+            )
           }
         >
+          {slotPlanAction && slotTarget ? (
+            <div style={{ display: 'grid', gap: 10 }}>
+              <p style={{ margin: 0 }}>{briefActionTitle(slotPlanAction.title)}</p>
+              <p className={styles.muted} style={{ margin: 0 }}>
+                {`${DAY_LABEL[(slotPlanPick ?? slotTarget).day]} · ${(slotPlanPick ?? slotTarget).start}`}
+                {slotPlanAction.minutesPerOccasion ? ` · ${slotPlanAction.minutesPerOccasion} min` : ''}
+              </p>
+              {slotPlanPick ? (
+                <ActionSlotPicker
+                  activityName={briefActionTitle(slotPlanAction.title)}
+                  durationMinutes={slotPlanAction.minutesPerOccasion ?? 20}
+                  activities={shown}
+                  weekStart={planWeekStart ?? ''}
+                  todayIso={template?.today ?? ''}
+                  value={slotPlanPick}
+                  onChange={setSlotPlanPick}
+                  allowFlexible={false}
+                />
+              ) : null}
+              {slotPlanError ? <p className={styles.muted} role="alert">{slotPlanError}</p> : null}
+            </div>
+          ) : (
           <div style={{ display: 'grid', gap: 10 }}>
             {freeSessions.length > 0 ? (
               <>
                 <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
-                  Sesiones pendientes por organizar
+                  Sesiones pendientes
                 </p>
                 {groupFreeSessions(freeSessions).map((group) => (
                   <Button
@@ -1254,15 +1412,38 @@ export function SemanaApp() {
                       setSessionId(group[0].id);
                     }}
                   >
-                    {`${group[0].name} · ${formatMinutes(group[0].minutes)} (${group.length === 1 ? '1 pendiente' : `${group.length} pendientes`})`}
+                    {`${group[0].name} · ${formatMinutes(group[0].minutes)}`}
                   </Button>
                 ))}
               </>
-            ) : (
-              <p className={styles.muted} style={{ margin: 0, fontSize: 13 }}>
-                No tienes sesiones pendientes de tu rutina para ubicar aquí.
-              </p>
-            )}
+            ) : null}
+            {viewingCurrent && planPlacements?.actions?.length ? (
+              <>
+                <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
+                  Acciones de mis planes
+                </p>
+                {planPlacements.actions
+                  .filter((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek)
+                  .map((action) => (
+                    <Button
+                      key={action.actionId}
+                      variant="secondary"
+                      block
+                      onClick={() => {
+                        if (!slotTarget) return;
+                        setSlotPlanAction(action);
+                        setSlotPlanPick({ day: slotTarget.day, start: slotTarget.start });
+                        setSlotPlanError(null);
+                      }}
+                    >
+                      {`${briefActionTitle(action.title)}${action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}`}
+                    </Button>
+                  ))}
+              </>
+            ) : null}
+            <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
+              Otras opciones
+            </p>
             <Button
               variant="secondary"
               block
@@ -1271,9 +1452,13 @@ export function SemanaApp() {
                 setAddSheetOpen(true);
               }}
             >
-              Añadir actividad a mi rutina
+              Añadir a mi rutina
             </Button>
+            <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
+              Añadir a mi rutina modifica lo que se repite cada semana.
+            </p>
           </div>
+          )}
         </BottomSheet>
         <BottomSheet
           open={schedulePickerOpen}
