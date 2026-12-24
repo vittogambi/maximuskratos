@@ -190,7 +190,9 @@ export function WeekSurface({
   onProposeMove,
   onAdd,
   onGap,
+  onPickEmptySlot,
   onShiftWeek,
+  planPanelNode,
   freeSessions,
 }: {
   scope: 'habitual' | 'dated';
@@ -219,7 +221,9 @@ export function WeekSurface({
   onProposeMove?: (proposal: DragMoveProposal) => void;
   onAdd: () => void;
   onGap?: (day: number, minute: number, gapMinutes: number) => void;
+  onPickEmptySlot?: (day: number, minute: number) => void;
   onShiftWeek?: (delta: number) => void;
+  planPanelNode?: React.ReactNode;
   freeSessions: { id: string; name: string; minutes: number; type: ActivityType }[];
 }) {
   const [now, setNow] = useState<number | null>(typeof nowMinutes === 'number' ? nowMinutes : null);
@@ -326,6 +330,7 @@ export function WeekSurface({
 
   const contextContent = (
     <>
+      {planPanelNode ? planPanelNode : null}
       {!(scope === 'dated' && weekMode === 'lived') ? (
         <PendingList
           projection={projection}
@@ -725,6 +730,9 @@ export function WeekSurface({
                 onFocus={onFocusDay}
                 onRow={onRow}
                 onProposeMove={onProposeMove}
+                onPickEmptySlot={
+                  scope === 'dated' && weekMode === 'organized' && !readOnly && !absent ? onPickEmptySlot : undefined
+                }
               />
               {days.length > 1 ? (
                 <div className={styles.gridFallback}>
@@ -1021,6 +1029,7 @@ function TimeGrid({
   onFocus,
   onRow,
   onProposeMove,
+  onPickEmptySlot,
 }: {
   days: number[];
   weekStart: string;
@@ -1035,6 +1044,7 @@ function TimeGrid({
   onFocus: (day: number) => void;
   onRow: (row: AgendaRow) => void;
   onProposeMove?: (proposal: DragMoveProposal) => void;
+  onPickEmptySlot?: (day: number, minute: number) => void;
 }) {
   const reduced = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1043,6 +1053,8 @@ function TimeGrid({
   const suppressNextClickRef = useRef(false);
   const autoscrollRafRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const slotPointerRef = useRef<{ x: number; y: number; day: number } | null>(null);
+  const [hoverSlot, setHoverSlot] = useState<{ day: number; minute: number } | null>(null);
   const [dragState, setDragState] = useState<{
     sourceId: string;
     label: string;
@@ -1365,13 +1377,74 @@ function TimeGrid({
             return (
               <div
                 key={day}
-                className={`${styles.track24} ${iso === todayIso ? styles.track24Today : ''}`}
+                className={`${styles.track24} ${iso === todayIso ? styles.track24Today : ''} ${onPickEmptySlot ? styles.track24Interactive : ''}`}
                 data-day-col={day}
                 ref={(el) => {
                   if (el) trackRefs.current.set(day, el);
                   else trackRefs.current.delete(day);
                 }}
+                onPointerMove={
+                  onPickEmptySlot
+                    ? (e) => {
+                        if (e.pointerType !== 'mouse' || dragState) return;
+                        if ((e.target as HTMLElement).closest('button')) {
+                          setHoverSlot((prev) => (prev ? null : prev));
+                          return;
+                        }
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        if (rect.height <= 0) return;
+                        const ratio = Math.min(0.999, Math.max(0, (e.clientY - rect.top) / rect.height));
+                        const minute = Math.min(23 * 60 + 30, Math.floor((ratio * 1440) / 30) * 30);
+                        setHoverSlot((prev) =>
+                          prev && prev.day === day && prev.minute === minute ? prev : { day, minute },
+                        );
+                      }
+                    : undefined
+                }
+                onPointerLeave={
+                  onPickEmptySlot
+                    ? () => setHoverSlot((prev) => (prev?.day === day ? null : prev))
+                    : undefined
+                }
+                onPointerDown={
+                  onPickEmptySlot
+                    ? (e) => {
+                        if (e.button !== 0 && e.pointerType === 'mouse') return;
+                        if ((e.target as HTMLElement).closest('button')) return;
+                        slotPointerRef.current = { x: e.clientX, y: e.clientY, day };
+                      }
+                    : undefined
+                }
+                onPointerUp={
+                  onPickEmptySlot
+                    ? (e) => {
+                        const start = slotPointerRef.current;
+                        slotPointerRef.current = null;
+                        if (!start || start.day !== day) return;
+                        if ((e.target as HTMLElement).closest('button')) return;
+                        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        if (rect.height <= 0) return;
+                        const ratio = Math.min(0.999, Math.max(0, (e.clientY - rect.top) / rect.height));
+                        const minute = Math.min(23 * 60 + 30, Math.floor((ratio * 1440) / 30) * 30);
+                        onPickEmptySlot(day, minute);
+                      }
+                    : undefined
+                }
               >
+                {onPickEmptySlot && hoverSlot && hoverSlot.day === day && !dragState ? (
+                  <div
+                    className={styles.emptySlotHover}
+                    style={{
+                      top: `${(hoverSlot.minute / 1440) * 100}%`,
+                      height: `${(30 / 1440) * 100}%`,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <span className={styles.emptySlotHoverLabel}>{`${clockText(hoverSlot.minute)} · Agendar`}</span>
+                  </div>
+                ) : null}
+
                 {now !== null && iso === todayIso ? (
                   <div
                     className={styles.nowBar24}

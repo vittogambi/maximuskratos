@@ -201,6 +201,7 @@ export function SemanaApp() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
   const [sessionSeed, setSessionSeed] = useState<{ day: number; start?: string | null } | null>(null);
+  const [slotTarget, setSlotTarget] = useState<{ day: number; minute: number; start: string } | null>(null);
   const [gapChoice, setGapChoice] = useState<{ day: number; start: string; options: { id: string; name: string; minutes: number }[] } | null>(null);
   const [scopeTarget, setScopeTarget] = useState<{ activityId: string; name: string; dayIso: string | null } | null>(null);
   const [scopeKind, setScopeKind] = useState<Exclude<RowScope, { kind: 'session' }> | null>(null);
@@ -883,25 +884,27 @@ export function SemanaApp() {
           />
         ) : null}
         {surface === 'dated' && template && token ? (
-          <PlanWeekStrip
-            token={token}
-            weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
-            todayIso={template.today}
-            activities={shown}
-            planFilterId={requestedPlanId}
-            onSelectPlan={(planId) => {
-              const params = new URLSearchParams(searchParams.toString());
-              params.set('planId', planId);
-              router.replace(`/semana?${params.toString()}`);
-            }}
-            onClearPlan={() => {
-              const params = new URLSearchParams(searchParams.toString());
-              params.delete('planId');
-              const qs = params.toString();
-              router.replace(qs ? `/semana?${qs}` : '/semana');
-            }}
-            onChanged={() => setSummaryBump((b) => b + 1)}
-          />
+          <div className={styles.mobilePlanStrip}>
+            <PlanWeekStrip
+              token={token}
+              weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
+              todayIso={template.today}
+              activities={shown}
+              planFilterId={requestedPlanId}
+              onSelectPlan={(planId) => {
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('planId', planId);
+                router.replace(`/semana?${params.toString()}`);
+              }}
+              onClearPlan={() => {
+                const params = new URLSearchParams(searchParams.toString());
+                params.delete('planId');
+                const qs = params.toString();
+                router.replace(qs ? `/semana?${qs}` : '/semana');
+              }}
+              onChanged={() => setSummaryBump((b) => b + 1)}
+            />
+          </div>
         ) : null}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
           {surface === 'dated' && token && (selectedMonday ?? template?.weekStart) ? (
@@ -949,6 +952,38 @@ export function SemanaApp() {
               setError(null);
               setAddChooserOpen(true);
             }}
+            onPickEmptySlot={
+              surface === 'dated' && !readOnly && liveSnapshot?.mode !== 'ABSENT'
+                ? (day, minute) => {
+                    captureSheetFocus();
+                    const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+                    setSlotTarget({ day, minute, start });
+                  }
+                : undefined
+            }
+            planPanelNode={
+              surface === 'dated' && token ? (
+                <PlanWeekStrip
+                  token={token}
+                  weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
+                  todayIso={template.today}
+                  activities={shown}
+                  planFilterId={requestedPlanId}
+                  onSelectPlan={(planId) => {
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set('planId', planId);
+                    router.replace(`/semana?${params.toString()}`);
+                  }}
+                  onClearPlan={() => {
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.delete('planId');
+                    const qs = params.toString();
+                    router.replace(qs ? `/semana?${qs}` : '/semana');
+                  }}
+                  onChanged={() => setSummaryBump((b) => b + 1)}
+                />
+              ) : null
+            }
             onGap={(day, minute, gapMinutes) => {
               const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
               const eligible = freeSessions.filter((row) => row.minutes <= gapMinutes);
@@ -1182,6 +1217,61 @@ export function SemanaApp() {
               }}
             >
               Añadir a mi rutina
+            </Button>
+          </div>
+        </BottomSheet>
+        <BottomSheet
+          open={slotTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setSlotTarget(null);
+          }}
+          finalFocus={sheetReturnFocusRef}
+          title={slotTarget ? `${DAY_LABEL[slotTarget.day]} · ${slotTarget.start}` : 'Agendar en este horario'}
+          description="Elige qué quieres ubicar en esta franja horaria."
+          actions={
+            <Button variant="ghost" block onClick={() => setSlotTarget(null)}>
+              Cancelar
+            </Button>
+          }
+        >
+          <div style={{ display: 'grid', gap: 10 }}>
+            {freeSessions.length > 0 ? (
+              <>
+                <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
+                  Sesiones pendientes por organizar
+                </p>
+                {groupFreeSessions(freeSessions).map((group) => (
+                  <Button
+                    key={group[0].id}
+                    variant="secondary"
+                    block
+                    onClick={() => {
+                      if (!slotTarget) return;
+                      const picked = slotTarget;
+                      setSlotTarget(null);
+                      setSessionSeed({ day: picked.day, start: picked.start });
+                      setSessionConflict(false);
+                      setSessionId(group[0].id);
+                    }}
+                  >
+                    {`${group[0].name} · ${formatMinutes(group[0].minutes)} (${group.length === 1 ? '1 pendiente' : `${group.length} pendientes`})`}
+                  </Button>
+                ))}
+              </>
+            ) : (
+              <p className={styles.muted} style={{ margin: 0, fontSize: 13 }}>
+                No tienes sesiones pendientes de tu rutina para ubicar aquí.
+              </p>
+            )}
+            <Button
+              variant="secondary"
+              block
+              onClick={() => {
+                setSlotTarget(null);
+                setAddSheetOpen(true);
+              }}
+            >
+              Añadir actividad a mi rutina
             </Button>
           </div>
         </BottomSheet>
