@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   fetchMemberIntelligence,
@@ -27,12 +27,14 @@ import {
   type LifeWeekReviewDto,
   type RoutineSnapshotDto,
 } from '@/lib/life/life-records-api';
-import { ikigaiApi } from '@/lib/ikigai-api';
+import { ikigaiApi, type IkigaiMemberSessionSummary } from '@/lib/ikigai-api';
+import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import {
   buildMemoryTimeline,
   formatCivilDayShort,
   formatCivilMonthHeading,
+  isoToCivilDay,
   type MemoryTimelineEvent,
 } from '@/features/memory/memory-events';
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
@@ -85,32 +87,15 @@ function memoryDestination(plans: MemoryPlanRow[]): { href: string; label: strin
   };
 }
 
-const CLOSURE_LABEL: Record<string, string> = {
-  ACHIEVED: 'Logrado',
-  LEARNED: 'Cerrado con lo aprendido',
-  NO_LONGER_MATTERS: 'Ya no era una prioridad',
-  REPLACED: 'Lo reemplazaste',
-  DISCARDED: 'Borrador retirado',
-  MEMBER_CHOICE: 'Lo cerraste',
-  OTHER: 'Cerrado',
-};
-
-function planClosureLabel(row: MemoryPlanRow): string {
-  if (row.achievedAt) return `Logrado el ${savedDateLabel(row.achievedAt)}`;
-  if (row.closedReason && CLOSURE_LABEL[row.closedReason]) return CLOSURE_LABEL[row.closedReason];
-  if (row.closedReason) return 'Cerrado';
-  return 'Ciclo cerrado';
-}
-
 type MemorySnapshot = NonNullable<NonNullable<MemberIntelligenceView['reevaluation']['snapshots']>>[number];
 
 function cutFingerprint(snap: MemorySnapshot): string {
   // Group repeated same-day partial exploration snapshots into one clean timeline entry;
   // full individual snapshots stay accessible inside the expandable details block.
   return [
-    snap.createdAt.slice(0, 10),
+    isoToCivilDay(snap.createdAt) ?? snap.id,
     snap.territoryScope,
-    snap.general != null ? `scored:${Math.round(snap.general)}` : 'partial',
+    SHOW_GENERAL_ALIGNMENT && snap.general != null ? `scored:${Math.round(snap.general)}` : 'partial',
   ].join('|');
 }
 
@@ -149,9 +134,13 @@ function initialPerspectiveFromParam(raw: string | null): MemoryPerspective {
   return raw === 'evolucion' ? 'evolucion' : 'historia';
 }
 
+const IKIGAI_LIST_LIMIT = 20;
+
 export function MemoryScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuthSession();
+  const loadGen = useRef(0);
   const documentsRequested = searchParams.get('vista') === 'documentos';
   const [perspective, setPerspective] = useState<MemoryPerspective>(() =>
     initialPerspectiveFromParam(searchParams.get('vista')),
@@ -163,7 +152,8 @@ export function MemoryScreen() {
   const [dailyReflections, setDailyReflections] = useState<DailyReflectionDto[]>([]);
   const [weekReviews, setWeekReviews] = useState<LifeWeekReviewDto[]>([]);
   const [routineSnapshots, setRoutineSnapshots] = useState<RoutineSnapshotDto[]>([]);
-  const [ikigaiSynthesis, setIkigaiSynthesis] = useState<{ sessionId: string; text: string } | null>(null);
+  const [ikigaiSessions, setIkigaiSessions] = useState<IkigaiMemberSessionSummary[]>([]);
+  const [ikigaiLoad, setIkigaiLoad] = useState<'loading' | 'ok' | 'error'>('loading');
   const [filter, setFilter] = useState<MemoryFilter>(() => initialFilterFromParam(searchParams.get('filtro')));
   const [error, setError] = useState<string | null>(null);
   const [partialFailureCount, setPartialFailureCount] = useState(0);
@@ -172,66 +162,91 @@ export function MemoryScreen() {
   const [historyLimit, setHistoryLimit] = useState(10);
 
   const load = useCallback(() => {
+    const gen = ++loadGen.current;
     setError(null);
     setPartialFailureCount(0);
+    setIkigaiLoad('loading');
     const token = getAccessToken();
     if (!token) {
       setError('Inicia sesión para ver Mi recorrido.');
       return;
     }
-    const markPartialFailure = () => setPartialFailureCount((n) => n + 1);
+    const alive = () => gen === loadGen.current;
+    const markPartialFailure = () => {
+      if (alive()) setPartialFailureCount((n) => n + 1);
+    };
     fetchMemory(token)
-      .then(setData)
-      .catch(() => setError('No pudimos cargar Mi recorrido. Inténtalo nuevamente.'));
-    journeyWeeks(token)
-      .then((rows) => {
-        if (Array.isArray(rows)) setClosedWeeks(rows);
+      .then((view) => {
+        if (alive()) setData(view);
       })
       .catch(() => {
+        if (alive()) setError('No pudimos cargar Mi recorrido. Inténtalo nuevamente.');
+      });
+    journeyWeeks(token)
+      .then((rows) => {
+        if (alive() && Array.isArray(rows)) setClosedWeeks(rows);
+      })
+      .catch(() => {
+        if (!alive()) return;
         setClosedWeeks([]);
         markPartialFailure();
       });
     fetchMemberIntelligence(token)
-      .then(setIntelligence)
+      .then((view) => {
+        if (alive()) setIntelligence(view);
+      })
       .catch(() => {
+        if (!alive()) return;
         setIntelligence(null);
         markPartialFailure();
       });
     fetchDailyReflections(token)
-      .then(setDailyReflections)
+      .then((rows) => {
+        if (alive()) setDailyReflections(rows);
+      })
       .catch(() => {
+        if (!alive()) return;
         setDailyReflections([]);
         markPartialFailure();
       });
     fetchLifeWeekReviews(token)
-      .then(setWeekReviews)
+      .then((rows) => {
+        if (alive()) setWeekReviews(rows);
+      })
       .catch(() => {
+        if (!alive()) return;
         setWeekReviews([]);
         markPartialFailure();
       });
     fetchRoutineSnapshots(token, 25)
-      .then(setRoutineSnapshots)
+      .then((rows) => {
+        if (alive()) setRoutineSnapshots(rows);
+      })
       .catch(() => {
+        if (!alive()) return;
         setRoutineSnapshots([]);
         markPartialFailure();
       });
     void ikigaiApi
-      .listMine(5)
+      .listMine(IKIGAI_LIST_LIMIT)
       .then((res) => {
-        const done = res.sessions.find((s) => (s.status === 'COMPLETED' || s.status === 'FOLLOW_UP') && s.synthesisText);
-        if (done?.synthesisText) {
-          setIkigaiSynthesis({ sessionId: done.id, text: done.synthesisText });
-          return;
-        }
-        setIkigaiSynthesis(null);
+        if (!alive()) return;
+        setIkigaiSessions(res.sessions ?? []);
+        setIkigaiLoad('ok');
       })
-      .catch(() => setIkigaiSynthesis(null));
+      .catch(() => {
+        if (!alive()) return;
+        setIkigaiSessions([]);
+        setIkigaiLoad('error');
+        markPartialFailure();
+      });
     getLife(token, '/life/template')
       .then((res) => {
         if (res.unknown || res.status >= 400 || !res.body) {
           if (res.status !== 403 && res.status !== 404) markPartialFailure();
           return;
         }
+        if (!alive()) return;
         const tpl = res.body as unknown as TemplateResponse;
         const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
         const incorporated = activeActivities
@@ -247,20 +262,24 @@ export function MemoryScreen() {
         }
       })
       .catch(() => {
+        if (!alive()) return;
         setRoutineSummary(null);
         markPartialFailure();
       });
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     load();
+    return () => {
+      loadGen.current += 1;
+    };
   }, [load]);
 
   if (error) {
     return <MemberError title="Mi recorrido" message={error} onRetry={load} />;
   }
 
-  if (!data) {
+  if (!data || ikigaiLoad === 'loading') {
     return <MemberLoading label="Cargando Mi recorrido…" lines={3} />;
   }
 
@@ -286,8 +305,12 @@ export function MemoryScreen() {
   const hasRoutineSnapshots = routineSnapshots.length > 0;
   const hasRoutine = Boolean(routineSummary && routineSummary.activityCount > 0);
   const hasTerritoryCuts = Boolean(intelligence?.territoryCuts?.length);
+  const hasIkigaiCompleted = ikigaiSessions.some(
+    (session) => (session.status === 'COMPLETED' || session.status === 'FOLLOW_UP') && Boolean(session.completedAt),
+  );
   const isGlobalEmpty =
     partialFailureCount === 0 &&
+    ikigaiLoad === 'ok' &&
     !hasContract &&
     !hasDirectionHistory &&
     !hasLearning &&
@@ -302,6 +325,7 @@ export function MemoryScreen() {
     !hasWeekReviews &&
     !hasRoutineSnapshots &&
     !hasRoutine &&
+    !hasIkigaiCompleted &&
     data.plans.length === 0;
   const destination = memoryDestination(data.plans);
 
@@ -312,6 +336,7 @@ export function MemoryScreen() {
     hasWeeks ? { label: 'Semanas cerradas', value: String(closedWeeks.length) } : null,
     hasLearning ? { label: 'Aprendizajes', value: String(learningRows.length) } : null,
     hasPurposeWork ? { label: 'Propósito', value: `${workedPurpose.length}/9` } : null,
+    hasIkigaiCompleted ? { label: 'IKIGAI', value: String(ikigaiSessions.filter((session) => (session.status === 'COMPLETED' || session.status === 'FOLLOW_UP') && session.completedAt).length) } : null,
   ].filter((item): item is { label: string; value: string } => item !== null);
 
   const visibleCuts = showAllCuts ? snapshots : snapshots.slice(0, 6);
@@ -331,6 +356,7 @@ export function MemoryScreen() {
     reflections: dailyReflections,
     weekReviews,
     routineSnapshots,
+    ikigaiSessions,
   });
   const filteredTimeline = filter === 'all'
     ? timelineEvents
@@ -368,7 +394,7 @@ export function MemoryScreen() {
     <MkMotionProvider>
       <MemberPage
         eyebrow="MI RECORRIDO"
-        title="Una vida en construcción."
+        title="Mi recorrido"
         intro="Lo que has vivido, aprendido y decidido a lo largo del tiempo."
         className="mk-memory"
       >
@@ -386,11 +412,21 @@ export function MemoryScreen() {
 
         {partialFailureCount > 0 ? (
           <div className="mk-m-callout" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            <span>Algunas fuentes de Mi recorrido no se pudieron cargar ahora. Mostramos la información disponible.</span>
+            <span>
+              {ikigaiLoad === 'error'
+                ? 'No pudimos cargar tus exploraciones de IKIGAI. El resto de Mi recorrido sigue disponible.'
+                : 'Algunas fuentes de Mi recorrido no se pudieron cargar ahora. Mostramos la información disponible.'}
+            </span>
             <Button variant="secondary" onClick={load}>
               Reintentar
             </Button>
           </div>
+        ) : null}
+
+        {ikigaiLoad === 'ok' && ikigaiSessions.length >= IKIGAI_LIST_LIMIT ? (
+          <p className="mk-m-callout" role="status">
+            Mostramos las exploraciones de IKIGAI más recientes. Esta lista no afirma cubrir todo el historial.
+          </p>
         ) : null}
 
         {!isGlobalEmpty ? (
@@ -731,21 +767,6 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {isHistory && !isGlobalEmpty && ikigaiSynthesis && showSelf ? (
-        <section className={styles.section} aria-labelledby="memory-ikigai">
-          <div className={styles.sectionHead}>
-            <h2 id="memory-ikigai" className="mk-m-section-title">Síntesis de IKIGAI</h2>
-            <span className={styles.badgeMuted}>Estado vigente</span>
-          </div>
-          <div className={styles.contractCard}>
-            <p className={styles.editorialQuote}>«{ikigaiSynthesis.text}»</p>
-            <Link href={`/ikigai/s/${ikigaiSynthesis.sessionId}/resultado`} className={styles.storyGoldLink}>
-              Consultar mi IKIGAI
-            </Link>
-          </div>
-        </section>
-      ) : null}
-
       {isHistory && !isGlobalEmpty && hasPurposeWork && showSelf ? (
         <section className={styles.section} aria-labelledby="memory-purpose">
           <div className={styles.sectionHead}>
@@ -869,42 +890,6 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {isHistory && !isGlobalEmpty && hasLearning && (showReflections || showChanges) ? (
-        <section className={styles.section} aria-labelledby="memory-learning">
-          <h2 id="memory-learning" className="mk-m-section-title">Lo que aprendiste</h2>
-          <ul className={styles.timeline}>
-            {learningRows.map((row) => (
-              <li key={row.id} className={`${styles.node} ${styles.nodeLearning}`}>
-                <p className={styles.editorialQuote}>{row.learningNote}</p>
-                <p className={styles.meta}>
-                  Plan: {row.title}. {planClosureLabel(row)}.
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {isHistory && !isGlobalEmpty && hasClosed && showChanges ? (
-        <section className={styles.section} aria-labelledby="memory-closed">
-          <h2 id="memory-closed" className="mk-m-section-title">Planes cerrados</h2>
-          <ul className={styles.timeline}>
-            {closedPlans.map((row) => (
-              <li key={row.id} className={`${styles.node} ${styles.nodeClosed}`}>
-                <Link href={`/planes/${row.id}`} className={styles.planLink}>
-                  {row.title}
-                </Link>
-                <p className={styles.meta}>{planClosureLabel(row)}</p>
-                {row.outcome ? <p className={styles.meta}>Buscaba: {row.outcome}</p> : null}
-                {row.whyItMatters ? <p className={styles.meta}>Por qué importaba: {row.whyItMatters}</p> : null}
-                {row.directionStatement ? (
-                  <p className={styles.meta}>Con la dirección que tenías entonces: {row.directionStatement}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       {!isGlobalEmpty ? (
         <nav className={styles.inlineNav} aria-label="Otros destinos">
