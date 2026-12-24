@@ -45,12 +45,10 @@ export function ActivePlanWidget({ plan, stage }: ActivePlanWidgetProps) {
 
   const hint =
     stage === 'PAUSED'
-      ? 'Retómalo desde la ficha'
+      ? 'Retómalo desde el plan'
       : stage === 'CLOSED'
         ? 'Consulta lo que quedó guardado'
-        : isDraft
-          ? 'Borrador guardado en el punto donde lo dejaste'
-          : null;
+        : null;
 
   const primaryHref = isDraft
     ? `/disenar/${plan.id}`
@@ -86,7 +84,7 @@ export function ActivePlanWidget({ plan, stage }: ActivePlanWidgetProps) {
         )}
       </div>
 
-      <Link href={`/planes/${plan.id}`} className={styles.titleLink}>
+      <Link href={isDraft ? `/disenar/${plan.id}` : `/planes/${plan.id}`} className={styles.titleLink}>
         <h2 className={styles.title}>{plan.title}</h2>
       </Link>
 
@@ -102,7 +100,7 @@ export function ActivePlanWidget({ plan, stage }: ActivePlanWidgetProps) {
           </Link>
         ) : (
           <Link href={`/planes/${plan.id}`} className={styles.detailLink}>
-            <span>Ver ficha</span>
+            <span>Ver plan</span>
             <ChevronRight size={15} aria-hidden="true" />
           </Link>
         )}

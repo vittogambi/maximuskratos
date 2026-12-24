@@ -399,39 +399,39 @@ export function WeekReviewScreen() {
           aria-label="Resumen de registros de la semana"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(112px, 1fr))',
             gap: '10px',
             padding: '14px',
             borderRadius: '16px',
-            border: '1px solid rgba(122, 201, 156, 0.2)',
-            background: 'radial-gradient(120% 90% at 0% 0%, rgba(122, 201, 156, 0.09) 0%, #14161a 70%)',
+            border: '1px solid color-mix(in srgb, var(--color-text) 8%, transparent)',
+            background: 'var(--mk-surface, #17191c)',
           }}
         >
           <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#8fd4ab' }}>
+            <strong style={{ fontFamily: 'var(--font-display-metric, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: 'var(--color-success, #80c5a5)' }}>
               {weekSummaryCounts.done}
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Realizadas</span>
           </div>
           <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#ddb878' }}>
+            <strong style={{ fontFamily: 'var(--font-display-metric, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: 'var(--mk-gold, #d9b87b)' }}>
               {weekSummaryCounts.partial}
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Parciales</span>
           </div>
           <div style={{ display: 'grid', gap: '3px' }}>
-            <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#c59a81' }}>
+            <strong style={{ fontFamily: 'var(--font-display-metric, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: 'var(--color-text-secondary, #b8bac0)' }}>
               {weekSummaryCounts.skipped}
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>No realizadas</span>
           </div>
           {weekSummaryCounts.unrecorded == null ? (
             <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>
-              Esta semana muestra los registros guardados. La planificación original no se reconstruye.
+              Esta semana muestra los registros guardados.
             </p>
           ) : (
             <div style={{ display: 'grid', gap: '3px' }}>
-              <strong style={{ fontFamily: 'var(--font-display, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, color: '#f3f1ed' }}>
+              <strong style={{ fontFamily: 'var(--font-display-metric, "Barlow Condensed", sans-serif)', fontSize: '28px', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: 'var(--color-text, #f3f0ea)' }}>
                 {weekSummaryCounts.unrecorded}
               </strong>
               <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Sin registro</span>
