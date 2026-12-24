@@ -7,61 +7,276 @@ import {
 import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Owner accounts excluded from admin user lists and stats. */
+/** Owner accounts excluded from admin member lists and stats. */
 const HIDDEN_FROM_ADMIN_UI = new Set(
   ['vittogambi14@gmail.com'].map((email) => email.toLowerCase()),
 );
+
+const MAX_PAGE_SIZE = 100;
+const ACTIVE_PLAN_STAGES = ['ACTIVE', 'MAINTENANCE'];
+
+function clampInt(raw: string | number | undefined, fallback: number, min: number, max: number): number {
+  const parsed = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isSafeInteger(parsed)) return fallback;
+  return Math.max(min, Math.min(max, parsed));
+}
+
+export type AdminUsersQuery = {
+  q?: string;
+  role?: string;
+  foundation?: string;
+  plans?: string;
+  scope?: string;
+  sort?: string;
+  dir?: string;
+  page?: string;
+  pageSize?: string;
+};
+
+export type AdminLeadsQuery = {
+  q?: string;
+  source?: string;
+  sort?: string;
+  dir?: string;
+  page?: string;
+  pageSize?: string;
+};
 
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private get hiddenEmailFilter() {
+  private get hiddenEmailFilter(): Prisma.UserWhereInput {
     return { email: { notIn: [...HIDDEN_FROM_ADMIN_UI] } };
   }
 
-  async listUsers() {
-    const users = await this.prisma.user.findMany({
-      where: this.hiddenEmailFilter,
-      orderBy: { createdAt: 'desc' },
+  private buildUsersWhere(query: AdminUsersQuery = {}): Prisma.UserWhereInput {
+    const and: Prisma.UserWhereInput[] = [this.hiddenEmailFilter];
+
+    const role = query.role?.trim().toUpperCase();
+    const scope = query.scope?.trim().toLowerCase();
+    if (role === 'USER' || role === 'ADMIN' || role === 'SUPER_ADMIN') {
+      and.push({ role: role as Role });
+    } else if (scope !== 'all') {
+      // Operational member directory defaults to USER members; operators live in BETA-04.
+      and.push({ role: Role.USER });
+    }
+
+    const q = query.q?.trim();
+    if (q) {
+      and.push({
+        email: { contains: q, mode: 'insensitive' },
+      });
+    }
+
+    const foundation = query.foundation?.trim().toLowerCase();
+    if (foundation === 'confirmed') {
+      and.push({ lifeFoundation: { isNot: null } });
+    } else if (foundation === 'pending') {
+      and.push({ lifeFoundation: { is: null } });
+    }
+
+    const plans = query.plans?.trim().toLowerCase();
+    if (plans === 'active') {
+      and.push({
+        personalPlans: {
+          some: {
+            OR: [
+              { stage: { in: ACTIVE_PLAN_STAGES } },
+              { stage: null, status: 'ACTIVE' },
+            ],
+          },
+        },
+      });
+    } else if (plans === 'none') {
+      and.push({
+        personalPlans: {
+          none: {
+            OR: [
+              { stage: { in: ACTIVE_PLAN_STAGES } },
+              { stage: null, status: 'ACTIVE' },
+            ],
+          },
+        },
+      });
+    }
+
+    return { AND: and };
+  }
+
+  private buildUsersOrderBy(sortRaw?: string, dirRaw?: string): Prisma.UserOrderByWithRelationInput[] {
+    const dir: Prisma.SortOrder = dirRaw?.toLowerCase() === 'asc' ? 'asc' : 'desc';
+    if (sortRaw === 'email') {
+      return [{ email: dir }, { id: 'asc' }];
+    }
+    return [{ createdAt: dir }, { id: 'asc' }];
+  }
+
+  async listUsersPaginated(query: AdminUsersQuery = {}) {
+    const where = this.buildUsersWhere(query);
+    const page = clampInt(query.page, 1, 1, 1000);
+    const pageSize = clampInt(query.pageSize, 20, 1, MAX_PAGE_SIZE);
+    const orderBy = this.buildUsersOrderBy(query.sort, query.dir);
+
+    const [total, users] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          onboardingStep: true,
+          createdAt: true,
+          subscription: {
+            select: { status: true, trialEnd: true, currentPeriodEnd: true },
+          },
+          lifeFoundation: {
+            select: { confirmedAt: true },
+          },
+          personalPlans: {
+            where: {
+              OR: [
+                { stage: { in: ACTIVE_PLAN_STAGES } },
+                { stage: null, status: 'ACTIVE' },
+              ],
+            },
+            select: { id: true },
+          },
+          diagnosticSessions: {
+            orderBy: { startedAt: 'desc' },
+            take: 1,
+            select: { status: true, _count: { select: { responses: true } } },
+          },
+        },
+      }),
+    ]);
+
+    const items = users.map((u) => {
+      const latestDiag = u.diagnosticSessions[0];
+      const diagnosticState = !latestDiag
+        ? 'NOT_STARTED'
+        : latestDiag.status === 'COMPLETED'
+          ? 'COMPLETED'
+          : latestDiag._count.responses > 0
+            ? 'IN_PROGRESS'
+            : 'NOT_STARTED';
+      return {
+        id: u.id,
+        email: u.email,
+        role: u.role,
+        onboardingStep: u.onboardingStep,
+        createdAt: u.createdAt,
+        subscriptionStatus: u.subscription?.status ?? null,
+        trialEnd: u.subscription?.trialEnd ?? null,
+        currentPeriodEnd: u.subscription?.currentPeriodEnd ?? null,
+        foundationConfirmed: Boolean(u.lifeFoundation),
+        foundationConfirmedAt: u.lifeFoundation?.confirmedAt ?? null,
+        activePlansCount: u.personalPlans.length,
+        diagnosticState,
+      };
+    });
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  private buildLeadsWhere(query: AdminLeadsQuery = {}): Prisma.LeadWhereInput {
+    const and: Prisma.LeadWhereInput[] = [];
+    const source = query.source?.trim();
+    if (source && source !== 'ALL') {
+      and.push({ source });
+    }
+    const q = query.q?.trim();
+    if (q) {
+      and.push({
+        OR: [
+          { email: { contains: q, mode: 'insensitive' } },
+          { name: { contains: q, mode: 'insensitive' } },
+          { message: { contains: q, mode: 'insensitive' } },
+          { source: { contains: q, mode: 'insensitive' } },
+        ],
+      });
+    }
+    return and.length > 0 ? { AND: and } : {};
+  }
+
+  private buildLeadsOrderBy(sortRaw?: string, dirRaw?: string): Prisma.LeadOrderByWithRelationInput[] {
+    const dir: Prisma.SortOrder = dirRaw?.toLowerCase() === 'asc' ? 'asc' : 'desc';
+    if (sortRaw === 'email') {
+      return [{ email: dir }, { id: 'asc' }];
+    }
+    return [{ createdAt: dir }, { id: 'asc' }];
+  }
+
+  async listLeadsPaginated(query: AdminLeadsQuery = {}) {
+    const where = this.buildLeadsWhere(query);
+    const page = clampInt(query.page, 1, 1, 1000);
+    const pageSize = clampInt(query.pageSize, 20, 1, MAX_PAGE_SIZE);
+    const orderBy = this.buildLeadsOrderBy(query.sort, query.dir);
+
+    const [total, items, sourcesRaw] = await Promise.all([
+      this.prisma.lead.count({ where }),
+      this.prisma.lead.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          message: true,
+          source: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.lead.findMany({
+        distinct: ['source'],
+        select: { source: true },
+        orderBy: { source: 'asc' },
+      }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      sources: sourcesRaw.map((s) => s.source).filter((s): s is string => Boolean(s)),
+    };
+  }
+
+  async exportLeadsCsv(query: AdminLeadsQuery = {}) {
+    const where = this.buildLeadsWhere(query);
+    const orderBy = this.buildLeadsOrderBy(query.sort, query.dir);
+    const leads = await this.prisma.lead.findMany({
+      where,
+      orderBy,
       select: {
         id: true,
         email: true,
-        role: true,
-        onboardingStep: true,
+        name: true,
+        message: true,
+        source: true,
         createdAt: true,
-        subscription: {
-          select: { status: true, trialEnd: true, currentPeriodEnd: true },
-        },
       },
     });
-    return users.map(({ subscription, ...u }) => ({
-      id: u.id,
-      email: u.email,
-      role: u.role,
-      onboardingStep: u.onboardingStep,
-      createdAt: u.createdAt,
-      subscriptionStatus: subscription?.status ?? null,
-      trialEnd: subscription?.trialEnd ?? null,
-      currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
-    }));
-  }
-
-  async listLeads() {
-    return this.prisma.lead.findMany({ orderBy: { createdAt: 'desc' } });
-  }
-
-  async exportLeadsCsv() {
-    const leads = await this.listLeads();
     const header = 'id,email,name,message,source,created_at';
     const rows = leads.map((l) => {
       const esc = (v: string | null | undefined) => {
         let s = v ?? '';
-        // CSV/formula injection: a field starting with = + - @ is executed as
-        // a formula by Excel/Sheets on open. These fields come from public,
-        // unauthenticated form submissions. Prefixing with a single quote is
-        // the standard OWASP mitigation and is invisible once quoted in CSV.
-        if (/^[=+\-@]/.test(s)) s = `'${s}`;
+        // OWASP CSV/formula injection mitigation (including leading tab/CR).
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
         return `"${s.replace(/"/g, '""')}"`;
       };
       return [
@@ -76,27 +291,74 @@ export class AdminService {
     return { csv: [header, ...rows].join('\n') };
   }
 
+  /**
+   * Verifiable operational indicators for USER members (operators excluded).
+   * Zero N+1 queries; all counts execute in parallel.
+   */
   async stats() {
     const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [userCount, leadCount, usersLast7d, leadsLast7d] = await Promise.all([
-      this.prisma.user.count({ where: this.hiddenEmailFilter }),
-      this.prisma.lead.count(),
+    const memberWhere: Prisma.UserWhereInput = {
+      AND: [this.hiddenEmailFilter, { role: Role.USER }],
+    };
+
+    const [
+      membersTotal,
+      membersLast7d,
+      membersWithFoundation,
+      membersWithActivePlans,
+      alertsPending,
+      leadsTotal,
+      leadsLast7d,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: memberWhere }),
+      this.prisma.user.count({
+        where: { AND: [memberWhere, { createdAt: { gte: since7d } }] },
+      }),
+      this.prisma.user.count({
+        where: { AND: [memberWhere, { lifeFoundation: { isNot: null } }] },
+      }),
       this.prisma.user.count({
         where: {
-          ...this.hiddenEmailFilter,
-          createdAt: { gte: since7d },
+          AND: [
+            memberWhere,
+            {
+              personalPlans: {
+                some: {
+                  OR: [
+                    { stage: { in: ACTIVE_PLAN_STAGES } },
+                    { stage: null, status: 'ACTIVE' },
+                  ],
+                },
+              },
+            },
+          ],
         },
       }),
-      this.prisma.lead.count({
-        where: {
-          createdAt: { gte: since7d },
-        },
-      }),
+      this.prisma.questionnaireAlert.count(),
+      this.prisma.lead.count(),
+      this.prisma.lead.count({ where: { createdAt: { gte: since7d } } }),
     ]);
 
     return {
-      users: { total: userCount, last7Days: usersLast7d },
-      leads: { total: leadCount, last7Days: leadsLast7d },
+      timezone: 'America/Santiago',
+      members: {
+        total: membersTotal,
+        last7Days: membersLast7d,
+        withFoundation: membersWithFoundation,
+        withActivePlans: membersWithActivePlans,
+      },
+      alerts: {
+        pending: alertsPending,
+      },
+      leads: {
+        total: leadsTotal,
+        last7Days: leadsLast7d,
+      },
+      // Compatibility alias for existing callers
+      users: {
+        total: membersTotal,
+        last7Days: membersLast7d,
+      },
     };
   }
 
@@ -116,14 +378,6 @@ export class AdminService {
 
   /**
    * Promotes USER -> ADMIN or demotes ADMIN -> USER atomically with audit logging.
-   *
-   * Safeguards:
-   * - Only SUPER_ADMIN actors (enforced by guard + verified inside transaction).
-   * - Rejects self-change (prevents self-demotion and self-elevation).
-   * - Rejects assigning SUPER_ADMIN via ordinary role management.
-   * - Rejects modifying any SUPER_ADMIN account and protects the last SUPER_ADMIN invariant.
-   * - Serializes concurrent role writes via advisory lock + Serializable isolation.
-   * - Updates only `role` and writes `AdminAccessLog` atomically.
    */
   async updateUserRole(
     actorId: string,

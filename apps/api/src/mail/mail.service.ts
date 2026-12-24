@@ -10,6 +10,13 @@ import { configuredWebUrl } from './public-web-url';
 
 const DEFAULT_CONTACT_EMAIL = 'contacto@maximus-kratos.com';
 
+export type MailDeliveryStatus =
+  | 'accepted'
+  | 'not_configured'
+  | 'fixture_skipped'
+  | 'provider_error'
+  | 'network_error';
+
 /** Fixture accounts must never receive real mail. */
 export function isFixtureAddress(email: string): boolean {
   return email.trim().toLowerCase().endsWith('@fixtures.mk.invalid');
@@ -37,6 +44,57 @@ export class MailService {
     return raw || DEFAULT_CONTACT_EMAIL;
   }
 
+  private async sendHtmlWithStatus(
+    to: string,
+    subject: string,
+    html: string,
+    logLabel: string,
+    replyTo?: string,
+  ): Promise<MailDeliveryStatus> {
+    if (isFixtureAddress(to)) {
+      this.logger.warn(`Skipped ${logLabel}: fixture address`);
+      return 'fixture_skipped';
+    }
+
+    const apiKey = this.config.get<string>('RESEND_API_KEY');
+
+    if (!apiKey) {
+      this.logger.warn(`RESEND_API_KEY not set — ${logLabel} for ${to}`);
+      return 'not_configured';
+    }
+
+    let res: Response;
+    try {
+      res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: this.getFrom(),
+          to: [to],
+          subject,
+          html,
+          ...(replyTo ? { reply_to: replyTo } : {}),
+        }),
+      });
+    } catch (error) {
+      this.logger.error(
+        `Resend ${logLabel} network error: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return 'network_error';
+    }
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      this.logger.error(`Resend ${logLabel} failed (${res.status}): ${body}`);
+      return 'provider_error';
+    }
+
+    return 'accepted';
+  }
+
   private async sendHtml(
     to: string,
     subject: string,
@@ -44,40 +102,8 @@ export class MailService {
     logLabel: string,
     replyTo?: string,
   ): Promise<boolean> {
-    if (isFixtureAddress(to)) {
-      this.logger.warn(`Skipped ${logLabel}: fixture address`);
-      return false;
-    }
-
-    const apiKey = this.config.get<string>('RESEND_API_KEY');
-
-    if (!apiKey) {
-      this.logger.warn(`RESEND_API_KEY not set — ${logLabel} for ${to}`);
-      return false;
-    }
-
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: this.getFrom(),
-        to: [to],
-        subject,
-        html,
-        ...(replyTo ? { reply_to: replyTo } : {}),
-      }),
-    });
-
-    if (!res.ok) {
-      const body = await res.text();
-      this.logger.error(`Resend ${logLabel} failed (${res.status}): ${body}`);
-      return false;
-    }
-
-    return true;
+    const status = await this.sendHtmlWithStatus(to, subject, html, logLabel, replyTo);
+    return status === 'accepted';
   }
 
   async sendWelcomeEmail(to: string): Promise<boolean> {
@@ -110,13 +136,16 @@ export class MailService {
   }
 
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<boolean> {
+    const status = await this.sendPasswordResetEmailWithStatus(to, resetUrl);
+    return status === 'accepted';
+  }
+
+  async sendPasswordResetEmailWithStatus(
+    to: string,
+    resetUrl: string,
+  ): Promise<MailDeliveryStatus> {
     const { subject, html } = passwordResetEmailHtml(this.getWebUrl(), resetUrl);
-    return this.sendHtml(
-      to,
-      subject,
-      html,
-      `password reset link: ${resetUrl}`,
-    );
+    return this.sendHtmlWithStatus(to, subject, html, 'password reset email');
   }
 
   async sendReengagementEmail(

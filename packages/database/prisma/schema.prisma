@@ -1005,6 +1005,18 @@ model AdminAccessLog {
   @@map("admin_access_logs")
 }
 
+model AdminAccountNote {
+  id           String   @id @default(uuid())
+  targetUserId String   @map("target_user_id")
+  authorId     String   @map("author_id")
+  body         String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([targetUserId, createdAt, id])
+  @@index([authorId, createdAt])
+  @@map("admin_account_notes")
+}
+
 model DiagnosticFormResult {
   id         String            @id @default(uuid())
   sessionId  String            @map("session_id")
