@@ -1,0 +1,58 @@
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  background: var(--mk-surface, #17191c);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--color-text, #f3f0ea);
+}
+
+.status {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mk-gold, #d9b87b);
+}
+
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.link,
+.linkSecondary,
+.retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--mk-gold, #d9b87b);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.linkSecondary {
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.link:focus-visible,
+.linkSecondary:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}

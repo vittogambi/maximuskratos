@@ -31,6 +31,7 @@ import { formatMinutes, WEEK_MINUTES } from '@/lib/life/time';
 import type { TemplateResponse } from '@/lib/life/life-types';
 import { ProfileEvolution } from './ProfileEvolution';
 import { ProfileMethodology } from './ProfileMethodology';
+import { IkigaiProfileSection } from './IkigaiProfileSection';
 import styles from './MasterProfileScreen.module.css';
 
 const TERRITORY_SHORT: Record<string, string> = {
@@ -486,6 +487,8 @@ export function MasterProfileScreen() {
               purposeSheet={data.purposeSheet}
               depth={data.depth}
             />
+
+            <IkigaiProfileSection userId={user?.id} />
 
             <ActiveChangesSummary life={data.life} />
 
