@@ -3,7 +3,8 @@
 
 [build]
 builder = "NIXPACKS"
-buildCommand = "npm ci && npm run db:generate && npm run build -w @mk/database && npm run build -w @mk/matrix-engine && npm run build -w @mk/experience-engine && npm run build -w @mk/ikigai-engine && npm run build -w @mk/api"
+# Nixpacks already runs `npm ci` in install. A second `npm ci` hits EBUSY on the mounted node_modules/.cache.
+buildCommand = "npm run db:generate && npm run build -w @mk/database && npm run build -w @mk/matrix-engine && npm run build -w @mk/experience-engine && npm run build -w @mk/ikigai-engine && npm run build -w @mk/api"
 
 [deploy]
 startCommand = "npm run start -w @mk/api"

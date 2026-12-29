@@ -3,7 +3,8 @@
 
 [build]
 builder = "NIXPACKS"
-buildCommand = "npm ci && npm run build -w @mk/web"
+# Nixpacks already runs `npm ci` in install. A second `npm ci` hits EBUSY on the mounted node_modules/.cache.
+buildCommand = "npm run build -w @mk/web"
 
 [deploy]
 startCommand = "npm run start -w @mk/web"
