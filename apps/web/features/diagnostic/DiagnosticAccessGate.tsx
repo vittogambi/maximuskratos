@@ -6,6 +6,7 @@ import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
 import { canUseMemberProduct } from '@/lib/member-access';
+import { QuestionnaireLoad } from './QuestionnaireLoad';
 
 /**
  * Navigation only. The API guard is what enforces access, so typing a
@@ -50,10 +51,8 @@ export function DiagnosticAccessGate({ children }: { children: ReactNode }) {
 
   if (!memberAllowed || !foundationOk) {
     return (
-      <main style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <div className="auth-loading">
-          <span className="auth-spinner" aria-hidden />
-        </div>
+      <main>
+        <QuestionnaireLoad />
       </main>
     );
   }

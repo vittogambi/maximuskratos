@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Dale estructura a tu semana', robots
 
 export default function OrganizarSemanaPage() {
   return (
-    <Suspense fallback={<div className="mk-mx-skeleton"><span /><span /></div>}>
+    <Suspense fallback={<div className="mk-mx-skeleton" aria-busy="true" data-route-loading="1"><span /><span /></div>}>
       <WeekOrganizer />
     </Suspense>
   );

@@ -18,6 +18,9 @@
   height: auto;
   max-height: none;
   overflow: visible;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  inline-size: 100%;
   padding-bottom: calc(var(--mk-tabbar-h, 56px) + 16px);
 }
 
@@ -188,8 +191,20 @@
 .weekShell .main {
   width: min(1440px, 100%);
   max-width: 100%;
+  min-inline-size: 0;
   overflow: visible;
   padding: 8px 16px 24px;
+}
+
+@media (max-width: 959px) {
+  .weekShell[data-surface='dated'] .main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 8px;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -976,19 +991,19 @@
   outline-offset: -2px;
 }
 
-.block[data-type='sleep'] { background: #6e70b8; }
-.block[data-type='work'] { background: #4f7a9a; }
-.block[data-type='sport'] { background: #3f8a62; }
-.block[data-type='learning'] { background: #4e88a3; }
-.block[data-type='transit'] { background: #8a6e4e; }
-.block[data-type='social'] { background: #b56b80; }
-.block[data-type='food'] { background: #b8924a; }
-.block[data-type='care'] { background: #9a6b90; }
-.block[data-type='home'] { background: #6f7a5e; }
-.block[data-type='leisure'] { background: #5a8a72; }
-.block[data-type='money'] { background: #5a7388; }
+.block[data-type='sleep'] { background: #8b90d6; }
+.block[data-type='work'] { background: #7aa0bc; }
+.block[data-type='sport'] { background: #5ecf8a; }
+.block[data-type='learning'] { background: #4eb4c8; }
+.block[data-type='transit'] { background: #c4a06a; }
+.block[data-type='social'] { background: #c489b0; }
+.block[data-type='food'] { background: #e09a62; }
+.block[data-type='care'] { background: #e08a7a; }
+.block[data-type='home'] { background: #a3b06a; }
+.block[data-type='leisure'] { background: #6aaf8e; }
+.block[data-type='money'] { background: #7d9aab; }
 .block[data-type='other'],
-.block[data-type='metric'] { background: #6d717c; }
+.block[data-type='metric'] { background: #9aa0aa; }
 
 .agenda {
   display: grid;
@@ -1006,7 +1021,7 @@
   scroll-margin-bottom: calc(var(--mk-tabbar-h, 56px) + 24px);
   padding: 10px 12px;
   border: 0;
-  border-left: 3px solid #6d717c;
+  border-left: 3px solid #9aa0aa;
   border-radius: var(--radius-panel);
   background: var(--mk-surface);
   box-shadow: var(--mk-elev-1);
@@ -1016,15 +1031,15 @@
   cursor: pointer;
 }
 
-.agendaItem[data-type='sleep'] { border-left-color: #6e70b8; }
-.agendaItem[data-type='work'] { border-left-color: #4f7a9a; }
-.agendaItem[data-type='sport'] { border-left-color: #3f8a62; }
-.agendaItem[data-type='learning'] { border-left-color: #4e88a3; }
-.agendaItem[data-type='transit'] { border-left-color: #8a6e4e; }
-.agendaItem[data-type='social'] { border-left-color: #b56b80; }
-.agendaItem[data-type='food'] { border-left-color: #b8924a; }
-.agendaItem[data-type='care'] { border-left-color: #9a6b90; }
-.agendaItem[data-type='home'] { border-left-color: #6f7a5e; }
+.agendaItem[data-type='sleep'] { border-left-color: #8b90d6; }
+.agendaItem[data-type='work'] { border-left-color: #7aa0bc; }
+.agendaItem[data-type='sport'] { border-left-color: #5ecf8a; }
+.agendaItem[data-type='learning'] { border-left-color: #4eb4c8; }
+.agendaItem[data-type='transit'] { border-left-color: #c4a06a; }
+.agendaItem[data-type='social'] { border-left-color: #c489b0; }
+.agendaItem[data-type='food'] { border-left-color: #e09a62; }
+.agendaItem[data-type='care'] { border-left-color: #e08a7a; }
+.agendaItem[data-type='home'] { border-left-color: #a3b06a; }
 
 .when {
   display: block;
@@ -1069,18 +1084,18 @@
   border-radius: 99px;
   display: inline-block;
   margin-right: 6px;
-  background: #6d717c;
+  background: #9aa0aa;
 }
 
-.swatch[data-type='sleep'] { background: #6e70b8; }
-.swatch[data-type='work'] { background: #4f7a9a; }
-.swatch[data-type='sport'] { background: #3f8a62; }
-.swatch[data-type='learning'] { background: #4e88a3; }
-.swatch[data-type='transit'] { background: #8a6e4e; }
-.swatch[data-type='social'] { background: #b56b80; }
-.swatch[data-type='food'] { background: #b8924a; }
-.swatch[data-type='care'] { background: #9a6b90; }
-.swatch[data-type='home'] { background: #6f7a5e; }
+.swatch[data-type='sleep'] { background: #8b90d6; }
+.swatch[data-type='work'] { background: #7aa0bc; }
+.swatch[data-type='sport'] { background: #5ecf8a; }
+.swatch[data-type='learning'] { background: #4eb4c8; }
+.swatch[data-type='transit'] { background: #c4a06a; }
+.swatch[data-type='social'] { background: #c489b0; }
+.swatch[data-type='food'] { background: #e09a62; }
+.swatch[data-type='care'] { background: #e08a7a; }
+.swatch[data-type='home'] { background: #a3b06a; }
 
 .banner,
 .warnCard,
@@ -1636,9 +1651,9 @@
 
 .miniTall[data-type='sleep'],
 .miniMid[data-type='sleep'],
-.miniLow[data-type='sleep'] { background: #6e70b8; }
-.miniMid[data-type='work'] { background: #4f7a9a; }
-.miniLow[data-type='sport'] { background: #3f8a62; }
+.miniLow[data-type='sleep'] { background: #8b90d6; }
+.miniMid[data-type='work'] { background: #7aa0bc; }
+.miniLow[data-type='sport'] { background: #5ecf8a; }
 
 .clockField {
   display: grid;
@@ -2022,7 +2037,7 @@
   height: 100%;
 }
 
-.weekLimitClock { background: #4f7a9a; }
+.weekLimitClock { background: #7aa0bc; }
 .weekLimitFlex { background: #c4a574; }
 
 .weekLimitMark {

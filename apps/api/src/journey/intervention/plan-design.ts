@@ -397,7 +397,7 @@ export function designReadiness(input: {
     missing.push({ step: 4, code: 'OBSTACLE', message: 'Anota tanto el obstáculo como lo que harás si aparece.' });
   }
   if (!input.protectNote?.trim()) missing.push({ step: 4, code: 'PROTECT', message: 'Indica qué necesitas cuidar, o confirma que por ahora no hay nada que añadir.' });
-  if (!design.loadConfirmed) missing.push({ step: 4, code: 'LOAD', message: 'Confirma que puedes sostener el tiempo previsto para tu plan.' });
+  if (!design.loadConfirmed) missing.push({ step: 4, code: 'LOAD', message: 'Confirma que puedes sostener el tiempo programado para tu plan.' });
   return missing;
 }
 

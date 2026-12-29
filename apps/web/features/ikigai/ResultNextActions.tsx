@@ -109,8 +109,8 @@ export function ResultNextActions({
           <ButtonLink href="/ikigai/empezar" variant="secondary" block>
             Ir a mis exploraciones
           </ButtonLink>
-          <ButtonLink href="/perfil" variant="ghost" block>
-            Volver a mi perfil
+          <ButtonLink href="/explorar" variant="ghost" block>
+            Volver a Mi vida
           </ButtonLink>
         </div>
       </section>
@@ -123,8 +123,8 @@ export function ResultNextActions({
         <h2>Continuar</h2>
         <p className="ik-rsec__lead">Todavía no hay una conclusión propia para llevar a tu dirección o a un diseño.</p>
         <div className={styles.actions}>
-          <ButtonLink href="/perfil" variant="secondary" block>
-            Volver a mi perfil
+          <ButtonLink href="/explorar" variant="secondary" block>
+            Volver a Mi vida
           </ButtonLink>
         </div>
       </section>
@@ -204,11 +204,11 @@ export function ResultNextActions({
             Consultar el experimento
           </Button>
         ) : null}
-        <ButtonLink href="/perfil" variant="ghost" block>
-          Volver a mi perfil
+        <ButtonLink href="/explorar" variant="ghost" block>
+          Volver a Mi vida
         </ButtonLink>
         {persisted ? (
-          <p className={styles.note}>Puedes consultar este resultado más adelante desde tu perfil.</p>
+          <p className={styles.note}>Puedes consultar este resultado más adelante desde tus exploraciones.</p>
         ) : null}
       </div>
     </section>

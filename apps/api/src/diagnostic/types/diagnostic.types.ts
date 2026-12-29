@@ -77,6 +77,14 @@ export type SessionStateDto = {
   currentModuleOrder: number | null;
   totalModules: number;
   currentModuleEstimatedMinutes: number | null;
+  /** 1-based place of the current question in the visible pass. Intro screens show one step behind this. */
+  passQuestionIndex?: number;
+  passQuestionCount?: number;
+  passSettledCount?: number;
+  /** Territory pass, if the session is scoped. Null outside a territory questionnaire. */
+  focusTerritory?: string | null;
+  /** Personal-depth pass (e-per-*). Independent of the 31-module catalog numbering. */
+  personalDepth?: boolean;
   /** Presentation only. Does not affect scoring, advance, or interpretation. */
   currentTerritory?: string | null;
   areaSections?: AreaSectionDto[];

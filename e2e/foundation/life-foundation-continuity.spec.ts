@@ -286,7 +286,7 @@ test('route 7: confirmed user can leave, return, and open Inicio without welcome
   await assertRecognizedWeek(page);
 });
 
-test('route 8: explicit welcome review remains available', async ({ page }) => {
+test('route 8: retired welcome route does not reopen the cinematic intro', async ({ page }) => {
   const email = `cont.r8.${Date.now()}@fixtures.mk.invalid`;
   await register(page, email);
   await beginInventory(page);
@@ -304,10 +304,8 @@ test('route 8: explicit welcome review remains available', async ({ page }) => {
   await page.getByRole('button', { name: /Ver (cómo uso mi|mi) tiempo/ }).click();
   await confirmFromReview(page);
   await page.goto(`${WEB}/bienvenida?repaso=1`, { waitUntil: 'load' });
-  await expect(page).toHaveURL(/\/bienvenida\?repaso=1/);
-  await expect(page.getByRole('button', { name: 'Omitir introducción' })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'Omitir introducción' }).click();
-  await expect(page).toHaveURL(/\/(panel|semana)/, { timeout: 30_000 });
+  await expect(page).not.toHaveURL(/\/bienvenida/, { timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Omitir introducción' })).toHaveCount(0);
 });
 
 test('route 9: admin is exempt from foundation', async ({ page, request }) => {

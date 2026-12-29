@@ -9,6 +9,7 @@
 }
 
 .option {
+  --choice-accent: var(--mk-gold, #d9b87b);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -57,9 +58,9 @@ button.option {
 .option[data-checked],
 .option[aria-pressed='true'],
 .static {
-  border-color: var(--mk-gold, #d9b87b);
-  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 13%, var(--mk-surface, #17191c));
-  box-shadow: 0 0 0 1px var(--mk-gold, #d9b87b);
+  border-color: var(--choice-accent);
+  background: color-mix(in srgb, var(--choice-accent) 13%, var(--mk-surface, #17191c));
+  box-shadow: 0 0 0 1px var(--choice-accent);
 }
 
 .static {
@@ -88,8 +89,8 @@ button.option {
 .option[data-checked] .icon,
 .option[aria-pressed='true'] .icon,
 .static .icon {
-  color: var(--mk-gold, #d9b87b);
-  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 14%, transparent);
+  color: var(--choice-accent);
+  background: color-mix(in srgb, var(--choice-accent) 14%, transparent);
 }
 
 .text {
@@ -142,8 +143,8 @@ button.option {
 .option[data-checked] .indicator,
 .option[aria-pressed='true'] .indicator,
 .static .indicator {
-  border-color: var(--mk-gold, #d9b87b);
-  background: var(--mk-gold, #d9b87b);
+  border-color: var(--choice-accent);
+  background: var(--choice-accent);
 }
 
 .option[data-checked] .indicator svg,
@@ -151,6 +152,60 @@ button.option {
 .static .indicator svg {
   opacity: 1;
   transform: scale(1);
+}
+
+.tile {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.tile .icon {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color-text, #f3f0ea) 4%, transparent);
+}
+
+.tile .text {
+  padding: 0.7rem 0.75rem 0.9rem;
+  text-align: center;
+  gap: 0.2rem;
+}
+
+.tile .title {
+  font-family: var(--font-editorial, "Noto Serif", serif);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.tile .description {
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.tile .indicator {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  flex: 0 0 22px;
+  border-color: color-mix(in srgb, var(--color-text, #f3f0ea) 28%, transparent);
+  background: color-mix(in srgb, var(--mk-canvas, #101113) 55%, transparent);
+}
+
+.tile:not([data-checked]) .indicator {
+  opacity: 0;
+}
+
+.tile:not([data-checked]):focus-visible .indicator {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

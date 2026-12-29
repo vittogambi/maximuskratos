@@ -22,7 +22,9 @@ export interface PersonalReadingWidgetProps {
 }
 
 function parseScaleValue(answer: string): number | null {
-  const match = answer.match(/^Marcaste (\d) de 5\.?$/i);
+  const marked = answer.match(/^Marcaste (\d) de 5\.?/i);
+  const compact = answer.match(/^(\d) de 5\b/);
+  const match = marked ?? compact;
   if (!match) return null;
   const val = Number(match[1]);
   return val >= 1 && val <= 5 ? val : null;
@@ -51,7 +53,9 @@ export function PersonalReadingWidget({
             {recognition}
           </span>
         </div>
-      ) : null}
+      ) : (
+        <p className={styles.eyebrow}>Una posible lectura</p>
+      )}
 
       <p className={styles.interpretation}>{interpretation}</p>
 
@@ -70,11 +74,11 @@ export function PersonalReadingWidget({
               const scaleVal = parseScaleValue(item.answer);
               return (
                 <div key={item.raw} className={styles.evidenceItem}>
-                  {item.question ? <p className={styles.question}>«{item.question}»</p> : null}
+                  {item.question ? <p className={styles.question}>{item.question}</p> : null}
                   {scaleVal != null ? (
                     <>
                       <div className={styles.factRow}>
-                        <span className={styles.factLabel}>Tu respuesta</span>
+                        <span className={styles.factLabel}>Tu respuesta en la escala</span>
                         <span className={styles.factValue}>{item.answer}</span>
                       </div>
                       <div className={styles.scaleTrack} aria-hidden="true">

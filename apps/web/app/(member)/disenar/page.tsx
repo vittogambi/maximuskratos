@@ -11,7 +11,7 @@ export default async function DisenarPage({
 }) {
   const { territorio } = await searchParams;
   return (
-    <Suspense fallback={<p className="mk-m-muted">Cargando diseñar.</p>}>
+    <Suspense fallback={<p className="mk-m-muted" aria-busy="true" data-route-loading="1">Cargando diseñar.</p>}>
       <DesignStudio territory={territorio ?? null} />
     </Suspense>
   );

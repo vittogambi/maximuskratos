@@ -17,6 +17,21 @@
   padding-inline: 18px;
   border-radius: 0;
   border: 0;
+  gap: 12px;
+}
+
+.linkLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+}
+
+.linkIcon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
 }
 
 .link.link + .link.link {

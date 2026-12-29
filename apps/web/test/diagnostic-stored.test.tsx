@@ -9,14 +9,16 @@ vi.mock('next/link', () => ({
     <a href={href} className={className}>{children}</a>
   ),
 }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 describe('DiagnosticStoredScreen', () => {
-  it('shows the stored reading and routes to profile and direction', () => {
+  it('shows the stored reading and routes to direction and design', () => {
     render(<DiagnosticStoredScreen />);
     expect(screen.getByRole('heading', { name: 'Una mirada a lo que has compartido.' })).toBeTruthy();
-    const profile = screen.getAllByRole('link', { name: /Ir a mi Perfil Maestro/ });
-    expect(profile.length).toBeGreaterThan(0);
-    expect(profile.every((link) => link.getAttribute('href') === '/perfil')).toBe(true);
     expect(screen.getByRole('link', { name: /Mi dirección/ }).getAttribute('href')).toBe('/proposito');
+    expect(screen.getByRole('link', { name: /Diseñar un cambio/ }).getAttribute('href')).toBe('/disenar');
   });
 });

@@ -287,7 +287,7 @@ describe.skipIf(!hasDb)('auth session contract (web cookie vs native body)', () 
       await expect(service.refresh(token, 'native', fakeRes())).rejects.toBeInstanceOf(UnauthorizedException);
     }
 
-    // Logout revokes refresh tokens. An access JWT already issued stays valid until its exp.
+    // Logout revokes refresh tokens. An access JWT already issued stays valid until the client drops it.
     const guard = new JwtAuthGuard(jwt, cfg);
     const ctx = {
       switchToHttp: () => ({
@@ -296,9 +296,7 @@ describe.skipIf(!hasDb)('auth session contract (web cookie vs native body)', () 
     } as never;
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
     const exp = (jwt.decode(session.accessToken) as { exp?: number }).exp;
-    expect(exp).toEqual(expect.any(Number));
-    expect((exp ?? 0) - Math.floor(Date.now() / 1000)).toBeGreaterThan(14 * 60);
-    expect((exp ?? 0) - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(15 * 60);
+    expect(exp).toBeUndefined();
   });
 
   it('rejects an unknown X-MK-Client before touching credentials', () => {

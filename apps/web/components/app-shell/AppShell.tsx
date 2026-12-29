@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, Suspense } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode, Suspense } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { isAdminRole } from '@/lib/auth/roles';
 import { AppTopBar } from './AppTopBar';
@@ -11,14 +11,13 @@ import { ScrollMemory } from './ScrollMemory';
 import { LeaveGuardProvider } from './LeaveGuard';
 import { MkMotionProvider } from '@/components/motion/MkMotion';
 import { MemberRouteMotionProvider } from '@/components/motion/member-route-motion';
-import { MemberLoading } from '@/components/member/MemberState';
+import { isMemberShellPath, isMiVidaTabPath } from '@/lib/member-nav';
+import { freezeRouteFrame, SettledRouteFrame } from '@/components/app-shell/SettledRouteFrame';
+import { warmMemberSections } from '@/lib/warm-member-sections';
 import { GlobalSearch } from '@/features/search/GlobalSearch';
 import { canUseMemberProduct } from '@/lib/member-access';
 import { enterPortal, exitPortal, isDomainPath, shouldExitPortal } from '@/lib/portal-transition';
-import { refreshAccessOnce } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { foundationSkipsCinematicWelcome, readFoundationAccess } from '@/lib/foundation-access';
-import { shouldHoldWelcomeOnHome, shouldOpenWelcome } from '@/lib/welcome';
 import '@/styles/human-mastery.css';
 import styles from './AppShell.module.css';
 
@@ -37,17 +36,13 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const searchString = searchParams.toString();
   const currentLocationKey = `${pathname}${searchString ? `?${searchString}` : ''}`;
-  const routeSegmentKey = `/${pathname.split('/').filter(Boolean)[0] ?? 'panel'}`;
   const { status, user } = useAuthSession();
-  const member = canUseMemberProduct(user);
+  const member = canUseMemberProduct(user) || status === 'loading';
   const stage = pathname === '/panel';
   const flow = pathname.startsWith('/semana/organizar');
-  const [foundationCheck, setFoundationCheck] = useState<'pending' | 'confirmed' | 'open'>('pending');
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const pendingTimerRef = useRef<number | null>(null);
-  const routeFrameRef = useRef<HTMLDivElement>(null);
-  const [enteredKey, setEnteredKey] = useState<string | null>(null);
-  const routeEnter = enteredKey === routeSegmentKey;
+  const [navPending, startNavTransition] = useTransition();
 
   const clearPendingNav = useCallback(() => {
     if (pendingTimerRef.current !== null) {
@@ -67,6 +62,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
       if (pendingTimerRef.current !== null) {
         window.clearTimeout(pendingTimerRef.current);
       }
+      const currentPath = currentLocationKey.split('?')[0] ?? currentLocationKey;
+      const targetPath = target.split('?')[0] ?? target;
+      if (!(isMiVidaTabPath(currentPath) && isMiVidaTabPath(targetPath))) {
+        freezeRouteFrame();
+      }
       setPendingHref(target);
       // Safety net so cancelled/errored navigations can never strand an indicator.
       pendingTimerRef.current = window.setTimeout(() => {
@@ -77,31 +77,35 @@ function AppShellInner({ children }: { children: ReactNode }) {
     [currentLocationKey, clearPendingNav],
   );
 
-  // Clear pending navigation state whenever route or query params settle, or on history/tab recovery.
+  const navigateMember = useCallback(
+    (href: string) => {
+      const target = normalizeNavTarget(href);
+      if (target === currentLocationKey) {
+        clearPendingNav();
+        return;
+      }
+      beginNav(href);
+      startNavTransition(() => {
+        router.push(href);
+      });
+    },
+    [beginNav, clearPendingNav, currentLocationKey, router],
+  );
+
+  // Pending tab indicator stays until the transition finishes (URL can update before the new tree is ready).
   useEffect(() => {
+    if (navPending) return;
     clearPendingNav();
-  }, [currentLocationKey, clearPendingNav]);
-
-  useLayoutEffect(() => {
-    const frame = routeFrameRef.current;
-    if (!frame) return;
-    const sync = () => {
-      const waiting = frame.querySelector('[aria-busy="true"], [data-ready="0"], [data-gate="loading"], .mk-mx-skeleton');
-      setEnteredKey(waiting ? null : routeSegmentKey);
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(frame, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['aria-busy', 'data-ready', 'data-gate'],
-    });
-    return () => observer.disconnect();
-  }, [routeSegmentKey]);
+  }, [currentLocationKey, navPending, clearPendingNav]);
 
   useEffect(() => {
-    const onRecover = () => clearPendingNav();
+    const onRecover = () => {
+      const nextPath = window.location.pathname;
+      if (!(isMiVidaTabPath(pathname) && isMiVidaTabPath(nextPath))) {
+        freezeRouteFrame();
+      }
+      clearPendingNav();
+    };
     window.addEventListener('popstate', onRecover);
     document.addEventListener('visibilitychange', onRecover);
     return () => {
@@ -111,13 +115,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
         window.clearTimeout(pendingTimerRef.current);
       }
     };
-  }, [clearPendingNav]);
+  }, [clearPendingNav, pathname]);
 
   useLayoutEffect(() => {
     if (status !== 'guest') return;
-    const search = searchParams.toString();
-    const returnTo = `${pathname}${search ? `?${search}` : ''}`;
-    router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
+    router.replace('/login');
   }, [status, pathname, searchParams, router]);
 
   useEffect(() => {
@@ -141,6 +143,16 @@ function AppShellInner({ children }: { children: ReactNode }) {
       if (path === '/panel' && isDomainPath(window.location.pathname) && shouldExitPortal(window.location.pathname)) {
         event.preventDefault();
         exitPortal(router);
+        return;
+      }
+      if (isMemberShellPath(path) && isMemberShellPath(window.location.pathname)) {
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('http')) return;
+        const target = normalizeNavTarget(href);
+        if (target === currentLocationKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        navigateMember(href);
       }
     }
     document.addEventListener('click', onClick, true);
@@ -159,7 +171,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('pointerover', onWarm, true);
     };
-  }, [router]);
+  }, [router, currentLocationKey, navigateMember]);
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -168,93 +180,20 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }, [status, user, router]);
 
   useEffect(() => {
-    if (status !== 'authenticated') {
-      setFoundationCheck('open');
-      return;
-    }
-    if (pathname !== '/panel') return;
-    if (user?.welcome?.status === 'skipped' || user?.welcome?.status === 'completed') {
-      setFoundationCheck('open');
-      return;
-    }
-    setFoundationCheck('pending');
-    let cancelled = false;
-    void (async () => {
-      let token = getAccessToken();
-      if (!token) token = await refreshAccessOnce();
-      if (cancelled) return;
-      const access = await readFoundationAccess(token);
-      if (cancelled) return;
-      if (foundationSkipsCinematicWelcome(access) || access.status === 'error') {
-        setFoundationCheck('confirmed');
-        return;
-      }
-      setFoundationCheck('open');
-    })().catch(() => {
-      if (!cancelled) setFoundationCheck('open');
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [status, pathname, user?.id, user?.welcome?.status]);
-
-  const waitWelcomeDecision = Boolean(
-    status === 'authenticated' &&
-      pathname === '/panel' &&
-      foundationCheck === 'pending' &&
-      shouldOpenWelcome(user?.welcome, user?.id),
-  );
-
-  const holdWelcome = Boolean(
-    status === 'authenticated' &&
-      user &&
-      shouldHoldWelcomeOnHome({
-        pathname,
-        welcome: user.welcome,
-        userId: user.id,
-        foundationConfirmed: foundationCheck === 'confirmed',
-        lifeSlice: true,
-      }) &&
-      !waitWelcomeDecision,
-  );
-
-  useLayoutEffect(() => {
-    if (!holdWelcome) return;
-    router.replace('/bienvenida');
-  }, [holdWelcome, router]);
-
-  useEffect(() => {
     if (status !== 'authenticated') return;
-    for (const href of ['/panel', '/semana', '/disenar', '/planes', '/explorar', '/proposito', '/memoria', '/perfil', '/cuenta']) {
+    for (const href of ['/panel', '/semana', '/disenar', '/planes', '/explorar', '/proposito', '/memoria', '/cuenta']) {
       router.prefetch(href);
     }
-  }, [status, router]);
-
-  if (status === 'loading' || holdWelcome || waitWelcomeDecision) {
-    return (
-      <div data-mk-surface="member" className="mk-app-shell mk-app-shell--flat">
-        <div className={styles.shellSkeletonSide} aria-hidden="true">
-          <span className={styles.shellSkeletonLine} style={{ width: '48px', height: '32px' }} />
-          <span className={styles.shellSkeletonLine} />
-          <span className={styles.shellSkeletonLine} />
-          <span className={styles.shellSkeletonLine} />
-          <span className={styles.shellSkeletonLine} />
-        </div>
-        <div className="mk-app-main">
-          <main className="mk-app-content">
-            <MemberLoading label="Cargando tu espacio" lines={3} />
-          </main>
-        </div>
-      </div>
-    );
-  }
+    const token = getAccessToken();
+    if (token && user?.id) warmMemberSections(token, user.id);
+  }, [status, router, user?.id]);
 
   if (status === 'guest' || isAdminRole(user?.role)) {
     return null;
   }
 
   const surfaceFamily: 'operational' | 'contemplative' | 'immersive' =
-    pathname.startsWith('/perfil') || pathname.startsWith('/proposito') || pathname.startsWith('/memoria')
+    pathname.startsWith('/explorar') || pathname.startsWith('/reevaluar') || pathname.startsWith('/proposito') || pathname.startsWith('/memoria')
       ? 'contemplative'
       : pathname.startsWith('/fundacion') || pathname.startsWith('/diagnostico') || pathname.startsWith('/ikigai') || pathname.startsWith('/disenar')
         ? 'immersive'
@@ -276,20 +215,20 @@ function AppShellInner({ children }: { children: ReactNode }) {
               </p>
             ) : null}
             <div className={styles.sideRail}>
-              <MemberSideNav pendingHref={pendingHref} onNavigateStart={beginNav} />
+              <MemberSideNav pendingHref={pendingHref} onMemberNavigate={navigateMember} />
             </div>
             <div className="mk-app-main">
               <AppTopBar />
               <main className="mk-app-content">
-                <div
-                  key={routeSegmentKey}
-                  ref={routeFrameRef}
-                  className={routeEnter ? `${styles.routeFrame} ${styles.routeFrameEnter}` : styles.routeFrame}
+                <SettledRouteFrame
+                  className={styles.routeFrame}
+                  locationKey={currentLocationKey}
+                  pending={navPending}
                 >
                   {children}
-                </div>
+                </SettledRouteFrame>
               </main>
-              <BottomTabBar pendingHref={pendingHref} onNavigateStart={beginNav} />
+              <BottomTabBar pendingHref={pendingHref} onMemberNavigate={navigateMember} />
             </div>
             <GlobalSearch />
           </div>
@@ -301,7 +240,17 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div data-mk-surface="member" className="mk-app-shell mk-app-shell--flat">
+          <div className="mk-app-main">
+            <AppTopBar />
+            <main className="mk-app-content" />
+            <BottomTabBar />
+          </div>
+        </div>
+      }
+    >
       <AppShellInner>{children}</AppShellInner>
     </Suspense>
   );

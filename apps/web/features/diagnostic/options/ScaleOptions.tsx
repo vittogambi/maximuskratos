@@ -1,12 +1,10 @@
 'use client';
 
 import { useRef, type KeyboardEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import type { AnswerOptionDto } from '@/lib/api';
 import { isBareScaleLabel, resolveScaleLabel } from '@/features/diagnostic/scale-labels';
 import type { ScalePrompt } from '@/lib/scale-prompts';
 import { cn } from '@/lib/utils/cn';
-import { optionListContainer, optionListItem } from '../diagnostic-motion';
 import styles from './options.module.css';
 
 type Props = {
@@ -33,16 +31,12 @@ function radioName(order: number, caption: string | null, detail: string | null)
 }
 
 export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
-  const reduced = useReducedMotion();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const sorted = [...options].sort((a, b) => a.order - b.order);
   const last = sorted.length - 1;
   const ends = { low: sorted[0]?.textEs ?? '', high: sorted[last]?.textEs ?? '' };
   const captions = sorted.map((opt) => captionFor(opt, prompt, ends));
   const tabStop = Math.max(0, sorted.findIndex((opt) => opt.id === selected));
-  // A label on 2, 3 or 4 means each point needs its own row. Otherwise the five points
-  // sit on one row, in the thumb zone, and only the printed ends carry a sentence.
-  const labeled = captions.some((caption, index) => caption !== null && index > 0 && index < last);
 
   function choose(index: number) {
     const opt = sorted[index];
@@ -51,7 +45,6 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
     refs.current[index]?.focus();
   }
 
-  // Radio group keyboard model: arrows and Home/End move and select, one tab stop for the group.
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
       event.preventDefault();
@@ -68,72 +61,20 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
     }
   }
 
-  if (!labeled) {
-    return (
-      <div className={styles.thumb}>
-        <div className={styles.anchors} id="dk-scale-anchors">
-          {captions[0] ? (
-            <p className={styles.anchor}>
-              <span className={styles.anchorNumber}>{sorted[0]?.order}</span>
-              <span>{captions[0]}</span>
-            </p>
-          ) : null}
-          {captions[last] ? (
-            <p className={styles.anchor}>
-              <span className={styles.anchorNumber}>{sorted[last]?.order}</span>
-              <span>{captions[last]}</span>
-            </p>
-          ) : null}
-        </div>
-        <div
-          className={styles.keys}
-          role="radiogroup"
-          aria-labelledby="dk-question-title"
-          aria-describedby="dk-scale-anchors"
-        >
-          {sorted.map((opt, index) => {
-            const isSelected = selected === opt.id;
-            return (
-              <button
-                key={opt.id}
-                ref={(el) => {
-                  refs.current[index] = el;
-                }}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                aria-label={radioName(opt.order, captions[index], null)}
-                tabIndex={index === tabStop ? 0 : -1}
-                onKeyDown={(event) => onKeyDown(event, index)}
-                onClick={() => onSelect(opt.id)}
-                className={styles.key}
-              >
-                {opt.order}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <motion.div
-      className={styles.rows}
+    <div
+      className={styles.scale}
       role="radiogroup"
       aria-labelledby="dk-question-title"
-      variants={reduced ? undefined : optionListContainer}
-      initial={reduced ? false : 'hidden'}
-      animate={reduced ? undefined : 'show'}
     >
       {sorted.map((opt, index) => {
         const isSelected = selected === opt.id;
         const caption = captions[index];
         const detail = prompt?.details?.[opt.order] ?? null;
         return (
-          <motion.button
+          <button
             key={opt.id}
-            ref={(el: HTMLButtonElement | null) => {
+            ref={(el) => {
               refs.current[index] = el;
             }}
             type="button"
@@ -141,20 +82,19 @@ export function ScaleOptions({ options, selected, onSelect, prompt }: Props) {
             aria-checked={isSelected}
             aria-label={radioName(opt.order, caption, detail)}
             tabIndex={index === tabStop ? 0 : -1}
-            onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => onKeyDown(event, index)}
+            onKeyDown={(event) => onKeyDown(event, index)}
             onClick={() => onSelect(opt.id)}
-            variants={reduced ? undefined : optionListItem}
-            className={cn(styles.row, detail && styles.defined)}
+            className={cn('dk-scale-option', styles.scaleRow, detail && styles.defined)}
           >
-            <span className={styles.number}>{opt.order}</span>
-            <span className={styles.caption}>
+            <span className={styles.scaleNumber}>{opt.order}</span>
+            <span className={styles.scaleCaption}>
               {caption}
-              {detail ? <span className={styles.detail}>{detail}</span> : null}
+              {detail ? <span className={styles.scaleDetail}>{detail}</span> : null}
             </span>
-            <span className={styles.radio} aria-hidden />
-          </motion.button>
+            <span className={styles.scaleRadio} aria-hidden />
+          </button>
         );
       })}
-    </motion.div>
+    </div>
   );
 }

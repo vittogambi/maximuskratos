@@ -1,0 +1,197 @@
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: var(--mk-canvas, #101113);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.trigger:hover {
+  border-color: color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+.trigger:focus-visible {
+  outline: none;
+  border-color: var(--color-focus, #e8cc98);
+  box-shadow: 0 0 0 3px rgba(217, 184, 123, 0.16);
+}
+
+.triggerPlaceholder {
+  color: var(--color-text-secondary);
+}
+
+.chevron {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  transition: transform 180ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 158;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.panel {
+  position: fixed;
+  z-index: 160;
+  box-sizing: border-box;
+  width: min(18.5rem, calc(100vw - 16px));
+  padding: 10px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid color-mix(in srgb, var(--mk-gold, #d9b87b) 28%, transparent);
+  background: var(--mk-elevated, #17191f);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  color: var(--color-text);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.monthLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mk-gold, #d9b87b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.iconBtn,
+.todayBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mk-gold, #d9b87b);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iconBtn:hover,
+.todayBtn:hover {
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 12%, transparent);
+}
+
+.weekLabels {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.day:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--mk-gold, #d9b87b) 35%, transparent);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 8%, transparent);
+}
+
+.day:focus-visible {
+  outline: none;
+  border-color: var(--color-focus, #e8cc98);
+  box-shadow: 0 0 0 2px rgba(217, 184, 123, 0.2);
+}
+
+.dayMuted {
+  color: color-mix(in srgb, var(--color-text) 42%, transparent);
+}
+
+.dayToday:not(.daySelected) {
+  border-color: color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+.daySelected {
+  border-color: var(--mk-gold, #d9b87b);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 22%, transparent);
+  color: var(--color-text);
+}
+
+.day:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .chevronOpen {
+    transition: none;
+  }
+
+  .chevronOpen {
+    transform: rotate(180deg);
+  }
+}

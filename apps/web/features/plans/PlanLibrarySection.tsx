@@ -48,6 +48,7 @@ function balancedOrder(items: PlanTemplateCatalogItem[]): PlanTemplateCatalogIte
 
 export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: string | null }) {
   const [templates, setTemplates] = useState<PlanTemplateCatalogItem[]>([]);
+  const [libraryReady, setLibraryReady] = useState(false);
   const [filter, setFilter] = useState<FilterId>(
     initialTerritory && ['MENTALIDAD', 'FINANZAS', 'RELACIONES', 'SALUD_FISICA'].includes(initialTerritory)
       ? (initialTerritory as FilterId)
@@ -62,7 +63,8 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
     if (!token) return;
     fetchPlanTemplates(token)
       .then((res) => setTemplates(res.templates ?? []))
-      .catch(() => setTemplates([]));
+      .catch(() => setTemplates([]))
+      .finally(() => setLibraryReady(true));
   }, []);
 
   const filtered = useMemo(() => {
@@ -80,6 +82,7 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
 
   const visible = showAll || query.trim().length > 0 ? filtered : filtered.slice(0, 6);
 
+  if (!libraryReady) return <div data-route-loading="1" hidden aria-hidden="true" />;
   if (templates.length === 0) return null;
 
   const hasActiveFilter = filter !== 'ALL' || query.trim().length > 0;
@@ -162,29 +165,42 @@ export function PlanLibrarySection({ initialTerritory }: { initialTerritory?: st
         </div>
       ) : (
         <ul className={styles.grid}>
-          {visible.map((tpl) => (
-            <li key={tpl.id} className={styles.card}>
-              <div className={styles.cardHead}>
-                <span className={styles.iconBadge} aria-hidden="true">
-                  <MkIcon concept={templateIconConcept(tpl.id, tpl.territory)} size={18} />
+          {visible.map((tpl) => {
+            const identity = territoryIdentity(tpl.territory);
+            const schedule = formatSchedule(tpl.schedule);
+            return (
+            <li key={tpl.id}>
+              <button
+                type="button"
+                className={styles.card}
+                onClick={() => setSelected(tpl)}
+                aria-label={`${tpl.title}. ${tpl.territoryLabel}. ${schedule}`}
+              >
+                <span
+                  className={styles.iconBadge}
+                  style={{ color: identity.color, background: identity.bg }}
+                  aria-hidden="true"
+                >
+                  <MkIcon concept={templateIconConcept(tpl.id, tpl.territory)} size={20} />
                 </span>
-                <div className={styles.cardBadges}>
-                  <span className={styles.territory} style={{ color: territoryIdentity(tpl.territory).color }}>{tpl.territoryLabel}</span>
-                  <span className={styles.schedule}>{formatSchedule(tpl.schedule)}</span>
-                </div>
-              </div>
-
-              <h3 className={styles.cardTitle}>{tpl.title}</h3>
-              <p className={styles.seeks}>{tpl.seeks}</p>
-
-              <div className={styles.cardFoot}>
-                <Button variant="ghost" onClick={() => setSelected(tpl)}>
-                  Ver plan
-                  <ChevronRight size={16} aria-hidden="true" />
-                </Button>
-              </div>
+                <span className={styles.cardCopy}>
+                  <span className={styles.cardMeta}>
+                    <span className={styles.territory} style={{ color: identity.color }}>
+                      {tpl.territoryLabel}
+                    </span>
+                    <span className={styles.metaDot} aria-hidden="true">
+                      ·
+                    </span>
+                    <span className={styles.schedule}>{schedule}</span>
+                  </span>
+                  <span className={styles.cardTitle}>{tpl.title}</span>
+                  <span className={styles.seeks}>{tpl.seeks}</span>
+                </span>
+                <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+              </button>
             </li>
-          ))}
+          );
+          })}
         </ul>
       )}
 

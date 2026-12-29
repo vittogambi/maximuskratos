@@ -2,49 +2,38 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Menu, X, type LucideProps } from 'lucide-react';
-import { APP_MOTION, MOTION_EASE } from '@/components/motion/tokens';
 import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
 import { useSurfaceContainer } from '@/components/ui/surface';
 import { cn } from '@/lib/utils/cn';
-import { isMemberNavActive } from '@/lib/member-nav';
+import { handleMemberNavClick, isMemberNavActive } from '@/lib/member-nav';
+import { MEMBER_NAV_MORE, MEMBER_NAV_PRIMARY } from './member-nav-items';
 import styles from './BottomTabBar.module.css';
 
 type Icon = ComponentType<LucideProps>;
 
 type TabSpec = { href: string; label: string; concept?: MkIconConcept; icon?: Icon; externalNote?: string };
 
-const TABS: TabSpec[] = [
-  { href: '/panel', label: 'Inicio', concept: 'nav.inicio' },
-  { href: '/semana', label: 'Semana', concept: 'tool.semana' },
-  { href: '/planes', label: 'Planes', concept: 'nav.planes' },
-];
+const TABS: TabSpec[] = [...MEMBER_NAV_PRIMARY];
 
-const MORE_LINKS: TabSpec[] = [
-  { href: '/explorar', label: 'Mi vida', concept: 'nav.mi_vida' },
-  { href: '/perfil', label: 'Perfil Maestro', concept: 'tool.perfil' },
-  { href: '/proposito', label: 'Mi dirección', concept: 'tool.direccion' },
-  { href: '/memoria', label: 'Mi recorrido', concept: 'nav.recorrido' },
-  { href: '/disenar', label: 'Diseñar', concept: 'tool.disenar' },
-  { href: '/cuenta', label: 'Cuenta', concept: 'nav.cuenta' },
-];
+const MORE_LINKS: TabSpec[] = [...MEMBER_NAV_MORE];
 
 export function BottomTabBar({
   tabs = TABS,
   moreLinks = MORE_LINKS,
   activePath,
   pendingHref,
-  onNavigateStart,
+  onMemberNavigate,
   onSelect,
 }: {
   tabs?: TabSpec[];
   moreLinks?: TabSpec[];
   activePath?: string;
   pendingHref?: string | null;
-  onNavigateStart?: (href: string) => void;
+  onMemberNavigate?: (href: string) => void;
   onSelect?: (href: string) => boolean;
 } = {}) {
   const pathname = usePathname();
@@ -104,8 +93,17 @@ export function BottomTabBar({
 
   function close(focusButton = true) {
     setOpen(false);
+    document.documentElement.classList.remove('mk-more-open');
     if (focusButton) buttonRef.current?.focus({ preventScroll: true });
   }
+
+  const navClick = (href: string, beforeNavigate?: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    handleMemberNavClick(event, href, {
+      onSelect,
+      onNavigate: onMemberNavigate,
+      beforeNavigate,
+    });
+  };
 
   useEffect(() => { setOpen(false); }, [pathname]);
 
@@ -167,16 +165,7 @@ export function BottomTabBar({
             aria-current={active ? 'page' : undefined}
             aria-busy={pending || undefined}
             aria-label={tab.externalNote ? `${tab.label}. ${tab.externalNote}` : undefined}
-            onClick={(event) => {
-              setOpen(false);
-              if (onSelect?.(tab.href)) {
-                event.preventDefault();
-                return;
-              }
-              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
-                onNavigateStart?.(tab.href);
-              }
-            }}
+            onClick={navClick(tab.href, () => setOpen(false))}
           >
             {active || pending ? <span className={styles.indicator} aria-hidden="true" /> : null}
             {tab.concept ? (
@@ -210,9 +199,12 @@ export function BottomTabBar({
               id={panelId}
               className={styles.sheet}
               aria-label="Otras secciones"
-              initial={reduced ? false : { opacity: 0, y: 12 }}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reduced ? 0 : APP_MOTION.duration.panel, ease: MOTION_EASE.standard }}
+              transition={{
+                duration: reduced ? 0 : 0.24,
+                ease: [0.32, 0.72, 0, 1],
+              }}
             >
               {moreLinks.map((link) => {
                 const active = isMemberNavActive(currentPath, link.href);
@@ -223,16 +215,7 @@ export function BottomTabBar({
                     className={styles.sheetLink}
                     aria-current={active ? 'page' : undefined}
                     aria-label={link.externalNote ? `${link.label}. ${link.externalNote}` : undefined}
-                    onClick={(event) => {
-                      close(false);
-                      if (onSelect?.(link.href)) {
-                        event.preventDefault();
-                        return;
-                      }
-                      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
-                        onNavigateStart?.(link.href);
-                      }
-                    }}
+                    onClick={navClick(link.href, () => close(false))}
                   >
                     {link.concept ? (
                       <MkIcon concept={link.concept} size={20} />

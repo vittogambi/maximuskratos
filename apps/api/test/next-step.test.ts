@@ -27,13 +27,13 @@ describe('nextStep', () => {
 
   it('sends a member without a persisted formulario reading back to the questionnaire', () => {
     expect(nextStep({ ...base, formularioCompleted: false, directionWorks: true })).toMatchObject({
-      href: '/diagnostico',
+      href: '/explorar',
     });
   });
 
   it('keeps an open questionnaire session first', () => {
     expect(nextStep({ ...base, hasActiveSession: true, activeResponses: 0, formularioCompleted: false })).toMatchObject({
-      href: '/diagnostico',
+      href: '/explorar',
       label: 'Comenzar la auditoría',
     });
     expect(nextStep({ ...base, hasActiveSession: true, activeResponses: 4, formularioCompleted: false })).toMatchObject({

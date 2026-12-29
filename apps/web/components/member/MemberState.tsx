@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 
 export function MemberLoading({ label, lines = 3 }: { label: string; lines?: 2 | 3 }) {
   return (
-    <div className="mk-mx-wrap" aria-busy="true" aria-live="polite">
+    <div className="mk-mx-wrap" aria-busy="true" aria-live="polite" data-route-loading="1">
       <p className="mk-mx-sr-only">{label}</p>
       <div className="mk-mx-skeleton" aria-hidden>
         {Array.from({ length: lines }, (_, i) => (

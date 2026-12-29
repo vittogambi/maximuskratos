@@ -111,6 +111,18 @@
   flex-shrink: 0;
 }
 
+.completeMark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 30%, transparent);
+  flex-shrink: 0;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
     background: color-mix(in srgb, var(--color-text) 3%, transparent);

@@ -5,6 +5,7 @@ import { MoreVertical } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { buttonClassName } from './Button';
+import { useBottomSheetPortal } from './bottom-sheet-portal';
 import { useSurfaceContainer } from './surface';
 import styles from './ActionMenu.module.css';
 
@@ -29,10 +30,18 @@ type Props = {
  * `overflow: hidden` cannot clip it. Escape and a tap outside close it; focus returns to the trigger.
  */
 export function ActionMenu({ label, items, triggerRef, triggerClassName }: Props) {
-  const container = useSurfaceContainer();
+  const sheetPortal = useBottomSheetPortal();
+  const surface = useSurfaceContainer();
+  const container = sheetPortal ?? surface;
   return (
     <Menu.Root>
-      <Menu.Trigger ref={triggerRef} aria-label={label} className={buttonClassName({ variant: 'icon', className: triggerClassName })}>
+      <Menu.Trigger
+        ref={triggerRef}
+        aria-label={label}
+        className={buttonClassName({ variant: 'icon', className: triggerClassName })}
+        nativeButton
+        render={<button type="button" />}
+      >
         <MoreVertical size={20} aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal container={container}>

@@ -1,32 +1,44 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import { IkigaiShell } from '@/features/ikigai/shell';
 import { IkigaiRings } from '@/components/member/visuals/MasteryArt';
 import { Button } from '@/components/ui/Button';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   IkigaiApiError,
   ikigaiApi,
   type IkigaiMemberSessionSummary,
 } from '@/lib/ikigai-api';
+import { ikigaiStartBackHref, ikigaiStartBackLabel } from '@/lib/ikigai-ui/nav';
 import {
   clearStoredSession,
   readStoredSession,
   writeStoredSession,
 } from '@/lib/ikigai-ui/storage';
+import {
+  countExploredCircles,
+  IKIGAI_FIELD_LABELS,
+  IKIGAI_LIST_LIMIT,
+  isCompletedIkigaiStatus,
+  isOpenIkigaiStatus,
+  pickPrimarySession,
+  synthesisFromDraft,
+} from '@/lib/ikigai-ui/start-sessions';
+import styles from './StartView.module.css';
 
-const STEP_LABELS: Record<string, string> = {
-  PASION: 'Lo que amas',
-  CAPACIDAD: 'En lo que eres bueno',
-  NECESIDAD: 'Lo que el mundo necesita',
-  VALOR: 'Por lo que te pueden pagar',
-  REVISION: 'Conectar ideas',
-  HIPOTESIS: 'Posibilidades',
-  CONTRASTE: 'Contrastar',
-};
+const HIST_PREVIEW = 5;
+
+const RING_LEGEND: Array<{ key: keyof typeof IKIGAI_FIELD_LABELS; className: string }> = [
+  { key: 'PASION', className: styles.dotPasion },
+  { key: 'CAPACIDAD', className: styles.dotCapacidad },
+  { key: 'NECESIDAD', className: styles.dotNecesidad },
+  { key: 'VALOR', className: styles.dotValor },
+];
 
 function formatShortDate(iso?: string | null): string {
   if (!iso) return '';
@@ -35,8 +47,28 @@ function formatShortDate(iso?: string | null): string {
   return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(dt);
 }
 
+function sessionHref(session: { id: string; status: string }): string {
+  return isOpenIkigaiStatus(session.status)
+    ? `/ikigai/s/${session.id}`
+    : `/ikigai/s/${session.id}/resultado`;
+}
+
+function CircleTrack({ explored }: { explored: number }) {
+  const filled = Math.min(4, Math.max(0, explored));
+  return (
+    <div className={styles.circleTrack} role="img" aria-label={`${filled} de 4 círculos explorados`}>
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className={`${styles.circleSeg}${i < filled ? ` ${styles.circleSegOn}` : ''}`} aria-hidden />
+      ))}
+    </div>
+  );
+}
+
+type AnonSessionCard = IkigaiMemberSessionSummary;
+
 export function StartView() {
   const router = useRouter();
+  const loadGen = useRef(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [claiming, setClaiming] = useState(false);
@@ -44,7 +76,9 @@ export function StartView() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isMember, setIsMember] = useState(false);
   const [memberSessions, setMemberSessions] = useState<IkigaiMemberSessionSummary[]>([]);
-  const [anonResume, setAnonResume] = useState<{ sessionId: string; incomplete: boolean } | null>(null);
+  const [anonPrimary, setAnonPrimary] = useState<AnonSessionCard | null>(null);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
   const [claimCandidate, setClaimCandidate] = useState<{
     sessionId: string;
     token: string;
@@ -52,6 +86,7 @@ export function StartView() {
   } | null>(null);
 
   const loadState = useCallback(async () => {
+    const gen = ++loadGen.current;
     setLoading(true);
     setError(null);
     const accessToken = typeof window !== 'undefined' ? getAccessToken() : null;
@@ -59,51 +94,75 @@ export function StartView() {
 
     if (accessToken) {
       setIsMember(true);
+      setAnonPrimary(null);
       try {
-        const res = await ikigaiApi.listMine(20);
+        const res = await ikigaiApi.listMine(IKIGAI_LIST_LIMIT);
+        if (gen !== loadGen.current) return;
         setMemberSessions(res.sessions);
 
-        // Check if an unclaimed anonymous session exists on this device (only offer opt-in claim if unclaimed)
         if (stored && !res.sessions.some((s) => s.id === stored.sessionId)) {
           try {
             const check = await ikigaiApi.getSession(stored.sessionId, stored.token, { skipAuth: true });
+            if (gen !== loadGen.current) return;
             if (!check.session.owned) {
               setClaimCandidate({
                 sessionId: stored.sessionId,
                 token: stored.token,
-                incomplete: check.session.status === 'NEW' || check.session.status === 'IN_PROGRESS',
+                incomplete: isOpenIkigaiStatus(check.session.status),
               });
+            } else {
+              setClaimCandidate(null);
             }
           } catch {
-            // Anonymous session invalid or already owned by another account — do not leak or claim
+            if (gen !== loadGen.current) return;
+            setClaimCandidate(null);
           }
         } else {
           setClaimCandidate(null);
         }
       } catch (err) {
+        if (gen !== loadGen.current) return;
         setError(err instanceof IkigaiApiError ? err.message : 'No pudimos consultar tus exploraciones.');
+        setMemberSessions([]);
       } finally {
-        setLoading(false);
+        if (gen === loadGen.current) setLoading(false);
       }
       return;
     }
 
-    // Anonymous visitor flow
     setIsMember(false);
+    setMemberSessions([]);
+    setClaimCandidate(null);
     if (!stored) {
+      setAnonPrimary(null);
       setLoading(false);
       return;
     }
     try {
       const res = await ikigaiApi.getSession(stored.sessionId, stored.token, { skipAuth: true });
-      const incomplete = res.session.status === 'NEW' || res.session.status === 'IN_PROGRESS';
-      setAnonResume({ sessionId: stored.sessionId, incomplete });
+      if (gen !== loadGen.current) return;
+      setAnonPrimary({
+        id: res.session.id,
+        status: res.session.status,
+        currentStep: res.session.currentStep,
+        draftVersion: res.session.draftVersion,
+        definitionRef: res.session.definitionRef,
+        definitionStatus: res.session.definitionStatus,
+        startedAt: res.session.startedAt,
+        lastActivityAt: res.session.lastActivityAt,
+        completedAt: res.session.completedAt,
+        exploredCircles: countExploredCircles(res.draft),
+        synthesisText: isCompletedIkigaiStatus(res.session.status) ? synthesisFromDraft(res.draft) : null,
+        latestSnapshotAt: res.latestSnapshot?.createdAt ?? null,
+      });
     } catch (err) {
+      if (gen !== loadGen.current) return;
       if (err instanceof IkigaiApiError && [401, 403, 404, 410].includes(err.status)) {
         clearStoredSession();
       }
+      setAnonPrimary(null);
     } finally {
-      setLoading(false);
+      if (gen === loadGen.current) setLoading(false);
     }
   }, []);
 
@@ -129,6 +188,14 @@ export function StartView() {
     }
   }
 
+  function requestStartAnother() {
+    if (!isMember && anonPrimary) {
+      setReplaceOpen(true);
+      return;
+    }
+    void startNew();
+  }
+
   async function handleClaimDeviceSession() {
     if (!claimCandidate || claiming) return;
     setClaiming(true);
@@ -146,140 +213,146 @@ export function StartView() {
     }
   }
 
-  const activeDraft = memberSessions.find((s) => s.status === 'NEW' || s.status === 'IN_PROGRESS') ?? null;
-  const completedSessions = memberSessions.filter((s) => s.status === 'COMPLETED' || s.status === 'FOLLOW_UP');
-  const latestCompleted = completedSessions[0] ?? null;
+  const { primary: memberPrimary, rest: historySessions } = pickPrimarySession(memberSessions);
+  const primary = isMember ? memberPrimary : anonPrimary;
+  const showFirstWelcome = !loading && !error && !primary;
+  const showRecurrent = !loading && !error && Boolean(primary);
+  const hasHistory = isMember && historySessions.length > 0;
+  const visibleHistory = historyExpanded ? historySessions : historySessions.slice(0, HIST_PREVIEW);
+  const historyLimitNote =
+    isMember && memberSessions.length >= IKIGAI_LIST_LIMIT
+      ? `Mostrando las últimas ${IKIGAI_LIST_LIMIT} exploraciones.`
+      : null;
 
-  const primaryMemberSession = activeDraft ?? latestCompleted ?? null;
-  const secondaryMemberSessions = memberSessions.filter((s) => s.id !== primaryMemberSession?.id);
-  const exitTarget = isMember ? '/proposito' : '/ikigai';
+  function renderPrimaryCard(session: IkigaiMemberSessionSummary, storageLabel: string) {
+    const open = isOpenIkigaiStatus(session.status);
+    return (
+      <article className={styles.sessionCard}>
+        <p className={styles.eyebrow}>{open ? 'Exploración en curso' : 'Síntesis guardada'}</p>
+        {open ? (
+          <>
+            <h2 className={styles.stageName}>{IKIGAI_FIELD_LABELS[session.currentStep] ?? 'Tu mapa de IKIGAI'}</h2>
+            <p className={styles.progressLine}>{`${session.exploredCircles} de 4 círculos explorados`}</p>
+            <CircleTrack explored={session.exploredCircles} />
+            {session.lastActivityAt ? (
+              <p className={styles.meta}>{`Última edición: ${formatShortDate(session.lastActivityAt)}`}</p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {session.synthesisText ? (
+              <p className={styles.synthesis}>{session.synthesisText}</p>
+            ) : (
+              <h2 className={styles.stageName}>Mapa completado</h2>
+            )}
+            {session.completedAt ? (
+              <p className={styles.meta}>{`Completada el ${formatShortDate(session.completedAt)}`}</p>
+            ) : null}
+          </>
+        )}
+        <p className={`${styles.meta} ${styles.storageNote}`}>{storageLabel}</p>
+        <div className={styles.cardCta}>
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            disabled={busy}
+            onClick={() => router.push(sessionHref(session))}
+          >
+            {open ? 'Continuar mi exploración' : 'Consultar mi IKIGAI'}
+          </Button>
+        </div>
+      </article>
+    );
+  }
+
+  function renderHistory() {
+    if (!hasHistory) return null;
+    return (
+      <section className={styles.historyCol} aria-label="Mis exploraciones">
+        <h2 className={styles.historyTitle}>Mis exploraciones</h2>
+        <ul className={styles.historyList}>
+          {visibleHistory.map((item) => {
+            const done = isCompletedIkigaiStatus(item.status);
+            const open = isOpenIkigaiStatus(item.status);
+            const href = sessionHref(item);
+            const date = formatShortDate(item.completedAt ?? item.lastActivityAt ?? item.startedAt);
+            const subtitle = item.synthesisText
+              ? item.synthesisText
+              : open
+                ? (IKIGAI_FIELD_LABELS[item.currentStep] ?? `${item.exploredCircles} de 4 círculos explorados`)
+                : 'Mapa completado';
+            return (
+              <li key={item.id}>
+                <Link href={href} className={styles.historyRow}>
+                  <div className={styles.historyRowHead}>
+                    <span className={styles.historyState}>
+                      {done ? 'Síntesis guardada' : open ? 'En curso' : item.status}
+                    </span>
+                    {date ? <span className={styles.historyDate}>{date}</span> : null}
+                  </div>
+                  <p
+                    className={`${styles.historyBody}${item.synthesisText ? ` ${styles.historyBodyEditorial}` : ''}`}
+                  >
+                    {subtitle}
+                  </p>
+                  <p className={styles.historyHint}>{done ? 'Consultar exploración' : 'Continuar exploración'}</p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {historySessions.length > HIST_PREVIEW ? (
+          <button
+            type="button"
+            className={`${styles.secondaryAction} ${styles.showAll}`}
+            onClick={() => setHistoryExpanded((v) => !v)}
+          >
+            {historyExpanded ? 'Ver menos' : 'Ver todas'}
+            <ChevronRight size={16} aria-hidden />
+          </button>
+        ) : null}
+        {historyLimitNote ? <p className={styles.meta}>{historyLimitNote}</p> : null}
+      </section>
+    );
+  }
 
   return (
     <IkigaiShell
-      moment="IKIGAI"
-      onExit={() => router.push(exitTarget)}
-      stackActions
-      actions={
-        loading ? null : isMember ? (
-          primaryMemberSession ? (
-            <>
-              <Button
-                variant="primary"
-                size="lg"
-                block
-                disabled={busy}
-                onClick={() =>
-                  router.push(
-                    primaryMemberSession.status === 'NEW' || primaryMemberSession.status === 'IN_PROGRESS'
-                      ? `/ikigai/s/${primaryMemberSession.id}`
-                      : `/ikigai/s/${primaryMemberSession.id}/resultado`,
-                  )
-                }
-              >
-                {primaryMemberSession.status === 'NEW' || primaryMemberSession.status === 'IN_PROGRESS'
-                  ? 'Continuar mi exploración'
-                  : 'Consultar mi IKIGAI'}
-              </Button>
-              <Button variant="secondary" block loading={busy} loadingLabel="Creando…" onClick={() => void startNew()}>
-                Empezar otra exploración
-              </Button>
-            </>
-          ) : (
-            <Button variant="primary" size="lg" block loading={busy} loadingLabel="Empezando…" onClick={() => void startNew()}>
-              Empezar
-            </Button>
-          )
-        ) : anonResume ? (
-          <>
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              disabled={busy}
-              onClick={() =>
-                router.push(
-                  anonResume.incomplete
-                    ? `/ikigai/s/${anonResume.sessionId}`
-                    : `/ikigai/s/${anonResume.sessionId}/resultado`,
-                )
-              }
-            >
-              {anonResume.incomplete ? 'Continuar mi exploración' : 'Consultar mi IKIGAI'}
-            </Button>
-            <Button variant="secondary" block loading={busy} loadingLabel="Empezando…" onClick={() => void startNew()}>
-              Empezar una exploración nueva
-            </Button>
-          </>
-        ) : (
-          <Button variant="primary" size="lg" block loading={busy} loadingLabel="Empezando…" onClick={() => void startNew()}>
-            Empezar
-          </Button>
-        )
-      }
+      variant="start"
+      backHref={ikigaiStartBackHref()}
+      backLabel={ikigaiStartBackLabel()}
     >
-      <div className="ik-start" style={{ display: 'grid', gap: 16 }}>
-        <div
-          style={{
-            display: 'grid',
-            placeItems: 'center',
-            padding: '20px 16px',
-            borderRadius: '20px',
-            border: '1px solid rgba(255, 255, 255, 0.085)',
-            background: 'radial-gradient(120% 90% at 50% 0%, rgba(221, 184, 120, 0.08) 0%, #14161a 72%)',
-          }}
-        >
-          <IkigaiRings />
-        </div>
-
-        <div className="ik-start__copy">
-          <h1 className="ik-question font-body">Descubre conexiones.</h1>
-          <p className="font-body-md ik-support">
-            {isMember
-              ? 'Retoma lo que ya empezaste o consulta tus exploraciones guardadas en tu cuenta.'
-              : 'Explora lo que amas, en lo que eres bueno, lo que el mundo necesita y por lo que te pueden pagar.'}
-          </p>
-        </div>
-
+      <div className={styles.page}>
         {loading ? (
-          <p className="ik-note" role="status">
+          <p className={styles.loading} role="status">
             Consultando tus exploraciones…
           </p>
         ) : null}
 
         {statusMessage ? (
-          <p className="ik-note" style={{ color: '#8bd0af' }} role="status">
+          <p className={styles.statusOk} role="status">
             {statusMessage}
           </p>
         ) : null}
 
         {error ? (
-          <div style={{ display: 'grid', gap: 8 }} role="alert">
-            <p className="ik-warn" style={{ margin: 0 }}>{error}</p>
+          <div className={styles.errorBox} role="alert">
+            <p className={styles.errorText}>{error}</p>
             <Button variant="secondary" onClick={() => void loadState()}>
               Reintentar
             </Button>
           </div>
         ) : null}
 
-        {!loading && isMember && claimCandidate ? (
-          <section
-            aria-label="Exploración anónima en este dispositivo"
-            style={{
-              display: 'grid',
-              gap: 10,
-              padding: 16,
-              borderRadius: 16,
-              border: '1px solid rgba(221, 184, 120, 0.3)',
-              background: 'linear-gradient(140deg, rgba(221, 184, 120, 0.08), #14161a 78%)',
-            }}
-          >
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
-              En este dispositivo
-            </span>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: '#f4f0e8' }}>
-              Hay una exploración anónima guardada en este navegador. Puedes conservarla en tu cuenta para consultarla desde cualquier dispositivo.
+        {!loading && !error && isMember && claimCandidate ? (
+          <section className={styles.claimCard} aria-label="Exploración anónima en este dispositivo">
+            <p className={styles.eyebrow}>En este dispositivo</p>
+            <p className={styles.claimLead}>
+              Hay una exploración anónima guardada en este navegador. Puedes conservarla en tu cuenta para consultarla
+              desde cualquier dispositivo.
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className={styles.claimActions}>
               <Button variant="primary" loading={claiming} loadingLabel="Guardando…" onClick={() => void handleClaimDeviceSession()}>
                 Guardar en mi cuenta
               </Button>
@@ -290,115 +363,88 @@ export function StartView() {
           </section>
         ) : null}
 
-        {!loading && isMember && primaryMemberSession ? (
-          <section
-            aria-label="Tu exploración principal"
-            style={{
-              display: 'grid',
-              gap: 8,
-              padding: 16,
-              borderRadius: 16,
-              border: '1px solid rgba(221, 184, 120, 0.25)',
-              background: 'linear-gradient(140deg, rgba(221, 184, 120, 0.07), #14161a 76%)',
-            }}
-          >
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#ddb878' }}>
-              {primaryMemberSession.status === 'NEW' || primaryMemberSession.status === 'IN_PROGRESS'
-                ? 'Exploración en curso'
-                : 'Síntesis guardada'}
-            </span>
-            {primaryMemberSession.status === 'NEW' || primaryMemberSession.status === 'IN_PROGRESS' ? (
-              <>
-                <strong style={{ fontSize: 16, color: '#f4f0e8' }}>
-                  {STEP_LABELS[primaryMemberSession.currentStep] ?? 'Tu mapa de IKIGAI'}
-                </strong>
-                <p style={{ margin: 0, fontSize: 13, color: '#a4a7b0' }}>
-                  {`${primaryMemberSession.exploredCircles} de 4 círculos explorados`}
-                  {primaryMemberSession.lastActivityAt ? `, última edición el ${formatShortDate(primaryMemberSession.lastActivityAt)}` : ''}
-                </p>
-              </>
-            ) : (
-              <>
-                {primaryMemberSession.synthesisText ? (
-                  <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: 18, lineHeight: 1.42, color: '#f4f0e8' }}>
-                    «{primaryMemberSession.synthesisText}»
-                  </p>
-                ) : (
-                  <strong style={{ fontSize: 16, color: '#f4f0e8' }}>Mapa completado</strong>
-                )}
-                <p style={{ margin: 0, fontSize: 12.5, color: '#a4a7b0' }}>
-                  {primaryMemberSession.completedAt
-                    ? `Completada el ${formatShortDate(primaryMemberSession.completedAt)}`
-                    : 'Guardada en tu cuenta'}
-                </p>
-              </>
-            )}
-            <span style={{ fontSize: 12, color: '#8bd0af' }}>Guardada en tu cuenta</span>
-          </section>
-        ) : null}
-
-        {!loading && isMember && secondaryMemberSessions.length > 0 ? (
-          <section aria-label="Otras exploraciones de tu cuenta" style={{ display: 'grid', gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 650, color: '#f4f0e8' }}>
-              Mis exploraciones
-            </h2>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-              {secondaryMemberSessions.slice(0, 6).map((item) => {
-                const isDone = item.status === 'COMPLETED' || item.status === 'FOLLOW_UP';
-                const href = isDone ? `/ikigai/s/${item.id}/resultado` : `/ikigai/s/${item.id}`;
-                return (
-                  <li
-                    key={item.id}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: 14,
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      background: '#14161a',
-                      display: 'grid',
-                      gap: 6,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 650,
-                          color: isDone ? '#8bd0af' : '#ddb878',
-                        }}
-                      >
-                        {isDone ? 'Síntesis guardada' : 'En curso'}
-                      </span>
-                      <span style={{ fontSize: 12, color: '#a4a7b0' }}>
-                        {formatShortDate(item.completedAt ?? item.lastActivityAt)}
-                      </span>
-                    </div>
-                    {item.synthesisText ? (
-                      <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: 15.5, lineHeight: 1.4, color: '#f4f0e8' }}>
-                        «{item.synthesisText}»
-                      </p>
-                    ) : (
-                      <p style={{ margin: 0, fontSize: 13.5, color: '#a4a7b0' }}>
-                        {`${item.exploredCircles} de 4 círculos explorados`}
-                      </p>
-                    )}
-                    <Link href={href} style={{ fontSize: 13, fontWeight: 600, color: '#ddb878', textDecoration: 'none' }}>
-                      {isDone ? 'Consultar →' : 'Continuar →'}
-                    </Link>
-                  </li>
-                );
-              })}
+        {showFirstWelcome ? (
+          <>
+            <div>
+              <h1 className={styles.welcomeTitle}>Descubre conexiones</h1>
+              <p className={styles.welcomeLead}>
+                Explora cuatro perspectivas y reconoce posibilidades que quieras llevar a la práctica.
+              </p>
+            </div>
+            <div className={styles.heroRings}>
+              <IkigaiRings size="hero" />
+            </div>
+            <ul className={styles.legend}>
+              {RING_LEGEND.map((row) => (
+                <li key={row.key} className={styles.legendItem}>
+                  <span className={`${styles.legendDot} ${row.className}`} aria-hidden />
+                  <span>{IKIGAI_FIELD_LABELS[row.key]}</span>
+                </li>
+              ))}
             </ul>
-          </section>
+            <Button variant="primary" size="lg" block loading={busy} loadingLabel="Empezando…" onClick={() => void startNew()}>
+              Empezar exploración
+            </Button>
+            <p className={styles.privacy}>Tu avance queda guardado y tus respuestas no se publican.</p>
+          </>
         ) : null}
 
-        {!loading && !isMember && anonResume ? (
-          <p className="ik-note">
-            {anonResume.incomplete ? 'Ya tienes un mapa empezado en este navegador.' : 'Ya tienes un mapa guardado en este navegador.'}
-          </p>
+        {showRecurrent && primary ? (
+          <div className={`${styles.layout}${hasHistory ? ` ${styles.layoutWithHistory}` : ''}`}>
+            <div className={styles.primaryCol}>
+              <header className={styles.recurrentHead}>
+                <div>
+                  <h1 className={styles.recurrentTitle}>Tu IKIGAI</h1>
+                </div>
+                <IkigaiRings size="compact" className={styles.compactRings} />
+                <p className={styles.recurrentLead}>
+                  {isOpenIkigaiStatus(primary.status)
+                    ? 'Retoma tu exploración donde la dejaste.'
+                    : 'Retoma lo que empezaste o consulta tus exploraciones guardadas.'}
+                </p>
+              </header>
+              {renderPrimaryCard(primary, isMember ? 'Guardada en tu cuenta' : 'Guardada en este navegador')}
+              <button
+                type="button"
+                className={styles.secondaryAction}
+                disabled={busy}
+                onClick={() => requestStartAnother()}
+              >
+                Empezar otra exploración
+                <ChevronRight size={16} aria-hidden />
+              </button>
+              <p className={styles.privacy}>Tu avance queda guardado y tus respuestas no se publican.</p>
+            </div>
+            {renderHistory()}
+          </div>
         ) : null}
-
-        <p className="ik-note">Tu avance queda guardado y tus respuestas no se publican.</p>
       </div>
+
+      <BottomSheet
+        open={replaceOpen}
+        onOpenChange={setReplaceOpen}
+        title="¿Empezar otra exploración?"
+        description="En este navegador solo queda guardada una exploración anónima a la vez. Si empiezas otra, la anterior dejará de ser la predeterminada en este dispositivo."
+        actions={
+          <>
+            <Button
+              variant="primary"
+              size="lg"
+              loading={busy}
+              loadingLabel="Empezando…"
+              onClick={() => {
+                setReplaceOpen(false);
+                void startNew();
+              }}
+            >
+              Empezar otra exploración
+            </Button>
+            <Button variant="secondary" onClick={() => setReplaceOpen(false)}>
+              Conservar la actual
+            </Button>
+          </>
+        }
+      />
     </IkigaiShell>
   );
 }

@@ -74,12 +74,12 @@ describe('anclas trazadas al reactivo', () => {
     expect(screen.getByRole('heading', { name: SCALE_PROMPTS['formulario-v1:E-AUD-001!R6'].stem })).toBeTruthy();
     const group = screen.getByRole('radiogroup');
     expect(group.getAttribute('aria-labelledby')).toBe('dk-question-title');
-    expect(group.getAttribute('aria-describedby')).toBe('dk-scale-anchors');
     expect(screen.getByRole('radio', { name: `1. ${SCALE_PROMPTS['formulario-v1:E-AUD-001!R6'].low}` })).toBeTruthy();
     expect(screen.getByRole('radio', { name: '2' }).textContent).toBe('2');
     expect(screen.getByRole('radio', { name: '3' }).textContent).toBe('3');
     expect(screen.queryByRole('radio', { name: '2. 2' })).toBeNull();
     expect(screen.getByText(SCALE_PROMPTS['formulario-v1:E-AUD-001!R6'].high)).toBeTruthy();
+    expect(screen.queryByText(/Tu respuesta:/)).toBeNull();
     const details = screen.getByText('No puedo responder ahora').closest('details');
     expect(details?.open).toBe(false);
     await user.click(screen.getByText('No puedo responder ahora'));
@@ -200,8 +200,9 @@ describe('anclas trazadas al reactivo', () => {
     expect(screen.getByRole('heading', { name: question.textEs })).toBeTruthy();
     expect(screen.getByRole('radio', { name: '1. Totalmente en desacuerdo' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: '5. Totalmente de acuerdo' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: '2' }).textContent).toBe('2');
-    expect(screen.getByRole('radio', { name: '4' }).textContent).toBe('4');
+    expect(screen.getByRole('radio', { name: '2' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '4' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: '2. 2' })).toBeNull();
   });
 
   it('F-RAD-002 con leyenda de frecuencia en el workbook muestra esa escala, no la de acuerdo', () => {

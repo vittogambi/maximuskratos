@@ -32,6 +32,7 @@ export function ArchetypeChoices({
           <ChoiceOption
             key={option.id}
             value={option.id}
+            className="dk-choice-option dk-archetype-card"
             title={meta.label}
             description={meta.tagline}
             icon={(

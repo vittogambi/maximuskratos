@@ -33,6 +33,8 @@ import {
   areaGroupPrefix,
   areaSectionsFor,
   buildAuditClose,
+  isConditionHidden,
+  passProgressFor,
   previousModuleSlug,
   questionNavMeta,
   modulesInArea,
@@ -44,14 +46,20 @@ import {
 import {
   moduleFullySettled,
   moduleMatchesTerritory,
+  modulePositionInScope,
   parseTerritoryParam,
   questionsInScope,
   readFocusTerritory,
+  readPersonalDepthScope,
+  progressForPersonalDepth,
+  isPersonalDepthModuleSlug,
   uniqueTerritoryForQuestions,
   selectPlayable,
   territoryQuestionsSettled,
   withFocusTerritory,
+  withPersonalDepthScope,
   withoutFocusTerritory,
+  withoutPersonalDepthScope,
 } from './diagnostic-territory';
 import type { Territory } from '../instrumentos/glossary';
 import { territoryForSourceRef } from '../instrumentos/territory-catalog';
@@ -209,11 +217,13 @@ export class DiagnosticService {
       }
     }
 
-    if (options.general && readFocusTerritory(session.metadata)) {
+    if (options.general) {
+      const metadata = withPersonalDepthScope(withoutFocusTerritory(session.metadata));
       session = await this.prisma.diagnosticSession.update({
         where: { id: session.id },
-        data: { metadata: JSON.parse(JSON.stringify(withoutFocusTerritory(session.metadata))) },
+        data: { metadata: JSON.parse(JSON.stringify(metadata)) },
       });
+      await this.unlockPersonalDepthModules(session.id);
     }
 
     return this.buildState(session.id, userId);
@@ -245,7 +255,11 @@ export class DiagnosticService {
     }
     await this.prisma.diagnosticSession.update({
       where: { id: session.id },
-      data: { metadata: JSON.parse(JSON.stringify(withFocusTerritory(session.metadata, territory))) },
+      data: {
+        metadata: JSON.parse(
+          JSON.stringify(withFocusTerritory(withoutPersonalDepthScope(session.metadata), territory)),
+        ),
+      },
     });
     return this.buildState(session.id, userId, undefined, { territory: territoryParam });
   }
@@ -333,23 +347,35 @@ export class DiagnosticService {
           },
           orderBy: { module: { order: 'asc' } },
         },
-        responses: { select: { questionId: true } },
-        snapshots: { orderBy: { createdAt: 'desc' }, take: 1 },
+        responses: true,
       },
     });
 
     if (!session) return null;
 
-    const answeredIds = new Set(session.responses.map((r) => r.questionId));
-    const latestSnapshot = session.snapshots[0];
-    const completionPct = latestSnapshot?.completionPct ?? 0;
+    const responseByQuestion = new Map(session.responses.map((response) => [response.questionId, response]));
+    const visibleQuestions = session.moduleProgress.flatMap((entry) =>
+      entry.module.questions.filter((question) => !isConditionHidden(responseByQuestion.get(question.id))),
+    );
+    const answeredVisible = visibleQuestions.filter((question) => {
+      const response = responseByQuestion.get(question.id);
+      return Boolean(response && isSettled(response) && !response.skipped);
+    }).length;
+    const completionPct = visibleQuestions.length > 0 ? (answeredVisible / visibleQuestions.length) * 100 : 0;
     const selfKnowledgePct = this.calcSelfKnowledgePct(completionPct / 100);
+    const answeredIds = new Set(
+      visibleQuestions
+        .filter((question) => {
+          const response = responseByQuestion.get(question.id);
+          return Boolean(response && isSettled(response) && !response.skipped);
+        })
+        .map((question) => question.id),
+    );
 
     const modules = session.moduleProgress.map((p) => {
-      const totalQuestions = p.module.questions.length;
-      const answeredQuestions = p.module.questions.filter((q) =>
-        answeredIds.has(q.id),
-      ).length;
+      const visible = p.module.questions.filter((question) => !isConditionHidden(responseByQuestion.get(question.id)));
+      const totalQuestions = visible.length;
+      const answeredQuestions = visible.filter((q) => answeredIds.has(q.id)).length;
       return {
         slug: p.module.slug,
         titleEs: p.module.titleEs,
@@ -558,11 +584,6 @@ export class DiagnosticService {
 
     if (!progress.outroSeen) {
       const focusTerritory = readFocusTerritory(session.metadata);
-      const nextModule = focusTerritory
-        ? null
-        : await this.prisma.diagnosticModule.findFirst({
-            where: { versionId: session.versionId, order: module.order + 1 },
-          });
 
       // One transaction: a concurrent GET /state must never see this outro seen
       // while the next module is still LOCKED (it would finalise the diagnostic).
@@ -587,11 +608,25 @@ export class DiagnosticService {
               data: { status: 'AVAILABLE' },
             });
           }
-        } else if (nextModule) {
-          await tx.userModuleProgress.updateMany({
-            where: { sessionId: session.id, moduleId: nextModule.id, status: 'LOCKED' },
-            data: { status: 'AVAILABLE' },
+        } else {
+          const later = await tx.diagnosticModule.findMany({
+            where: { versionId: session.versionId, order: { gt: module.order } },
+            orderBy: { order: 'asc' },
           });
+          for (const candidate of later) {
+            const candidateProgress = await tx.userModuleProgress.findUnique({
+              where: { sessionId_moduleId: { sessionId: session.id, moduleId: candidate.id } },
+            });
+            if (!candidateProgress) continue;
+            if (candidateProgress.status === 'COMPLETE' && candidateProgress.outroSeen) continue;
+            if (candidateProgress.status === 'LOCKED') {
+              await tx.userModuleProgress.updateMany({
+                where: { id: candidateProgress.id, status: 'LOCKED' },
+                data: { status: 'AVAILABLE' },
+              });
+            }
+            break;
+          }
         }
 
         await tx.diagnosticEvent.create({
@@ -621,11 +656,39 @@ export class DiagnosticService {
 
   // ── Private helpers ──────────────────────────────────────────────────────────
 
+  private async unlockPersonalDepthModules(sessionId: string): Promise<void> {
+    const rows = await this.prisma.userModuleProgress.findMany({
+      where: { sessionId, status: 'LOCKED' },
+      select: { id: true, module: { select: { slug: true } } },
+    });
+    const ids = rows.filter((row) => isPersonalDepthModuleSlug(row.module.slug)).map((row) => row.id);
+    if (ids.length === 0) return;
+    await this.prisma.userModuleProgress.updateMany({
+      where: { id: { in: ids }, sessionId, status: 'LOCKED' },
+      data: { status: 'AVAILABLE' },
+    });
+  }
+
+  private async unlockNextGeneralModule(
+    sessionId: string,
+    progress: { id: string; status: string; outroSeen: boolean; module: { order: number } }[],
+  ): Promise<boolean> {
+    const ordered = [...progress].sort((a, b) => a.module.order - b.module.order);
+    const pending = ordered.find((entry) => !(entry.status === 'COMPLETE' && entry.outroSeen));
+    if (!pending || pending.status !== 'LOCKED') return false;
+    await this.prisma.userModuleProgress.updateMany({
+      where: { id: pending.id, sessionId, status: 'LOCKED' },
+      data: { status: 'AVAILABLE' },
+    });
+    return true;
+  }
+
   private async buildState(
     sessionId: string,
     userId: string,
     completionPct?: number,
     nav?: { atQuestionId?: string; afterQuestionId?: string; introModule?: string; moduleSlug?: string; territory?: string },
+    repaired = false,
   ): Promise<{ sessionState: SessionStateDto; nextStep: NextStep }> {
     const session = await this.prisma.diagnosticSession.findUnique({
       where: { id: sessionId },
@@ -662,9 +725,12 @@ export class DiagnosticService {
         focusTerritory = null;
       }
     }
-    const scopedProgress = focusTerritory
+    const personalDepth = !focusTerritory && readPersonalDepthScope(session.metadata);
+    let scopedProgress = focusTerritory
       ? session.moduleProgress.filter((entry) => moduleMatchesTerritory(entry.module.questions, focusTerritory!))
-      : session.moduleProgress;
+      : personalDepth
+        ? progressForPersonalDepth(session.moduleProgress)
+        : session.moduleProgress;
 
     const activeForFollow =
       session.moduleProgress.find(
@@ -684,10 +750,12 @@ export class DiagnosticService {
     );
     const responseByQuestion = new Map(session.responses.map((response) => [response.questionId, response]));
     const navigableProgress = scopedProgress.filter((entry) => entry.status !== 'LOCKED');
-    const trail = visibleQuestionTrail(
-      navigableProgress.length > 0 ? navigableProgress : scopedProgress,
-      responseByQuestion,
-    );
+    const trailSource = (navigableProgress.length > 0 ? navigableProgress : scopedProgress).map((entry) => (
+      focusTerritory
+        ? { ...entry, module: { ...entry.module, questions: questionsInScope(entry.module.questions, focusTerritory) } }
+        : entry
+    ));
+    const trail = visibleQuestionTrail(trailSource, responseByQuestion);
     const navModes = [nav?.atQuestionId, nav?.afterQuestionId, nav?.introModule].filter(Boolean).length;
     if (navModes > 1) {
       throw new BadRequestException('Usa solo uno de at, after o introModule.');
@@ -700,6 +768,8 @@ export class DiagnosticService {
         trail,
         responseByQuestion,
         nav.introModule,
+        focusTerritory,
+        personalDepth,
       );
     }
     if (nav?.atQuestionId || nav?.afterQuestionId) {
@@ -710,14 +780,28 @@ export class DiagnosticService {
         trail,
         responseByQuestion,
         nav,
+        focusTerritory,
+        personalDepth,
       );
     }
     // Read-only resolution for direct /diagnostico/modulo/[moduleSlug]/pregunta access:
     // strictly respects permissions, locked modules, and active scope without mutating DB.
     if (nav?.moduleSlug) {
-      const requested = scopedProgress.find((entry) => entry.module.slug === nav.moduleSlug);
+      const targetBeforeUnlock = session.moduleProgress.find((entry) => entry.module.slug === nav.moduleSlug);
+      if (targetBeforeUnlock?.status === 'LOCKED' && isPersonalDepthModuleSlug(nav.moduleSlug)) {
+        await this.unlockPersonalDepthModules(session.id);
+        if (!repaired) {
+          return this.buildState(sessionId, userId, completionPct, nav, true);
+        }
+      }
+      const requested =
+        scopedProgress.find((entry) => entry.module.slug === nav.moduleSlug)
+        ?? session.moduleProgress.find((entry) => entry.module.slug === nav.moduleSlug);
       if (requested && requested.status !== 'LOCKED') {
-        const visibleInRequested = visibleModuleQuestions(requested.module.questions, responseByQuestion);
+        const visibleInRequested = visibleModuleQuestions(
+          questionsInScope(requested.module.questions, focusTerritory),
+          responseByQuestion,
+        );
         const firstUnanswered = visibleInRequested.find((q) => !settledIds.has(q.id));
         const target = firstUnanswered ?? [...visibleInRequested].reverse().find((q) => settledIds.has(q.id)) ?? null;
         if (target && !firstUnanswered) {
@@ -728,6 +812,8 @@ export class DiagnosticService {
             trail,
             responseByQuestion,
             { atQuestionId: target.id },
+            focusTerritory,
+            personalDepth,
           );
         }
         if (firstUnanswered) {
@@ -740,6 +826,8 @@ export class DiagnosticService {
               trail,
               responseByQuestion,
               requested.module.slug,
+              focusTerritory,
+              personalDepth,
             );
           }
           const idx = visibleInRequested.findIndex((q) => q.id === firstUnanswered.id);
@@ -752,6 +840,8 @@ export class DiagnosticService {
               trail,
               responseByQuestion,
               { afterQuestionId: prevSettled.id },
+              focusTerritory,
+              personalDepth,
             );
           }
         }
@@ -762,11 +852,13 @@ export class DiagnosticService {
       select: { onboardingStep: true },
     });
     let showWelcomeScreen = user?.onboardingStep === 'DIAGNOSTICO_BIENVENIDA';
-    if (showWelcomeScreen && focusTerritory) {
+    if (showWelcomeScreen && (focusTerritory || personalDepth)) {
       await this.markWelcomeSeen(userId);
       showWelcomeScreen = false;
     }
-    const totalModules = session.moduleProgress.length;
+    const totalModules = personalDepth
+      ? scopedProgress.length
+      : session.moduleProgress.length;
 
     // Find current active module.
     // Prefer AVAILABLE/IN_PROGRESS; fall back to COMPLETE modules whose outro
@@ -775,14 +867,54 @@ export class DiagnosticService {
     const activeProgress = selectPlayable(scopedProgress, settledIds, focusTerritory);
 
     if (!activeProgress) {
+      if (personalDepth) {
+        const personalLocked =
+          scopedProgress.length > 0 && scopedProgress.every((entry) => entry.status === 'LOCKED');
+        if (personalLocked) {
+          await this.unlockPersonalDepthModules(session.id);
+          if (!repaired) {
+            return this.buildState(sessionId, userId, completionPct, nav, true);
+          }
+        }
+        const personalDone =
+          scopedProgress.length > 0
+          && scopedProgress.every((entry) => entry.status === 'COMPLETE' && entry.outroSeen);
+        if (personalDone) {
+          const pct = completionPct ?? this.liveCompletionPct(session);
+          const selfKnowledgePct = this.calcSelfKnowledgePct(pct / 100);
+          return {
+            sessionState: {
+              phase: session.currentPhase,
+              completionPct: pct,
+              currentModuleSlug: null,
+              currentModuleTitle: null,
+              currentModuleIntro: null,
+              currentModuleIcon: null,
+              moduleProgress: 1,
+              selfKnowledgePct,
+              isModuleStart: false,
+              currentQuestionIndex: null,
+              moduleQuestionCount: null,
+              showWelcomeScreen: false,
+              currentModuleOrder: null,
+              totalModules: scopedProgress.length,
+              currentModuleEstimatedMinutes: null,
+              passQuestionIndex: trail.length,
+              passQuestionCount: trail.length,
+              passSettledCount: trail.length,
+              focusTerritory: null,
+              personalDepth: true,
+            },
+            nextStep: {
+              type: 'phase_end',
+              data: { phase: session.currentPhase, completionPct: pct, selfKnowledgePct },
+            },
+          };
+        }
+      }
       if (focusTerritory) {
         const scopeDone = territoryQuestionsSettled(scopedProgress, settledIds, focusTerritory);
         if (scopeDone) {
-          // The territory pass is over; the next plain start resumes the full questionnaire.
-          await this.prisma.diagnosticSession.update({
-            where: { id: session.id },
-            data: { metadata: JSON.parse(JSON.stringify(withoutFocusTerritory(session.metadata))) },
-          });
           return {
             sessionState: {
               phase: session.currentPhase,
@@ -800,19 +932,30 @@ export class DiagnosticService {
               currentModuleOrder: null,
               totalModules: scopedProgress.length,
               currentModuleEstimatedMinutes: null,
+              passQuestionIndex: trail.length,
+              passQuestionCount: trail.length,
+              passSettledCount: trail.length,
+              focusTerritory,
+              personalDepth: false,
             },
             nextStep: { type: 'territory_complete', data: { territory: focusTerritory } },
           };
+        }
+        const territoryLocked = scopedProgress.length > 0 && scopedProgress.every((entry) => entry.status === 'LOCKED');
+        if (territoryLocked) {
+          throw new BadRequestException('Abre las preguntas de este ámbito para empezar.');
         }
         throw new ConflictException(
           'El ámbito se está actualizando. Intenta de nuevo en unos segundos.',
         );
       }
+      if (!repaired && await this.unlockNextGeneralModule(session.id, session.moduleProgress)) {
+        return this.buildState(sessionId, userId, completionPct, nav, true);
+      }
       const allModulesClosed =
         session.moduleProgress.length > 0 &&
         session.moduleProgress.every((p) => p.status === 'COMPLETE' && p.outroSeen);
       if (!allModulesClosed) {
-        // A later module is still LOCKED: another write is mid-flight. Never finalise on a partial state.
         throw new ConflictException(
           'El diagnóstico se está actualizando. Intenta de nuevo en unos segundos.',
         );
@@ -823,7 +966,7 @@ export class DiagnosticService {
         where: { sessionId },
         orderBy: { createdAt: 'desc' },
       });
-      const finalCompletionPct = completionPct ?? lastSnapshot?.completionPct ?? 100;
+      const finalCompletionPct = completionPct ?? this.liveCompletionPct(session);
       const selfKnowledgePct = this.calcSelfKnowledgePct(finalCompletionPct / 100);
 
       // Complete the diagnostic (idempotent)
@@ -846,6 +989,11 @@ export class DiagnosticService {
           currentModuleOrder: null,
           totalModules,
           currentModuleEstimatedMinutes: null,
+          passQuestionIndex: trail.length,
+          passQuestionCount: trail.length,
+          passSettledCount: trail.length,
+          focusTerritory,
+          personalDepth,
         },
         nextStep: {
           type: 'diagnostic_complete',
@@ -872,7 +1020,7 @@ export class DiagnosticService {
         where: { sessionId },
         orderBy: { createdAt: 'desc' },
       });
-      const pct = completionPct ?? lastSnapshot?.completionPct ?? 0;
+      const pct = completionPct ?? this.liveCompletionPct(session);
 
       return {
         sessionState: this.withPlayerChrome(
@@ -889,8 +1037,18 @@ export class DiagnosticService {
             currentQuestionIndex: null,
             moduleQuestionCount: null,
             showWelcomeScreen,
-            currentModuleOrder: currentModule.order,
-            totalModules,
+            currentModuleOrder: modulePositionInScope(
+              session.moduleProgress.map((entry) => entry.module),
+              currentModule.slug,
+              focusTerritory,
+              personalDepth,
+            ).order,
+            totalModules: modulePositionInScope(
+              session.moduleProgress.map((entry) => entry.module),
+              currentModule.slug,
+              focusTerritory,
+              personalDepth,
+            ).total,
             currentModuleEstimatedMinutes: currentModule.estimatedMinutes,
           },
           session,
@@ -898,6 +1056,11 @@ export class DiagnosticService {
           responseByQuestion,
           trail,
           false,
+          undefined,
+          focusTerritory,
+          null,
+          true,
+          personalDepth,
         ),
         nextStep: {
           type: 'module_outro',
@@ -932,8 +1095,18 @@ export class DiagnosticService {
             currentQuestionIndex: null,
             moduleQuestionCount: null,
             showWelcomeScreen: false,
-            currentModuleOrder: currentModule.order,
-            totalModules: scopedProgress.length,
+            currentModuleOrder: modulePositionInScope(
+              session.moduleProgress.map((entry) => entry.module),
+              currentModule.slug,
+              focusTerritory,
+              personalDepth,
+            ).order,
+            totalModules: modulePositionInScope(
+              session.moduleProgress.map((entry) => entry.module),
+              currentModule.slug,
+              focusTerritory,
+              personalDepth,
+            ).total,
             currentModuleEstimatedMinutes: currentModule.estimatedMinutes,
           },
           session,
@@ -941,6 +1114,11 @@ export class DiagnosticService {
           responseByQuestion,
           trail,
           false,
+          undefined,
+          focusTerritory,
+          null,
+          true,
+          personalDepth,
         ),
         nextStep: {
           type: 'territory_pause',
@@ -956,19 +1134,19 @@ export class DiagnosticService {
       where: { sessionId },
       orderBy: { createdAt: 'desc' },
     });
-    const pct = completionPct ?? lastSnapshot?.completionPct ?? 0;
+    const pct = completionPct ?? this.liveCompletionPct(session);
 
     const moduleProgressRatio =
       totalQuestions > 0 ? answeredInModule / totalQuestions : 0;
 
     const isModuleStart = answeredInModule === 0;
 
-    const skippedIds = new Set(
-      session.responses.filter((response) => response.skipped).map((response) => response.questionId),
+    const visibleQuestions = visibleModuleQuestions(
+      questionsInScope(currentModule.questions, focusTerritory),
+      responseByQuestion,
     );
-    const visibleQuestions = currentModule.questions.filter((question) => !skippedIds.has(question.id));
-    const answeredVisible = visibleQuestions.filter((question) => settledIds.has(question.id)).length;
-    const currentQuestionIndex = answeredVisible + 1;
+    const visibleIndex = visibleQuestions.findIndex((question) => question.id === nextQuestion.id);
+    const currentQuestionIndex = visibleIndex >= 0 ? visibleIndex + 1 : 1;
     const visibleCount = visibleQuestions.length;
 
     const question = this.toQuestionDto(
@@ -1006,10 +1184,18 @@ export class DiagnosticService {
           currentQuestionIndex,
           moduleQuestionCount: visibleCount,
           showWelcomeScreen,
-          currentModuleOrder: focusTerritory
-            ? Math.max(1, scopedProgress.findIndex((entry) => entry.module.slug === currentModule.slug) + 1)
-            : currentModule.order,
-          totalModules: focusTerritory ? scopedProgress.length : totalModules,
+          currentModuleOrder: modulePositionInScope(
+            session.moduleProgress.map((entry) => entry.module),
+            currentModule.slug,
+            focusTerritory,
+            personalDepth,
+          ).order,
+          totalModules: modulePositionInScope(
+            session.moduleProgress.map((entry) => entry.module),
+            currentModule.slug,
+            focusTerritory,
+            personalDepth,
+          ).total,
           currentModuleEstimatedMinutes: currentModule.estimatedMinutes,
         },
         session,
@@ -1018,6 +1204,10 @@ export class DiagnosticService {
         trail,
         isModuleStart,
         nextQuestion.sourceRef,
+        focusTerritory,
+        nextQuestion.id,
+        false,
+        personalDepth,
       ),
       nextStep: {
         type: 'question',
@@ -1038,21 +1228,60 @@ export class DiagnosticService {
     trail: ReturnType<typeof visibleQuestionTrail>,
     isModuleStart: boolean,
     currentSourceRef?: string | null,
+    focusTerritory: Territory | null = null,
+    currentQuestionId: string | null = null,
+    throughModule = false,
+    personalDepth = false,
   ): SessionStateDto {
-    if (!currentModuleSlug) return { ...sessionState, currentTerritory: null };
+    const scopedProgress = focusTerritory
+      ? session.moduleProgress.filter((entry) => moduleMatchesTerritory(entry.module.questions, focusTerritory))
+      : personalDepth
+        ? progressForPersonalDepth(session.moduleProgress)
+        : session.moduleProgress;
+    const progressTrail = visibleQuestionTrail(
+      scopedProgress.map((entry) => (
+        focusTerritory
+          ? { ...entry, module: { ...entry.module, questions: questionsInScope(entry.module.questions, focusTerritory) } }
+          : entry
+      )),
+      responseByQuestion,
+    );
+    const settledVisible = progressTrail.filter((question) => {
+      const response = responseByQuestion.get(question.id);
+      return Boolean(response && isSettled(response) && !isConditionHidden(response));
+    }).length;
+    const pass = passProgressFor(progressTrail, {
+      questionId: currentQuestionId,
+      moduleSlug: currentModuleSlug,
+      throughModule,
+    });
+    const withPass = {
+      ...sessionState,
+      passQuestionIndex: pass.index,
+      passQuestionCount: pass.count,
+      passSettledCount: settledVisible,
+      focusTerritory,
+      personalDepth,
+    };
+    if (!currentModuleSlug) return { ...withPass, currentTerritory: null };
     const prefix = areaGroupPrefix(currentModuleSlug);
-    const areaMods = modulesInArea(session.moduleProgress, prefix);
+    const areaMods = modulesInArea(scopedProgress, prefix).map((entry) => (
+      focusTerritory
+        ? { ...entry, module: { ...entry.module, questions: questionsInScope(entry.module.questions, focusTerritory) } }
+        : entry
+    ));
     const areaSections = areaSectionsFor(areaMods, responseByQuestion, currentModuleSlug);
     const backIntroModuleSlug = isModuleStart
-      ? previousModuleSlug(session.moduleProgress, currentModuleSlug)
+      ? previousModuleSlug(scopedProgress, currentModuleSlug)
       : null;
     const currentModule = session.moduleProgress.find((entry) => entry.module.slug === currentModuleSlug)?.module;
-    const currentTerritory = isModuleStart
-      ? uniqueTerritoryForQuestions(currentModule?.questions ?? [])
-      : currentSourceRef
-        ? territoryForSourceRef(currentSourceRef)
-        : uniqueTerritoryForQuestions(currentModule?.questions ?? []);
-    return { ...sessionState, areaSections, backIntroModuleSlug, currentTerritory };
+    const currentTerritory = focusTerritory
+      ?? (isModuleStart
+        ? uniqueTerritoryForQuestions(currentModule?.questions ?? [])
+        : currentSourceRef
+          ? territoryForSourceRef(currentSourceRef)
+          : uniqueTerritoryForQuestions(currentModule?.questions ?? []));
+    return { ...withPass, areaSections, backIntroModuleSlug, currentTerritory };
   }
 
   private async buildIntroModuleState(
@@ -1100,6 +1329,8 @@ export class DiagnosticService {
     trail: ReturnType<typeof visibleQuestionTrail>,
     responseByQuestion: Map<string, { questionId: string; skipped: boolean; exceptionOrigin: string | null; selectedOptionIds: string[]; freeText: string | null; exceptionKind: string | null; rankingOrder: string[]; revision: number }>,
     moduleSlug: string,
+    focusTerritory: Territory | null,
+    personalDepth = false,
   ): Promise<{ sessionState: SessionStateDto; nextStep: NextStep }> {
     const progressEntry = session.moduleProgress.find((entry) => entry.module.slug === moduleSlug);
     if (!progressEntry) {
@@ -1109,7 +1340,10 @@ export class DiagnosticService {
       throw new BadRequestException('Ese módulo aún no está disponible.');
     }
     const currentModule = progressEntry.module;
-    const visible = visibleModuleQuestions(currentModule.questions, responseByQuestion);
+    const visible = visibleModuleQuestions(
+      questionsInScope(currentModule.questions, focusTerritory),
+      responseByQuestion,
+    );
     const anchor = visible[0];
     if (!anchor) {
       throw new BadRequestException('Este módulo no tiene preguntas visibles.');
@@ -1119,16 +1353,22 @@ export class DiagnosticService {
       throw new NotFoundException('Pregunta no encontrada.');
     }
 
-    const totalModules = session.moduleProgress.length;
+    const position = modulePositionInScope(
+      session.moduleProgress.map((entry) => entry.module),
+      currentModule.slug,
+      focusTerritory,
+      personalDepth,
+    );
     const lastSnapshot = await this.prisma.scoreSnapshot.findFirst({
       where: { sessionId: session.id },
       orderBy: { createdAt: 'desc' },
     });
-    const pct = completionPct ?? lastSnapshot?.completionPct ?? 0;
+    const pct = completionPct ?? this.liveCompletionPct(session);
 
-    const answeredInModule = currentModule.questions.filter((question) => settledIds.has(question.id)).length;
+    const scopedQuestions = questionsInScope(currentModule.questions, focusTerritory);
+    const answeredInModule = scopedQuestions.filter((question) => settledIds.has(question.id)).length;
     const moduleProgressRatio =
-      currentModule.questions.length > 0 ? answeredInModule / currentModule.questions.length : 0;
+      scopedQuestions.length > 0 ? answeredInModule / scopedQuestions.length : 0;
 
     const response = responseByQuestion.get(targetQuestion.id);
     const question = this.toQuestionDto(
@@ -1167,8 +1407,8 @@ export class DiagnosticService {
           currentQuestionIndex: 1,
           moduleQuestionCount: visible.length,
           showWelcomeScreen: false,
-          currentModuleOrder: currentModule.order,
-          totalModules,
+          currentModuleOrder: position.order,
+          totalModules: position.total,
           currentModuleEstimatedMinutes: currentModule.estimatedMinutes,
         },
         session,
@@ -1177,6 +1417,10 @@ export class DiagnosticService {
         trail,
         true,
         targetQuestion.sourceRef,
+        focusTerritory,
+        targetQuestion.id,
+        false,
+        personalDepth,
       ),
       nextStep: { type: 'question', data: question },
     };
@@ -1226,6 +1470,8 @@ export class DiagnosticService {
     trail: ReturnType<typeof visibleQuestionTrail>,
     responseByQuestion: Map<string, { questionId: string; skipped: boolean; exceptionOrigin: string | null; selectedOptionIds: string[]; freeText: string | null; exceptionKind: string | null; rankingOrder: string[]; revision: number }>,
     nav: { atQuestionId?: string; afterQuestionId?: string },
+    focusTerritory: Territory | null,
+    personalDepth = false,
   ): Promise<{ sessionState: SessionStateDto; nextStep: NextStep }> {
     const target = resolveNavigationQuestion(trail, nav);
     if (!target) {
@@ -1246,21 +1492,26 @@ export class DiagnosticService {
       throw new NotFoundException('Pregunta no encontrada.');
     }
 
-    const totalModules = session.moduleProgress.length;
+    const position = modulePositionInScope(
+      session.moduleProgress.map((entry) => entry.module),
+      currentModule.slug,
+      focusTerritory,
+      personalDepth,
+    );
     const lastSnapshot = await this.prisma.scoreSnapshot.findFirst({
       where: { sessionId: session.id },
       orderBy: { createdAt: 'desc' },
     });
-    const pct = completionPct ?? lastSnapshot?.completionPct ?? 0;
+    const pct = completionPct ?? this.liveCompletionPct(session);
 
-    const skippedIds = new Set(
-      session.responses.filter((response) => response.skipped).map((response) => response.questionId),
+    const visibleQuestions = visibleModuleQuestions(
+      questionsInScope(currentModule.questions, focusTerritory),
+      responseByQuestion,
     );
-    const visibleQuestions = currentModule.questions.filter((question) => !skippedIds.has(question.id));
     const visibleIndex = visibleQuestions.findIndex((question) => question.id === target.id);
-    const answeredInModule = currentModule.questions.filter((question) => settledIds.has(question.id)).length;
+    const answeredInModule = visibleQuestions.filter((question) => settledIds.has(question.id)).length;
     const moduleProgressRatio =
-      currentModule.questions.length > 0 ? answeredInModule / currentModule.questions.length : 0;
+      visibleQuestions.length > 0 ? answeredInModule / visibleQuestions.length : 0;
 
     const response = responseByQuestion.get(target.id);
     const question = this.toQuestionDto(
@@ -1300,8 +1551,8 @@ export class DiagnosticService {
           currentQuestionIndex: visibleIndex >= 0 ? visibleIndex + 1 : null,
           moduleQuestionCount: visibleQuestions.length,
           showWelcomeScreen: false,
-          currentModuleOrder: currentModule.order,
-          totalModules,
+          currentModuleOrder: position.order,
+          totalModules: position.total,
           currentModuleEstimatedMinutes: currentModule.estimatedMinutes,
         },
         session,
@@ -1310,6 +1561,10 @@ export class DiagnosticService {
         trail,
         enteringFreshModule,
         targetQuestion.sourceRef,
+        focusTerritory,
+        target.id,
+        false,
+        personalDepth,
       ),
       nextStep: { type: 'question', data: question },
     };
@@ -1574,12 +1829,16 @@ export class DiagnosticService {
       scores[dim] = max > 0 ? Math.min(100, Math.max(0, Math.round((raw[dim]! / max) * 100))) : 0;
     }
 
-    // Calculate total questions vs answered
-    const totalQuestions = session.version.modules.reduce(
-      (acc, m) => acc + m.questions.length,
-      0,
+    // Visible progress: condition skips are not questions in play, and a skip row is not advance by itself.
+    const responseByQuestion = new Map(session.responses.map((response) => [response.questionId, response]));
+    const visibleQuestions = session.version.modules.flatMap((module) =>
+      module.questions.filter((question) => !isConditionHidden(responseByQuestion.get(question.id))),
     );
-    const answeredQuestions = session.responses.length;
+    const answeredQuestions = visibleQuestions.filter((question) => {
+      const response = responseByQuestion.get(question.id);
+      return Boolean(response && isSettled(response) && !response.skipped);
+    }).length;
+    const totalQuestions = visibleQuestions.length;
     const completionPct = totalQuestions > 0 ? (answeredQuestions / totalQuestions) * 100 : 0;
 
     // Helper: only average dimensions that were actually measured (maxPossible > 0).
@@ -1842,6 +2101,30 @@ export class DiagnosticService {
         exceptionOrigin: response.exceptionOrigin,
       },
     });
+  }
+
+  private liveCompletionPct(session: {
+    moduleProgress: { module: { questions: { id: string }[] } }[];
+    responses: { questionId: string; skipped: boolean; exceptionOrigin: string | null; selectedOptionIds: string[]; freeText: string | null; exceptionKind: string | null }[];
+  }): number {
+    const responseByQuestion = new Map(session.responses.map((response) => [response.questionId, response]));
+    const visible = session.moduleProgress.flatMap((entry) =>
+      entry.module.questions.filter((question) => {
+        const response = responseByQuestion.get(question.id);
+        return !(response?.skipped && response.exceptionOrigin === 'CONDITION');
+      }),
+    );
+    const answered = visible.filter((question) => {
+      const response = responseByQuestion.get(question.id);
+      return Boolean(response && isSettled({
+        skipped: response.skipped,
+        exceptionKind: response.exceptionKind,
+        exceptionOrigin: response.exceptionOrigin,
+        freeText: response.freeText,
+        selectedOptionIds: response.selectedOptionIds,
+      }) && !response.skipped);
+    }).length;
+    return visible.length > 0 ? (answered / visible.length) * 100 : 0;
   }
 
   private calcSelfKnowledgePct(completionRatio: number): number {

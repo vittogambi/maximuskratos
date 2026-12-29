@@ -18,6 +18,7 @@ export function ConflictSheet({
   onMove,
   onEdit,
   onCompatible,
+  elevation = 'default',
 }: {
   pair: ConflictPair | null;
   activities: Activity[];
@@ -25,6 +26,7 @@ export function ConflictSheet({
   onMove: (id: string, schedule: Schedule) => void;
   onEdit: (id: string) => void;
   onCompatible: (a: string, b: string) => void;
+  elevation?: 'default' | 'raised';
 }) {
   const left = pair ? activities.find((activity) => activity.id === pair.a) ?? null : null;
   const right = pair ? activities.find((activity) => activity.id === pair.b) ?? null : null;
@@ -45,6 +47,8 @@ export function ConflictSheet({
   return (
     <BottomSheet
       open={pair !== null && left !== null && right !== null}
+      elevation={elevation}
+      layout="wide"
       onOpenChange={(open) => {
         if (!open) {
           setSure(false);

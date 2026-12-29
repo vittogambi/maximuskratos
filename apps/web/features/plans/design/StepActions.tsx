@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Clock, Pencil, Plus, Repeat } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button } from '@/components/ui/Button';
 import { cardClassName } from '@/components/ui/Card';
@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
 import { cn } from '@/lib/utils/cn';
 import { DesignStepContext } from './DesignStepContext';
+import chrome from './DesignStepChrome.module.css';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { designSaveError } from '@/lib/design-flow';
 import { patchDesign, type ContentMark, type DesignAction, type DesignView, type Template } from '@/lib/intervention-api';
@@ -103,17 +104,28 @@ function ActionEditor({
   );
   if (!open) {
     const iconConcept = fromTemplate ? templateIconConcept(fromTemplate.id) : 'tool.accion';
-    const [freqLabel, durLabel] = scheduleBadges(schedule);
+    const badges = scheduleBadges(schedule);
     return (
       <article className={cn(cardClassName({ padded: true }), styles.action, (flagged || restricted) && styles.flagged)} aria-label={`Acción ${index + 1}`}>
         <div className={styles.cardHeader}>
           <span className={styles.actionIcon} aria-hidden="true">
-            <MkIcon concept={iconConcept} size={18} />
+            <MkIcon concept={iconConcept} size={20} />
           </span>
           <div className={styles.cardHeading}>
             <p className={styles.title}>{fromTemplate?.shortActionTitle && action.title.trim() === fromTemplate.action.trim() ? fromTemplate.shortActionTitle : action.title.trim() || 'Acción sin describir'}</p>
-            <p className={styles.origin}>
-              {fromTemplate ? 'Acción sugerida, editable' : 'Acción propia'}
+            <p className={styles.cadence}>
+              {badges.map((badge, i) => (
+                <span key={badge}>
+                  {i > 0 ? <span aria-hidden="true"> · </span> : null}
+                  {badge}
+                </span>
+              ))}
+              {action.cue?.trim() ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span>{action.cue.trim()}</span>
+                </>
+              ) : null}
             </p>
           </div>
           <Button
@@ -126,25 +138,7 @@ function ActionEditor({
             <Pencil size={16} aria-hidden="true" />
           </Button>
         </div>
-
-        <div className={styles.scheduleRow}>
-          <span className={styles.scheduleItem}>
-            <Repeat size={14} aria-hidden="true" />
-            <span>{freqLabel}</span>
-          </span>
-          <span className={styles.scheduleItem}>
-            <Clock size={14} aria-hidden="true" />
-            <span>{durLabel}</span>
-          </span>
-        </div>
-
-        {action.cue?.trim() ? <p className={styles.meta}>{action.cue}</p> : null}
-        {action.doneWhen.trim() ? (
-          <div className={styles.doneWhenBlock}>
-            <p className={styles.doneWhenLabel}>¿Cómo sabrás que lo hiciste?</p>
-            <p className={styles.doneWhenValue}>{action.doneWhen}</p>
-          </div>
-        ) : null}
+        {action.doneWhen.trim() ? <p className={styles.doneWhen}>{action.doneWhen}</p> : null}
         {flagged ? <p className={styles.error}>Falta completar esta acción.</p> : null}
         {restricted ? <p className={styles.error}>{restricted}</p> : null}
         {count > 1 ? tools() : null}
@@ -403,10 +397,10 @@ export function StepActions({ design, onSaved }: Props) {
   const otherMissing = missing.filter((row) => row.code !== 'LOAD' && row.code !== 'PROTECT' && row.code !== 'MINIMUM_PROTECT_CONFIRM');
 
   return (
-    <div className="mk-ds-proposal">
-      <div>
-        <h2 className="mk-ds-question">¿Qué vas a hacer?</h2>
-        <p className="mk-ds-help">Puedes cambiarlas, quitarlas o sumar otras.</p>
+    <div className={`mk-ds-proposal ${styles.step}`}>
+      <div className={chrome.intro}>
+        <h2 className={`mk-ds-question ${chrome.question}`}>¿Qué vas a hacer?</h2>
+        <p className={`mk-ds-help ${chrome.support}`}>Puedes editarla o sumar otra.</p>
       </div>
 
       <DesignStepContext design={design} showResult />
@@ -426,7 +420,7 @@ export function StepActions({ design, onSaved }: Props) {
       {usesTemplateMinimum && design.context.modifiers.suggestMinimum ? <p className="mk-ds-need">{design.context.modifiers.suggestMinimum.because}</p> : null}
 
       <div id="mk-dp-actions-head" className={styles.actionsBar}>
-        <h3 className={styles.sectionTitle}>Mis acciones</h3>
+        <h3 className={styles.quietTitle}>Mis acciones</h3>
         <Button
           variant="ghost"
           className={styles.addBtn}
@@ -462,17 +456,17 @@ export function StepActions({ design, onSaved }: Props) {
       ))}
       {actions.length >= MAX_ACTIONS ? <p className="mk-ds-need">Hasta seis acciones. Con menos suele alcanzar.</p> : null}
 
-      <section className={cn(cardClassName({ padded: true }), styles.section)} aria-labelledby="mk-dp-load" tabIndex={-1}>
-        <h3 id="mk-dp-load" className={styles.dedicationLabel}>Dedicación semanal estimada</h3>
+      <section className={styles.confirm} aria-labelledby="mk-dp-load" tabIndex={-1}>
+        <h3 id="mk-dp-load" className={styles.quietTitle}>Tiempo que pide</h3>
         <p className={styles.dedicationValue}>
           {loadLine(byWeek, { substantiveActionCount: substantiveActionCount(actions) })}
         </p>
         {planHasTriggerActions(actions) ? (
-          <p className="mk-ds-help">{TRIGGER_LOAD_NOTE}</p>
+          <p className={styles.meta}>{TRIGGER_LOAD_NOTE}</p>
         ) : null}
-        {design.context.otherActiveMinutes > 0 ? <p className={styles.meta}>Total declarado entre tus planes: {combined} min por semana.</p> : null}
-        {demanding ? <p className="mk-ds-need">Es exigente. Puedes empezar con menos.</p> : null}
-        <div className={styles.dedicationCheck} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+        {design.context.otherActiveMinutes > 0 ? <p className={styles.meta}>Con tus otros planes: {combined} min por semana.</p> : null}
+        {demanding ? <p className={styles.caution}>Es exigente. Puedes empezar con menos.</p> : null}
+        <div className={styles.confirmChoice}>
           <CheckboxField
             checked={loadConfirmed}
             onCheckedChange={(checked) => { setLoadConfirmed(checked); setDirty(true); }}
@@ -487,7 +481,7 @@ export function StepActions({ design, onSaved }: Props) {
                 document.getElementById('mk-dp-actions-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             >
-              Necesito ajustar las acciones
+              Ajustar las acciones
             </Button>
           ) : null}
         </div>
@@ -496,15 +490,12 @@ export function StepActions({ design, onSaved }: Props) {
         ))}
       </section>
 
-      <section className={cn(cardClassName({ padded: true }), styles.section)} aria-labelledby="mk-dp-protect" tabIndex={-1}>
-        <div className={styles.careHeader}>
-          <span className={styles.careIcon} aria-hidden="true">
-            <MkIcon concept="tool.cuidado" size={18} />
-          </span>
-          <h3 id="mk-dp-protect" className={styles.sectionTitle}>¿Hay algo que necesites tener en cuenta?</h3>
-        </div>
+      <section className={styles.care} aria-labelledby="mk-dp-protect" tabIndex={-1}>
+        <h3 id="mk-dp-protect" className={styles.sectionTitle}>¿Hay algo que necesites tener en cuenta?</h3>
         <TextAreaField
-          label="Anota si este plan requiere algún cuidado especial (sueño, salud, familia o un límite personal)."
+          label="¿Hay algo que necesites tener en cuenta?"
+          hideLabel
+          hint="Sueño, salud, familia o un límite personal."
           rows={2}
           maxLength={500}
           value={isNothingToProtect(protect) ? '' : protect}
@@ -529,8 +520,9 @@ export function StepActions({ design, onSaved }: Props) {
         ) : null}
       </section>
 
-      <details className="mk-dp-context" open={extrasOpen || undefined}>
-        <summary className="mk-dp-context__title">Para los días difíciles (opcional)</summary>
+      <details className={chrome.fold} open={extrasOpen || undefined}>
+        <summary className={chrome.foldTitle}>Para los días difíciles (opcional)</summary>
+        <div className={chrome.foldBody}>
         {obstacles.map((row, index) => (
           <div key={index} className={styles.row}>
             <TextField
@@ -562,6 +554,7 @@ export function StepActions({ design, onSaved }: Props) {
           placeholder="Ej.: las zapatillas listas, la planilla abierta"
           onChange={(event) => { setResources(event.target.value); setDirty(true); }}
         />
+        </div>
       </details>
 
       {otherMissing.length ? (
@@ -573,10 +566,10 @@ export function StepActions({ design, onSaved }: Props) {
       <div className="mk-ds-foot mk-ds-foot--after-content">
         {!actions.length ? (
           <p className="mk-ds-foot__hint">Agrega al menos una acción para revisar el plan.</p>
-        ) : !loadConfirmed ? (
-          <p className="mk-ds-foot__hint">Confirma si puedes dedicar este tiempo antes de avanzar.</p>
         ) : !protect.trim() ? (
-          <p className="mk-ds-foot__hint">Indica si hay algo que debas tener en cuenta antes de avanzar.</p>
+          <p className="mk-ds-foot__hint">Indica si hay algo que debas tener en cuenta.</p>
+        ) : !loadConfirmed ? (
+          <p className="mk-ds-foot__hint">Confirma el tiempo de arriba para continuar.</p>
         ) : null}
         {dirty ? (
           <Button disabled={busy} onClick={() => void save(false)}>Guardar borrador</Button>

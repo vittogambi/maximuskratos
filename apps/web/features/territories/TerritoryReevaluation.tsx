@@ -196,7 +196,7 @@ export function TerritoryReevaluation() {
             ))}
           </ChoiceGroup>
           <div className={styles.actions}>
-            <ButtonLink variant="secondary" href="/perfil">Volver al perfil</ButtonLink>
+            <ButtonLink variant="secondary" href="/explorar">Volver a Mi vida</ButtonLink>
             <ButtonLink variant="ghost" href="/memoria">Ver Mi recorrido</ButtonLink>
           </div>
           {error ? <p className={styles.alert} role="alert">{error}</p> : null}
@@ -240,7 +240,7 @@ export function TerritoryReevaluation() {
                   <p className={styles.noticeTitle}>Sin sesión de cuestionario vigente</p>
                   <p className={styles.body}>
                     Guardar tu evolución conservará este ámbito como evidencia sin modificar una lectura global. Si quieres abrir el cuestionario completo, hazlo desde{' '}
-                    <a className={styles.inlineLink} href="/diagnostico">Cuestionario</a>.
+                    <a className={styles.inlineLink} href="/diagnostico?alcance=general">Cuestionario</a>.
                   </p>
                 </div>
               </div>

@@ -20,7 +20,6 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import {
-  ACCESS_TOKEN_TTL,
   REFRESH_COOKIE_MAX_AGE_MS,
   REFRESH_COOKIE_NAME,
   REFRESH_TOKEN_UNTIL,
@@ -365,7 +364,6 @@ export class AuthService {
     const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
     return this.jwt.signAsync(payload, {
       secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-      expiresIn: ACCESS_TOKEN_TTL,
     });
   }
 

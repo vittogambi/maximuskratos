@@ -7,6 +7,7 @@ import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { Logo } from '@/components/logo';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { openGlobalSearch } from '@/features/search/GlobalSearch';
+import { MemberAccountMenu } from './MemberAccountMenu';
 import styles from './AppTopBar.module.css';
 
 type BackAction = { href: string; label: string };
@@ -58,11 +59,7 @@ export function AppTopBar() {
           <span className={styles.searchHint}>Buscar</span>
         </button>
         <NotificationBell />
-        {onAccount ? null : (
-          <Link href="/cuenta" className="mk-top-bar__avatar" aria-label="Cuenta">
-            {initial}
-          </Link>
-        )}
+        {onAccount ? null : <MemberAccountMenu initial={initial} />}
       </div>
     </header>
   );

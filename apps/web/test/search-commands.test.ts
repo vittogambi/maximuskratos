@@ -31,4 +31,27 @@ describe('registro de búsqueda', () => {
   it('no inventa resultados', () => {
     expect(filterCommands('zzzz-no-existe', openCtx)).toEqual([]);
   });
+
+  it('encuentra el método de MK y Mi vida', () => {
+    expect(filterCommands('metodo', openCtx).some((command) => command.helpId === 'mk-method')).toBe(true);
+    expect(filterCommands('explorar ambito', openCtx).some((command) => command.id === 'explore-life')).toBe(true);
+  });
+
+  it('encuentra una pregunta de ayuda aunque las palabras vayan en otro orden', () => {
+    const hits = filterCommands('agendo como', openCtx);
+    expect(hits.some((command) => command.helpId === 'schedule-session')).toBe(true);
+    expect(hits.some((command) => command.id === 'schedule-session')).toBe(true);
+  });
+
+  it('no confunde agendar con registrar por un prefijo corto', () => {
+    const hits = filterCommands('agendo', openCtx);
+    expect(hits.some((command) => command.helpId === 'schedule-session')).toBe(true);
+    expect(hits.some((command) => command.helpId === 'log-schedule')).toBe(false);
+  });
+
+  it('prioriza la acción y la pregunta de agendar para una consulta natural', () => {
+    const hits = filterCommands('¿Cómo agendo?', openCtx);
+    expect(hits[0]?.id === 'schedule-session' || hits.some((command) => command.id === 'schedule-session')).toBe(true);
+    expect(hits.some((command) => command.helpId === 'schedule-session')).toBe(true);
+  });
 });

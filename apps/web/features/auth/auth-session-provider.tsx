@@ -41,7 +41,7 @@ function postLogoutPath(): string | null {
     '/fundacion',
     '/ambito',
     '/memoria',
-    '/perfil',
+    '/reevaluar',
     '/ruta',
     '/cuenta',
     '/diagnostico',

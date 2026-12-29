@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import type { MemberIntelligenceView } from '@/lib/journey-api';
 import { MkIcon, territoryIdentity } from '@/components/ui/MkIcon';
 import styles from './TerritoryOverview.module.css';
@@ -26,14 +26,16 @@ export function TerritoryOverview({ territories, heading = 'Tus ámbitos', hrefF
             t.coverage.required > 0
               ? Math.round((t.coverage.settled / t.coverage.required) * 100)
               : null;
+          const complete =
+            t.coverage.required > 0 && t.coverage.settled >= t.coverage.required;
           const hasProgress = t.coverage.settled > 0 && pct !== null;
           const statusLabel =
             t.coverage.required === 0
               ? 'Sin preguntas'
               : t.coverage.settled === 0
                 ? 'Sin explorar'
-                : t.coverage.settled >= t.coverage.required
-                  ? `Completado, ${t.coverage.settled} de ${t.coverage.required}`
+                : complete
+                  ? `Exploración completada, ${t.coverage.settled} de ${t.coverage.required}`
                   : `En curso, ${t.coverage.settled} de ${t.coverage.required}`;
           const planSuffix =
             t.activePlans > 0
@@ -64,7 +66,13 @@ export function TerritoryOverview({ territories, heading = 'Tus ámbitos', hrefF
                     </span>
                   ) : null}
                 </div>
-                <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+                {complete ? (
+                  <span className={styles.completeMark} aria-hidden="true">
+                    <Check size={16} strokeWidth={2.5} />
+                  </span>
+                ) : (
+                  <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
+                )}
               </Link>
             </li>
           );

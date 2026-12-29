@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { Activity } from '@/lib/life/model';
+import { formatMinutes } from '@/lib/life/time';
 import {
   clockToMin,
   computeDaySlotAvailability,
@@ -152,7 +153,7 @@ export function ActionSlotPicker({
     <div className={styles.root}>
       <div className={styles.header}>
         <p className={styles.activityName}>{activityName}</p>
-        <p className={styles.meta}>{duration} min</p>
+        <p className={styles.meta}>{formatMinutes(duration)}</p>
       </div>
 
       <div className={styles.dayStrip} role="radiogroup" aria-label="Elegir día de la semana">
@@ -270,7 +271,7 @@ export function ActionSlotPicker({
           <>
             <p className={styles.summaryTitle}>{formatSlotSummaryDate(selectedDayMeta.dayIso)}</p>
             <p className={styles.summaryDetail}>
-              {value.start}–{selectedEnd} · {duration} minutos
+              {value.start}–{selectedEnd} · {formatMinutes(duration)}
             </p>
           </>
         ) : (

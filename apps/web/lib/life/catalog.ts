@@ -38,8 +38,8 @@ export const QUICK_PICKS = [
 export const GROUPS = [
   'Cuerpo y salud',
   'Trabajo y dinero',
-  'Desarrollo personal',
-  'Relaciones',
+  'Aprendizaje y crecimiento',
+  'Familia y vida social',
   'Vida cotidiana',
 ] as const;
 
@@ -58,7 +58,7 @@ export const TYPE_LABEL: Record<ActivityType, string> = {
   food: 'Alimentación',
   work: 'Trabajo',
   learning: 'Aprendizaje',
-  social: 'Relaciones',
+  social: 'Vínculos',
   home: 'Hogar',
   transit: 'Traslado',
   care: 'Cuidado',
@@ -205,9 +205,9 @@ export const SUGGESTIONS: Suggestion[] = [
     anchors: [],
   }),
   item('errand', 'Realizar trámites', 'Trabajo y dinero', 'other', 'work_study', 'flex', 'life', 'REQUIRED', 'NONE'),
-  item('read', 'Leer', 'Desarrollo personal', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL'),
-  item('learn', 'Aprender', 'Desarrollo personal', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE'),
-  item('meditate', 'Meditar', 'Desarrollo personal', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
+  item('read', 'Leer', 'Aprendizaje y crecimiento', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL'),
+  item('learn', 'Aprender', 'Aprendizaje y crecimiento', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('meditate', 'Meditar', 'Aprendizaje y crecimiento', 'learning', 'sport_personal', 'flex', 'life', 'DESIRED', 'OPTIONAL', {
     kind: 'weekly_count',
     times: 3,
     minutesEach: 15,
@@ -215,12 +215,12 @@ export const SUGGESTIONS: Suggestion[] = [
     moment: 'morning',
     anchors: [],
   }),
-  item('create', 'Crear', 'Desarrollo personal', 'leisure', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE'),
-  item('project', 'Desarrollar un proyecto', 'Desarrollo personal', 'learning', 'work_study', 'flex', 'life', 'DESIRED', 'OPTIONAL'),
-  item('partner', 'Tiempo en pareja', 'Relaciones', 'social', 'relations', 'flex', 'life', 'DESIRED', 'NONE'),
-  item('family', 'Tiempo en familia', 'Relaciones', 'social', 'relations', 'flex', 'life', 'DESIRED', 'NONE'),
-  item('friends', 'Amigos', 'Relaciones', 'social', 'relations', 'flex', 'life', 'DISPENSABLE', 'NONE'),
-  item('care', 'Cuidado de otras personas', 'Relaciones', 'care', 'relations', 'pillar', 'life', 'NON_NEGOTIABLE', 'NONE'),
+  item('create', 'Crear', 'Aprendizaje y crecimiento', 'leisure', 'sport_personal', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('project', 'Desarrollar un proyecto', 'Aprendizaje y crecimiento', 'learning', 'work_study', 'flex', 'life', 'DESIRED', 'OPTIONAL'),
+  item('partner', 'Tiempo en pareja', 'Familia y vida social', 'social', 'relations', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('family', 'Tiempo en familia', 'Familia y vida social', 'social', 'relations', 'flex', 'life', 'DESIRED', 'NONE'),
+  item('friends', 'Amigos', 'Familia y vida social', 'social', 'relations', 'flex', 'life', 'DISPENSABLE', 'NONE'),
+  item('care', 'Cuidado de otras personas', 'Familia y vida social', 'care', 'relations', 'pillar', 'life', 'NON_NEGOTIABLE', 'NONE'),
   item('cook', 'Cocinar', 'Vida cotidiana', 'food', 'food_home', 'flex', 'life', 'REQUIRED', 'NONE', {
     kind: 'duration',
     days: [1, 2, 3, 4, 5, 6, 7],

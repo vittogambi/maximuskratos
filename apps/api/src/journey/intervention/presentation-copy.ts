@@ -30,7 +30,8 @@ type TemplateCopy = {
 
 type ReadingCopy = {
   interpretation: string;
-  question: string;
+  /** Solo lecturas con pregunta propia (p. ej. coherencia). El resto usa READING_CONFIRM_QUESTION. */
+  question?: string;
   asksFocus?: string;
 };
 
@@ -39,7 +40,8 @@ const REL_SAFE = 'Elige un momento y un contexto en los que te sientas seguro. N
 const REL_LIMIT = 'Un límite expresa lo que necesitas proteger; no exige controlar la respuesta de otra persona.';
 const CARE = 'Si tienes molestias o indicaciones de un profesional de salud, respétalas. Este ejercicio es organizativo y no reemplaza orientación médica.';
 
-const LIKE = '¿Te pasa algo parecido?';
+/** Pregunta de confirmación para lecturas con respaldo en respuestas declaradas (no conclusiones de personalidad). */
+export const READING_CONFIRM_QUESTION = '¿Te reconoces en esta lectura?';
 
 const GOAL_LABELS: Record<string, string> = {
   organizar: 'Organizar mejor mi semana',
@@ -63,29 +65,56 @@ const GOAL_LABELS: Record<string, string> = {
 };
 
 const READING_COPY: Record<string, ReadingCopy> = {
-  planificacion: { interpretation: 'Quizás te gustaría tener más claridad sobre cómo organizar tu semana.', question: LIKE },
-  desplazamiento: { interpretation: 'Puede que algunas tareas secundarias estén dejando poco espacio para tus prioridades.', question: LIKE },
-  postergacion: { interpretation: 'Quizás hay una decisión o un proyecto pendiente al que te gustaría empezar a dedicar tiempo.', question: LIKE, asksFocus: '¿Qué decisión o proyecto tienes pendiente?' },
-  sostener: { interpretation: 'Por lo que compartiste, a veces te cuesta mantener lo que empiezas.', question: LIKE },
-  retomar: { interpretation: 'Puede que te cueste volver a tu rutina después de una interrupción.', question: LIKE },
-  distraccion: { interpretation: 'Quizás algunas distracciones de última hora te apartan de lo que habías decidido hacer.', question: LIKE },
-  evitacion: { interpretation: 'Puede que recurras a ciertos hábitos para evitar situaciones que te cuesta afrontar.', question: LIKE, asksFocus: '¿Qué hábito te gustaría cambiar?' },
-  energia: { interpretation: 'Quizás algunos hábitos están consumiendo más energía de la que quisieras.', question: LIKE, asksFocus: '¿Qué hábito te gustaría cambiar?' },
-  respuesta: { interpretation: 'Puede que, bajo presión, te cueste elegir cómo responder.', question: LIKE },
-  contencion: { interpretation: 'Quizás a veces te guardas lo que te incomoda en lugar de expresarlo.', question: LIKE },
-  coherencia: { interpretation: 'Puede que algunas de tus decisiones actuales no te estén acercando a la vida que quieres construir.', question: '¿Sigue siendo esa la dirección que quieres darle a tu vida?' },
-  margen: { interpretation: 'Puede que te esté quedando menos dinero del que necesitas después de cubrir tus gastos.', question: LIKE },
-  ahorro: { interpretation: 'Quizás te está costando reservar dinero antes de destinarlo a otros gastos.', question: LIKE },
-  gastos: { interpretation: 'Puede que algunos gastos estén ocurriendo sin que los hayas previsto.', question: LIKE, asksFocus: '¿Qué tipo de gastos te gustaría observar?' },
-  deudas: { interpretation: 'Quizás tus deudas están ocupando más espacio en tus finanzas del que quisieras.', question: LIKE },
-  presupuesto: { interpretation: 'Puede que todavía no tengas un presupuesto escrito que te sirva como referencia.', question: LIKE },
-  pareja: { interpretation: 'Puede que haya algo en tu relación de pareja que te gustaría cuidar o conversar.', question: LIKE, asksFocus: '¿Con quién te gustaría trabajar este cambio?' },
-  familia: { interpretation: 'Quizás hay una situación familiar que te está pesando o un límite que te gustaría expresar.', question: LIKE, asksFocus: '¿Con quién y sobre qué situación?' },
-  circulo: { interpretation: 'Puede que quieras cambiar cómo distribuyes tu tiempo entre las personas de tu entorno.', question: LIKE, asksFocus: '¿Qué encuentro te gustaría cambiar?' },
-  trabajo: { interpretation: 'Quizás hay una situación de trabajo que te gustaría abordar con más claridad.', question: LIKE, asksFocus: '¿Qué situación laboral te gustaría abordar?' },
-  entrenamiento: { interpretation: 'Puede que te esté costando encontrar tiempo para la actividad física en tu semana.', question: LIKE },
-  alimentacion: { interpretation: 'Quizás te gustaría organizar mejor alguna comida de tu día.', question: LIKE, asksFocus: '¿Qué comida te gustaría organizar?' },
-  sueno: { interpretation: 'Puede que tu rutina de descanso no te esté dando la regularidad que quisieras.', question: LIKE, asksFocus: '¿A qué hora te gustaría acostarte?' },
+  planificacion: { interpretation: 'Puede que necesites una forma más clara de organizar tus prioridades durante la semana.' },
+  desplazamiento: { interpretation: 'Las tareas del día a día podrían estar dejando poco espacio para lo que consideras importante.' },
+  postergacion: {
+    interpretation: 'Tal vez haya algo que quieras empezar, pero que todavía no has logrado llevar a la práctica.',
+    asksFocus: '¿Qué decisión o proyecto tienes pendiente?',
+  },
+  sostener: { interpretation: 'Puede haber una distancia entre lo que te propones y lo que consigues mantener en el tiempo.' },
+  retomar: { interpretation: 'Recuperar el ritmo después de una interrupción podría ser uno de tus principales desafíos.' },
+  distraccion: { interpretation: 'Algunas interrupciones podrían estar dificultando que mantengas el foco en lo que eliges hacer.' },
+  evitacion: {
+    interpretation: 'Puede que algunos hábitos te ayuden a evitar situaciones que todavía te resultan difíciles de afrontar.',
+    asksFocus: '¿Qué hábito te gustaría cambiar?',
+  },
+  energia: {
+    interpretation: 'Algunos hábitos podrían estar consumiendo más energía de la que te gustaría dedicarles.',
+    asksFocus: '¿Qué hábito te gustaría cambiar?',
+  },
+  respuesta: { interpretation: 'En situaciones de presión, quizás te gustaría disponer de más espacio para elegir cómo responder.' },
+  contencion: { interpretation: 'Puede que haya cosas que necesitas expresar, pero que todavía no has encontrado cómo comunicar.' },
+  coherencia: {
+    interpretation: 'Podría haber una distancia entre algunas de tus decisiones cotidianas y la vida que quieres construir.',
+    question: '¿Sigue siendo esa la dirección que quieres darle a tu vida?',
+  },
+  margen: { interpretation: 'Puede que te esté quedando menos margen del que necesitas después de cubrir tus gastos fijos.' },
+  ahorro: { interpretation: 'Tal vez te cuesta reservar dinero para tus objetivos antes de destinarlo a otros gastos.' },
+  gastos: { interpretation: 'Puede que algunos gastos aparezcan sin que los hayas previsto.', asksFocus: '¿Qué tipo de gastos te gustaría observar?' },
+  deudas: { interpretation: 'Tus deudas podrían estar ocupando más espacio en tus finanzas del que quisieras.' },
+  presupuesto: { interpretation: 'Puede que todavía no tengas un presupuesto escrito que uses como referencia al decidir gastos.' },
+  pareja: {
+    interpretation: 'Quizás haya algún aspecto de tu relación que quieras cuidar o conversar.',
+    asksFocus: '¿Con quién te gustaría trabajar este cambio?',
+  },
+  familia: {
+    interpretation: 'Puede que haya una situación familiar que te pesa o un límite que quieras expresar.',
+    asksFocus: '¿Con quién y sobre qué situación?',
+  },
+  circulo: {
+    interpretation: 'Quizás quieras revisar con quién compartes tu tiempo y en qué encuentros te sientes bien.',
+    asksFocus: '¿Qué encuentro te gustaría cambiar?',
+  },
+  trabajo: {
+    interpretation: 'Puede que haya una situación de trabajo que quieras abordar con más claridad.',
+    asksFocus: '¿Qué situación laboral te gustaría abordar?',
+  },
+  entrenamiento: { interpretation: 'Encontrar un espacio para moverte dentro de tu semana podría ser un buen punto de partida.' },
+  alimentacion: { interpretation: 'Organizar una comida de tu día podría ayudarte a sostener el cambio que buscas.', asksFocus: '¿Qué comida te gustaría organizar?' },
+  sueno: {
+    interpretation: 'Puede que una mayor regularidad en tus horarios de descanso te ayude a organizar mejor tu día.',
+    asksFocus: '¿A qué hora te gustaría acostarte?',
+  },
 };
 
 const INDICATOR_COPY: Record<string, IndicatorCopy> = {
@@ -134,7 +163,7 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   'MEN-A2': {
     title: 'Hacer tiempo para lo importante',
     seeks: 'Dedica tiempo a tus prioridades sin dejar que las urgencias ocupen toda tu semana.',
-    shortActionTitle: 'Reservar tiempo para una prioridad',
+    shortActionTitle: 'Trabajar en mi prioridad',
     action: 'Reserva un bloque para algo importante y reduce las interrupciones que puedas evitar.',
     minimumText: 'Dedica un bloque de 25 minutos.',
     doneWhen: 'Usaste el bloque reservado y sabes a qué lo dedicaste.',
@@ -143,7 +172,7 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   'MEN-B1': {
     title: 'Dar el primer paso',
     seeks: 'Empieza a avanzar en una decisión o un proyecto que llevas tiempo dejando pendiente.',
-    shortActionTitle: 'Avanzar en un proyecto pendiente',
+    shortActionTitle: 'Avanzar en mi proyecto',
     action: 'Haz un primer avance, aunque no esté terminado: escribe un borrador, haz una llamada o consigue un dato.',
     minimumText: 'Dedica 10 minutos a escribir el siguiente paso.',
     doneWhen: 'Hiciste algo concreto que antes estaba pendiente: un borrador, una llamada o un dato necesario.',
@@ -165,7 +194,7 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   'MEN-C1': {
     title: 'Cumplir tus compromisos',
     seeks: 'Construye confianza en ti mismo cumpliendo compromisos pequeños y concretos.',
-    shortActionTitle: 'Cumplir un compromiso personal',
+    shortActionTitle: 'Realizar mi compromiso',
     action: 'Elige un pequeño compromiso contigo y llévalo a cabo.',
     minimumText: 'Cumple tres compromisos de 5 minutos durante la semana.',
     doneWhen: 'Completaste ese compromiso durante el día, aunque fuera pequeño.',
@@ -193,7 +222,7 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   'MEN-E1': {
     title: 'Responder con más calma',
     seeks: 'Haz una pausa antes de reaccionar y elige cómo quieres responder.',
-    shortActionTitle: 'Registrar una situación difícil',
+    shortActionTitle: 'Reflexionar sobre mi respuesta',
     action: 'Después de una situación difícil, anota qué sentiste y cómo elegiste responder. Puedes hacerlo a solas, cuando tengas tiempo.',
     minimumText: 'Haz dos registros de 3 minutos durante la semana.',
     doneWhen: 'Dejaste anotada una situación, lo que sentiste y cómo respondiste.',
@@ -202,25 +231,29 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   'MEN-F1': {
     title: 'Decidir en la dirección que quieres',
     seeks: 'Acerca tus decisiones cotidianas a lo que quieres construir en tu vida.',
-    shortActionTitle: 'Tomar una decisión coherente',
+    shortActionTitle: 'Llevar a cabo mi decisión',
     action: 'Elige una decisión para mañana que te acerque a tu visión. Al día siguiente, anota qué cambió.',
     minimumText: 'Elige dos decisiones durante la semana.',
-    doneWhen: 'Llevaste a cabo la decisión que habías elegido. Anotarla no basta.',
+    doneWhen: 'Llevaste a cabo la decisión que habías elegido.',
     notes: [],
   },
   'FIN-A1': {
     title: 'Entender cuánto te queda cada mes',
     seeks: 'Revisa tus ingresos y gastos fijos para saber cuánto queda después de cubrirlos.',
-    shortActionTitle: 'Revisar ingresos y gastos fijos',
+    shortActionTitle: 'Revisar mis finanzas',
     action: 'Una vez por semana, anota los ingresos del período, los gastos fijos y el dinero que queda.',
     minimumText: 'Dedica 10 minutos a anotar solamente los gastos fijos.',
     doneWhen: 'Anotaste tus ingresos, gastos fijos y el saldo que queda, incluso si es cero.',
-    notes: ['Este ejercicio te ayuda a conocer tus números. No recomienda inversiones ni productos financieros.'],
+    notes: [
+      'Este ejercicio te ayuda a conocer tus números. No recomienda inversiones ni productos financieros.',
+      'Puedes revisar cada semana; define en tus notas si estás mirando el mes en curso u otro período.',
+      'El indicador semanal pregunta si los ingresos alcanzaron a cubrir los gastos fijos del período que estás revisando, no un monto exacto en pesos.',
+    ],
   },
   'FIN-B1': {
     title: 'Crear un espacio para ahorrar',
     seeks: 'Reserva una parte de tus ingresos para el objetivo de ahorro que elijas.',
-    shortActionTitle: 'Apartar dinero para mi ahorro',
+    shortActionTitle: 'Registrar mi ahorro previsto',
     action: 'El día que elegiste, aparta el monto que definiste para tu ahorro antes de destinarlo a otros gastos.',
     minimumText: 'Aparta dinero una vez, aunque sea un monto menor al que tenías previsto.',
     doneWhen: 'Separaste el monto elegido del dinero que usas en el día a día.',
@@ -263,7 +296,11 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
     minimumText: 'Dedica 10 minutos a escribir lo que quieres decir, aunque hables otro día.',
     doneWhen: 'Tuviste la conversación o dejaste una fecha concreta para tenerla.',
     focusPrompt: '¿Con quién quieres conversar y sobre qué?',
-    notes: [REL_NOTE, REL_SAFE],
+    notes: [
+      REL_NOTE,
+      REL_SAFE,
+      'Preparar lo que quieres decir y tener la conversación son pasos distintos. El indicador semanal pregunta si pudiste tener la conversación que definiste.',
+    ],
   },
   'REL-A2': {
     title: 'Compartir tiempo de calidad',
@@ -288,7 +325,7 @@ const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   'REL-C1': {
     title: 'Elegir cómo compartir tu tiempo',
     seeks: 'Observa con qué personas y en qué espacios te sientes bien, y decide dónde quieres dedicar más tiempo.',
-    shortActionTitle: 'Ajustar un encuentro de mi semana',
+    shortActionTitle: 'Reorganizar un encuentro',
     action: 'Identifica un encuentro que te desgasta y otro que disfrutas. Cambia uno de esos encuentros esta semana.',
     minimumText: 'Dedica 10 minutos a identificar ambos encuentros.',
     doneWhen: 'Hiciste el cambio que elegiste o anotaste qué te impidió hacerlo.',
@@ -418,7 +455,7 @@ export function presentStoredTemplate(template: Template): PresentedTemplate {
       indicators: template.minimum.indicators?.map(presentStoredIndicator),
     },
     indicators: template.indicators.map(presentStoredIndicator),
-    shortActionTitle: shown.shortActionTitle,
+    shortActionTitle: template.action === live.action ? shown.shortActionTitle : template.title,
   };
 }
 
@@ -426,16 +463,21 @@ export function presentGoals<T extends { id: string; label: string }>(goals: T[]
   return goals.map((goal) => ({ ...goal, label: GOAL_LABELS[goal.id] ?? goal.label }));
 }
 
-export function presentReadingView<T extends { id: string; status?: string; interpretation: string; question: string; asksFocus?: string | null }>(reading: T): T {
+export function presentReadingView<T extends {
+  id: string;
+  status?: string;
+  recognition?: string | null;
+  interpretation: string;
+  question: string;
+  asksFocus?: string | null;
+}>(reading: T): T {
   const copy = READING_COPY[reading.id];
-  if (!copy || reading.status === 'TO_CONFIRM') {
-    if (!copy) return reading;
-    return { ...reading, interpretation: copy.interpretation, asksFocus: copy.asksFocus ?? reading.asksFocus };
-  }
+  if (!copy) return reading;
+  const question = copy.question ?? READING_CONFIRM_QUESTION;
   return {
     ...reading,
     interpretation: copy.interpretation,
-    question: copy.question,
+    question,
     asksFocus: copy.asksFocus ?? reading.asksFocus,
   };
 }
@@ -451,10 +493,21 @@ export function presentModifiers(territory: string, modifiers: Modifiers): Modif
   };
 }
 
-const BRIEF_BY_ACTION = new Map(Object.values(TEMPLATE_COPY).map((row) => [row.action, row.shortActionTitle]));
+const BRIEF_BY_ACTION = new Map<string, string>();
+for (const [id, row] of Object.entries(TEMPLATE_COPY)) {
+  BRIEF_BY_ACTION.set(row.action, row.shortActionTitle);
+  const live = CANONICAL.get(id);
+  if (live) BRIEF_BY_ACTION.set(live.action, row.shortActionTitle);
+}
 
-/** Nombre breve solo si el título guardado sigue siendo la acción sugerida, sin edición. */
-export function briefActionTitle(storedTitle: string): string {
+/** Nombre breve si el texto coincide con la acción sugerida del catálogo; si no, se conserva el título guardado. */
+export function briefActionTitle(storedTitle: string, templateId?: string): string {
+  if (templateId) {
+    const live = CANONICAL.get(templateId);
+    const copy = TEMPLATE_COPY[templateId];
+    if (live && copy && storedTitle === live.action) return copy.shortActionTitle;
+    if (copy && storedTitle === copy.action) return copy.shortActionTitle;
+  }
   return BRIEF_BY_ACTION.get(storedTitle) ?? storedTitle;
 }
 

@@ -41,6 +41,7 @@ import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import { SelectField, TextAreaField } from '@/components/ui/Field';
 import { MkIcon, goalIconConcept, territoryIconConcept } from '@/components/ui/MkIcon';
 import styles from './StepChange.module.css';
+import chrome from './DesignStepChrome.module.css';
 
 type Props = {
   territory: string;
@@ -255,9 +256,9 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
           <ChevronDown size={18} className={styles.selectorChev} aria-hidden="true" />
         </Button>
 
-        <header className={`mk-ds-step1__intro ${styles.intro}`}>
-          <h2 id="design-change-question" className={`mk-ds-question ${styles.question}`}>¿Qué quieres cambiar?</h2>
-          <p className={`mk-ds-help ${styles.support}`}>
+        <header className={`mk-ds-step1__intro ${styles.intro} ${chrome.intro}`}>
+          <h2 id="design-change-question" className={`mk-ds-question ${styles.question} ${chrome.question}`}>¿Qué quieres cambiar?</h2>
+          <p className={`mk-ds-help ${styles.support} ${chrome.support}`}>
             Describe una situación concreta que quieras cambiar.
           </p>
         </header>
@@ -321,6 +322,7 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
             ref={changeRef}
             id="design-change"
             label="El cambio que buscas"
+            hideLabel
             error={error === 'Escribe qué te gustaría cambiar.' ? error : undefined}
             aria-describedby={fromExploration && change.trim() ? 'design-change-explore' : undefined}
             rows={4}
@@ -395,10 +397,10 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         )}
 
         {showUnclearHelp ? (
-          <details className={`mk-dp-context ${styles.fold}`}>
-            <summary className="mk-dp-context__title">¿Todavía no tienes claro qué cambiar?</summary>
-            <div className={styles.foldBody} style={{ display: 'grid', gap: 10, paddingTop: 8 }}>
-              <p className={styles.helpBody} style={{ margin: 0 }}>{exploreHelp}</p>
+          <details className={`${styles.fold} ${chrome.fold}`}>
+            <summary className={chrome.foldTitle}>¿Todavía no tienes claro qué cambiar?</summary>
+            <div className={`${styles.foldBody} ${chrome.foldBody}`}>
+              <p className={styles.helpBody}>{exploreHelp}</p>
               <Button variant="ghost" className={styles.helpAction} onClick={() => setExploreOpen(true)}>
                 {exploreAction}
                 <ChevronRight size={16} aria-hidden="true" />
@@ -408,11 +410,11 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         ) : null}
 
         {showAnswersHelp ? (
-          <details className={`mk-dp-context ${styles.fold}`} open={answersOpen || undefined} onToggle={(event) => setAnswersOpen((event.target as HTMLDetailsElement).open)}>
-            <summary className="mk-dp-context__title">
+          <details className={`${styles.fold} ${chrome.fold}`} open={answersOpen || undefined} onToggle={(event) => setAnswersOpen((event.target as HTMLDetailsElement).open)}>
+            <summary className={chrome.foldTitle}>
               {orientedReadings.length ? 'Usar una lectura como inspiración' : 'Consultar lo que ya respondí'}
             </summary>
-            <div className={styles.foldBody}>
+            <div className={`${styles.foldBody} ${chrome.foldBody}`}>
               {orientedReadings.length ? (
                 <p className="mk-m-muted">Solo entra al plan si la eliges. No sustituye un texto que ya escribiste.</p>
               ) : null}
@@ -430,9 +432,9 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
         ) : null}
 
         {direction && !hasChangeText ? (
-          <details className={`mk-dp-context ${styles.fold}`}>
-            <summary className="mk-dp-context__title">Tu dirección personal{linked ? ', vinculada' : ''}</summary>
-            <div className={styles.foldBody}>
+          <details className={`${styles.fold} ${chrome.fold}`}>
+            <summary className={chrome.foldTitle}>Tu dirección personal{linked ? ', vinculada' : ''}</summary>
+            <div className={`${styles.foldBody} ${chrome.foldBody}`}>
               {direction.statement ? <p>{direction.statement}</p> : null}
               {direction.desiredChange ? <p className="mk-m-muted">{direction.desiredChange}</p> : null}
               {direction.desiredChange && !change.trim() ? (
@@ -456,7 +458,7 @@ export function StepChange({ territory, context, design, onSaved }: Props) {
 
       <div className={`mk-ds-foot mk-ds-foot--step1 mk-ds-foot--after-content ${styles.foot}`}>
         {saveFailed && error ? <p id="design-save-error" className="mk-ds-error" role="alert" tabIndex={-1}>{error}</p> : null}
-        {!change.trim() ? <p className="mk-ds-foot__hint">Describe el cambio que quieres lograr para continuar.</p> : null}
+        {!change.trim() ? <p className={`mk-ds-foot__hint ${chrome.hint}`}>Describe el cambio que quieres lograr para continuar.</p> : null}
         <Button
           variant="primary"
           size="lg"

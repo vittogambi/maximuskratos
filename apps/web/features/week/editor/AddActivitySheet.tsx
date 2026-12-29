@@ -1,353 +1,590 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Check, Plus, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowDownAZ, Check, Circle, Plus, Search } from 'lucide-react';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { TextField } from '@/components/ui/Field';
-import {
-  GROUPS,
-  SUGGESTIONS,
-  TYPE_LABEL,
-  foldSearch,
-  suggestionMatchesQuery,
-  suggestionSearchNames,
-} from '@/lib/life/catalog';
+import { TYPE_LABEL } from '@/lib/life/catalog';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
 import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import type { TemplateActivity } from '@/lib/life/life-types';
+import { CompactSheetMenu, IconSheetMenu } from '@/features/week/editor/CompactSheetMenu';
+import { habitualPlanningSummary } from '@/features/week/editor/activity-intent';
+import {
+  CATEGORY_FILTERS,
+  exactCatalogMatch,
+  exactRoutineTitleMatch,
+  availableCatalogSuggestions,
+  filterAvailableCatalog,
+  filterRoutine,
+  liveRoutineActivities,
+  routineCategoryLabel,
+  type AddActivityPersistResult,
+  type AddActivitySort,
+  type AddActivityView,
+} from '@/features/week/editor/add-activity-catalog';
+import styles from './AddActivitySheet.module.css';
 
 const CUSTOM_TYPES: ActivityType[] = ['work', 'sport', 'learning', 'social', 'home', 'care', 'leisure', 'other'];
 
+const SORT_OPTIONS = [
+  { id: 'name-asc', label: 'Nombre A a Z' },
+  { id: 'name-desc', label: 'Nombre Z a A' },
+  { id: 'category', label: 'Categoría' },
+] as const;
+
+const TYPE_OPTIONS = CUSTOM_TYPES.map((id) => ({ id, label: TYPE_LABEL[id] }));
+
+type PendingKey = string;
+
+type SessionItem = {
+  activityId: string;
+  title: string;
+  kind: 'incorporated' | 'wish';
+  planningSummary: string;
+};
+
+type SetupStatus = 'configuring' | 'pending' | 'done' | 'wish';
+
+export type { AddActivityPersistResult } from '@/features/week/editor/add-activity-catalog';
+
 export function AddActivitySheet({
   open,
-  busy,
   existingActivities,
   onClose,
   onPickCatalog,
   onCreateCustom,
-  onEditExisting,
+  onIncorporateExisting,
+  onViewRoutine,
+  onOrganizeRoutine,
+  onEditActivity,
+  activeSetupId = null,
+  configuredSetupIds = [],
+  orchestrateSetup = false,
+  defaultView = 'available',
 }: {
   open: boolean;
-  busy: boolean;
   existingActivities: TemplateActivity[];
   onClose: () => void;
-  onPickCatalog: (catalogKey: string, title: string, typeKey: string, incorporation: Incorporation) => void;
-  onCreateCustom: (title: string, typeKey: ActivityType, incorporation: Incorporation) => void;
-  onEditExisting: (activityId: string) => void;
+  onPickCatalog: (
+    catalogKey: string,
+    title: string,
+    typeKey: string,
+    incorporation: Incorporation,
+  ) => Promise<AddActivityPersistResult>;
+  onCreateCustom: (title: string, typeKey: ActivityType, incorporation: Incorporation) => Promise<AddActivityPersistResult>;
+  onIncorporateExisting: (activityId: string) => Promise<AddActivityPersistResult>;
+  onViewRoutine: (activityId: string) => void;
+  /** Abre planificación. Con `dismissCatalog: false` el catálogo sigue visible debajo (Semana). */
+  onOrganizeRoutine: (activityId: string, opts?: { dismissCatalog?: boolean }) => void;
+  onEditActivity: (activityId: string) => void;
+  activeSetupId?: string | null;
+  configuredSetupIds?: string[];
+  /** Semana: reabre planificación pendiente y mantiene el catálogo. Inicio: solo navega al guardar. */
+  orchestrateSetup?: boolean;
+  defaultView?: AddActivityView;
 }) {
   const [query, setQuery] = useState('');
-  const [selectedGroup, setSelectedGroup] = useState<string>('ALL');
+  const [view, setView] = useState<AddActivityView>(defaultView);
+  const [categoryId, setCategoryId] = useState('ALL');
+  const [sort, setSort] = useState<AddActivitySort>('name-asc');
   const [customType, setCustomType] = useState<ActivityType>('other');
-  const [incorporation, setIncorporation] = useState<Incorporation>('INCORPORATED');
+  const [pending, setPending] = useState<Set<PendingKey>>(new Set());
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  const [sessionBatch, setSessionBatch] = useState<SessionItem[]>([]);
+  const configured = useMemo(() => new Set(configuredSetupIds), [configuredSetupIds]);
 
   const needle = query.trim();
+  const live = liveRoutineActivities(existingActivities);
 
-  const existingByCatalog = useMemo(() => {
-    const map = new Map<string, TemplateActivity>();
-    for (const row of existingActivities) {
-      if (row.catalogKey) map.set(row.catalogKey, row);
-    }
-    return map;
-  }, [existingActivities]);
+  const available = useMemo(
+    () => filterAvailableCatalog(existingActivities, query, categoryId, sort),
+    [existingActivities, query, categoryId, sort],
+  );
+  const mine = useMemo(
+    () => filterRoutine(existingActivities, query, categoryId, sort),
+    [existingActivities, query, categoryId, sort],
+  );
 
-  const filtered = useMemo(() => {
-    const base = SUGGESTIONS.filter((s) => s.type !== 'metric');
-    if (needle) {
-      return base.filter((item) => suggestionMatchesQuery(item, needle));
-    }
-    if (selectedGroup === 'ALL') return base;
-    return base.filter((item) => item.group === selectedGroup);
-  }, [needle, selectedGroup]);
+  const availableCount = useMemo(() => availableCatalogSuggestions(existingActivities).length, [existingActivities]);
+  const mineCount = live.length;
 
-  const exactCatalogMatch = useMemo(() => {
-    if (!needle) return null;
-    const folded = foldSearch(needle);
-    return SUGGESTIONS.find((item) => suggestionSearchNames(item).some((n) => foldSearch(n) === folded)) ?? null;
-  }, [needle]);
+  const exactCatalog = exactCatalogMatch(query);
+  const exactExisting = exactRoutineTitleMatch(existingActivities, query);
+  const showCreateCard = needle.length >= 2 && !exactCatalog && !exactExisting;
 
-  const existingByTitle = useMemo(() => {
-    if (!needle) return null;
-    const folded = foldSearch(needle);
-    return existingActivities.find((row) => foldSearch(row.policy?.title ?? '') === folded) ?? null;
-  }, [needle, existingActivities]);
+  const resultCount = view === 'available' ? available.length : mine.length;
 
-  const handleClose = () => {
+  useEffect(() => {
+    if (!open) return;
+    setView(defaultView);
+    setSheetError(null);
+    setFlashKey(null);
+  }, [open, defaultView]);
+
+  useEffect(() => {
+    if (!orchestrateSetup || !open || activeSetupId) return;
+    const next = [...sessionBatch]
+      .reverse()
+      .find((item) => item.kind === 'incorporated' && !configured.has(item.activityId));
+    if (next) onOrganizeRoutine(next.activityId, { dismissCatalog: false });
+  }, [open, orchestrateSetup, activeSetupId, configured, onOrganizeRoutine, sessionBatch]);
+
+  const resetAndClose = () => {
     setQuery('');
-    setSelectedGroup('ALL');
+    setCategoryId('ALL');
+    setSort('name-asc');
     setCustomType('other');
-    setIncorporation('INCORPORATED');
+    setSheetError(null);
+    setPending(new Set());
+    setFlashKey(null);
+    setSessionBatch([]);
+    setView(defaultView);
     onClose();
+  };
+
+  const beginPending = (key: PendingKey) => {
+    setPending((prev) => new Set(prev).add(key));
+    setSheetError(null);
+  };
+
+  const endPending = (key: PendingKey) => {
+    setPending((prev) => {
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
+  };
+
+  const confirmSuccess = (result: Extract<AddActivityPersistResult, { ok: true }>, flash?: string) => {
+    if (flash) {
+      setFlashKey(flash);
+      window.setTimeout(() => setFlashKey((cur) => (cur === flash ? null : cur)), 520);
+    }
+    const kind = result.incorporation === 'ASPIRATIONAL' ? 'wish' : 'incorporated';
+    const item: SessionItem = {
+      activityId: result.activityId,
+      title: result.title,
+      kind,
+      planningSummary: result.planningSummary,
+    };
+    setSessionBatch((prev) => [item, ...prev.filter((row) => row.activityId !== item.activityId)].slice(0, 8));
+    if (kind === 'incorporated') {
+      onOrganizeRoutine(result.activityId, { dismissCatalog: !orchestrateSetup });
+    }
+  };
+
+  const statusFor = (item: SessionItem): SetupStatus => {
+    if (item.kind === 'wish') return 'wish';
+    if (configured.has(item.activityId)) return 'done';
+    if (activeSetupId === item.activityId) return 'configuring';
+    return 'pending';
+  };
+
+  const runPersist = async (key: PendingKey, task: () => Promise<AddActivityPersistResult>, onOk: (result: Extract<AddActivityPersistResult, { ok: true }>) => void) => {
+    if (pending.has(key)) return;
+    beginPending(key);
+    try {
+      const result = await task();
+      if (!result.ok) {
+        setSheetError(result.error);
+        return;
+      }
+      onOk(result);
+    } catch {
+      setSheetError('No pudimos completar la operación. Inténtalo de nuevo.');
+    } finally {
+      endPending(key);
+    }
+  };
+
+  const handleAddCatalog = (catalogKey: string, title: string, typeKey: string, incorporation: Incorporation) => {
+    void runPersist(
+      `catalog:${catalogKey}:${incorporation}`,
+      () => onPickCatalog(catalogKey, title, typeKey, incorporation),
+      (result) => {
+        confirmSuccess(result, `catalog:${catalogKey}`);
+      },
+    );
   };
 
   return (
     <BottomSheet
       open={open}
       onOpenChange={(next) => {
-        if (!next) handleClose();
+        if (!next) resetAndClose();
       }}
       title="Añadir a mi rutina"
-      description="Elige una del catálogo o crea una propia. Esto cambia tu rutina habitual."
-      actions={
-        <Button variant="secondary" block onClick={handleClose} disabled={busy}>
-          Cancelar
-        </Button>
-      }
+      layout="catalog"
+      contentInset="panel"
     >
-      <div style={{ display: 'grid', gap: 14 }}>
-        <div style={{ position: 'relative' }}>
-          <TextField
-            label="Buscar o crear actividad"
-            placeholder="Ej. Leer, Entrenar, Idiomas…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-
-        <div style={{ display: 'grid', gap: 6 }}>
-          <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>¿Cómo la quieres añadir?</span>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }} role="radiogroup" aria-label="Tipo de incorporación">
-            {(
-              [
-                ['INCORPORATED', 'En mi rutina'],
-                ['ASPIRATIONAL', 'Como deseo'],
-              ] as const
-            ).map(([val, label]) => {
-              const active = incorporation === val;
-              return (
-                <button
-                  key={val}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setIncorporation(val)}
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                    background: active ? 'rgba(221,184,120,0.15)' : '#101216',
-                    color: active ? '#f8e5bf' : '#f3f1ed',
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
+      <div className={styles.frame}>
+        <div className={styles.chrome}>
+          <div className={styles.searchWrap}>
+            <Search size={16} aria-hidden="true" className={styles.searchIcon} />
+            <input
+              className={styles.searchInput}
+              type="search"
+              aria-label="Buscar actividad"
+              placeholder="Buscar o crear…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              enterKeyHint="search"
+              autoComplete="off"
+            />
           </div>
-        </div>
 
-        {!needle ? (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Categorías del catálogo">
+          <div className={styles.tabs} role="tablist" aria-label="Vista del catálogo">
             <button
               type="button"
-              aria-pressed={selectedGroup === 'ALL'}
-              onClick={() => setSelectedGroup('ALL')}
-              style={{
-                minHeight: 36,
-                padding: '0 12px',
-                borderRadius: 999,
-                border: selectedGroup === 'ALL' ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                background: selectedGroup === 'ALL' ? 'rgba(221,184,120,0.16)' : '#101216',
-                color: selectedGroup === 'ALL' ? '#f8e5bf' : '#a6a9b2',
-                fontSize: 12.5,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              role="tab"
+              aria-selected={view === 'available'}
+              className={`${styles.tab} ${view === 'available' ? styles.tabActive : ''}`}
+              onClick={() => setView('available')}
             >
-              Todas
+              {`Disponibles (${availableCount})`}
             </button>
-            {GROUPS.map((group) => {
-              const active = selectedGroup === group;
-              return (
-                <button
-                  key={group}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedGroup(group)}
-                  style={{
-                    minHeight: 36,
-                    padding: '0 12px',
-                    borderRadius: 999,
-                    border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                    background: active ? 'rgba(221,184,120,0.16)' : '#101216',
-                    color: active ? '#f8e5bf' : '#a6a9b2',
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {group}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {needle.length >= 2 && !exactCatalogMatch && !existingByTitle ? (
-          <div
-            style={{
-              display: 'grid',
-              gap: 10,
-              padding: 12,
-              borderRadius: 14,
-              border: '1px solid rgba(221, 184, 120, 0.28)',
-              background: '#14161a',
-            }}
-          >
-            <strong style={{ fontSize: 14, color: '#f3f1ed' }}>{`Crear «${needle}»`}</strong>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="radiogroup" aria-label="Tipo de actividad">
-              {CUSTOM_TYPES.map((typeKey) => {
-                const active = customType === typeKey;
-                return (
-                  <button
-                    key={typeKey}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setCustomType(typeKey)}
-                    style={{
-                      minHeight: 36,
-                      padding: '0 10px',
-                      borderRadius: 999,
-                      border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                      background: active ? 'rgba(221,184,120,0.16)' : '#101216',
-                      color: active ? '#f8e5bf' : '#f3f1ed',
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {TYPE_LABEL[typeKey]}
-                  </button>
-                );
-              })}
-            </div>
-            <Button
-              variant="primary"
-              block
-              loading={busy}
-              onClick={() => {
-                onCreateCustom(needle, customType, incorporation);
-                setQuery('');
-              }}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'mine'}
+              className={`${styles.tab} ${view === 'mine' ? styles.tabActive : ''}`}
+              onClick={() => setView('mine')}
             >
-              <Plus size={16} aria-hidden="true" />
-              <span>{`Crear «${needle}»`}</span>
-            </Button>
+              {`Mi rutina (${mineCount})`}
+            </button>
           </div>
-        ) : null}
 
-        {existingByTitle ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              padding: 12,
-              borderRadius: 12,
-              border: '1px solid rgba(221, 184, 120, 0.25)',
-              background: '#14161a',
-            }}
-          >
-            <div style={{ display: 'grid', gap: 2 }}>
-              <strong style={{ fontSize: 14, color: '#f3f1ed' }}>{existingByTitle.policy?.title}</strong>
-              <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Ya forma parte de tu rutina. No se duplicará.</span>
+          <div className={styles.toolbar}>
+            <CompactSheetMenu
+              className={styles.categoryMenu}
+              label="Categoría"
+              value={categoryId}
+              options={CATEGORY_FILTERS}
+              onChange={setCategoryId}
+            />
+            <p className={styles.metaCount}>{resultCount === 1 ? '1 resultado' : `${resultCount}`}</p>
+            <IconSheetMenu
+              label="Ordenar actividades"
+              value={sort}
+              options={[...SORT_OPTIONS]}
+              onChange={(id) => setSort(id as AddActivitySort)}
+              icon={<ArrowDownAZ size={17} aria-hidden="true" />}
+            />
+          </div>
+
+          {sessionBatch.length > 0 ? (
+            <div className={styles.setupPanel} role="region" aria-label="Actividades de esta sesión">
+              <div className={styles.setupHead}>
+                <span className={styles.setupEyebrow}>Esta sesión</span>
+                <span className={styles.setupCount}>
+                  {sessionBatch.length === 1 ? '1 actividad' : `${sessionBatch.length} actividades`}
+                </span>
+              </div>
+              <ul className={styles.setupList}>
+                {sessionBatch.map((item) => {
+                  const liveRow = existingActivities.find((row) => row.id === item.activityId);
+                  const displayItem =
+                    liveRow?.policy && (statusFor(item) === 'done' || activeSetupId === item.activityId)
+                      ? { ...item, planningSummary: habitualPlanningSummary(liveRow.policy) }
+                      : item;
+                  return (
+                  <SessionSetupCard
+                    key={item.activityId}
+                    item={displayItem}
+                    status={statusFor(item)}
+                    onConfigure={() => onOrganizeRoutine(item.activityId, { dismissCatalog: false })}
+                    onView={() => onViewRoutine(item.activityId)}
+                  />
+                  );
+                })}
+              </ul>
             </div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                handleClose();
-                onEditExisting(existingByTitle.id);
-              }}
-            >
-              Editar
-            </Button>
-          </div>
-        ) : null}
+          ) : null}
 
-        <div style={{ display: 'grid', gap: 6 }} role="list" aria-label="Actividades sugeridas">
-          {filtered.length === 0 ? (
-            <p style={{ margin: '6px 0', fontSize: 13, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Search size={14} aria-hidden="true" />
-              <span>Sin coincidencias exactas en el catálogo. Puedes crearla arriba.</span>
+          {sheetError ? (
+            <p className={styles.alert} role="alert">
+              {sheetError}
             </p>
-          ) : (
-            filtered.map((item) => {
-              const existing = existingByCatalog.get(item.key) ?? null;
-              const accent = typeColor(item.type);
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="listitem"
-                  disabled={busy}
+          ) : null}
+
+          {showCreateCard ? (
+            <div className={styles.createCard}>
+              <p className={styles.createTitle}>{`Crear «${needle}»`}</p>
+              <div className={styles.createRow}>
+                <CompactSheetMenu
+                  label="Tipo de actividad"
+                  value={customType}
+                  options={TYPE_OPTIONS}
+                  onChange={(id) => setCustomType(id as ActivityType)}
+                />
+                <Button
+                  variant="primary"
+                  className={styles.addBtn}
+                  loading={pending.has(`custom:${needle}`)}
                   onClick={() => {
-                    if (existing) {
-                      handleClose();
-                      onEditExisting(existing.id);
-                      return;
-                    }
-                    onPickCatalog(item.key, item.name, item.type, incorporation);
-                    setQuery('');
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    minHeight: 50,
-                    padding: '8px 12px',
-                    borderRadius: 12,
-                    border: existing ? '1px solid rgba(221,184,120,0.28)' : '1px solid rgba(255,255,255,0.08)',
-                    background: existing ? 'rgba(221,184,120,0.07)' : '#101216',
-                    color: '#f3f1ed',
-                    font: 'inherit',
-                    textAlign: 'left',
-                    cursor: 'pointer',
+                    void runPersist(
+                      `custom:${needle}`,
+                      () => onCreateCustom(needle, customType, 'INCORPORATED'),
+                      (result) => {
+                        confirmSuccess(result, `id:${result.activityId}`);
+                      },
+                    );
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span
-                      style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 9,
-                        display: 'grid',
-                        placeItems: 'center',
-                        flexShrink: 0,
-                        background: `color-mix(in srgb, ${accent} 20%, transparent)`,
-                        color: accent,
-                      }}
-                      aria-hidden="true"
-                    >
-                      <TypeMark type={item.type} catalogKey={item.key} size={16} />
-                    </span>
-                    <span style={{ display: 'grid', gap: 1, minWidth: 0 }}>
-                      <strong style={{ fontSize: 14 }}>{item.name}</strong>
-                      <small style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>{item.group}</small>
-                    </span>
-                  </span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: existing ? '#ddb878' : 'var(--color-text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                    {existing ? (
-                      <>
-                        <Check size={14} aria-hidden="true" />
-                        <span>Editar</span>
-                      </>
-                    ) : (
-                      <span>Añadir</span>
-                    )}
-                  </span>
-                </button>
-              );
-            })
-          )}
+                  <Plus size={16} aria-hidden="true" />
+                  <span className={styles.addLabel}>Crear</span>
+                </Button>
+              </div>
+              <button
+                type="button"
+                className={styles.confirmLink}
+                disabled={pending.has(`custom-wish:${needle}`)}
+                onClick={() => {
+                  void runPersist(
+                    `custom-wish:${needle}`,
+                    () => onCreateCustom(needle, customType, 'ASPIRATIONAL'),
+                    (result) => {
+                      confirmSuccess(result, `id:${result.activityId}`);
+                    },
+                  );
+                }}
+              >
+                Crear como deseo
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className={styles.listShell}>
+          <div className={styles.listViewport}>
+            {view === 'available' ? (
+              <div className={styles.list} role="list" aria-label="Actividades disponibles">
+                {available.length === 0 ? (
+                  <p className={styles.empty}>
+                    {needle
+                      ? 'Sin coincidencias en el catálogo. Puedes crear una actividad arriba.'
+                      : 'Ya tienes en tu rutina todo el catálogo de esta vista.'}
+                  </p>
+                ) : (
+                  available.map((item) => {
+                    const accent = typeColor(item.type);
+                    const rowKey = item.key;
+                    const busyIncorporated = pending.has(`catalog:${rowKey}:INCORPORATED`);
+                    const busyWish = pending.has(`catalog:${rowKey}:ASPIRATIONAL`);
+                    const flash = flashKey === `catalog:${rowKey}`;
+                    return (
+                      <div
+                        key={item.key}
+                        className={`${styles.row} ${flash ? styles.rowFlash : ''}`}
+                        role="listitem"
+                      >
+                        <ActivityRowMain
+                          title={item.name}
+                          meta={item.group}
+                          typeKey={item.type}
+                          catalogKey={item.key}
+                          accent={accent}
+                        />
+                        <div className={styles.rowActions}>
+                          <Button
+                            variant="secondary"
+                            className={styles.addBtn}
+                            loading={busyIncorporated}
+                            disabled={busyWish}
+                            aria-label={`Añadir ${item.name} a tu rutina`}
+                            onClick={() => handleAddCatalog(item.key, item.name, item.type, 'INCORPORATED')}
+                          >
+                            <Plus size={15} aria-hidden="true" />
+                            <span className={styles.addLabel}>Añadir</span>
+                          </Button>
+                          <ActionMenu
+                            label={`Más opciones para ${item.name}`}
+                            triggerClassName={styles.rowMenu}
+                            items={[
+                              {
+                                label: 'Añadir como deseo',
+                                disabled: busyIncorporated || busyWish,
+                                onSelect: () => handleAddCatalog(item.key, item.name, item.type, 'ASPIRATIONAL'),
+                              },
+                            ]}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <div className={styles.list} role="list" aria-label="Mi rutina">
+                {mine.length === 0 ? (
+                  <p className={styles.empty}>
+                    {needle ? 'Ninguna actividad coincide con la búsqueda.' : 'Todavía no hay actividades en tu rutina.'}
+                  </p>
+                ) : (
+                  mine.map((row) => {
+                    const incorporation = row.policy?.incorporation ?? 'INCORPORATED';
+                    const typeKey = (row.policy?.typeKey ?? 'other') as ActivityType;
+                    const accent = typeColor(typeKey);
+                    const isWish = incorporation === 'ASPIRATIONAL';
+                    const flash = flashKey === `id:${row.id}`;
+                    const busyIncorporate = pending.has(`incorporate:${row.id}`);
+                    const statusLabel = isWish ? 'Deseo' : 'En rutina';
+                    const meta = `${routineCategoryLabel(row)}, ${statusLabel}`;
+                    return (
+                      <div
+                        key={row.id}
+                        className={`${styles.row} ${flash ? styles.rowFlash : ''}`}
+                        role="listitem"
+                      >
+                        <ActivityRowMain
+                          title={row.policy?.title ?? 'Sin nombre'}
+                          meta={meta}
+                          typeKey={typeKey}
+                          catalogKey={row.catalogKey}
+                          accent={accent}
+                        />
+                        <div className={styles.rowActions}>
+                          {isWish ? (
+                            <Button
+                              variant="secondary"
+                              className={styles.addBtn}
+                              loading={busyIncorporate}
+                              onClick={() => {
+                                void runPersist(
+                                  `incorporate:${row.id}`,
+                                  () => onIncorporateExisting(row.id),
+                                  (result) => {
+                                    confirmSuccess(result, `id:${row.id}`);
+                                  },
+                                );
+                              }}
+                            >
+                              <span className={styles.addLabel}>Incorporar</span>
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              className={styles.addBtn}
+                              onClick={() => onEditActivity(row.id)}
+                            >
+                              <span className={styles.addLabel}>Editar</span>
+                            </Button>
+                          )}
+                          <ActionMenu
+                            label={`Opciones de ${row.policy?.title ?? 'actividad'}`}
+                            triggerClassName={styles.rowMenu}
+                            items={
+                              isWish
+                                ? [
+                                    { label: 'Organizar en mi semana', onSelect: () => onOrganizeRoutine(row.id, { dismissCatalog: true }) },
+                                    { label: 'Editar', onSelect: () => onEditActivity(row.id) },
+                                  ]
+                                : [
+                                    { label: 'Organizar en mi semana', onSelect: () => onOrganizeRoutine(row.id, { dismissCatalog: true }) },
+                                    { label: 'Editar propiedades', onSelect: () => onEditActivity(row.id) },
+                                  ]
+                            }
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+          <div className={styles.listFade} aria-hidden="true" />
         </div>
       </div>
     </BottomSheet>
+  );
+}
+
+function SessionSetupCard({
+  item,
+  status,
+  onConfigure,
+  onView,
+}: {
+  item: SessionItem;
+  status: SetupStatus;
+  onConfigure: () => void;
+  onView: () => void;
+}) {
+  const statusCopy: Record<SetupStatus, string> = {
+    configuring: 'Configurando ahora',
+    pending: 'Pendiente de planificar',
+    done: 'Planificación guardada',
+    wish: 'Deseo',
+  };
+  const badgeClass =
+    status === 'configuring'
+      ? styles.setupBadgeConfiguring
+      : status === 'pending'
+        ? styles.setupBadgePending
+        : status === 'done'
+          ? styles.setupBadgeDone
+          : styles.setupBadgeWish;
+
+  return (
+    <li
+      className={`${styles.setupCard} ${status === 'configuring' ? styles.setupCardActive : ''} ${
+        status === 'done' ? styles.setupCardDone : ''
+      }`}
+    >
+      <span className={styles.setupStatusIcon} aria-hidden="true">
+        {status === 'done' ? <Check size={14} strokeWidth={2.5} /> : <Circle size={10} fill="currentColor" />}
+      </span>
+      <div className={styles.setupCardBody}>
+        <div className={styles.setupCardTop}>
+          <strong className={styles.setupCardTitle}>{item.title}</strong>
+          <span className={`${styles.setupBadge} ${badgeClass}`}>{statusCopy[status]}</span>
+        </div>
+        <p className={styles.setupCardMeta}>{item.planningSummary}</p>
+        <div className={styles.setupCardActions}>
+          {item.kind === 'incorporated' && status !== 'done' ? (
+            <button type="button" className={styles.setupCardCta} onClick={onConfigure}>
+              {status === 'configuring' ? 'Continuar planificación' : 'Planificar ahora'}
+            </button>
+          ) : null}
+          <button type="button" className={styles.setupCardLink} onClick={onView}>
+            {item.kind === 'wish' ? 'Ver deseo' : 'Ver en rutina'}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function ActivityRowMain({
+  title,
+  meta,
+  typeKey,
+  catalogKey,
+  accent,
+}: {
+  title: string;
+  meta: string;
+  typeKey: ActivityType;
+  catalogKey: string | null;
+  accent: string;
+}) {
+  return (
+    <div className={styles.rowMain}>
+      <span
+        className={styles.iconWrap}
+        style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}
+        aria-hidden="true"
+      >
+        <TypeMark type={typeKey} catalogKey={catalogKey ?? undefined} size={16} />
+      </span>
+      <span className={styles.rowText}>
+        <span className={styles.rowTitle}>{title}</span>
+        <span className={styles.rowMeta}>{meta}</span>
+      </span>
+    </div>
   );
 }

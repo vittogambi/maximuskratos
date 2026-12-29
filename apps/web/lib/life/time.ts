@@ -9,6 +9,7 @@ export type Span = {
   start: number;
   end: number;
   activityId: string;
+  sourceId?: string;
   /** Morning piece of a Sunday session. It belongs to next Monday, not to this week's Monday. */
   carriedFromPreviousWeek?: boolean;
 };
@@ -84,17 +85,19 @@ function nextDay(day: number): number {
   return day === 7 ? 1 : day + 1;
 }
 
-export function clockPieces(day: number, start: number, end: number, spansNextDay: boolean, activityId: string): Span[] {
+export function clockPieces(day: number, start: number, end: number, spansNextDay: boolean, activityId: string, sourceId?: string): Span[] {
   const length = clockLength(start, end, spansNextDay);
   if (length <= 0) return [];
-  if (!spansNextDay) return [{ day, start, end, activityId }];
-  const pieces: Span[] = [{ day, start, end: DAY_MINUTES, activityId }];
+  const source = sourceId ? { sourceId } : {};
+  if (!spansNextDay) return [{ day, start, end, activityId, ...source }];
+  const pieces: Span[] = [{ day, start, end: DAY_MINUTES, activityId, ...source }];
   if (end > 0) {
     pieces.push({
       day: nextDay(day),
       start: 0,
       end,
       activityId,
+      ...source,
       ...(day === 7 ? { carriedFromPreviousWeek: true } : {}),
     });
   }
@@ -142,7 +145,7 @@ function rangeSpans(range: ClockRange, activityId: string): { spans: Span[]; min
   if (start === null || end === null) return { spans: [], minutes: 0 };
   const length = clockLength(start, end, range.spansNextDay);
   if (length <= 0 || range.days.length === 0) return { spans: [], minutes: 0 };
-  const spans = range.days.flatMap((day) => clockPieces(day, start, end, range.spansNextDay, activityId));
+  const spans = range.days.flatMap((day) => clockPieces(day, start, end, range.spansNextDay, activityId, range.id));
   return { spans, minutes: length * range.days.length };
 }
 
@@ -152,7 +155,7 @@ function anchorSpans(anchor: Anchor, activityId: string): { spans: Span[]; minut
   if (start === null || end === null) return { spans: [], minutes: 0 };
   const length = clockLength(start, end, anchor.spansNextDay);
   if (length <= 0) return { spans: [], minutes: 0 };
-  return { spans: clockPieces(anchor.day, start, end, anchor.spansNextDay, activityId), minutes: length };
+  return { spans: clockPieces(anchor.day, start, end, anchor.spansNextDay, activityId, anchor.id), minutes: length };
 }
 
 export function scheduleContribution(activity: Activity): { spans: Span[]; reserved: number; estimated: number } {

@@ -1,0 +1,252 @@
+.frame {
+  width: 100%;
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0 0 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mk-gold);
+}
+
+.title {
+  margin: 0 0 16px;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--mk-editorial-ink);
+  text-wrap: balance;
+}
+
+.copy {
+  display: grid;
+  gap: 12px;
+}
+
+.copy p,
+.text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  color: var(--mk-gold);
+}
+
+.meta {
+  margin: 0 0 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.duration {
+  margin: 16px 0 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.depthIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 8px 16px;
+}
+
+.depthMark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 0 24px;
+  border-radius: 50%;
+  color: var(--mk-gold);
+  background: color-mix(in srgb, var(--mk-gold) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mk-gold) 32%, transparent);
+}
+
+.depthTitle {
+  margin: 0;
+  max-width: 18ch;
+  font-family: var(--font-editorial);
+  font-size: clamp(2rem, 6.2vw, 2.65rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--mk-editorial-ink);
+  text-wrap: balance;
+}
+
+.depthEpigraph {
+  margin: 18px 0 0;
+  max-width: 24ch;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.125rem, 3.2vw, 1.35rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--mk-gold);
+  text-wrap: pretty;
+}
+
+.depthCopy {
+  margin: 18px 0 0;
+  max-width: 40ch;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.depthCaption {
+  margin: 14px 0 0;
+  max-width: 36ch;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.depthMeta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 28px 0 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.depthMeta::before,
+.depthMeta::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-text) 16%, transparent);
+}
+
+.depthIntro .scale {
+  width: 100%;
+  max-width: 40ch;
+  margin: 18px auto 0;
+  text-align: start;
+}
+
+@media (min-width: 768px) {
+  .depthIntro {
+    padding: 40px 12px 24px;
+  }
+}
+
+.scale {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scale li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
+.scale li span:first-child {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--mk-surface);
+  color: var(--mk-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 16px 0 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-error);
+}
+
+.audit {
+  display: grid;
+  gap: 14px;
+}
+
+.auditHeadline {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.5rem, 4.4vw, 2rem);
+  font-weight: 400;
+  line-height: 1.22;
+  color: var(--mk-editorial-ink);
+}
+
+.auditNote {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.auditList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditItem {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.auditTitle {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.auditMark {
+  margin: 4px 0 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}

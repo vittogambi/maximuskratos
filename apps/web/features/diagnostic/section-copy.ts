@@ -1,3 +1,4 @@
+
 const NAME = [
   'formulario-v1:E-PER-000!R7',
   'formulario-v1:E-PER-000!R8',
@@ -22,88 +23,215 @@ const LINE = [
 ];
 
 const ORIGIN_HEADING = new Map<string, string>([
-  ...NAME.map((ref) => [ref, 'El nombre: «La primera palabra que nos definió»'] as const),
-  ...SURNAME.map((ref) => [ref, 'El apellido: «La sangre que te precede»'] as const),
-  ...LINE.map((ref) => [ref, 'Línea de continuidad'] as const),
+  ...NAME.map(
+    (ref) => [ref, 'Mi nombre: el comienzo de mi historia'] as const,
+  ),
+  ...SURNAME.map(
+    (ref) => [ref, 'Mi apellido: la historia que me precede'] as const,
+  ),
+  ...LINE.map(
+    (ref) => [ref, 'Mis raíces y mi legado'] as const,
+  ),
 ]);
 
-export function moduleDisplayTitle(slug: string | null | undefined, title: string | null | undefined): string | null {
+export function moduleDisplayTitle(
+  slug: string | null | undefined,
+  title: string | null | undefined,
+): string | null {
   if (slug === 'e-per-dificultades') return 'Dificultades';
   return title ?? null;
 }
 
-export function shadowHeading(heading: string | null | undefined): { family: string; ambit: string } | null {
+export function shadowHeading(
+  heading: string | null | undefined,
+): { family: string; ambit: string } | null {
   if (!heading) return null;
+
   const marker = '. Ámbito: ';
   const at = heading.indexOf(marker);
+
   if (at < 0) return null;
-  return { family: heading.slice(0, at), ambit: heading.slice(at + marker.length) };
+
+  return {
+    family: heading.slice(0, at),
+    ambit: heading.slice(at + marker.length),
+  };
 }
 
 const MODULE_INTRO: Record<string, string[]> = {
   'e-aud-s1': [
-    'Cómo piensas de ti y de lo que dices que quieres ser.',
+    'Cómo te ves, qué piensas de ti y quién quieres llegar a ser.',
   ],
+
   'e-aud-s2': [
-    'Lo que haces con el cuerpo, el sueño y la disciplina diaria.',
+    'Cómo cuidas tu cuerpo, descansas y mantienes tus hábitos.',
   ],
+
   'e-aud-s3': [
-    'Cómo organizas la semana y quién te rodea.',
+    'Cómo organizas tu tiempo y con quién compartes tu día a día.',
   ],
+
   'e-aud-s4': [
-    'Deuda, ahorro, plan e ingresos.',
+    'Cómo gestionas tus ingresos, gastos, ahorros y compromisos financieros.',
   ],
+
   'e-aud-s5': [
-    'Pareja, familia, amistades y trabajo.',
+    'Cómo vives y cuidas tus relaciones de pareja, familiares, sociales y laborales.',
   ],
+
   'e-aud-s6': [
-    'Estas respuestas se leen aparte del resultado de la auditoría.',
+    'Un espacio para reflexionar sobre otros aspectos de tu vida. Estas respuestas se consideran por separado.',
   ],
+
   'f-rad-001-s1': [
-    'Aquí empieza la Radiografía. Es otra área, no una sección más de la auditoría.',
+    'Explora con mayor profundidad cómo piensas, sientes y actúas en distintos aspectos de tu vida.',
   ],
+
   'e-per-vision': [
-    'Lo que me gustaría llegar a ser',
-    'Tu visión es la imagen de la persona que deseas llegar a ser: el yo ideal. Defina su dirección vital y el tipo de hombre que quiere encarnar en el futuro.',
-    'El Timón evoca el sentido de orientación, de cambio de curso.',
+    'La persona que quiero llegar a ser',
+
+    'Tu visión expresa cómo te gustaría vivir y quién quieres llegar a ser. Te ayuda a orientar tus decisiones presentes hacia el futuro que deseas construir.',
+
+    'El timón simboliza la capacidad de elegir tu rumbo y cambiarlo cuando sea necesario.',
   ],
+
   'e-per-valores': [
-    'Los principios que me guían',
-    'Los valores son los pilares que guían nuestras decisiones. Identifíquelos para actuar con coherencia frente a su visión.',
-    'Los Pilares evocan el sentido de estructura soportante de todo lo que hacemos.',
+    'Los principios que guían mi vida',
+
+    'Tus valores reflejan aquello que consideras importante. Reconocerlos te ayuda a tomar decisiones coherentes con la persona que eres y con quien quieres llegar a ser.',
+
+    'Los pilares representan los principios sobre los que construyes tu vida.',
   ],
+
   'e-per-estandares': [
-    'La identidad se construye sobre la base de los estándares, no de la motivación.',
-    'Los estándares son sus reglas personales. Traducen sus valores en acciones concretas y hábitos diarios.',
-    'La Corona de Laurel evoca la excelencia en todo lo que hacemos.',
+    'Lo que elijo sostener cada día',
+
+    'Tus estándares son los compromisos personales que eliges mantener. Te permiten llevar tus valores a la práctica mediante decisiones, acciones y hábitos cotidianos, incluso cuando cambia tu motivación.',
+
+    'La corona de laurel simboliza la excelencia que se construye con constancia.',
   ],
+
   'e-per-dificultades': [
-    'Lo que niegas, te somete. Lo que aceptas, te transforma (Carl Jung)',
-    'Identificar patrones específicos de conducta, pensamiento y emoción que evita reconocer en su vida cotidiana, revelando la forma concreta que adopta su Sombra (autosabotaje, proyección, victimismo, evitación, agresión pasiva, control, dependencia, etc.), con el fin de recuperar energía psíquica y reducir interferencias en la construcción de identidad y hábitos.',
-    'La Sombra evoca eso que está oculto dentro de nosotros, y por ende, parte integral de lo que somos.',
+    'Reconocer lo que me cuesta afrontar',
+
+    'Todos tenemos pensamientos, emociones y comportamientos que nos cuesta reconocer. Este espacio te invita a explorar patrones como la evitación, el autosabotaje o la necesidad de control, y a comprender cómo influyen en tu vida.',
+
+    'La sombra representa aquellos aspectos de nosotros mismos que todavía nos cuesta reconocer o aceptar.',
   ],
+
   'e-per-ikigai': [
-    'Mi razón de ser',
-    'Identificar el eje de su propósito vital, detectando desbalances entre deseo, capacidad, contribución y sustento, para orientar su desarrollo personal, profesional y físico bajo una lógica coherente y sostenible. El Ikigai no se calcula. Solo se revela al cruzar actividades.',
-    'El Nudo entrelazado evoca la relación entre diferentes ideas en un total coherente.',
+    'Lo que da sentido a mi vida',
+
+    'El IKIGAI te invita a explorar las conexiones entre lo que disfrutas, tus capacidades, lo que puedes aportar y aquello que puede darte sustento. No busca una respuesta perfecta, sino ayudarte a reconocer posibilidades que tengan sentido para ti.',
+
+    'El nudo entrelazado simboliza la conexión entre distintas dimensiones de tu vida.',
   ],
+
   'e-per-personalidad': [
-    'El objetivo de los cinco grandes factores de la personalidad (Big Five o modelo OCEAN) es obtener una radiografía para alinear su propósito con sus tendencias naturales, potenciar sus fortalezas y anticipar sus autosabotajes.',
-    'El Humano evoca la materia prima, la esencia de lo que somos, la base a transformar.',
+    'Comprender mi forma de ser',
+
+    'El modelo de los cinco grandes factores de la personalidad, también conocido como Big Five, permite explorar tus tendencias naturales. Comprenderlas puede ayudarte a reconocer tus fortalezas, entender tus dificultades y tomar decisiones que tengan en cuenta tu forma de ser.',
+
+    'La figura humana representa tu individualidad y tu capacidad de seguir creciendo.',
   ],
+
   'e-per-identidad': [
-    'Diga el débil, fuerte soy (Joel 3:10)',
-    'Definir, clarificar y tensionar la identidad actual del cliente versus la identidad aspiracional que declara querer encarnar, identificando las brechas críticas entre discurso, hábitos y estándares personales, con el fin de establecer una base sólida para la transformación personal sostenida en el tiempo.',
-    'El Cubo 3D evoca la coherencia entre nuestras dimensiones, lo que pensamos vs lo que hacemos.',
+    'Quién soy y quién quiero llegar a ser',
+
+    'Tu identidad se refleja en cómo te percibes, en las decisiones que tomas y en tu manera de actuar. Explora la relación entre la persona que eres hoy y la que quieres llegar a ser, reconociendo tanto lo que deseas conservar como aquello que quieres transformar.',
+
+    'El cubo representa la coherencia entre lo que piensas, lo que dices y lo que haces.',
   ],
 };
 
-export function questionSectionHeading(sourceRef: string | null | undefined): string | null {
+export function questionSectionHeading(
+  sourceRef: string | null | undefined,
+): string | null {
   if (!sourceRef) return null;
   return ORIGIN_HEADING.get(sourceRef) ?? null;
 }
 
-export function moduleSectionIntro(slug: string | null | undefined): string[] | null {
+export function moduleSectionIntro(
+  slug: string | null | undefined,
+): string[] | null {
   if (!slug) return null;
   return MODULE_INTRO[slug] ?? null;
+}
+
+function sameLine(a: string, b: string): boolean {
+  return (
+    a.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim() ===
+    b.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim()
+  );
+}
+
+/**
+ * Visual hierarchy for module introductions.
+ * Presentation copy remains separate from canonical instrument content.
+ */
+export function moduleIntroParts(
+  slug: string | null | undefined,
+  catalogIntro: string | null | undefined,
+  title: string | null | undefined,
+): {
+  epigraph: string | null;
+  body: string[];
+  caption: string | null;
+} {
+  const section = moduleSectionIntro(slug);
+  const catalog = catalogIntro?.trim() || null;
+  const heading = (title ?? '').trim();
+
+  if (section && section.length > 0) {
+    const [first, ...rest] = section
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const shortLead =
+      first.length <= 90 && !first.includes('. ');
+
+    if (shortLead) {
+      const caption =
+        rest.length > 1 ? rest[rest.length - 1] : null;
+
+      const body = caption ? rest.slice(0, -1) : rest;
+
+      return {
+        epigraph: first,
+        body,
+        caption,
+      };
+    }
+
+    const caption =
+      rest.length > 0 ? rest[rest.length - 1] : null;
+
+    const body = [
+      first,
+      ...(caption ? rest.slice(0, -1) : rest),
+    ];
+
+    return {
+      epigraph:
+        catalog && heading && !sameLine(catalog, heading)
+          ? catalog
+          : null,
+      body,
+      caption,
+    };
+  }
+
+  if (catalog && (!heading || !sameLine(catalog, heading))) {
+    return {
+      epigraph: catalog,
+      body: [],
+      caption: null,
+    };
+  }
+
+  return {
+    epigraph: null,
+    body: [],
+    caption: null,
+  };
 }

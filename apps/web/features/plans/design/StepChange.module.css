@@ -10,9 +10,9 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 1.35rem;
   min-width: 0;
-  padding-bottom: 8px;
+  padding-bottom: 1.25rem;
 }
 
 .selector.selector.selector {
@@ -21,24 +21,25 @@
   gap: 12px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 56px;
+  min-height: 68px;
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--color-text, #f3f1ed) 8%, transparent);
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--mk-gold) 16%, transparent);
   border-radius: var(--radius-panel, 16px);
   background: var(--mk-surface, #14161a);
+  box-shadow: var(--mk-elev-1);
   color: var(--color-text, #f3f1ed);
   text-align: left;
 }
 
 .selectorIcon {
   display: inline-flex;
-  flex: 0 0 36px;
+  flex: 0 0 44px;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--mk-gold, #ddb878) 14%, transparent);
   color: var(--mk-gold, #ddb878);
 }
@@ -55,7 +56,7 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .selectorGoal {
@@ -63,7 +64,7 @@
   font-weight: 500;
   line-height: 1.35;
   color: var(--color-text-secondary, #a6a9b2);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .selectorChev {
@@ -87,6 +88,17 @@
 
 .field {
   min-width: 0;
+}
+
+.field :global(textarea) {
+  min-height: 128px;
+  padding: 16px 16px 20px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: var(--mk-elevated);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 4%, transparent);
+  font-size: 1.05rem;
+  line-height: 1.5;
 }
 
 .note {
@@ -143,7 +155,7 @@
   font-weight: 500;
   font-size: 14.5px;
   line-height: 1.45;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .inspireHint {
@@ -280,7 +292,7 @@
 }
 
 .caution {
-  margin: 0;
+  margin: 0 0 0.25rem;
 }
 
 .ikigaiOrigin {

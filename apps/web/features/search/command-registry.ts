@@ -1,4 +1,5 @@
-import { foldSearch } from '@/lib/life/catalog';
+import { HELP_CATALOG } from './help-catalog';
+import { matchesSearch, searchScore } from './search-match';
 
 export type SearchGroup = 'Acciones' | 'Navegación' | 'Autoconocimiento' | 'Planes' | 'Ayuda';
 
@@ -16,6 +17,7 @@ export type SearchCommand = {
 export type SearchContext = {
   foundationAllowed: boolean;
   draftPlanHref: string | null;
+  weekNeedsPrepare?: boolean;
 };
 
 export const SEARCH_COMMANDS: SearchCommand[] = [
@@ -119,15 +121,6 @@ export const SEARCH_COMMANDS: SearchCommand[] = [
     available: (ctx) => ctx.foundationAllowed,
   },
   {
-    id: 'master-profile',
-    group: 'Autoconocimiento',
-    title: 'Consultar Perfil Maestro',
-    hint: 'Lo que ya respondiste y descubriste',
-    href: '/perfil',
-    terms: ['perfil', 'maestro', 'resultados'],
-    available: (ctx) => ctx.foundationAllowed,
-  },
-  {
     id: 'memory',
     group: 'Autoconocimiento',
     title: 'Abrir Mi recorrido',
@@ -159,7 +152,7 @@ export const SEARCH_COMMANDS: SearchCommand[] = [
     group: 'Autoconocimiento',
     title: 'Continuar el cuestionario',
     hint: 'Sigue desde donde lo dejaste',
-    href: '/diagnostico',
+    href: '/explorar/profundizar',
     terms: ['cuestionario', 'diagnostico', 'preguntas'],
     available: (ctx) => ctx.foundationAllowed,
   },
@@ -172,88 +165,23 @@ export const SEARCH_COMMANDS: SearchCommand[] = [
     terms: ['fundacion', 'rutina', 'empezar'],
     available: (ctx) => !ctx.foundationAllowed,
   },
-  {
-    id: 'help-routine-week',
-    group: 'Ayuda',
-    title: 'Rutina habitual y Semana',
-    hint: 'Qué se repite y qué ocurre en fechas concretas',
-    helpId: 'routine-week',
-    terms: ['ayuda', 'rutina', 'semana', 'diferencia'],
-    available: () => true,
-  },
-  {
-    id: 'help-log-schedule',
-    group: 'Ayuda',
-    title: 'Registrar y agendar',
-    hint: 'Anotar lo que ocurrió no es poner una hora',
-    helpId: 'log-schedule',
-    terms: ['ayuda', 'registrar', 'programar', 'agendar'],
-    available: () => true,
-  },
-  {
-    id: 'help-prepare-week',
-    group: 'Ayuda',
-    title: 'Preparar la semana',
-    hint: 'Cómo pasar de la rutina a estas fechas',
-    helpId: 'prepare-week',
-    terms: ['ayuda', 'preparar', 'semana'],
-    available: (ctx) => ctx.foundationAllowed,
-  },
-  {
-    id: 'help-design',
-    group: 'Ayuda',
-    title: 'Diseñar un cambio',
-    hint: 'Cómo se arma un plan',
-    helpId: 'design',
-    terms: ['ayuda', 'disenar', 'plan'],
-    available: (ctx) => ctx.foundationAllowed,
-  },
-  {
-    id: 'help-profile',
-    group: 'Ayuda',
-    title: 'Qué reúne el Perfil Maestro',
-    hint: 'Respuestas y lecturas, no un plan',
-    helpId: 'profile',
-    terms: ['ayuda', 'perfil'],
-    available: (ctx) => ctx.foundationAllowed,
-  },
-  {
-    id: 'help-memory',
-    group: 'Ayuda',
-    title: 'Dónde está tu recorrido',
-    hint: 'Historia personal y reflexiones guardadas',
-    helpId: 'memory',
-    terms: ['ayuda', 'recorrido'],
-    available: (ctx) => ctx.foundationAllowed,
-  },
+  ...HELP_CATALOG.map((topic) => ({
+    id: topic.commandId,
+    group: 'Ayuda' as const,
+    title: topic.question,
+    hint: topic.answer.replace(/\n/g, ' '),
+    helpId: topic.id,
+    terms: ['ayuda', ...topic.terms],
+    available: (ctx: SearchContext) =>
+      topic.available({
+        ...ctx,
+        surface: 'home',
+        weekNeedsPrepare: ctx.weekNeedsPrepare,
+      }),
+  })),
 ];
 
-export const HELP_TOPICS: Record<string, { title: string; body: string }> = {
-  'routine-week': {
-    title: 'Rutina habitual y Semana',
-    body: 'La rutina habitual es lo que se repite. Semana muestra esas actividades en fechas concretas. Un cambio en Semana no reescribe la rutina, salvo que lo edites ahí.',
-  },
-  'log-schedule': {
-    title: 'Registrar y agendar',
-    body: 'Registrar anota lo que ocurrió. Agendar sesión pone fecha y hora a una sesión que ya existe. Añadir a mi rutina incorpora una actividad que se repetirá.',
-  },
-  'prepare-week': {
-    title: 'Preparar la semana',
-    body: 'Si ves tu rutina habitual en Inicio, puedes preparar la semana para trabajar sobre estas fechas. Hasta entonces, mirar el día no crea sesiones nuevas.',
-  },
-  design: {
-    title: 'Diseñar un cambio',
-    body: 'Diseñar arma un plan con un resultado y acciones. Si dejaste un diseño a medias, Continuar diseño te lleva de vuelta a ese borrador.',
-  },
-  profile: {
-    title: 'Qué reúne el Perfil Maestro',
-    body: 'El Perfil Maestro reúne tus respuestas y lecturas. No crea un plan ni marca actividades como hechas.',
-  },
-  memory: {
-    title: 'Dónde está tu recorrido',
-    body: 'Mi recorrido guarda la historia de planes, revisiones y reflexiones. Ábrelo desde la navegación o desde esta búsqueda.',
-  },
-};
+export { HELP_TOPICS } from './help-catalog';
 
 export function resolveCommandHref(command: SearchCommand, ctx: SearchContext): string | null {
   if (command.id === 'continue-design') return ctx.draftPlanHref;
@@ -262,12 +190,16 @@ export function resolveCommandHref(command: SearchCommand, ctx: SearchContext): 
 
 export function filterCommands(query: string, ctx: SearchContext): SearchCommand[] {
   const available = SEARCH_COMMANDS.filter((command) => command.available(ctx));
-  const needle = foldSearch(query);
-  if (!needle) return available;
-  return available.filter((command) => {
-    const haystack = foldSearch([command.title, command.hint, ...command.terms].join(' '));
-    return haystack.includes(needle);
-  });
+  if (!query.trim()) return available;
+  return available
+    .map((command) => ({
+      command,
+      score: searchScore(query, command.title, command.terms, [command.hint]),
+      matched: matchesSearch(query, [command.title, command.hint, ...command.terms]),
+    }))
+    .filter((entry) => entry.matched)
+    .sort((a, b) => b.score - a.score || a.command.title.localeCompare(b.command.title, 'es'))
+    .map((entry) => entry.command);
 }
 
 export function groupCommands(commands: SearchCommand[]): Array<{ group: SearchGroup; items: SearchCommand[] }> {

@@ -16,7 +16,7 @@ function PrepararContent() {
 
 export default function PrepararPrioridadesPage() {
   return (
-    <Suspense fallback={<div className="mk-plans-wrap"><p className="mk-mx-next__body">Cargando.</p></div>}>
+    <Suspense fallback={<div className="mk-plans-wrap" aria-busy="true" data-route-loading="1"><p className="mk-mx-next__body">Cargando.</p></div>}>
       <PrepararContent />
     </Suspense>
   );

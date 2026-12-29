@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { DiagnosticAccessGate } from '@/features/diagnostic/DiagnosticAccessGate';
 import { buildPageMetadata } from '@/lib/seo';
 import '@/styles/human-mastery.css';
-import '../ikigai/ikigai.css';
+import styles from './layout.module.css';
 
 export const metadata = buildPageMetadata({
   title: 'Diagnóstico',
@@ -14,19 +14,7 @@ export const metadata = buildPageMetadata({
 /** Full-screen cinematic shell — no public nav, no footer. */
 export default function DiagnosticoLayout({ children }: { children: ReactNode }) {
   return (
-    <div
-      data-mk-surface="questionnaire"
-      className="dk-shell"
-      style={{
-        height: '100dvh',
-        minHeight: '100dvh',
-        background: 'var(--mk-canvas, var(--color-obsidian))',
-        color: 'var(--color-text)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-      }}
-    >
+    <div data-mk-surface="questionnaire" className={`dk-shell ${styles.shell}`}>
       <DiagnosticAccessGate>{children}</DiagnosticAccessGate>
     </div>
   );

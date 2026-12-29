@@ -38,6 +38,7 @@ export function isoFromWeekday(weekStart: string, weekday: number): string {
 }
 
 const WEEKDAY_LONG = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
+const WEEKDAY_COMPACT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
 const MONTH_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
 const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
 
@@ -54,6 +55,28 @@ export function longCivilDay(iso: string): string {
   if (!parts) return iso;
   const weekday = WEEKDAY_LONG[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()];
   return `${weekday} ${parts.day} de ${MONTH_LONG[parts.month - 1]}`;
+}
+
+/** Compact civil day for operational sheets, for example Sáb 26 dic. */
+export function compactCivilDay(iso: string): string {
+  const parts = civilParts(iso);
+  if (!parts) return iso;
+  const weekday = WEEKDAY_COMPACT[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()];
+  return `${weekday} ${parts.day} ${MONTH_SHORT[parts.month - 1]}`;
+}
+
+/** Date and clock range once, with an overnight mark taken from session data. */
+export function glanceWhenLabel(
+  iso: string,
+  start?: string | null,
+  end?: string | null,
+  spansNextDay = false,
+): string {
+  const day = compactCivilDay(iso);
+  if (!start) return day;
+  if (!end) return `${day} · ${start}`;
+  const overnight = spansNextDay || (end !== '24:00' && end <= start);
+  return overnight ? `${day} · ${start}–${end} (+1 día)` : `${day} · ${start}–${end}`;
 }
 
 /** Compact range of a Monday-start week, for example 7–13 dic. */
@@ -83,6 +106,32 @@ export function santiagoNowMinutes(clock = new Date()): number {
   return hour * 60 + minute;
 }
 
+/** Compact range for the Semana toolbar, aligned with common calendar apps (single year, no “de”). */
+export function weekToolbarRangeLabel(weekStart: string, weekEnd: string, todayIso: string): string {
+  const start = civilParts(weekStart);
+  const end = civilParts(weekEnd);
+  const today = civilParts(todayIso);
+  if (!start || !end) return weekStart;
+  const todayYear = today?.year;
+  const sep = '-';
+  const sameMonth = start.month === end.month && start.year === end.year;
+  const sameYear = start.year === end.year;
+
+  const yearSuffix = (year: number) => (todayYear != null && year === todayYear ? '' : ` ${year}`);
+
+  if (!sameYear) {
+    const startYearToken = todayYear != null && start.year === todayYear ? '' : ` ${start.year}`;
+    const endYearToken = yearSuffix(end.year);
+    return `${start.day} ${MONTH_SHORT[start.month - 1]}${startYearToken} ${sep} ${end.day} ${MONTH_SHORT[end.month - 1]}${endYearToken}`.trim();
+  }
+
+  if (sameMonth) {
+    return `${start.day}${sep}${end.day} ${MONTH_SHORT[start.month - 1]}${yearSuffix(start.year)}`.trim();
+  }
+
+  return `${start.day} ${MONTH_SHORT[start.month - 1]} ${sep} ${end.day} ${MONTH_SHORT[end.month - 1]}${yearSuffix(start.year)}`.trim();
+}
+
 export function civilRangeLabel(startIso: string, endIso: string, todayIso: string): string {
   const start = civilParts(startIso);
   const end = civilParts(endIso);
@@ -110,7 +159,10 @@ export function lifeErrorCopy(code: string | undefined, fallback: string): strin
   if (code === 'DAY_NOT_ALLOWED') return 'Ese día no está entre los permitidos para esta actividad.';
   if (code === 'NONEXISTENT_TIME') return 'Esa hora no existe ese día por el cambio de hora.';
   if (code === 'AMBIGUOUS_TIME') return 'Esa hora ocurre dos veces ese día. Elige otro horario.';
-  if (code === 'DAY_NOT_PLACEABLE') return 'Esa sesión no se puede agendar ese día. Elige otro.';
+  if (code === 'DAY_NOT_PLACEABLE') {
+    if (fallback && fallback !== 'No se pudo guardar.') return fallback;
+    return 'Esa sesión no se puede agendar ese día.';
+  }
   if (code === 'FUTURE_WEEK') return 'Todavía no puedes aplicar tu rutina a una semana futura.';
   if (code === 'PAST_WEEK') return 'Esta semana ya pasó. No se puede modificar.';
   if (code === 'FOUNDATION_REQUIRED') return 'Configura tu rutina para empezar.';

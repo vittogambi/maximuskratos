@@ -33,6 +33,10 @@
   grid-area: next;
 }
 
+.compact:not(:has(.gridMonth)) .monthBtn {
+  display: none;
+}
+
 .compact:not(:has(.gridMonth)) .grid {
   grid-area: days;
 }
@@ -129,6 +133,39 @@
   border-color: rgba(217, 184, 123, 0.42);
   background: rgba(217, 184, 123, 0.12);
   color: var(--mk-gold, #d9b87b);
+}
+
+.monthScroll {
+  max-height: min(58dvh, 26rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.monthPanel {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: grid;
+  gap: 6px;
+  padding-bottom: 14px;
+}
+
+.monthPanelLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary, #a6a9b2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monthScroll {
+    scroll-behavior: auto;
+  }
 }
 
 .weekLabels {
@@ -267,26 +304,6 @@
   border-radius: 50%;
 }
 
-.dotBlue {
-  background: #83afc8;
-}
-
-.dotGreen {
-  background: #82c7a5;
-}
-
-.dotViolet {
-  background: #a9a0e2;
-}
-
-.dotGold {
-  background: #d8b77c;
-}
-
-.dotRose {
-  background: #cf98aa;
-}
-
 .daySelected .dot {
   background: #3d2c12;
 }
@@ -314,23 +331,27 @@
 }
 
 .markDone {
-  color: #80c5a5;
+  color: var(--color-success, #80c5a5);
 }
 
 .markPartial {
-  color: #d9b87b;
+  color: var(--mk-gold, #d9b87b);
 }
 
-.markNeutral {
-  color: #a3a7b0;
+.markSkipped {
+  color: var(--mk-status-skipped, #d46565);
+}
+
+.markNa {
+  color: var(--mk-status-na, #8aa4b8);
 }
 
 .markPending {
-  color: #92959d;
+  color: var(--color-text-muted, #92959d);
 }
 
 .markReflect {
-  color: #d9b87b;
+  color: var(--mk-editorial-ink, #f1eadf);
   font-size: 9.5px;
 }
 
@@ -339,7 +360,8 @@
 }
 
 .daySelected .markPartial,
-.daySelected .markNeutral,
+.daySelected .markSkipped,
+.daySelected .markNa,
 .daySelected .markPending,
 .daySelected .markReflect {
   color: #2f220e;
@@ -365,7 +387,7 @@
 }
 
 .legendDot {
-  color: #83abc9;
+  color: var(--mk-blue, #83abc9);
 }
 
 .legendToggle {

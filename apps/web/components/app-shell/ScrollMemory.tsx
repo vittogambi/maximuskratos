@@ -1,5 +1,7 @@
 'use client';
 
+import { scrollRouteTop } from '@/lib/scroll-route-top';
+import { isMiVidaTabPath } from '@/lib/member-nav';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
@@ -41,6 +43,13 @@ export function ScrollMemory() {
       writeScroll(prevKey, window.scrollY);
       lastKeyRef.current = key;
       userScrolledRef.current = false;
+      const prevPath = prevKey.split('?')[0] ?? prevKey;
+      if (isMiVidaTabPath(prevPath) && isMiVidaTabPath(pathname)) {
+        const saved = readScroll(key);
+        window.scrollTo({ top: saved ?? 0, left: 0, behavior: 'auto' });
+      } else if (!document.querySelector('[data-route-hold]')) {
+        scrollRouteTop();
+      }
     }
   }, [key]);
 

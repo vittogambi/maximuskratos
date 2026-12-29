@@ -157,7 +157,7 @@ test('diseña y D9: crear plan, activar, registrar en Semana, bloquear mutación
 
   // 6. Inspect PlanDetailScreen (390 & 1440) and verify unified links & single primary CTA
   await page.goto(`${BASE}/planes/${planId}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/Tiempo estimado: 15 min por semana, 1 sesión prevista\./)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Tiempo estimado: 15 min por semana, 1 sesión programada\./)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('a[href="/semana?vista=reloj"]')).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, 'm-390-ficha.png'), fullPage: false });
 

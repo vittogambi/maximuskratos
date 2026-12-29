@@ -8,7 +8,7 @@ alwaysApply: false
 
 Lee `DESIGN.md`. El shell es `AppShell` (`.mk-app-shell`). No montes `PublicNav`, `PublicFooter` ni `IkigaiShell`.
 
-Escritorio: el lateral muestra Inicio, Semana, Planes, Mi vida, Mi dirección, Mi recorrido, Perfil Maestro y Cuenta. Diseñar no está en ese lateral. Móvil: Inicio, Semana, Planes y Más. Más incluye Mi vida, Perfil Maestro, Mi dirección, Mi recorrido, Diseñar y Cuenta. Ninguna de esas rutas desaparece en móvil. Poner Diseñar en el lateral sería un cambio de producto, no una corrección de esta regla.
+Escritorio: el lateral muestra Inicio, Semana, Planes, Mi vida, Mi dirección, Mi recorrido y Cuenta. Diseñar no está en ese lateral. Móvil: Inicio, Semana, Planes y Más. Más incluye Mi vida, Mi dirección, Mi recorrido, Diseñar y Cuenta. Ninguna de esas rutas desaparece en móvil. Poner Diseñar en el lateral sería un cambio de producto, no una corrección de esta regla.
 
 Inicio, con el slice de vida activo (DEC-07), es `LifeHome` (día, acciones, plan en foco, continuidad y acceso a ámbitos) dentro de `StartDashboard`. Sin plantilla de vida, `StartDashboard` muestra la tarjeta de siguiente paso y el cruce de cuatro ámbitos por Descubre, Diseña y Actúa (en móvil en selector de fases visible y en escritorio completo). No sustituyas ese cruce por tarjetas sueltas ni acordeones donde corresponda, y no reintroduzcas estatua, geometría de pilares ni un índice de Mente, Espíritu y Cuerpo en Inicio.
 

@@ -30,6 +30,7 @@ import {
 } from '@/lib/ikigai-ui/format';
 import { reconcileDraft } from '@/lib/ikigai-ui/reconcile';
 import { getAccessToken } from '@/lib/auth/auth-storage';
+import { ikigaiExitHref } from '@/lib/ikigai-ui/nav';
 import { readStoredSession } from '@/lib/ikigai-ui/storage';
 
 const STEPS = [
@@ -286,14 +287,14 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
       setNotice({ message: saveFailure(saved) });
       return;
     }
-    router.push('/ikigai/empezar');
+    router.push(ikigaiExitHref());
   }
 
   if (accessDenied) {
     return (
       <IkigaiShell
         moment="IKIGAI"
-        onExit={() => router.push('/ikigai/empezar')}
+        onExit={() => router.push(ikigaiExitHref())}
         actions={
           <Button variant="primary" size="lg" block onClick={() => router.push('/ikigai/empezar')}>
             Volver a mis exploraciones
@@ -309,7 +310,7 @@ export function IkigaiPlayer({ sessionId }: { sessionId: string }) {
 
   if (!definition || !draft || !authChecked) {
     return (
-      <IkigaiShell onExit={() => router.push('/ikigai/empezar')}>
+      <IkigaiShell onExit={() => router.push(ikigaiExitHref())}>
         <p className="ik-hint">Cargando…</p>
       </IkigaiShell>
     );

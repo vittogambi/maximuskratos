@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/Button';
@@ -50,9 +51,12 @@ export function IkigaiShell({
   confirmExit = false,
   onBack,
   backText,
+  backHref,
+  backLabel,
   actions,
   ctaHint,
   stackActions = false,
+  variant = 'flow',
   children,
 }: {
   moment?: string;
@@ -61,14 +65,18 @@ export function IkigaiShell({
   banner?: string | null;
   onRetry?: () => void;
   retryLabel?: string;
-  onExit: () => void;
+  onExit?: () => void;
   exitLabel?: string;
   confirmExit?: boolean;
   onBack?: () => void;
   backText?: string;
+  /** Pantalla inicial: enlace de retorno editorial (sustituye Salir). */
+  backHref?: string;
+  backLabel?: string;
   actions?: ReactNode;
   ctaHint?: string | null;
   stackActions?: boolean;
+  variant?: 'flow' | 'start';
   children: ReactNode;
 }) {
   const [exitOpen, setExitOpen] = useState(false);
@@ -86,8 +94,11 @@ export function IkigaiShell({
     return () => vv.removeEventListener('resize', sync);
   }, []);
 
+  const isStart = variant === 'start';
+  const exitHandler = onExit ?? (() => undefined);
+
   return (
-    <div className="ik-shell" data-mk-surface="ikigai">
+    <div className="ik-shell" data-mk-surface="ikigai" data-variant={variant}>
       {banner ? (
         <div className="ik-banner" role="alert">
           <span>{banner}</span>
@@ -98,34 +109,49 @@ export function IkigaiShell({
           ) : null}
         </div>
       ) : null}
-      <header className="ik-top">
+      <header className={`ik-top${isStart ? ' ik-top--start' : ''}`}>
         <div className="ik-top__lead">
           {onBack ? (
             <Button variant="ghost" onClick={onBack} aria-label={backText ? `Volver a ${backText.toLowerCase()}` : BACK_LABEL}>
               <ChevronLeft size={18} aria-hidden="true" />
               {backText ? <span className="ik-back__text">{backText}</span> : null}
             </Button>
+          ) : isStart && backHref ? (
+            <Link href={backHref} className="ik-start-back">
+              <ChevronLeft size={18} aria-hidden="true" />
+              <span>{backLabel ?? 'Volver'}</span>
+            </Link>
           ) : null}
-          <p className="ik-top__id">
-            <Logo size="sm" markOnly className="ik-brand" />
-            {moment ? (
-              <span className="ik-moment">
-                {moment}
-                {momentStep ? <span className="ik-moment__step">{momentStep}</span> : null}
-              </span>
-            ) : null}
-          </p>
+          {!isStart ? (
+            <p className="ik-top__id">
+              <Logo size="sm" markOnly className="ik-brand" />
+              {moment ? (
+                <span className="ik-moment">
+                  {moment}
+                  {momentStep ? <span className="ik-moment__step">{momentStep}</span> : null}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
         </div>
-        <Button variant="ghost" onClick={() => (confirmExit ? setExitOpen(true) : onExit())}>
-          {exitLabel}
-        </Button>
+        {isStart ? (
+          <span className="ik-start-mark" aria-hidden="true">
+            IKIGAI
+          </span>
+        ) : (
+          <Button variant="ghost" onClick={() => (confirmExit ? setExitOpen(true) : exitHandler())}>
+            {exitLabel}
+          </Button>
+        )}
       </header>
-      <div className="ik-status">
-        {stops ? <IkigaiTrack stops={stops} label={moment} /> : null}
-        <p className="ik-review">{REVIEW_LABEL}</p>
-      </div>
+      {!isStart ? (
+        <div className="ik-status">
+          {stops ? <IkigaiTrack stops={stops} label={moment} /> : null}
+          <p className="ik-review">{REVIEW_LABEL}</p>
+        </div>
+      ) : null}
       <main className="ik-main">{children}</main>
-      {actions ? (
+      {actions && !isStart ? (
         <div className="ik-cta">
           {ctaHint ? <p className="ik-cta__hint">{ctaHint}</p> : null}
           <div className={`ik-cta-bar${stackActions ? ' ik-cta-bar--stack' : ''}`}>{actions}</div>
@@ -145,7 +171,7 @@ export function IkigaiShell({
               variant="secondary"
               onClick={() => {
                 setExitOpen(false);
-                onExit();
+                exitHandler();
               }}
             >
               {EXIT_LEAVE}

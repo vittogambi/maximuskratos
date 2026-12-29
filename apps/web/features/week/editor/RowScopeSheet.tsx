@@ -6,7 +6,7 @@ import type { RowScope } from './row-scope';
 
 const COPY: Record<Exclude<RowScope['kind'], 'session'>, { text: string; routine: boolean; apply: boolean }> = {
   apply: {
-    text: 'Para cambiar solo esta fecha, primero aplica tu rutina a esta semana.',
+    text: 'Para cambiar solo esta fecha, esta semana tiene que quedar guardada con tu rutina.',
     routine: true,
     apply: true,
   },
@@ -64,7 +64,7 @@ export function RowScopeSheet({
           <>
             {copy.apply ? (
               <Button variant="primary" block loading={busy} onClick={onApply}>
-                Aplicar rutina
+                Guardar esta semana
               </Button>
             ) : null}
             {allowRoutine ? (

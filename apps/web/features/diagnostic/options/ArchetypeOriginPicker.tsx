@@ -1,6 +1,5 @@
 'use client';
 
-import { AppIcon } from '@/components/app-icon';
 import { ArchetypePortrait } from '@/components/archetype/ArchetypePortrait';
 import { ChoiceGroup, ChoiceOption } from '@/components/ui/ChoiceControl';
 import styles from './archetype.module.css';
@@ -26,12 +25,13 @@ export function ArchetypeOriginPicker({
   onChange: (slug: ArchetypeSlug) => void;
 }) {
   const selected = archetypeSlugFromStored(value);
-  const display = selected ?? ARCHETYPE_SLUGS[0];
-  const archetype = ARCHETYPES[display];
+  const archetype = selected ? ARCHETYPES[selected] : null;
 
   return (
-    <div className="dk-archetype-origin">
-      <p className="dk-archetype-origin__intro">Elige el arquetipo que mejor te describa. Puedes revisar equilibrio y sombra antes de continuar.</p>
+    <div className={styles.origin}>
+      <p className={styles.originIntro}>
+        Elige el arquetipo que mejor te describa. Puedes revisar equilibrio y sombra antes de continuar.
+      </p>
 
       <ChoiceGroup
         value={selected}
@@ -45,11 +45,11 @@ export function ArchetypeOriginPicker({
             <ChoiceOption
               key={slug}
               value={slug}
+              variant="tile"
               title={meta.label}
-              description={meta.tagline}
               icon={(
                 <span className={styles.portrait}>
-                  <ArchetypePortrait slug={slug} size="sm" />
+                  <ArchetypePortrait slug={slug} size="md" decorative />
                 </span>
               )}
             />
@@ -57,44 +57,35 @@ export function ArchetypeOriginPicker({
         })}
       </ChoiceGroup>
 
-      <div id="dk-archetype-origin-panel" className="dk-archetype-origin__panel">
-        <div className="dk-archetype-origin__lead">
-          <ArchetypePortrait slug={display} size="md" className="dk-archetype-origin__hero" priority />
-          <div className="dk-archetype-origin__lead-copy">
-            <h3 className="dk-archetype-origin__name">{archetype.label}</h3>
-            <p className="dk-archetype-origin__function">{archetype.tagline}</p>
-            <p className="dk-archetype-origin__desc">{archetype.description}</p>
-          </div>
-        </div>
-
-        <div className="dk-archetype-origin__modules">
-          <article className="dk-archetype-origin__module dk-archetype-origin__module--balance">
-            <span className="dk-archetype-origin__module-icon" aria-hidden>
-              <AppIcon name="circle-check" size={14} />
-            </span>
-            <span className="dk-archetype-origin__kicker">En equilibrio</span>
-            <p>{archetype.balanced}</p>
-          </article>
-          {archetype.shadowPoles.map((pole) => (
-            <article key={pole.label} className="dk-archetype-origin__module dk-archetype-origin__module--shadow">
-              <span className="dk-archetype-origin__module-icon" aria-hidden>
-                <AppIcon name="shadow" size={14} />
-              </span>
-              <span className="dk-archetype-origin__kicker">Sombra · {pole.label}</span>
-              <p>{pole.description}</p>
-            </article>
-          ))}
-        </div>
-
-        {!selected ? (
-          <p className="dk-archetype-origin__hint">Toca un arquetipo para confirmar tu elección y continuar.</p>
-        ) : (
-          <p className="dk-archetype-origin__choice">
-            <span className="dk-archetype-origin__choice-label">Tu elección</span>
-            <span className="dk-archetype-origin__choice-value">{ARCHETYPES[selected].label}</span>
-          </p>
-        )}
-      </div>
+      {archetype && selected ? (
+        <section
+          id="dk-archetype-origin-panel"
+          className={styles.panel}
+          aria-live="polite"
+          aria-labelledby="dk-archetype-reading-name"
+        >
+          <h3 id="dk-archetype-reading-name" className={styles.srOnly}>{archetype.label}</h3>
+          <p className={styles.function}>{archetype.tagline}</p>
+          <p className={styles.desc}>{archetype.description}</p>
+          <dl className={styles.reading}>
+            <div className={styles.readingItem}>
+              <dt className={styles.balance}>En equilibrio</dt>
+              <dd>{archetype.balanced}</dd>
+            </div>
+            {archetype.shadowPoles.map((pole) => (
+              <div key={pole.label} className={styles.readingItem}>
+                <dt className={styles.shadow}>
+                  <span className={styles.kind}>Sombra</span>
+                  <span className={styles.pole}>{pole.label}</span>
+                </dt>
+                <dd>{pole.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : (
+        <p className={styles.hint}>Toca un arquetipo para ver su lectura y confirmar tu elección.</p>
+      )}
     </div>
   );
 }

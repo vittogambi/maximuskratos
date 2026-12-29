@@ -333,6 +333,7 @@ export type OccasionSummaryPayload = {
   planId: string | null;
   scope: 'plan' | 'all';
   done: number;
+  partial?: number;
   skipped: number;
   noInformation: number;
   dueUnmarked: number;

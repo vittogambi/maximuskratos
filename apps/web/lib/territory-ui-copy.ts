@@ -53,6 +53,15 @@ const TERRITORY_NAMES: Record<string, string> = {
   SALUD_FISICA: 'Salud física',
 };
 
+/** Opciones de vinculación opcional rutina → ámbito (identificadores canónicos). */
+export const ACTIVITY_TERRITORY_LINK_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Sin vincular' },
+  { value: 'MENTALIDAD', label: 'Mentalidad' },
+  { value: 'RELACIONES', label: 'Relaciones' },
+  { value: 'FINANZAS', label: 'Finanzas' },
+  { value: 'SALUD_FISICA', label: 'Salud física' },
+];
+
 const TERRITORY_DESIGN_HINTS: Record<string, string> = {
   MENTALIDAD: 'Tus hábitos, creencias, decisiones y forma de afrontar los desafíos.',
   FINANZAS: 'La relación con tu dinero, tus prioridades y tu estabilidad financiera.',

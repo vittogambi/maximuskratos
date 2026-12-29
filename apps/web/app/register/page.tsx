@@ -37,7 +37,7 @@ function RegisterForm() {
   const [inviteReady, setInviteReady] = useState(false);
   const { refresh, status: authStatus, user } = useAuthSession();
   const status = useRequireGuest();
-  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
+  const loginHref = '/login';
 
   useEffect(() => {
     if (authStatus === 'authenticated' && user) {

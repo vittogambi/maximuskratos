@@ -11,7 +11,7 @@ import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { useLeaveConfirm, useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
-import { PurposeEmblem } from './PurposeEmblem';
+import { MkIcon, purposeComponentIconConcept } from '@/components/ui/MkIcon';
 import styles from './PurposeSheet.module.css';
 
 type SheetRow = NonNullable<MemberIntelligenceView['purposeSheet']>[number];
@@ -335,7 +335,9 @@ export function PurposeSheet() {
 
             <article className={styles.detailCard}>
                 <div className={styles.detailHero}>
-                  <PurposeEmblem component={savedSelected.component} size={46} active={isWorked || editing} />
+                  <span className={isWorked || editing ? styles.componentIconActive : styles.componentIcon}>
+                    <MkIcon concept={purposeComponentIconConcept(savedSelected.component)} size={46} />
+                  </span>
                   <p className={styles.detailPrompt}>{ORIGIN[savedSelected.origin]}</p>
                 </div>
 
@@ -583,7 +585,9 @@ export function PurposeSheet() {
                         </span>
                       ) : null}
                     </span>
-                    <PurposeEmblem component={row.component} size={34} active={worked} />
+                    <span className={worked ? styles.componentIconActive : styles.componentIcon}>
+                      <MkIcon concept={purposeComponentIconConcept(row.component)} size={34} />
+                    </span>
                     <span className={styles.tileTitle}>{row.label}</span>
                     <span className={`${styles.tileStatus} ${worked ? styles.tileStatusWorked : ''}`}>
                       {presentStageLabel(row.stage, tone, row)}

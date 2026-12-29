@@ -745,7 +745,7 @@ export function parseNewActions(value: unknown): NewAction[] {
     const placements = parsePlacements(row.placements, `${base}.placements`);
     const cap = placementCap(frequency);
     if (placements.length > cap) {
-      throw new WeekPlanInputError(`${base}.placements`, 'Has programado más sesiones de las previstas para esta acción. Ajusta la frecuencia o quita una sesión.');
+      throw new WeekPlanInputError(`${base}.placements`, 'Has programado más sesiones de las que corresponden a esta acción. Ajusta la frecuencia o quita una sesión.');
     }
     out.push({ key, title, doneWhen, frequency, minutesPerOccasion, placements });
   });

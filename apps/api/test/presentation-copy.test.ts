@@ -62,7 +62,7 @@ describe('copy de presentación V12.1', () => {
     expect(stored.title).toBe('Título ya guardado por la persona');
   });
 
-  it('cambia la lectura visible y conserva la pregunta de confirmación', () => {
+  it('cambia la lectura visible y usa la pregunta de confirmación unificada', () => {
     const shown = presentReadingView({
       id: 'coherencia',
       interpretation: 'Puede que tus decisiones de hoy no siempre vayan en la dirección de tu visión.',
@@ -79,8 +79,19 @@ describe('copy de presentación V12.1', () => {
       question: '¿Esto ocurre actualmente?',
       asksFocus: '¿Cuál es esa decisión o ese proyecto?',
     });
-    expect(pending.question).toBe('¿Esto ocurre actualmente?');
-    expect(pending.interpretation).toContain('proyecto pendiente');
+    expect(pending.question).toBe('¿Te reconoces en esta lectura?');
+    expect(pending.interpretation).toContain('llevar a la práctica');
+  });
+
+  it('conserva el título breve cuando la acción guardada ya no coincide con el catálogo', () => {
+    const base = MEN_TEMPLATES.find((row) => row.id === 'MEN-A1')!;
+    const stored = presentStoredTemplate({
+      ...base,
+      title: 'Mi prioridad de la semana',
+      action: 'Cada lunes elijo una sola prioridad y reservo tiempo.',
+    });
+    expect(stored.title).toBe('Mi prioridad de la semana');
+    expect(stored.shortActionTitle).toBe('Mi prioridad de la semana');
   });
 
   it('conserva las notas de cuidado y no declara segura la versión mínima de salud', () => {

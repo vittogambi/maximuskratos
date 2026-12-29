@@ -312,6 +312,7 @@ export class LifeController {
         title: typeof body.title === 'string' ? body.title : '',
         status: typeof body.status === 'string' ? body.status : 'DONE',
         actualMinutes: typeof body.actualMinutes === 'number' ? body.actualMinutes : body.actualMinutes === null ? null : undefined,
+        start: typeof body.start === 'string' ? body.start : body.start === null ? null : undefined,
         note: typeof body.note === 'string' ? body.note : null,
         linkedActionId: typeof body.linkedActionId === 'string' ? body.linkedActionId : null,
         linkedPlanId: typeof body.linkedPlanId === 'string' ? body.linkedPlanId : null,

@@ -82,12 +82,12 @@ function itemFor(response: EvidenceResponse | undefined): EvidenceItem {
 }
 
 function accessFor(input: EvidenceInput, slug: string, answered: number): { access: EvidenceAccess; href: string | null } {
-  if (!input.sessionStatus) return { access: 'NOT_STARTED', href: '/diagnostico?alcance=general' };
+  if (!input.sessionStatus) return { access: 'NOT_STARTED', href: '/explorar' };
   const status = input.moduleStatus[slug];
   if (input.sessionStatus !== 'ACTIVE') return { access: answered ? 'ANSWERED' : 'CLOSED', href: null };
   if (status === 'COMPLETE') return { access: 'ANSWERED', href: null };
-  if (status === 'AVAILABLE' || status === 'IN_PROGRESS') return { access: 'CURRENT', href: '/diagnostico' };
-  return { access: 'LATER', href: '/diagnostico' };
+  if (status === 'AVAILABLE' || status === 'IN_PROGRESS') return { access: 'CURRENT', href: '/explorar' };
+  return { access: 'LATER', href: '/explorar' };
 }
 
 function questionSection(input: EvidenceInput, id: 'vision' | 'values'): EvidenceSection {

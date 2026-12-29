@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Acciones de planes', robots: { index
 
 export default function SemanaAccionesPage() {
   return (
-    <Suspense fallback={<p className="mk-m-muted">Cargando tu semana…</p>}>
+    <Suspense fallback={<p className="mk-m-muted" aria-busy="true" data-route-loading="1">Cargando tu semana…</p>}>
       {lifeSliceEnabled() ? (
         <MemberNote tone="info">
           <p>Calendario de acciones de planes. No escribe en las actividades personales.</p>

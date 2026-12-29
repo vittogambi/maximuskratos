@@ -6,6 +6,8 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { StatusDot, type StatusDotTone } from '@/components/ui/StatusDot';
 import { civilDayLabel } from '@/lib/dashboard-next';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { invalidatePlansListCache } from '@/lib/plans-cache';
@@ -57,9 +59,7 @@ function pendingFieldMessages(fields: string[] | undefined): string[] {
 }
 
 function dedicationLine(load: { weeklyMinutes: number; occasionsPerWeek?: number | null }): string {
-  const n = load.occasionsPerWeek ?? 1;
-  const sessions = n === 1 ? '1 sesión prevista' : `${n} sesiones previstas`;
-  return `Tiempo estimado: ${load.weeklyMinutes} min por semana, ${sessions}.`;
+  return `${load.weeklyMinutes} min por semana`;
 }
 
 function RowChevron() {
@@ -76,6 +76,13 @@ function recordStatusLabel(status?: string | null): string {
   if (status === 'SKIPPED') return 'No realizada';
   if (status === 'NOT_APPLICABLE') return 'No correspondía';
   return 'Sin registro';
+}
+
+function stageDotTone(stage: string): StatusDotTone {
+  const tone = planStageTone(stage);
+  if (tone === 'success') return 'success';
+  if (tone === 'warning') return 'gold';
+  return 'muted';
 }
 
 function primaryAction(summary: PlanSummary, todayIso: string) {
@@ -243,8 +250,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
 
   if (error && !summary) {
     return (
-      <div className="mk-plans-wrap">
-        <Link href="/planes" className="mk-mx__textlink mk-plans-back">Tus planes</Link>
+      <div className={styles.page}>
         <MemberNote
           tone="error"
           actions={(
@@ -329,26 +335,30 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
   }
 
   return (
-    <div className="mk-plans-wrap mk-plans-detail">
-      <Link href="/planes" className="mk-mx__textlink mk-plans-back">Mis planes</Link>
-      <header className="mk-plans-detail__head">
-        <p className="mk-plans-card__top">
-          <span className="mk-plans-card__eyebrow">{territoryDisplayLabel(summary.territory)}</span>
-          <span className={styles.badges}>
-            <span className="mk-mx__state" data-tone={planStageTone(stage ?? '')}>{planStageLabel(stage)}</span>
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <p className={styles.kicker}>
+          <span className={styles.territoryChip}>{territoryDisplayLabel(summary.territory)}</span>
+          <span className={styles.stageChip} data-tone={planStageTone(stage ?? '')}>
+            <StatusDot tone={stageDotTone(stage ?? '')} />
+            {planStageLabel(stage)}
           </span>
         </p>
-        <h1 className="mk-plans-detail__title">{summary.title}</h1>
-        {summary.load ? <p className="mk-plans-meta-label">{dedicationLine(summary.load)}</p> : null}
-        {summary.reviewAt && !closed ? (
-          <p className="mk-plans-meta-label">
-            Próxima revisión: {civilDayLabel(reviewCivilDay(summary.reviewAt) ?? '') || reviewCivilDay(summary.reviewAt)}
+        <h1 className={styles.title}>{summary.title}</h1>
+        {summary.load || (summary.reviewAt && !closed) ? (
+          <p className={styles.meta}>
+            {[
+              summary.load ? dedicationLine(summary.load) : null,
+              summary.reviewAt && !closed
+                ? `Revisión ${civilDayLabel(reviewCivilDay(summary.reviewAt) ?? '') || reviewCivilDay(summary.reviewAt)}`
+                : null,
+            ].filter(Boolean).join(' · ')}
           </p>
         ) : null}
         {summary.whyItMatters ? (
-          <details className="mk-plans-fold">
-            <summary className="mk-plans-fold__summary">Por qué importa</summary>
-            <p className="mk-plans-body">{summary.whyItMatters}</p>
+          <details className={styles.fold}>
+            <summary className={styles.foldSummary}>Por qué importa</summary>
+            <p className={styles.quiet}>{summary.whyItMatters}</p>
           </details>
         ) : null}
         {error && summary ? (
@@ -367,12 +377,14 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           </MemberNote>
         ) : null}
         {primary?.href ? (
-          <ButtonLink variant="primary" href={primary.href}>
+          <ButtonLink variant="primary" size="lg" block href={primary.href}>
             {primary.label}
           </ButtonLink>
         ) : primary?.action === 'resume' ? (
           <Button
             variant="primary"
+            size="lg"
+            block
             loading={resuming}
             loadingLabel="Retomando…"
             onClick={() => {
@@ -397,7 +409,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       <div className={styles.workspaceGrid}>
         <div className={styles.strategicCol}>
       {open && designedActions.length > 0 ? (
-        <section className={`mk-mx-surface mk-plans-block ${styles.weekCard}`} aria-label="Esta semana">
+        <Card padded className={styles.weekCard} aria-label="Esta semana">
           <div className={styles.weekHead}>
             <span className={styles.weekEyebrow}>
               {weekStart === currentWeekStart ? 'Esta semana' : isPastWeek ? 'Semana anterior' : 'Próxima semana'}
@@ -413,16 +425,13 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
             layoutContext={`plan-${planId}`}
             viewMode={calView}
             onViewModeChange={setCalView}
+            density="compact"
+            showLegend={false}
+            showMonthToggle={false}
           />
           </div>
-          {isFuturePreview ? (
-            <p className={styles.weekSummaryLine} role="status">
-              Puedes organizar fechas futuras, pero podrás registrar lo ocurrido cuando llegue este día.
-            </p>
-          ) : isPastWeek && calendar?.hasHistoricalPlanData === false ? (
-            <p className={styles.weekSummaryLine}>
-              No disponemos de planificación histórica para esa semana.
-            </p>
+          {isPastWeek && calendar?.hasHistoricalPlanData === false ? (
+            <p className={styles.weekSummaryLine}>Sin planificación histórica.</p>
           ) : null}
           <ul className={styles.actionList}>
             {designedActions.map((act) => {
@@ -432,6 +441,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               const doneCount = recs.filter((row) => row.status === 'DONE').length;
               const partialCount = recs.filter((row) => row.status === 'PARTIAL').length;
               const linked = actionLinks.find((link) => link.planActionId === act.id);
+              const emptyStatus = canRecordSelectedDay ? 'Sin registro' : 'Todavía no se puede registrar';
               return (
                 <li key={act.id} className={styles.actionItem}>
                   <div className={styles.actionHead}>
@@ -443,84 +453,82 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                         `${doneCount} ${doneCount === 1 ? 'realizada' : 'realizadas'}`,
                         partialCount ? `${partialCount} ${partialCount === 1 ? 'parcial' : 'parciales'}` : null,
                         linked ? `Vinculada con ${linked.lifeActivityTitle}` : null,
-                      ].filter(Boolean).join(', ')}
+                      ].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                  {dayRecs.length > 0 ? (
-                    <ul className={styles.dayRecords}>
-                      {dayRecs.map((rec) => (
-                        <li key={rec.id}>
-                          <button
-                            type="button"
-                            className={styles.sessionCard}
-                            disabled={!canRecordSelectedDay}
-                            aria-label={`${briefActionTitle(act.title)}, ${longCivilDay(rec.day)}, ${recordStatusLabel(rec.status)}`}
-                            onClick={() => {
-                              if (!canRecordSelectedDay) return;
-                              setRecordTarget({
-                                actionId: act.id,
-                                planId,
-                                title: briefActionTitle(act.title),
-                                territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                                day: rec.day,
-                                occurrenceKey: (rec as { occurrenceKey?: string }).occurrenceKey,
-                                doneWhen: act.doneWhen,
-                                currentStatus: rec.status,
-                                currentNote: rec.note,
-                                currentRevision: typeof rec.revision === 'number' ? rec.revision : null,
-                              });
-                            }}
-                          >
-                            <span className={styles.sessionState}>{recordStatusLabel(rec.status)}</span>
-                            <span>{longCivilDay(rec.day)}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className={styles.weekSummaryLine}>
-                      {canRecordSelectedDay
-                        ? `Sin registro el ${longCivilDay(selectedDate)}.`
-                        : 'Este día todavía no se puede registrar.'}
-                    </p>
-                  )}
-                  {canRecordSelectedDay && dayRecs.length < planned ? (
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        if (!recordDay) return;
-                        setRecordTarget({
-                          actionId: act.id,
-                          planId,
-                          title: briefActionTitle(act.title),
-                          territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
-                          day: recordDay,
-                          doneWhen: act.doneWhen,
-                        });
-                      }}
-                    >
-                      {selectedDate === todayIso ? 'Registrar hoy' : 'Registrar en el día seleccionado'}
-                    </Button>
-                  ) : null}
-                  <details className="mk-plans-criterion">
-                    <summary>Cómo sabrás que la has completado</summary>
-                    {act.cue ? <p className="mk-plans-body">Cuándo realizarla: {act.cue}</p> : null}
-                    <p className="mk-plans-body">{act.doneWhen}</p>
-                    {act.minimum ? <p className="mk-plans-body">Si tienes menos tiempo: {act.minimum}</p> : null}
+                  <div className={styles.actionFoot}>
+                    {dayRecs.length > 0 ? (
+                      <ul className={styles.dayRecords}>
+                        {dayRecs.map((rec) => (
+                          <li key={rec.id}>
+                            <button
+                              type="button"
+                              className={styles.statusChip}
+                              data-status={rec.status ?? 'PENDING'}
+                              disabled={!canRecordSelectedDay}
+                              aria-label={`${briefActionTitle(act.title)}, ${longCivilDay(rec.day)}, ${recordStatusLabel(rec.status)}`}
+                              onClick={() => {
+                                if (!canRecordSelectedDay) return;
+                                setRecordTarget({
+                                  actionId: act.id,
+                                  planId,
+                                  title: briefActionTitle(act.title),
+                                  territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
+                                  day: rec.day,
+                                  occurrenceKey: (rec as { occurrenceKey?: string }).occurrenceKey,
+                                  doneWhen: act.doneWhen,
+                                  currentStatus: rec.status,
+                                  currentNote: rec.note,
+                                  currentRevision: typeof rec.revision === 'number' ? rec.revision : null,
+                                });
+                              }}
+                            >
+                              {recordStatusLabel(rec.status)}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className={styles.statusChip}>{emptyStatus}</span>
+                    )}
+                    {canRecordSelectedDay && dayRecs.length < planned ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          if (!recordDay) return;
+                          setRecordTarget({
+                            actionId: act.id,
+                            planId,
+                            title: briefActionTitle(act.title),
+                            territoryLabel: summary.territory ? territoryDisplayLabel(summary.territory) : null,
+                            day: recordDay,
+                            doneWhen: act.doneWhen,
+                          });
+                        }}
+                      >
+                        Registrar
+                      </Button>
+                    ) : null}
+                  </div>
+                  <details className={styles.criterion}>
+                    <summary>
+                      <span>Criterio</span>
+                      <ChevronDown size={18} className={styles.chevron} aria-hidden="true" />
+                    </summary>
+                    {act.cue ? <p>Cuándo realizarla: {act.cue}</p> : null}
+                    <p>{act.doneWhen}</p>
+                    {act.minimum ? <p>Si tienes menos tiempo: {act.minimum}</p> : null}
                   </details>
                 </li>
               );
             })}
           </ul>
-          <ButtonLink variant="secondary" href={`/semana?planId=${planId}`}>
-            Ir a Semana
-          </ButtonLink>
-        </section>
+        </Card>
       ) : null}
 
       {!(open && designedActions.length > 0) ? (
-      <section className="mk-mx-surface mk-plans-block">
-        <h2 className="mk-plans-section-title">
+      <Card padded className={styles.panelCard}>
+        <h2 className={styles.sectionTitle}>
           {stage === 'PREPARING'
             ? 'Lo que quieres hacer'
             : stage === 'CLOSED'
@@ -528,7 +536,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               : 'Tus acciones'}
         </h2>
         {designedActions.length > 0 ? (
-          <ol className="mk-plans-actions-list">
+          <ol className={styles.actionList}>
             {designedActions.map((row) => {
               const loadBits = [
                 row.occasionsPerWeek ? `${row.occasionsPerWeek} por semana` : null,
@@ -550,47 +558,47 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                   : null;
               return (
                 <li key={row.id}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                    <p className="mk-plans-lead" style={{ margin: 0 }}>{briefActionTitle(row.title)}</p>
-                    {null}
-                  </div>
+                  <p className={styles.weekActionTitle}>{briefActionTitle(row.title)}</p>
                   {loadBits.length || linked || weekNote ? (
-                    <p className="mk-plans-meta-label">
+                    <p className={styles.weekSummaryLine}>
                       {[
                         ...loadBits,
                         linked ? `Vinculada con ${linked.lifeActivityTitle}` : null,
                         weekNote ? `Esta semana: ${weekNote}` : null,
                       ]
                         .filter(Boolean)
-                        .join(', ')}
+                        .join(' · ')}
                     </p>
                   ) : null}
-                  <details className="mk-plans-criterion">
-                    <summary>Cómo sabrás que la has completado</summary>
-                    {row.cue ? <p className="mk-plans-body">Cuándo realizarla: {row.cue}</p> : null}
-                    <p className="mk-plans-body">{row.doneWhen}</p>
-                    {row.minimum ? <p className="mk-plans-body">Si tienes menos tiempo: {row.minimum}</p> : null}
+                  <details className={styles.criterion}>
+                    <summary>
+                      <span>Criterio</span>
+                      <ChevronDown size={18} className={styles.chevron} aria-hidden="true" />
+                    </summary>
+                    {row.cue ? <p>Cuándo realizarla: {row.cue}</p> : null}
+                    <p>{row.doneWhen}</p>
+                    {row.minimum ? <p>Si tienes menos tiempo: {row.minimum}</p> : null}
                   </details>
                 </li>
               );
             })}
           </ol>
         ) : summary.actionTitle ? (
-          <p className="mk-plans-lead">{summary.actionTitle}</p>
+          <p className={styles.outcome}>{summary.actionTitle}</p>
         ) : null}
         {summary.obstacles?.length ? (
           <>
-            <p className="mk-plans-meta-label">Si algo se interpone</p>
-            {summary.obstacles.map((row) => <p key={row.obstacle} className="mk-plans-body">Si {row.obstacle}, entonces {row.response}</p>)}
+            <p className={styles.meta}>Si algo se interpone</p>
+            {summary.obstacles.map((row) => <p key={row.obstacle} className={styles.quiet}>Si {row.obstacle}, entonces {row.response}</p>)}
           </>
         ) : null}
         {summary.load ? (
-          <p className="mk-plans-body mk-plans-load">{dedicationLine(summary.load)}</p>
+          <p className={styles.quiet}>{dedicationLine(summary.load)}</p>
         ) : null}
         {showMenPrep ? (
           <Link
             href={`/planes/${planId}/preparar?territorio=mentalidad`}
-            className="mk-mx__textlink"
+            className={styles.textLink}
           >
             Preparar prioridades
           </Link>
@@ -610,18 +618,18 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               </Button>
             </div>
             {toolsOpen ? (
-              <div id={toolsPanelId} className="mk-plans-disclosure__panel">
+              <div id={toolsPanelId} className={styles.foldPanel}>
                 {summary.strategyTitle ? (
-                  <p className="mk-plans-body">{summary.strategyTitle}</p>
+                  <p className={styles.quiet}>{summary.strategyTitle}</p>
                 ) : null}
                 {summary.protectNote?.trim() ? (
-                  <p className="mk-plans-body">{summary.protectNote}</p>
+                  <p className={styles.quiet}>{summary.protectNote}</p>
                 ) : null}
               </div>
             ) : null}
           </div>
         ) : null}
-      </section>
+      </Card>
       ) : null}
 
       {/* Lo que estás aprendiendo: ONLY reflections explicitly linked to this plan or its actions */}
@@ -631,68 +639,43 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           (r) => r.linkedPlanId === planId || (r.linkedActionId && planActionIdSet.has(r.linkedActionId)),
         );
         return (
-          <section
-            aria-label="Lo que estás aprendiendo"
-            style={{
-              display: 'grid',
-              gap: '10px',
-              padding: '16px',
-              borderRadius: '16px',
-              border: '1px solid rgba(221, 184, 120, 0.24)',
-              background: 'linear-gradient(135deg, rgba(221, 184, 120, 0.08), #14161a 82%)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-              <span style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, color: '#ddb878' }}>
-                Lo que estás aprendiendo
-              </span>
-              <button
-                type="button"
-                className="mk-mx__textlink"
-                style={{ fontSize: '12.5px', background: 'none', border: 0, cursor: 'pointer' }}
-                onClick={() => setReflectionOpen(true)}
-              >
-                Escribir una reflexión
-              </button>
+          <Card padded className={styles.panelCard} aria-label="Lo que estás aprendiendo">
+            <div className={styles.sectionHead}>
+              <h2 className={styles.sectionTitle}>Lo que estás aprendiendo</h2>
+              <Button variant="ghost" onClick={() => setReflectionOpen(true)}>
+                Escribir
+              </Button>
             </div>
             {reflectionsState === 'loading' ? (
-              <p className="mk-plans-body" style={{ margin: 0 }}>Cargando reflexiones…</p>
+              <p className={styles.quiet}>Cargando reflexiones…</p>
             ) : reflectionsState === 'error' ? (
               <div>
-                <p className="mk-plans-body" style={{ margin: 0 }}>No pudimos cargar las reflexiones de este plan.</p>
+                <p className={styles.quiet}>No pudimos cargar las reflexiones de este plan.</p>
                 <Button variant="secondary" onClick={loadReflections}>Reintentar</Button>
               </div>
             ) : linkedRefs.length > 0 ? (() => {
               const sortedRefs = [...linkedRefs].sort((a, b) => b.day.localeCompare(a.day) || b.updatedAt.localeCompare(a.updatedAt));
               const [leadRef, ...restRefs] = sortedRefs;
               return (
-                <div style={{ display: 'grid', gap: '10px' }}>
-                  <div style={{ display: 'grid', gap: '4px' }}>
+                <div className={styles.reflectionStack}>
+                  <div className={styles.reflectionItem}>
                     {leadRef.note ? (
-                      <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: '17px', lineHeight: 1.45, color: '#f4f1ea' }}>
-                        «{leadRef.note}»
-                      </p>
+                      <p className={styles.reflectionNote}>«{leadRef.note}»</p>
                     ) : null}
-                    <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                      Reflexión vinculada por ti, {longCivilDay(leadRef.day)}
-                    </span>
+                    <span className={styles.quiet}>{longCivilDay(leadRef.day)}</span>
                   </div>
                   {restRefs.length > 0 ? (
                     <details className={styles.moreRefs}>
                       <summary className={styles.moreRefsSummary}>
                         {restRefs.length === 1 ? 'Ver 1 reflexión anterior' : `Ver ${restRefs.length} reflexiones anteriores`}
                       </summary>
-                      <div style={{ display: 'grid', gap: '10px', paddingTop: '8px' }}>
+                      <div className={styles.reflectionStack}>
                         {restRefs.map((ref) => (
-                          <div key={ref.id} style={{ display: 'grid', gap: '3px' }}>
+                          <div key={ref.id} className={styles.reflectionItem}>
                             {ref.note ? (
-                              <p style={{ margin: 0, fontFamily: 'var(--font-editorial, Georgia, serif)', fontSize: '15.5px', lineHeight: 1.45, color: '#f4f1ea' }}>
-                                «{ref.note}»
-                              </p>
+                              <p className={styles.reflectionNote}>«{ref.note}»</p>
                             ) : null}
-                            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                              {longCivilDay(ref.day)}
-                            </span>
+                            <span className={styles.quiet}>{longCivilDay(ref.day)}</span>
                           </div>
                         ))}
                       </div>
@@ -700,58 +683,48 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
                   ) : null}
                 </div>
               );
-            })() : (
-              <p className="mk-plans-body" style={{ margin: 0 }}>
-                Todavía no hay reflexiones vinculadas a este cambio. Cuando quieras, puedes anotar qué te ayuda o qué te cuesta.
-              </p>
-            )}
-          </section>
+            })() : null}
+          </Card>
         );
       })()}
         </div>
 
         <div className={styles.sideCol}>
-      <section className="mk-mx-surface mk-plans-block mk-plans-block--summary">
-        <h2 className="mk-plans-section-title">{exploring ? 'Lo que exploras' : 'Mi resultado'}</h2>
-        <p className="mk-plans-lead">{summary.outcome}</p>
+      <Card padded className={styles.panelCard}>
+        <h2 className={styles.sectionTitle}>{exploring ? 'Lo que exploras' : 'Mi resultado'}</h2>
+        <p className={styles.outcome}>{summary.outcome}</p>
         {summary.outcomeCriterion && summary.outcomeCriterion.trim().toLowerCase() !== summary.outcome.trim().toLowerCase() ? (
-          <p className="mk-plans-body">{exploring ? 'Quieres saber: ' : 'Lo reconocerás cuando: '}{summary.outcomeCriterion}</p>
+          <div className={styles.kvRow}>
+            <span className={styles.kvLabel}>{exploring ? 'Quieres saber' : 'Lo reconocerás cuando'}</span>
+            <span className={styles.kvValue}>{summary.outcomeCriterion}</span>
+          </div>
         ) : null}
-        {(checkLabel || summary.evidenceHint?.trim()) ? (
-          <p className="mk-plans-meta-label">
-            {[checkLabel ? `Comprobación: ${checkLabel}` : null, summary.evidenceHint?.trim() ? `Evidencia: ${summary.evidenceHint.trim()}` : null].filter(Boolean).join('. ')}
-          </p>
+        {checkLabel ? (
+          <div className={styles.kvRow}>
+            <span className={styles.kvLabel}>Comprobación</span>
+            <span className={styles.kvValue}>{checkLabel}</span>
+          </div>
         ) : null}
-        {!exploring ? (
-          <p className={styles.evidenceDistinction}>
-            {summary.stage === 'CLOSED' && summary.observedEvidence?.trim()
-              ? 'Resultado cerrado con tu evidencia registrada.'
-              : 'Pendiente de comprobar. Registrar acciones no confirma el resultado.'}
-          </p>
+        {summary.evidenceHint?.trim() ? (
+          <div className={styles.kvRow}>
+            <span className={styles.kvLabel}>Evidencia</span>
+            <span className={styles.kvValue}>{summary.evidenceHint.trim()}</span>
+          </div>
+        ) : null}
+        {summary.stage === 'CLOSED' && summary.observedEvidence?.trim() ? (
+          <p className={styles.quiet}>Resultado cerrado.</p>
         ) : null}
         {canEditOutcome && !editorOpen ? (
-          contractIncomplete ? (
-            <div className={styles.inlineAction}>
-              <Button
-                variant="secondary"
-                block
-                onClick={() => openOutcomeEditor(onlyEvidencePending ? 'evidence' : 'general')}
-              >
-                Definir cómo reconoceré mi avance
-              </Button>
-            </div>
-          ) : (
-            <div className={styles.inlineAction}>
-              <Button
-                variant="ghost"
-                onClick={() => openOutcomeEditor('general')}
-              >
-                Editar resultado
-              </Button>
-            </div>
-          )
+          <button
+            type="button"
+            className={styles.listRow}
+            onClick={() => openOutcomeEditor(contractIncomplete ? (onlyEvidencePending ? 'evidence' : 'general') : 'general')}
+          >
+            <span>{contractIncomplete ? 'Definir cómo reconoceré mi avance' : 'Editar resultado'}</span>
+            <RowChevron />
+          </button>
         ) : null}
-      </section>
+      </Card>
 
       {canEditOutcome ? (
         <PlanOutcomeContractEditor
@@ -771,7 +744,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
       ) : null}
 
       {summary.origin ? (
-        <section className={`mk-mx-surface mk-plans-block ${styles.originCard}`} aria-label="De dónde nació este cambio">
+        <Card padded className={`${styles.panelCard} ${styles.originCard}`} aria-label="De dónde nació este cambio">
           <span className={styles.originEyebrow}>De dónde nació este cambio</span>
           {summary.origin.kind === 'IKIGAI_SESSION' ? (
             <p className={styles.originQuote}>Diseñado desde tu exploración de IKIGAI.</p>
@@ -803,61 +776,62 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
               </p>
             )}
           </details>
-        </section>
-      ) : hasDirectionStatement ? (
-        <details className="mk-plans-fold mk-mx-surface">
-          <summary className="mk-plans-fold__summary">Tu dirección al crear el plan</summary>
-          <div className="mk-plans-fold__panel">
-            <p className="mk-plans-body">{summary.directionAtCreation?.statement}</p>
+        </Card>
+      ) : null}
+
+      <Card className={styles.listCard}>
+      {hasDirectionStatement ? (
+        <details className={styles.listFold}>
+          <summary className={styles.listRow}>
+            <span>Tu dirección al crear el plan</span>
+            <RowChevron />
+          </summary>
+          <div className={styles.foldPanel}>
+            <p className={styles.quiet}>{summary.directionAtCreation?.statement}</p>
             {summary.linkKind ? (
-              <p className="mk-plans-meta-label">{LINK_LABELS[summary.linkKind] ?? summary.linkKind}</p>
+              <p className={styles.meta}>{LINK_LABELS[summary.linkKind] ?? summary.linkKind}</p>
             ) : null}
-            <Link href="/proposito" className="mk-plans-action-row mk-plans-action-row--link">
+            <Link href="/proposito" className={styles.actionRow}>
               <span>Revisar dirección</span>
               <RowChevron />
             </Link>
           </div>
         </details>
       ) : (
-        <div className="mk-plans-direction-row">
-          <div className="mk-plans-direction-row__text">
-            <p className="mk-plans-section-title mk-plans-section-title--inline">Tu dirección</p>
-            <p className="mk-plans-meta-label">Opcional</p>
-          </div>
-          <Link href="/proposito" className="mk-mx__textlink">
-            Añadir dirección
-          </Link>
-        </div>
+        <Link href="/proposito" className={styles.listRow}>
+          <span>Tu dirección</span>
+          <span className={styles.rowAction}>Añadir dirección</span>
+        </Link>
       )}
 
       {showManage ? (
-      <details className="mk-plans-fold mk-mx-surface" open={paused || closed}>
-        <summary className="mk-plans-fold__summary">{manageTitle}</summary>
-        <div className="mk-plans-fold__panel">
-        {summary.reviewAt && !closed ? (
-          <p className="mk-plans-meta-label">Próxima revisión del plan: {civilDayLabel(reviewCivilDay(summary.reviewAt) ?? '') || reviewCivilDay(summary.reviewAt)}</p>
-        ) : null}
+      <details className={styles.listFold} open={paused || closed}>
+        <summary className={styles.listRow}>
+          <span>{manageTitle}</span>
+          <RowChevron />
+        </summary>
+        <div className={styles.foldPanel}>
         {summary.observedEvidence ? (
           <>
-            <p className="mk-plans-meta-label">Evidencia registrada</p>
-            <p className="mk-plans-body">{summary.observedEvidence}</p>
+            <p className={styles.meta}>Evidencia registrada</p>
+            <p className={styles.quiet}>{summary.observedEvidence}</p>
           </>
         ) : null}
         {summary.learningNote ? (
           <>
-            <p className="mk-plans-meta-label">Aprendizaje</p>
-            <p className="mk-plans-body">{summary.learningNote}</p>
+            <p className={styles.meta}>Aprendizaje</p>
+            <p className={styles.quiet}>{summary.learningNote}</p>
           </>
         ) : null}
-        {closed ? <p className="mk-plans-body">Este plan está cerrado. El historial conserva lo que registraste.</p> : null}
-        {paused ? <p className="mk-plans-body">El plan está en pausa y sigue así hasta que lo retomes.</p> : null}
+        {closed ? <p className={styles.quiet}>Este plan está cerrado. El historial conserva lo que registraste.</p> : null}
+        {paused ? <p className={styles.quiet}>El plan está en pausa y sigue así hasta que lo retomes.</p> : null}
 
         {closed || open ? (
-        <div className="mk-plans-actions">
+        <div className={styles.actionRows}>
           {closed ? (
             <Link
               href={summary.territory ? `/disenar?territorio=${summary.territory}` : '/disenar'}
-              className="mk-plans-action-row mk-plans-action-row--link"
+              className={styles.actionRow}
             >
               <span>Elegir otro cambio</span>
               <RowChevron />
@@ -865,18 +839,18 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           ) : null}
           {open ? (
             <>
-              <Link href={`/semana/revision?planId=${planId}`} className="mk-plans-action-row mk-plans-action-row--link">
+              <Link href={`/semana/revision?planId=${planId}`} className={styles.actionRow}>
                 <span>Ajustar en la revisión semanal</span>
                 <RowChevron />
               </Link>
               {showLogro ? (
-                <Link href={`/planes/${planId}/logro`} className="mk-plans-action-row mk-plans-action-row--link">
+                <Link href={`/planes/${planId}/logro`} className={styles.actionRow}>
                   <span>Registrar un logro</span>
                   <RowChevron />
                 </Link>
               ) : null}
               {active ? (
-                <Link href={`/planes/${planId}/mantener`} className="mk-plans-action-row mk-plans-action-row--link">
+                <Link href={`/planes/${planId}/mantener`} className={styles.actionRow}>
                   <span>Pasar a mantenimiento</span>
                   <RowChevron />
                 </Link>
@@ -886,7 +860,7 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         </div>
         ) : null}
         {open || paused ? (
-          <div className={styles.pauseRow} style={{ display: 'grid', gap: '8px' }}>
+          <div className={styles.pauseRow}>
             {open ? (
               <Button
                 ref={pauseTriggerRef}
@@ -909,6 +883,17 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
         </div>
       </details>
       ) : null}
+
+        {!closed ? (
+          <PlanLifeBridge
+            planId={summary.id}
+            territory={summary.territory}
+            actions={designedActions}
+            designedWeeklyMinutes={summary.load?.weeklyMinutes ?? null}
+            onLinksChanged={setActionLinks}
+          />
+        ) : null}
+      </Card>
 
       <BottomSheet
         open={pauseOpen}
@@ -1019,15 +1004,6 @@ export function PlanDetailScreen({ planId }: { planId: string }) {
           {message ? <p className="mk-m-error" role="alert">{message}</p> : null}
         </div>
       </BottomSheet>
-        {!closed ? (
-          <PlanLifeBridge
-            planId={summary.id}
-            territory={summary.territory}
-            actions={designedActions}
-            designedWeeklyMinutes={summary.load?.weeklyMinutes ?? null}
-            onLinksChanged={setActionLinks}
-          />
-        ) : null}
         </div>
       </div>
 

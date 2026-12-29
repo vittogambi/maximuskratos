@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { freezeRouteFrame, SettledRouteFrame } from '@/components/app-shell/SettledRouteFrame';
+import { scrollRouteTop } from '@/lib/scroll-route-top';
+import { useEffect, useLayoutEffect, useState, useTransition, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { AppIcon } from '@/components/app-icon';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
@@ -50,6 +52,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   const { status, user, logout: sessionLogout } = useAuthSession();
   const [loggingOut, setLoggingOut] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [navPending, startNavTransition] = useTransition();
 
   useLayoutEffect(() => {
     if (status === 'guest') {
@@ -66,9 +69,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMoreOpen(false);
+    scrollRouteTop();
   }, [pathname]);
 
-  const ready = status === 'authenticated' && isAdminRole(user?.role);
+  const ready = status === 'loading' || (status === 'authenticated' && isAdminRole(user?.role));
   const isSuper = isSuperAdminRole(user?.role);
   const email = user?.email ?? '';
   const superNav = isSuper ? SUPER_ADMIN_NAV : [];
@@ -90,9 +94,20 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     }
   }
 
+  function navigateAdmin(href: string) {
+    if (pathname === href) return;
+    freezeRouteFrame();
+    startNavTransition(() => router.push(href));
+  }
+
   function guardClick(href: string, event: { preventDefault: () => void }) {
     if (pathname === href) return;
-    if (!tryNavigate(href)) event.preventDefault();
+    if (!tryNavigate(href)) {
+      event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    navigateAdmin(href);
   }
 
   if (status === 'guest') return null;
@@ -212,7 +227,9 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         </header>
 
         <main key={user?.id ?? 'admin'} className={`admin-main ${styles.main}`}>
-          {children}
+          <SettledRouteFrame locationKey={pathname} pending={navPending}>
+            {children}
+          </SettledRouteFrame>
         </main>
 
         <nav className={styles.tabbar} aria-label="Navegación administrativa móvil">

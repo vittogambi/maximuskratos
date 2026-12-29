@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import type { ReactNode } from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryScreen } from '@/features/memory/MemoryScreen';
 import { buildMemoryTimeline } from '@/features/memory/memory-events';
 import type { MemberIntelligenceView, MemoryView } from '@/lib/journey-api';
@@ -19,6 +19,10 @@ vi.mock('next/link', () => ({
 }));
 
 vi.mock('@/lib/auth/auth-storage', () => ({ getAccessToken: () => 'token-test' }));
+
+vi.mock('@/features/auth/auth-session-provider', () => ({
+  useAuthSession: () => ({ user: { id: 'u1' }, loading: false }),
+}));
 
 vi.mock('@/lib/journey-api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/journey-api')>('@/lib/journey-api');
@@ -84,6 +88,23 @@ const sample = (): MemoryView => ({
 });
 
 describe('MemoryScreen', () => {
+  beforeEach(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+  });
+
   afterEach(() => {
     cleanup();
     fetchMemoryMock.mockReset();
@@ -91,22 +112,20 @@ describe('MemoryScreen', () => {
   });
 
   it('renders direction history without revision prefix', async () => {
-    searchParamsRef.current = new URLSearchParams('vista=evolucion');
     fetchMemoryMock.mockResolvedValue(sample());
     render(<MemoryScreen />);
     expect(await screen.findByText(/Cuidar mi energía/)).toBeTruthy();
     expect(screen.queryByText(/v2:/)).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Dirección en el tiempo' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Mi historia' })).toBeTruthy();
   });
 
-  it('lists only closed plans in cerrados section', async () => {
+  it('lists closed plans in the journal and open plans apart', async () => {
     fetchMemoryMock.mockResolvedValue(sample());
     render(<MemoryScreen />);
-    const closed = await screen.findByRole('heading', { name: 'Planes cerrados' });
-    const section = closed.closest('section');
-    expect(section).toBeTruthy();
-    expect(within(section as HTMLElement).getByText('Plan cerrado')).toBeTruthy();
-    expect(within(section as HTMLElement).queryByText('Plan activo')).toBeNull();
+    expect(await screen.findByText('Plan cerrado')).toBeTruthy();
+    expect(screen.getByText('Plan cerrado con logro')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cambios en marcha' })).toBeTruthy();
+    expect(screen.getByText('Plan activo')).toBeTruthy();
   });
 
   it('shows one empty panel when there is no saved evidence', async () => {
@@ -148,11 +167,10 @@ describe('MemoryScreen', () => {
     expect(screen.getAllByText(/Una promesa pequeña/).length).toBeGreaterThan(0);
   });
 
-  it('shows learning block when closed plan has note', async () => {
+  it('shows the closed-plan learning note in the journal', async () => {
     fetchMemoryMock.mockResolvedValue(sample());
     render(<MemoryScreen />);
-    await screen.findByText('Necesito cerrar pantallas antes');
-    expect(screen.getByRole('heading', { name: 'Lo que aprendiste' })).toBeTruthy();
+    expect(await screen.findByText('Necesito cerrar pantallas antes')).toBeTruthy();
   });
 
   it('includes territoryCuts and closed plans without achievedAt in timeline', () => {
@@ -209,7 +227,7 @@ describe('MemoryScreen', () => {
         { id: 's1', source: 'FOUNDATION_CONFIRMED', capturedAt: '2026-12-01T12:00:00.000Z', activityCount: 3, describedMinutes: 600 },
       ] as unknown as import('@/lib/life/life-records-api').RoutineSnapshotDto[],
     });
-    expect(one[0]?.hrefLabel).toBe('Consultar rutina');
+    expect(one[0]?.hrefLabel).toBe('Ver rutina actual');
 
     const two = buildMemoryTimeline({
       memory: emptyMem,

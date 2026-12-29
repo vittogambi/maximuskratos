@@ -304,11 +304,11 @@ test.describe('MK V11.8.1 — Focused Closure & Acceptance Gate', () => {
     await page.getByRole('button', { name: 'Activar mi plan' }).click();
     await expect(page.getByRole('heading', { name: /tu plan está en marcha/i })).toBeVisible({ timeout: 15_000 });
 
-    // Open Inicio (/panel) -> verify true plan-wide count: "5 sesiones previstas esta semana · 2 acciones" + BOTH actions visible
+    // Open Inicio (/panel) -> verify true plan-wide count: "5 sesiones programadas esta semana · 2 acciones" + BOTH actions visible
     await page.goto(`${WEB}/panel`, { waitUntil: 'networkidle' });
     const summary = page.getByTestId('home-plan-week-summary');
     await expect(summary).toBeVisible({ timeout: 15_000 });
-    await expect(summary).toContainText('5 sesiones previstas esta semana · 2 acciones');
+    await expect(summary).toContainText('5 sesiones programadas esta semana · 2 acciones');
     await expect(page.getByText('Revisar mi agenda').first()).toBeVisible();
     await expect(page.getByText('Preparar mi semana').first()).toBeVisible();
 

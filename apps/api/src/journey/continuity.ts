@@ -379,7 +379,7 @@ export function detectContinuityCandidates(facts: ContinuityFacts): ContinuitySi
         rule: 'reviewProposal:NO_RECORDS',
         because: 'Llegó la revisión y no hay anotaciones. Eso no es un fracaso: puedes anotar qué pasó o mantener el plan.',
         refs: [`plan:${focusPlan.id}`, `week:${facts.weekStart}`],
-        missing: [{ key: 'records', question: '¿Qué ocurrió con lo que tenías previsto?' }],
+        missing: [{ key: 'records', question: '¿Qué ocurrió con lo que tenías programado?' }],
         alternatives: ['Anotar qué pasó', 'Mantener el plan'],
         requiresDecision: true,
         dismissible: true,
@@ -826,8 +826,8 @@ export function detectContinuityCandidates(facts: ContinuityFacts): ContinuitySi
       expiresWhen: 'Al descartarla, posponerla o guardar un corte nuevo.',
       expiresDigest: `reeval:${facts.reevaluation.lastCutOn}`,
       actions: [
-        { label: 'Revisar un ámbito', href: '/perfil/reevaluar', kind: 'primary' },
-        { label: 'Ver el perfil', href: '/perfil', kind: 'secondary' },
+        { label: 'Revisar un ámbito', href: '/reevaluar', kind: 'primary' },
+        { label: 'Ir a Mi vida', href: '/explorar', kind: 'secondary' },
       ],
       writes: [],
     });
@@ -922,7 +922,7 @@ export function extractPendingDomainEvents(
     events.push({
       id: `evt:action-today:${plan.id}:${facts.today}`,
       kind: 'SCHEDULED_ACTION_TODAY',
-      title: 'Acción prevista hoy',
+      title: 'Acción programada hoy',
       dueAt: facts.today,
       dueTime: plan.scheduledTodayTime ?? null,
       href: '/semana',
@@ -975,7 +975,7 @@ export function extractPendingDomainEvents(
       title: 'Puedes revisar un ámbito',
       dueAt: facts.today,
       dueTime: null,
-      href: '/perfil/reevaluar',
+      href: '/reevaluar',
       expiresDigest: `reeval:${facts.reevaluation.lastCutOn}`,
     });
   }

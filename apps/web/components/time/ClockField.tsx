@@ -11,12 +11,14 @@ export function ClockField({
   label,
   value,
   onChange,
+  appearance = 'default',
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  appearance?: 'default' | 'field';
 }) {
-  return <CompactClock label={label} value={value} onChange={onChange} />;
+  return <CompactClock label={label} value={value} onChange={onChange} appearance={appearance} />;
 }
 
 export function DayPresets({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {

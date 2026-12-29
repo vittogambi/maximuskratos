@@ -40,7 +40,7 @@ function StatusBadge({ status }: { status: string }) {
   }
   if (status === 'SKIPPED') {
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#c59a81', fontSize: 12, fontWeight: 600 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--mk-status-skipped, #d46565)', fontSize: 12, fontWeight: 600 }}>
         <X size={14} aria-hidden="true" />
         No realizada
       </span>
@@ -48,7 +48,7 @@ function StatusBadge({ status }: { status: string }) {
   }
   if (status === 'NOT_APPLICABLE') {
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#a5a8b0', fontSize: 12, fontWeight: 600 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--mk-status-na, #8aa4b8)', fontSize: 12, fontWeight: 600 }}>
         <Minus size={14} aria-hidden="true" />
         No correspondía
       </span>

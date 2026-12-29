@@ -7,11 +7,11 @@ export const DIRECTION_STATUS: Record<DirectionMode, { label: string; help: stri
     help: 'La escribiste como tu propósito. Puedes cambiarla cuando quieras.',
   },
   EXPLORE: {
-    label: 'Provisional',
+    label: 'Idea en construcción',
     help: 'Es una idea que estás probando. Puede cambiar a medida que aprendas.',
   },
   UNKNOWN: {
-    label: 'En exploración',
+    label: 'Todavía no lo sé',
     help: 'Salió de una exploración. No es una conclusión sobre quién eres.',
   },
 };
@@ -55,6 +55,15 @@ export const CROSS_VALUATION = [
 
 export function crossValuationLabel(value: string | null): string {
   return CROSS_VALUATION.find((row) => row.value === value)?.label ?? 'Sin valorar';
+}
+
+export function savedDateShortLabel(iso: string): string {
+  const civilMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  const date = civilMatch
+    ? new Date(Number(civilMatch[1]), Number(civilMatch[2]) - 1, Number(civilMatch[3]))
+    : new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 
 export function savedDateLabel(iso: string): string {

@@ -1,11 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
-import { apiDiagnosticStart } from '@/lib/api';
+import { apiDiagnosticStart, apiDiagnosticState } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { routeDiagnosticFromState, settleModuleOutro } from '@/lib/diagnostic-continue';
+import { QuestionnaireLoad } from './QuestionnaireLoad';
+import read from './QuestionnaireRead.module.css';
 
 /**
  * Entry point: starts or resumes the diagnostic session and redirects
@@ -14,6 +16,7 @@ import { routeDiagnosticFromState, settleModuleOutro } from '@/lib/diagnostic-co
 export function DiagnosticEntry() {
   const router = useRouter();
   const { status } = useAuthSession();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === 'guest') {
@@ -32,22 +35,23 @@ export function DiagnosticEntry() {
 
     let cancelled = false;
 
-    const general = new URLSearchParams(window.location.search).get('alcance') === 'general';
+    const params = new URLSearchParams(window.location.search);
+    const general = params.get('alcance') === 'general';
+    const moduleSlug = params.get('modulo')?.trim() || null;
     apiDiagnosticStart(token, { general })
       .then(async (state) => {
         if (cancelled) return;
-        let settled = state;
-        try {
-          settled = await settleModuleOutro(token, state);
-        } catch {
-          settled = state;
+        let settled = await settleModuleOutro(token, state, { personalDepthOnly: general });
+        if (cancelled) return;
+        if (general && moduleSlug) {
+          settled = await apiDiagnosticState(token, { module: moduleSlug });
         }
         if (cancelled) return;
         routeDiagnosticFromState(settled, router, 'replace');
       })
       .catch(() => {
         if (cancelled) return;
-        router.replace('/diagnostico/bienvenida');
+        setError('No pudimos abrir el cuestionario. Inténtalo nuevamente.');
       });
 
     return () => {
@@ -56,17 +60,8 @@ export function DiagnosticEntry() {
   }, [status, router]);
 
   return (
-    <main
-      style={{
-        display: 'flex',
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <div className="auth-loading">
-        <span className="auth-spinner" aria-hidden />
-      </div>
+    <main>
+      {error ? <p className={read.error} role="alert">{error}</p> : <QuestionnaireLoad />}
     </main>
   );
 }

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Ajustar organización', robots: { in
 
 export default function SemanaAjustarPage() {
   return (
-    <Suspense fallback={<p className="mk-m-muted">Cargando…</p>}>
+    <Suspense fallback={<p className="mk-m-muted" aria-busy="true" data-route-loading="1">Cargando…</p>}>
       <ConfirmedWeekAdjustScreen />
     </Suspense>
   );

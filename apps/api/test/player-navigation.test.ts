@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readQuestionContext } from '../src/diagnostic/question-capture';
-import { buildAuditClose, previousModuleSlug, questionNavMeta } from '../src/diagnostic/player-navigation';
+import { buildAuditClose, passProgressFor, previousModuleSlug, questionNavMeta } from '../src/diagnostic/player-navigation';
 import { AUDIT_IDS } from '../src/instrumentos/score';
 
 describe('player navigation helpers', () => {
@@ -13,6 +13,19 @@ describe('player navigation helpers', () => {
     expect(previousModuleSlug(progress, 'e-aud-s1')).toBeNull();
     expect(previousModuleSlug(progress, 'e-aud-s2')).toBe('e-aud-s1');
     expect(previousModuleSlug(progress, 'e-aud-s3')).toBe('e-aud-s2');
+  });
+
+  it('keeps one pass denominator across intro, question and module close', () => {
+    const trail = [
+      { id: 'a', moduleSlug: 'e-aud-s3' },
+      { id: 'b', moduleSlug: 'f-rad-002-s2' },
+      { id: 'c', moduleSlug: 'f-rad-002-s2' },
+      { id: 'd', moduleSlug: 'f-rad-002-s2' },
+    ];
+    expect(passProgressFor(trail, { moduleSlug: 'f-rad-002-s2' })).toEqual({ index: 1, count: 4 });
+    expect(passProgressFor(trail, { questionId: 'b' })).toEqual({ index: 2, count: 4 });
+    expect(passProgressFor(trail, { questionId: 'd' })).toEqual({ index: 4, count: 4 });
+    expect(passProgressFor(trail, { moduleSlug: 'f-rad-002-s2', throughModule: true })).toEqual({ index: 4, count: 4 });
   });
 
   it('marks the first question of each module', () => {

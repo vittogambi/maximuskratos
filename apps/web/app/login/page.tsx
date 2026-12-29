@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { FormEvent, Suspense, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { AuthFooterLink, AuthShell } from '@/features/auth/auth-shell';
@@ -17,17 +17,15 @@ import { setAccessToken } from '@/lib/auth/auth-storage';
 
 function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const next = searchParams.get('next');
   const { refresh, user } = useAuthSession();
   const submitted = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const status = useRequireGuest({ enabled: !loading && !submitted.current });
+  const status = useRequireGuest({ enabled: !loading && !submitted.current, ignoreNext: true });
 
-  const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : '/register';
+  const registerHref = '/register';
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,7 +37,7 @@ function LoginForm() {
       invalidateFoundationAccessCache();
       setAccessToken(data.accessToken);
       const [me] = await Promise.all([apiMe(data.accessToken), refresh({ force: true })]);
-      const target = await resolvePostAuthPath(me, next, data.accessToken);
+      const target = await resolvePostAuthPath(me, null, data.accessToken);
       router.replace(target);
       return;
     } catch (err) {
@@ -53,7 +51,7 @@ function LoginForm() {
 
   if (status === 'authenticated' && user && !loading && !submitted.current) {
     return (
-      <AuthShell atmosphere="login" title="Iniciar sesión" description="Continúa donde lo dejaste.">
+      <AuthShell atmosphere="login" title="Iniciar sesión" description="Entra a Inicio.">
         <div className="auth-loading" style={{ minHeight: 160 }}>
           <span className="auth-spinner" aria-hidden />
           <p>Entrando…</p>
@@ -67,7 +65,7 @@ function LoginForm() {
       showNav
       atmosphere="login"
       title="Iniciar sesión"
-      description="Continúa donde lo dejaste."
+      description="Entra a Inicio."
       footer={
         <AuthFooterLink
           text="¿Tienes una invitación?"

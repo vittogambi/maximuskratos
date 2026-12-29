@@ -9,6 +9,7 @@ export type { ButtonProps, ButtonLinkProps, ButtonVariant } from './Button';
 export { ActionMenu } from './ActionMenu';
 export type { ActionMenuItem } from './ActionMenu';
 export { BottomSheet } from './BottomSheet';
+export { SelectionList, SelectionRow } from './SelectionRow';
 export { Card, cardClassName } from './Card';
 export type { CardProps } from './Card';
 export { ChoiceGroup, ChoiceOption, ChoiceToggle, ChoiceSummary } from './ChoiceControl';

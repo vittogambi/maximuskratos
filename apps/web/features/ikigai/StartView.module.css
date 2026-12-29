@@ -1,0 +1,380 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.25rem;
+  animation: ik-in 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    animation: none;
+  }
+}
+
+.loading,
+.statusOk {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.statusOk {
+  color: var(--color-text);
+}
+
+.errorBox {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-error);
+}
+
+/* Primera exploración */
+.welcomeTitle {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.65rem, 5vw, 2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  color: var(--color-text);
+}
+
+.welcomeLead {
+  margin: 0.35rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.heroRings {
+  margin: 0.35rem auto 0;
+  width: min(100%, 17.5rem);
+}
+
+.legend {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.legendItem {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.legendDot {
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  margin-top: 0.35rem;
+}
+
+.dotPasion {
+  background: #9a6bcf;
+}
+.dotCapacidad {
+  background: #c00100;
+}
+.dotNecesidad {
+  background: var(--mk-gold);
+}
+.dotValor {
+  background: #5a9e82;
+}
+
+.privacy {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+/* Recurrentes */
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.layout:not(.layoutWithHistory) {
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .layoutWithHistory {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem 2rem;
+    align-items: start;
+    max-width: 42rem;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
+
+.recurrentHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.recurrentTitle {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.65rem, 5vw, 2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  color: var(--color-text);
+}
+
+.recurrentLead {
+  margin: 0.35rem 0 0;
+  grid-column: 1 / -1;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.compactRings {
+  align-self: start;
+}
+
+.primaryCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.historyCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.sessionCard {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius-panel);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--mk-surface);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mk-gold);
+}
+
+.stageName {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.synthesis {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.15rem, 3.5vw, 1.35rem);
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--color-text);
+}
+
+.progressLine {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.circleTrack {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 8.5rem;
+}
+
+.circleSeg {
+  flex: 1;
+  height: 3px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+.circleSegOn {
+  background: color-mix(in srgb, var(--color-text) 42%, transparent);
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.storageNote {
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, var(--color-text));
+}
+
+.cardCta {
+  margin-top: 0.2rem;
+}
+
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.25rem 0;
+  border: none;
+  background: none;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mk-gold);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.secondaryAction:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.secondaryAction:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.historyTitle {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.historyRow {
+  display: block;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--mk-elevated);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 160ms ease, opacity 160ms ease;
+}
+
+.historyRow:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .historyRow {
+    transition: none;
+  }
+}
+
+.historyRowHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.historyState {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mk-gold);
+}
+
+.historyDate {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.historyBody {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
+.historyBodyEditorial {
+  font-family: var(--font-editorial);
+  font-size: 1rem;
+}
+
+.historyHint {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.showAll {
+  align-self: flex-start;
+}
+
+.claimCard {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius-panel);
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: var(--mk-surface);
+}
+
+.claimLead {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.claimActions {
+  display: grid;
+  gap: 0.55rem;
+}
+
+@media (min-width: 480px) {
+  .claimActions {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -117,7 +117,7 @@ describe('StartDashboard compositions', () => {
     fetchDashboardMock.mockResolvedValue(dashboard({ matrix: fourTerritories }));
     render(<StartDashboard />);
     expect(await screen.findByRole('link', { name: /Organizar mi semana/ })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Conoce Maximus Kratos' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Conoce Maximus Kratos' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Tus ámbitos' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Crear plan de/ })).toBeNull();
     expect(screen.queryByText(/Semana del/)).toBeNull();

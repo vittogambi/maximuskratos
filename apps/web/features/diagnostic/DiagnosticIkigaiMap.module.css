@@ -2,11 +2,172 @@
   display: none;
 }
 
+.map {
+  width: min(100%, 420px);
+  margin: 0 auto 16px;
+}
+
+.view {
+  overflow: visible;
+  scrollbar-width: none;
+}
+
+.zoomed .view {
+  overflow: auto;
+  aspect-ratio: 1;
+}
+
+.view::-webkit-scrollbar {
+  display: none;
+}
+
+.stage {
+  min-width: 0;
+}
+
+.map :global(.ik-map) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: auto;
+  margin: 0 auto;
+  background: transparent;
+}
+
+.map :global(.ik-map__plane) {
+  fill: transparent;
+}
+
+.map :global(.ik-map__fills) {
+  pointer-events: none;
+}
+
+.map :global(.ik-map__fill) {
+  fill-opacity: 0.9;
+  pointer-events: none;
+}
+
+.map :global(.ik-map__shade) {
+  fill: var(--mk-canvas);
+  fill-opacity: 0.22;
+  stroke: none;
+  pointer-events: none;
+}
+
+.map :global(.ik-map__shade.is-center) {
+  fill-opacity: 0.42;
+}
+
+.map :global(.ik-map__glow) {
+  fill: var(--color-action);
+  fill-opacity: 0.18;
+  stroke: var(--color-action);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.map :global(.ik-map__glow-fill) {
+  fill: var(--color-text);
+  fill-opacity: 0.22;
+  stroke: none;
+  pointer-events: none;
+}
+
+.map :global(.ik-map__glow-line) {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.map :global(.ik-map__stroke) {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 92%, transparent);
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.map :global(.ik-map__stroke.is-unclear) {
+  stroke-dasharray: 7 6;
+}
+
+.map :global(.ik-map__spot-hit) {
+  fill: transparent;
+}
+
+.map :global(.ik-map__label) {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+
+.map :global(.ik-map__count) {
+  fill: var(--color-text-secondary);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.map :global(.ik-map__cross) {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+
+.map :global(.ik-map.is-journey .ik-map__fill) {
+  transition: fill-opacity 600ms var(--mk-ease-out);
+}
+
+.map :global(.ik-map.is-journey .ik-map__fill.is-ahead) {
+  fill-opacity: 0.16;
+}
+
+.map :global(.ik-map.is-journey .ik-map__fill.is-done) {
+  fill-opacity: 0.55;
+}
+
+.map :global(.ik-map.is-journey .ik-map__fill.is-focus) {
+  fill-opacity: 1;
+}
+
+.map :global(.ik-map.is-journey .ik-map__stroke) {
+  stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
+  transition: stroke 400ms ease;
+}
+
+.map :global(.ik-map.is-journey .ik-map__stroke.is-focus) {
+  stroke: var(--color-text);
+  stroke-width: 2.4;
+}
+
+.map :global(.ik-map__reveal .ik-map__cross) {
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.12em;
+}
+
+.map :global(.ik-map__reveal .ik-map__cross.is-center) {
+  font-size: 20px;
+  letter-spacing: 0.18em;
+  fill: var(--mk-gold);
+}
+
 @media (max-width: 767px) {
   .zoom {
     display: flex;
     justify-content: center;
     gap: 8px;
     margin: 0 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map :global(.ik-map.is-journey .ik-map__fill),
+  .map :global(.ik-map.is-journey .ik-map__stroke) {
+    transition: none;
   }
 }

@@ -26,7 +26,8 @@ Fuente productiva de motion para el shell de miembros (`apps/web/styles/human-ma
 | Táctil inmediata | `Button`, `ButtonLink`, `Card interactive` | `transform: scale(0.96)` (botones) o `scale(0.985)` (tarjetas) en `100 ms var(--mk-ease-out)` en `:active`. |
 | Confirmación real | `ProgressRing` (`stroke-dashoffset`), aparición de `Toast` con `Deshacer` | `180–320 ms var(--mk-ease-out)`, solo tras respuesta confirmada del servidor cuando modifica persistencia. |
 | Superpuestos | `BottomSheet`, menú `Más`, `ActionMenu` | `240 ms var(--mk-ease-drawer)` con `overscroll-behavior: contain`, soporte Escape y retorno de foco. |
-| Navegación de miembros | Cambio de ruta en `AppShell` | El menú cambia en `0 ms`. La pantalla anterior permanece hasta que la sección nueva está lista. El contenido entra en `160 ms` con opacidad y `translateY(6px)`. El esqueleto de carga no se anima. Las tarjetas no vuelven a revelarse encima de esa entrada. El destino pendiente se distingue en la navegación. Con `prefers-reduced-motion` la entrada es inmediata. |
+| Navegación de miembros y admin | Cambio de ruta en `AppShell` / `AdminShell` | El chrome (barra superior y pestañas) permanece estable desde el primer pintado. El contenido de la sección no se muestra hasta estar listo. En la primera carga entra una sola vez en ~240 ms de opacidad. En cambios posteriores se congela la pantalla actual, opaca, hasta que el destino está listo y entonces se sustituye. Si la carga supera ~900 ms, se muestra el estado de carga del destino. Las tarjetas no hacen reveal propio dentro del shell. El scroll de la ruta anterior se conserva durante la espera y pasa arriba al revelar el destino. |
+| Paso a paso | Fundación (`DirectionalStage`), Diseñar | Solo opacidad breve (~120 ms). **Sin** `translate` en el contenedor del paso: debajo vive `actionDock` con `position: fixed` en móvil y un ancestro con `transform` rompe el anclaje al viewport. |
 
 ## Reglas obligatorias
 
@@ -34,4 +35,5 @@ Fuente productiva de motion para el shell de miembros (`apps/web/styles/human-ma
 - Encapsular todo `:hover` en `@media (hover: hover) and (pointer: fine)` para evitar *sticky hover* táctil.
 - Respetar `prefers-reduced-motion: reduce` anulando desplazamientos, escalados y transiciones de arco sin perder estado ni foco.
 - No simular háptica inexistente en iOS Safari ni ocultar latencia de red con animaciones falsas.
-- No retrasar la lectura con fundidos largos de pantalla completa ni con una duración mínima de carga. La entrada de sección no supera `160 ms` y el contenido se puede usar durante esa entrada. El movimiento del menú queda en el control que cambió.
+- No retrasar la lectura con fundidos largos de pantalla completa ni con una duración mínima de carga. La entrada de sección del shell usa ~240 ms solo en opacidad; el contenido se puede usar durante ese fundido. El movimiento del menú queda en el control que cambió.
+- El cambio de modo en un `SegmentedControl` es inmediato. Las filas de `SelectionList` no se animan ni se escalan al desplazar la lista.

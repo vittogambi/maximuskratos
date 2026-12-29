@@ -6,6 +6,7 @@ import { ResultView } from '@/features/ikigai/result-view';
 import { IkigaiShell, trackStops } from '@/features/ikigai/shell';
 import { Button } from '@/components/ui/Button';
 import { getAccessToken } from '@/lib/auth/auth-storage';
+import { ikigaiExitHref } from '@/lib/ikigai-ui/nav';
 import {
   IkigaiApiError,
   ikigaiApi,
@@ -105,15 +106,15 @@ export function ResultPage({ sessionId }: { sessionId: string }) {
     }
   }
 
-  const exitHref = typeof window !== 'undefined' && getAccessToken() ? '/proposito' : '/ikigai/empezar';
+  const exitHref = typeof window !== 'undefined' ? ikigaiExitHref() : '/ikigai';
 
   if (accessDenied) {
     return (
       <IkigaiShell
         moment="Síntesis"
-        onExit={() => router.push('/ikigai/empezar')}
+        onExit={() => router.push(ikigaiExitHref())}
         actions={
-          <Button variant="primary" size="lg" block onClick={() => router.push('/ikigai/empezar')}>
+          <Button variant="primary" size="lg" block onClick={() => router.push(ikigaiExitHref())}>
             Volver a mis exploraciones
           </Button>
         }

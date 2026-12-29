@@ -53,7 +53,7 @@ export function readProfile(input: {
       next: {
         action: 'START',
         label: 'Explorar un ámbito',
-        href: '/diagnostico',
+        href: '/explorar',
         reason: 'Puedes empezar por aquí. Organizar la semana no exige este cuestionario.',
       },
     };
@@ -79,7 +79,7 @@ export function readProfile(input: {
       next: {
         action: 'OPEN_REEVALUATION',
         label: 'Revisar un ámbito',
-        href: '/perfil/reevaluar',
+        href: '/reevaluar',
         reason: 'Puedes actualizar un solo ámbito. No hace falta repetir toda la exploración.',
       },
     };
@@ -92,7 +92,7 @@ export function readProfile(input: {
       next: {
         action: 'SAVE_GLOBAL_CUT',
         label: 'Guardar registro de evolución',
-        href: '/perfil',
+        href: '/explorar',
         reason: 'Este registro abarca la lectura global. No mide un solo ámbito.',
       },
     };
@@ -108,13 +108,13 @@ export function readProfile(input: {
       ? {
           action: 'CONTINUE',
           label: 'Continuar la exploración',
-          href: '/diagnostico',
+          href: '/explorar',
           reason: 'Puedes seguir por donde quedaste, o usar la semana sin completar esto.',
         }
       : {
           action: 'START',
           label: 'Explorar un ámbito cuando quieras',
-          href: '/diagnostico',
+          href: '/explorar',
           reason: 'Puedes explorar cuando quieras.',
         },
   };

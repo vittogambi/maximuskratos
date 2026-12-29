@@ -19,7 +19,9 @@ import { ChevronLeft } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { TextAreaField, TextField } from '@/components/ui/Field';
+import { cn } from '@/lib/utils/cn';
 import styles from './Direction.module.css';
+import expStyles from './DirectionExplorationWizard.module.css';
 import { DirectionUnknownWelcome } from './DirectionUnknownWelcome';
 
 type Learning = ExplorationView['learning'];
@@ -152,8 +154,8 @@ function SynthesisStep({
   }
 
   return (
-    <section className="mk-dir-exp__panel" aria-labelledby="dir-exp-shared-title">
-      <h2 id="dir-exp-shared-title" className="mk-dir-exp__question">Lo que compartiste</h2>
+    <section className={cn('mk-dir-exp__panel', expStyles.panel)} aria-labelledby="dir-exp-shared-title">
+      <h2 id="dir-exp-shared-title" className={expStyles.question}>Lo que compartiste</h2>
       {sharedRows.length ? (
         <ul className="mk-dir-exp__supports">
           {sharedRows.map((row) => (
@@ -252,9 +254,9 @@ function SynthesisStep({
         />
       ) : null}
 
-      <div className="mk-dir-exp__actions">
+      <div className={cn('mk-dir-exp__actions', expStyles.actions)}>
         {phrase.trim() ? (
-          <Button variant="primary" disabled={busy} onClick={() => onSaveCard(true)}>
+          <Button variant="primary" size="lg" block disabled={busy} onClick={() => onSaveCard(true)}>
             Guardar como dirección en exploración
           </Button>
         ) : null}
@@ -325,8 +327,8 @@ function TrialStep({
 
   if (!recognized && !doubt) {
     return (
-      <section className="mk-dir-exp__panel" aria-labelledby="dir-exp-trial-empty">
-        <h2 id="dir-exp-trial-empty" className="mk-dir-exp__question">Todavía no hay una prueba que proponer</h2>
+      <section className={cn('mk-dir-exp__panel', expStyles.panel)} aria-labelledby="dir-exp-trial-empty">
+        <h2 id="dir-exp-trial-empty" className={expStyles.question}>Todavía no hay una prueba que proponer</h2>
         <p className="mk-plans-body">
           Para proponerte una prueba hace falta algo que hayas reconocido como importante. Puedes volver al paso anterior o guardar tu exploración tal como está.
         </p>
@@ -339,14 +341,14 @@ function TrialStep({
   }
 
   return (
-    <section className="mk-dir-exp__panel" aria-label="Qué quieres comprender">
-      <div className="mk-dir-exp__finish-block">
-        <h3 className="mk-dir-exp__finish-label">Lo que reconociste como importante</h3>
+    <section className={cn('mk-dir-exp__panel', expStyles.panel)} aria-label="Qué quieres comprender">
+      <div className={expStyles.finishBlock}>
+        <h3 className={expStyles.finishLabel}>Lo que reconociste como importante</h3>
         <p className="mk-plans-body">{recognized || doubt}</p>
       </div>
       {!accepted ? (
         <>
-          <h2 className="mk-dir-exp__question">¿Qué te gustaría descubrir al darle un poco de espacio?</h2>
+          <h2 className={expStyles.question}>¿Qué te gustaría descubrir al darle un poco de espacio?</h2>
           {doubt ? (
             <>
               <p className="mk-plans-body">{doubt}</p>
@@ -510,29 +512,29 @@ function SavedExploration({
         ? 'Dijiste que no ves la conexión que pusimos lado a lado. No quedó guardada como tuya.'
         : null;
   return (
-    <section className="mk-dir-exp__panel mk-dir-exp__finish" aria-label="Resumen de tu exploración">
-      <h2 className="mk-dir-welcome__title">Tu exploración</h2>
-      <p className="mk-dir-welcome__lead">
+    <section className={cn('mk-dir-exp__finish', expStyles.panel, expStyles.finishPanel)} aria-label="Resumen de tu exploración">
+      <h2 className={expStyles.question}>Tu exploración</h2>
+      <p className={expStyles.lead}>
         Esto es lo que quedó guardado. Puedes llevarlo a Diseñar, ajustarlo o explorar otra duda.
       </p>
 
       {answered.length > 0 ? (
-        <div className="mk-dir-exp__finish-block">
-          <h3 className="mk-dir-exp__finish-label">Lo que respondiste</h3>
-          <ul className="mk-dir-exp__finish-list">
+        <div className={expStyles.finishBlock}>
+          <h3 className={expStyles.finishLabel}>Lo que respondiste</h3>
+          <ul className={expStyles.finishList}>
             {answered.map((line) => (
-              <li key={line} className="mk-plans-body">{line}</li>
+              <li key={line} className={expStyles.finishQuote}>{line}</li>
             ))}
           </ul>
         </div>
       ) : null}
 
-      {recognitionLine ? <p className="mk-plans-body">{recognitionLine}</p> : null}
+      {recognitionLine ? <p className={expStyles.lead}>{recognitionLine}</p> : null}
 
       {directionLine ? (
-        <div className="mk-dir-exp__finish-block">
-          <h3 className="mk-dir-exp__finish-label">{draft.directionPublished ? 'La dirección que guardaste' : 'Una frase que escribiste'}</h3>
-          <p className="mk-plans-body">{directionLine}</p>
+        <div className={expStyles.finishBlock}>
+          <h3 className={expStyles.finishLabel}>{draft.directionPublished ? 'La dirección que guardaste' : 'Una frase que escribiste'}</h3>
+          <p className={expStyles.finishQuote}>{directionLine}</p>
           <p className="mk-m-field-help">
             {draft.directionPublished
               ? 'Quedó como dirección en exploración, no como una etiqueta definitiva sobre quién eres.'
@@ -540,25 +542,25 @@ function SavedExploration({
           </p>
         </div>
       ) : (
-        <div className="mk-dir-exp__finish-block">
-          <h3 className="mk-dir-exp__finish-label">Tu dirección</h3>
-          <p className="mk-plans-body">Todavía no escribiste una dirección en palabras. No hace falta para seguir.</p>
+        <div className={expStyles.finishBlock}>
+          <h3 className={expStyles.finishLabel}>Tu dirección</h3>
+          <p className={expStyles.lead}>Todavía no escribiste una dirección en palabras. No hace falta para seguir.</p>
         </div>
       )}
 
       {draft.questionAccepted || draft.openDoubt ? (
-        <div className="mk-dir-exp__finish-block">
-          <h3 className="mk-dir-exp__finish-label">Lo que aún quieres explorar</h3>
-          <p className="mk-plans-body">{draft.questionAccepted || draft.openDoubt}</p>
+        <div className={expStyles.finishBlock}>
+          <h3 className={expStyles.finishLabel}>Lo que aún quieres explorar</h3>
+          <p className={expStyles.finishQuote}>{draft.questionAccepted || draft.openDoubt}</p>
         </div>
       ) : null}
 
       {tried ? (
-        <div className="mk-dir-exp__finish-block">
-          <h3 className="mk-dir-exp__finish-label">La prueba que aceptaste</h3>
-          <p className="mk-plans-body">{draft.trialAccepted || draft.trialWhat}</p>
-          <h3 className="mk-dir-exp__finish-label">Qué observarás</h3>
-          <p className="mk-plans-body">{draft.observeAccepted || draft.trialObserve}</p>
+        <div className={expStyles.finishBlock}>
+          <h3 className={expStyles.finishLabel}>La prueba que aceptaste</h3>
+          <p className={expStyles.finishQuote}>{draft.trialAccepted || draft.trialWhat}</p>
+          <h3 className={expStyles.finishLabel}>Qué observarás</h3>
+          <p className={expStyles.finishQuote}>{draft.observeAccepted || draft.trialObserve}</p>
           {draft.returnWhen ? <p className="mk-m-field-help">Vuelves a mirarlo: {draft.returnWhen}</p> : null}
           <p className="mk-m-label mk-dir-exp__followup-label" id="dir-exp-followup">¿Cómo te fue?</p>
           <div className="mk-dir-exp__followup" role="group" aria-labelledby="dir-exp-followup">
@@ -588,8 +590,8 @@ function SavedExploration({
       ) : (
         <p className="mk-m-field-help">Guardaste la exploración sin una prueba.</p>
       )}
-      <div className="mk-dir-exp__actions">
-        <Button variant="primary" disabled={busy} onClick={onDesign}>Llevar a Diseñar</Button>
+      <div className={cn('mk-dir-exp__actions', expStyles.actions)}>
+        <Button variant="primary" size="lg" block disabled={busy} onClick={onDesign}>Llevar a Diseñar</Button>
         {directionLine && !draft.directionPublished ? (
           <Button disabled={busy} onClick={onDirection}>Guardar como dirección en exploración</Button>
         ) : null}
@@ -612,6 +614,7 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
   const [exitOpen, setExitOpen] = useState(false);
   const draftRef = useRef<DirectionExplorationDraft | null>(null);
   const skipIntroStarted = useRef(false);
+  const [autoStarting, setAutoStarting] = useState(false);
 
   const load = useCallback(() => {
     const token = getAccessToken();
@@ -702,10 +705,11 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
   }
 
   useEffect(() => {
-    if (!skipIntro || !draft || draft.step !== 'intro' || busy || skipIntroStarted.current) return;
+    if (!skipIntro || !draft || draft.step !== 'intro' || skipIntroStarted.current) return;
     skipIntroStarted.current = true;
-    void startExploring();
-  }, [skipIntro, draft, busy]);
+    setAutoStarting(true);
+    void startExploring().finally(() => setAutoStarting(false));
+  }, [skipIntro, draft]);
 
   function requestExit() {
     const current = draftRef.current;
@@ -779,8 +783,8 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
   const total = progressTotal(hasSources);
 
   return (
-    <div className="mk-m-page mk-dir-exp">
-      <header className="mk-dir-exp__header">
+    <div className={`mk-m-page mk-dir-exp ${expStyles.shell}`}>
+      <header className={`mk-dir-exp__header ${expStyles.header}`}>
         {step !== 'intro' ? (
           <div className={styles.back}>
             <Button variant="ghost" onClick={requestExit}>
@@ -790,40 +794,44 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
           </div>
         ) : null}
         {step === 'intro' ? (
-          <h1 className="mk-m-title">Tu dirección</h1>
+          <h1 className={expStyles.wizardTitle}>Tu dirección</h1>
         ) : step === 'done' ? (
           <p className="mk-m-eyebrow">Exploración guiada</p>
         ) : (
           <>
             <p className="mk-m-eyebrow">Exploración guiada</p>
-            <p className="mk-dir-exp__progress" aria-live="polite">
-              Paso {progress} de {total}: <span className="mk-dir-exp__progress-step">{STEP_LABELS[step]}</span>
+            <p className={expStyles.progressMeta} aria-live="polite">
+              Paso {progress} de {total}:{' '}
+              <span className={expStyles.progressStep}>{STEP_LABELS[step]}</span>
             </p>
-            <div className="mk-dir-exp__bar" aria-hidden>
-              <span style={{ width: `${Math.round((progress / total) * 100)}%` }} />
+            <div className={expStyles.progressBar} aria-hidden>
+              <span
+                className={expStyles.progressFill}
+                style={{ width: `${Math.round((progress / total) * 100)}%` }}
+              />
             </div>
           </>
         )}
       </header>
 
-      {step === 'intro' && !skipIntro ? (
-        <DirectionUnknownWelcome
-          variant="wizard"
-          busy={busy}
-          onPrimary={() => void startExploring()}
-          onSecondary={requestExit}
-        />
-      ) : null}
-
-      {step === 'intro' && skipIntro ? (
-        <div className="mk-dir-exp__panel" aria-busy="true">
-          <p className="mk-m-muted">Preparando la exploración…</p>
-        </div>
+      {step === 'intro' ? (
+        skipIntro && autoStarting ? (
+          <div className={expStyles.boot} aria-busy="true">
+            <p className="mk-m-muted">Preparando la exploración…</p>
+          </div>
+        ) : (
+          <DirectionUnknownWelcome
+            variant="wizard"
+            busy={busy}
+            onPrimary={() => void startExploring()}
+            onSecondary={requestExit}
+          />
+        )
       ) : null}
 
       {step === 'sources' ? (
-        <section className="mk-dir-exp__panel">
-          <h2 className="mk-dir-exp__question">¿Sigue representándote?</h2>
+        <section className={cn('mk-dir-exp__panel', expStyles.panel)}>
+          <h2 className={expStyles.question}>¿Sigue representándote?</h2>
           <p className="mk-m-field-help">
             Vienen de respuestas que ya guardaste. Para cada una, elige si la usas, la ajustas o la dejas fuera.
           </p>
@@ -884,10 +892,15 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       ) : null}
 
       {step === 'experience' ? (
-        <section className="mk-dir-exp__panel mk-dir-exp__step">
-          <h2 className="mk-dir-exp__question">{experiencePrompt.title}</h2>
-          <p className="mk-m-field-help">{experiencePrompt.help}</p>
+        <section className={cn(expStyles.panel, expStyles.stepPanel)} aria-labelledby="dir-exp-experience-title">
+          <div className={expStyles.promptBlock}>
+            <h2 id="dir-exp-experience-title" className={expStyles.question}>
+              {experiencePrompt.title}
+            </h2>
+            <p className={expStyles.lead}>{experiencePrompt.help}</p>
+          </div>
           <TextAreaField
+            className={expStyles.compose}
             label={experiencePrompt.title}
             hideLabel
             rows={4}
@@ -895,12 +908,19 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
             placeholder={experiencePrompt.placeholder}
             onChange={(e) => patchDraft({ experience: e.target.value })}
           />
-          <div className="mk-dir-exp__alt">
-            <p className="mk-m-field-help" id="dir-exp-alt-label">¿No te viene ningún momento? Prueba con otra pregunta:</p>
-            <div className="mk-dir-exp__chips" role="group" aria-labelledby="dir-exp-alt-label">
+          <div className={expStyles.altCard}>
+            <p className={expStyles.altLabel} id="dir-exp-alt-label">
+              ¿No te viene ningún momento? Prueba con otra pregunta
+            </p>
+            <div className={expStyles.segments} role="group" aria-labelledby="dir-exp-alt-label">
               {(['keep', 'miss', 'improve'] as const).map((kind) => (
                 <Button
                   key={kind}
+                  className={
+                    draft.altEntry === kind
+                      ? `${expStyles.segment} ${expStyles.segmentActive}`
+                      : expStyles.segment
+                  }
                   aria-pressed={draft.altEntry === kind}
                   onClick={() => {
                     if (draft.altEntry === kind) return;
@@ -916,16 +936,17 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       ) : null}
 
       {step === 'important' ? (
-        <section className="mk-dir-exp__panel">
+        <section className={cn('mk-dir-exp__panel', expStyles.panel)}>
           {draft.experience?.trim() ? (
             <p className="mk-dir-exp__recall">
               <span className="mk-dir-exp__recall-label">Lo que escribiste</span>
               {draft.experience}
             </p>
           ) : null}
-          <h2 className="mk-dir-exp__question">¿Qué hizo que ese momento fuera importante para ti?</h2>
-          <p className="mk-m-field-help">Identifica qué valoraste, no lo que “deberías” sentir.</p>
+          <h2 className={expStyles.question}>¿Qué hizo que ese momento fuera importante para ti?</h2>
+          <p className={expStyles.lead}>Identifica qué valoraste, no lo que “deberías” sentir.</p>
           <TextAreaField
+            className={expStyles.writeField}
             label="¿Qué hizo que ese momento fuera importante para ti?"
             hideLabel
             rows={3}
@@ -944,17 +965,18 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       ) : null}
 
       {step === 'contribution' ? (
-        <section className="mk-dir-exp__panel">
+        <section className={cn('mk-dir-exp__panel', expStyles.panel)}>
           {draft.experience?.trim() ? (
             <p className="mk-dir-exp__recall">
               <span className="mk-dir-exp__recall-label">Lo que escribiste</span>
               {draft.experience}
             </p>
           ) : null}
-          <h2 className="mk-dir-exp__question">
+          <h2 className={expStyles.question}>
             ¿Qué te gustaría aportar, cuidar o hacer posible para otras personas o tu entorno?
           </h2>
           <TextAreaField
+            className={expStyles.writeField}
             label="¿Qué te gustaría aportar, cuidar o hacer posible para otras personas o tu entorno?"
             hideLabel
             rows={3}
@@ -966,8 +988,8 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       ) : null}
 
       {step === 'connection' ? (
-        <section className="mk-dir-exp__panel">
-          <h2 className="mk-dir-exp__question">
+        <section className={cn('mk-dir-exp__panel', expStyles.panel)}>
+          <h2 className={expStyles.question}>
             ¿Qué relación encuentras entre lo que viviste y lo que te gustaría aportar?
           </h2>
           {synthesis?.pair ? (
@@ -986,6 +1008,7 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
           )}
           <TextAreaField
             id="dir-exp-connection"
+            className={expStyles.writeField}
             label={<>Si ves una relación, escríbela con tus palabras <span className={styles.optional}>Opcional</span></>}
             rows={3}
             value={draft.connection ?? ''}
@@ -1037,28 +1060,40 @@ export function DirectionExplorationWizard({ onExit, onSavedDirection, skipIntro
       ) : null}
 
       {error ? <p className="mk-m-error" role="alert">{error}</p> : null}
-      {savedNotice ? <p className="mk-m-success" role="status">{savedNotice}</p> : null}
 
       {step !== 'intro' && step !== 'synthesis' && step !== 'trial' && step !== 'done' ? (
-        <div className={styles.nav} role="navigation" aria-label="Pasos de la exploración">
-          {!busy && !canAdvance(step, draftRef.current ?? draft, sources) && BLOCKED_HINT[step] ? (
-            <p id="dir-exp-continue-hint" className={styles.navHint}>{BLOCKED_HINT[step]}</p>
-          ) : null}
-          <Button disabled={busy} onClick={() => void goBack()}>
-            Anterior
-          </Button>
-          <Button
-            variant="primary"
-            className={styles.navNext}
-            loading={busy}
-            loadingLabel="Guardando…"
-            disabled={!canAdvance(step, draftRef.current ?? draft, sources)}
-            aria-describedby={!busy && !canAdvance(step, draftRef.current ?? draft, sources) && BLOCKED_HINT[step] ? 'dir-exp-continue-hint' : undefined}
-            onClick={() => void goNext()}
-          >
-            Continuar
-          </Button>
+        <div className={expStyles.foot}>
+          <div className={expStyles.savedRow} aria-live="polite">
+            {savedNotice ? (
+              <p className={expStyles.savedPill} role="status">{savedNotice}</p>
+            ) : null}
+          </div>
+          <div className={styles.nav} role="navigation" aria-label="Pasos de la exploración">
+            {!busy && !canAdvance(step, draftRef.current ?? draft, sources) && BLOCKED_HINT[step] ? (
+              <p id="dir-exp-continue-hint" className={styles.navHint}>{BLOCKED_HINT[step]}</p>
+            ) : null}
+            <Button disabled={busy} onClick={() => void goBack()}>
+              Anterior
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              className={styles.navNext}
+              loading={busy}
+              loadingLabel="Guardando…"
+              disabled={!canAdvance(step, draftRef.current ?? draft, sources)}
+              aria-describedby={!busy && !canAdvance(step, draftRef.current ?? draft, sources) && BLOCKED_HINT[step] ? 'dir-exp-continue-hint' : undefined}
+              onClick={() => void goNext()}
+            >
+              Continuar
+            </Button>
+          </div>
         </div>
+      ) : null}
+
+      {step === 'synthesis' || step === 'trial' || step === 'done' ? (
+        savedNotice ? <p className="mk-m-success" role="status">{savedNotice}</p> : null
       ) : null}
 
       <BottomSheet

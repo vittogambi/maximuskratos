@@ -1,6 +1,7 @@
 'use client';
 
 import type { AreaSectionDto } from '@/lib/api';
+import styles from './AreaSectionsRail.module.css';
 
 type Props = {
   sections: AreaSectionDto[];
@@ -10,7 +11,7 @@ export function AreaSectionsRail({ sections }: Props) {
   if (!sections.length) return null;
   const current = sections.find((section) => section.current);
   return (
-    <details className="dk-area-sections">
+    <details className={styles.rail}>
       <summary>
         {current ? `${current.titleEs}: ${current.answered} de ${current.total} preguntas` : 'Avance por sección'}
       </summary>

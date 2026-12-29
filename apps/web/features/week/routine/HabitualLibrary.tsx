@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Moon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { ScheduleLine, TemplateActivity, TemplateResponse } from '@/lib/life/life-types';
@@ -10,6 +10,7 @@ import { formatMinutes, WEEK_MINUTES, type TimeReport } from '@/lib/life/time';
 import { lineHeadline } from '@/lib/life/present';
 import { presentNameByRaw } from '@/lib/life/experience-model';
 import { HabitualWeek } from '@/features/week/routine/HabitualWeek';
+import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
 import styles from './HabitualLibrary.module.css';
 
 function compactDays(days: number[]): string {
@@ -57,23 +58,66 @@ function activitySummaryText(row: TemplateActivity): string {
 export function HabitualLibrary({
   template,
   report,
-  datedTabLabel,
+  datedTabLabel = 'Calendario',
+  focusActivityId = null,
+  onFocusActivityDone,
   onSelectDated,
   onEdit,
   onAdd,
+  onHelp,
+  chromeExternal = false,
 }: {
   template: TemplateResponse;
   report: TimeReport;
-  datedTabLabel: string;
-  onSelectDated: () => void;
+  datedTabLabel?: string;
+  focusActivityId?: string | null;
+  onFocusActivityDone?: () => void;
+  onSelectDated?: () => void;
   onEdit: (activityId: string) => void;
   onAdd: () => void;
+  onHelp?: () => void;
+  /** Tabs y título viven en el shell de Semana (SemanaScopeBar). */
+  chromeExternal?: boolean;
 }) {
   const [showSchedulePreview, setShowSchedulePreview] = useState(false);
 
   const live = template.activities.filter((row) => !row.archivedAt);
   const incorporated = live.filter((row) => row.policy?.incorporation === 'INCORPORATED');
   const wishes = live.filter((row) => row.policy?.incorporation === 'ASPIRATIONAL');
+
+  useEffect(() => {
+    if (!focusActivityId) return;
+    let cancelled = false;
+    let pulseTimer: number | undefined;
+    let attempt = 0;
+    const id = CSS.escape(focusActivityId);
+
+    const tryFocus = () => {
+      if (cancelled) return;
+      const el = document.querySelector<HTMLElement>(`[data-activity-id="${id}"]`);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.classList.add(styles.focusPulse);
+        pulseTimer = window.setTimeout(() => {
+          el.classList.remove(styles.focusPulse);
+          onFocusActivityDone?.();
+        }, 2200);
+        return;
+      }
+      attempt += 1;
+      if (attempt < 15) {
+        window.setTimeout(tryFocus, 80);
+      } else {
+        onFocusActivityDone?.();
+      }
+    };
+
+    tryFocus();
+    return () => {
+      cancelled = true;
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+    };
+  }, [focusActivityId, incorporated.length, wishes.length, onFocusActivityDone]);
   const rest = incorporated.find((row) => row.catalogKey === 'sleep' || row.policy?.typeKey === 'sleep') ?? null;
   const others = incorporated.filter((row) => row.id !== rest?.id);
 
@@ -89,24 +133,39 @@ export function HabitualLibrary({
   const restClockLines = restLines.filter((l): l is Extract<ScheduleLine, { kind: 'CLOCK' }> => l.kind === 'CLOCK');
 
   return (
-    <section className={styles.wrap} aria-label="Biblioteca de rutina habitual" data-testid="habitual-library">
-      <header className={styles.header}>
-        <div className={styles.titleRow}>
-          <div>
-            <h1 className={styles.title}>Rutina habitual</h1>
-            <p className={styles.sub}>Lo que se repite cada semana.</p>
+    <section
+      className={`${styles.wrap} ${chromeExternal ? styles.wrapEmbedded : ''}`}
+      aria-label="Biblioteca de rutina habitual"
+      data-testid="habitual-library"
+    >
+      {chromeExternal ? (
+        <header className={styles.embeddedHead}>
+          <h1 className={weekLiveStyles.title}>Rutina habitual</h1>
+          {onHelp ? (
+            <Button variant="ghost" onClick={onHelp}>
+              Ayuda
+            </Button>
+          ) : null}
+        </header>
+      ) : (
+        <header className={styles.header}>
+          <div className={styles.titleRow}>
+            <div>
+              <h1 className={styles.title}>Rutina habitual</h1>
+              <p className={styles.sub}>Lo que se repite cada semana.</p>
+            </div>
           </div>
-        </div>
 
-        <div className={styles.scopeBar} role="tablist" aria-label="Alcance">
-          <button type="button" role="tab" aria-selected={false} onClick={onSelectDated}>
-            {datedTabLabel}
-          </button>
-          <button type="button" role="tab" aria-selected={true}>
-            Rutina habitual
-          </button>
-        </div>
-      </header>
+          <div className={styles.scopeBar} role="tablist" aria-label="Alcance">
+            <button type="button" role="tab" aria-selected={false} onClick={() => onSelectDated?.()}>
+              {datedTabLabel}
+            </button>
+            <button type="button" role="tab" aria-selected={true}>
+              Rutina habitual
+            </button>
+          </div>
+        </header>
+      )}
 
       <div className={styles.summaryCard} data-testid="habitual-summary-card">
         <p className={styles.summaryHint}>Horas con horario fijo, sin contar dos veces el mismo minuto</p>
@@ -244,6 +303,7 @@ export function HabitualLibrary({
                 key={row.id}
                 type="button"
                 className={styles.rowCard}
+                data-activity-id={row.id}
                 onClick={() => onEdit(row.id)}
               >
                 <span

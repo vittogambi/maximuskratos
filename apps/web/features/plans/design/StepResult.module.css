@@ -11,23 +11,111 @@
 
 .changeKicker.changeKicker.changeKicker {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 650;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary, #c6bdad);
+  color: var(--mk-gold);
 }
 
 .changeText.changeText.changeText {
   margin: 0;
-  font-size: 16px;
-  font-weight: 500;
+  font-family: var(--font-editorial, "Noto Serif", serif);
+  font-size: 1.2rem;
+  font-weight: 400;
   line-height: 1.4;
-  color: var(--color-text, #f4f0e8);
-  overflow-wrap: anywhere;
+  color: var(--mk-editorial-ink, var(--color-text));
+  overflow-wrap: break-word;
+}
+
+.step {
+  display: grid;
+  gap: 1.35rem;
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.mode {
+  align-items: flex-start;
+  min-height: 88px;
+  padding: 1rem 0.95rem;
+}
+
+.horizon {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.horizonLabel {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.horizonGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.horizonBtn,
+.horizonOn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control, 12px);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.horizonBtn {
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--mk-surface);
+  color: var(--color-text);
+}
+
+.horizonOn {
+  border: 1px solid color-mix(in srgb, var(--mk-gold) 52%, transparent);
+  background: color-mix(in srgb, var(--mk-gold) 14%, var(--mk-surface));
+  color: var(--color-text);
+}
+
+.horizonBtn:focus-visible,
+.horizonOn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 .footReserve {
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   scroll-margin-bottom: 24px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .horizonBtn:hover {
+    background: var(--mk-elevated);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .horizonBtn,
+  .horizonOn,
+  .mode {
+    transition: none;
+  }
 }

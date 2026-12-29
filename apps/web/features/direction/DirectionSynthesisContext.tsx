@@ -124,15 +124,10 @@ export function DirectionSynthesisContext({
           const used = Boolean(appliedKeys[key]);
           return (
             <li key={key} className={`${styles.card} ${used ? styles.cardActive : ''}`}>
-              <p className={styles.sourceTag}>Desde mi hoja de propósito</p>
+              <p className={styles.sourceTag}>{piece.label}</p>
               <p className={styles.quote}>«{piece.meaning}»</p>
               <div className={styles.foot}>
-                <span className={styles.origin}>
-                  {piece.label} ·{' '}
-                  <Link href="/proposito/hoja" className={styles.originLink}>
-                    Consultar
-                  </Link>
-                </span>
+                <span className={styles.origin}>Reflexión guardada</span>
                 <button
                   type="button"
                   className={styles.useBtn}

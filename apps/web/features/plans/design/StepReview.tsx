@@ -32,6 +32,7 @@ import {
   weeksLabel,
 } from '@/lib/plan-design';
 import styles from './StepReview.module.css';
+import chrome from './DesignStepChrome.module.css';
 
 type Props = { design: DesignView; onGo: (step: number) => void; onReload: () => void };
 
@@ -168,7 +169,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
   if (active) {
     return (
       <section className="mk-ds-proposal" aria-live="polite" data-testid="plan-activated-view">
-        <h2 className="mk-ds-question">Tu plan está en marcha</h2>
+        <h2 className={`mk-ds-question ${chrome.question}`}>Tu plan está en marcha</h2>
         {confirmedNext ? (
           <p>
             Tu próxima acción: <strong>{confirmedNext.title}</strong>, {confirmedNext.label}.
@@ -257,7 +258,7 @@ export function StepReview({ design, onGo, onReload }: Props) {
               <Button variant="ghost" aria-label="Editar el resultado" onClick={() => onGo(2)}>Editar</Button>
             </div>
             <p className={styles.bodyText}>{result.soughtOutcome}</p>
-            {result.criterion ? <p className={styles.mutedText}>Cómo lo comprobarás: {result.criterion}</p> : null}
+            {result.criterion ? <p className={styles.mutedText}>{result.criterion}</p> : null}
           </section>
         ) : null}
 
@@ -284,9 +285,11 @@ export function StepReview({ design, onGo, onReload }: Props) {
                       ) : null}
                     </div>
                     <span className={styles.mutedText}>
-                      {row.cue ? `${scheduleLabel(row.schedule)}. ${row.cue}` : scheduleLabel(row.schedule)}
+                      {row.cue
+                        ? `${scheduleLabel(row.schedule)} · ${row.cue}`
+                        : scheduleLabel(row.schedule)}
                     </span>
-                    {row.doneWhen ? <span className={styles.mutedText}>Hecha cuando: {row.doneWhen}</span> : null}
+                    {row.doneWhen ? <span className={styles.doneWhen}>{row.doneWhen}</span> : null}
                     {row.contentTags.length ? (
                       <span className={styles.mutedText}>{row.contentTags.map((tag) => MARK_LABELS[tag]).join(', ')}</span>
                     ) : null}
@@ -401,9 +404,9 @@ export function StepReview({ design, onGo, onReload }: Props) {
           </Button>
         }
       >
-        <div style={{ display: 'grid', gap: 14 }}>
+        <div className={styles.planner}>
           {design.actions.length > 1 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="tablist" aria-label="Acciones del plan">
+            <div className={styles.plannerTabs} role="tablist" aria-label="Acciones del plan">
               {design.actions.map((act) => {
                 const isSelected = activePlannerAction?.key === act.key;
                 return (

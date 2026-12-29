@@ -117,7 +117,7 @@ describe('Human Mastery primitives & widgets', () => {
     expect(cadence).toHaveLength(7);
     expect(cadence?.[0]).toEqual({ day: '2026-11-23', short: 'Lu', state: 'done', isToday: false, label: 'Lunes 23: hecha' });
     expect(cadence?.[2]).toEqual({ day: '2026-11-25', short: 'Mi', state: 'today', isToday: true, label: 'Miércoles 25: hoy' });
-    expect(cadence?.[5]).toEqual({ day: '2026-11-28', short: 'Sá', state: 'rest', isToday: false, label: 'Sábado 28: sin acciones previstas' });
+    expect(cadence?.[5]).toEqual({ day: '2026-11-28', short: 'Sá', state: 'rest', isToday: false, label: 'Sábado 28: sin acciones programadas' });
   });
 
   it('DiagnosticCoverageWidget renders honest coverage and suppresses bar/ring without a denominator', () => {
@@ -179,7 +179,7 @@ describe('Human Mastery primitives & widgets', () => {
         hasOpenFlexible
         compactWidth
         quietDay={{
-          summary: 'Sin acciones previstas hoy.',
+          summary: 'Sin acciones programadas hoy.',
           primaryHref: '/semana',
           primaryLabel: 'Ver semana',
           secondaryHref: '/planes/p-1',
@@ -188,7 +188,7 @@ describe('Human Mastery primitives & widgets', () => {
       />,
     );
     expect(screen.getByText('1 de 1 programadas realizadas; queda una acción flexible disponible esta semana.')).toBeTruthy();
-    expect(screen.getByText('Sin acciones previstas hoy.')).toBeTruthy();
+    expect(screen.getByText('Sin acciones programadas hoy.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ver semana' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ver plan' })).toBeTruthy();
   });

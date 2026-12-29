@@ -106,10 +106,161 @@
 
 .hint {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--color-text-secondary, #c6bdad);
-  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+.entry {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.block {
+  display: grid;
+  gap: 1.35rem;
+  min-width: 0;
+}
+
+.quietTitle {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.question {
+  margin: 0.15rem 0 0.35rem;
+  max-width: 22ch;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.7rem, 6vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--mk-editorial-ink);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.note,
+.caption {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.caption {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-error);
+}
+
+.territoryGroup {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.territoryOption {
+  align-items: flex-start;
+  min-height: 88px;
+  padding: 1rem 0.95rem;
+  box-shadow: var(--mk-elev-1);
+}
+
+.territoryOption > span:first-child {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.territoryIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.territoryOption > span:nth-child(2) {
+  gap: 0.35rem;
+  padding-top: 0.1rem;
+}
+
+.territoryOption > span:nth-child(2) > span:first-child {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+.territoryOption > span:nth-child(2) > span:nth-child(2) {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.foot {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.entryPage:global(.mk-ds.mk-ds--native.mk-ds--entry) {
+  gap: 1.15rem;
+}
+
+.entryPage:global(.mk-ds.mk-ds--native.mk-ds--entry) .entryHead h1 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  line-height: 1.3;
+}
+
+@media (min-width: 768px) {
+  .territoryGroup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .territoryOption {
+    min-height: 132px;
+    padding: 1.2rem 1.15rem;
+  }
+
+  .question {
+    max-width: 24ch;
+    margin-bottom: 0.5rem;
+  }
+
+  .foot {
+    max-width: 20rem;
+  }
+
+  .entryPage:global(.mk-ds.mk-ds--native.mk-ds--entry) .entryHead h1 {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .territoryOption {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -156,9 +307,15 @@
   cursor: pointer;
 }
 
-.provenanceDismiss:hover {
-  color: var(--color-text, #f4f0e8);
-  background: color-mix(in srgb, var(--color-text, #f4f0e8) 6%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .provenanceDismiss:hover {
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  }
+
+  .provenanceLink:hover {
+    color: var(--color-focus);
+  }
 }
 
 .provenanceDismiss:focus-visible {
@@ -196,6 +353,3 @@
   white-space: nowrap;
 }
 
-.provenanceLink:hover {
-  text-decoration: underline;
-}

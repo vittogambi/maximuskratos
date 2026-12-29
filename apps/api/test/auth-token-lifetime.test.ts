@@ -34,8 +34,8 @@ function serviceWith(prisma: unknown): AuthService {
   );
 }
 
-describe('access tokens expire and refresh rows do not age out by date', () => {
-  it('signs an access token for 15 minutes and stores a refresh row that does not age out', async () => {
+describe('access tokens stay valid and refresh rows do not age out by date', () => {
+  it('signs an access token without expiry and stores a refresh row that does not age out', async () => {
     const passwordHash = await bcrypt.hash('secret', 4);
     let storedExpiresAt: Date | null = null;
     let cookieMaxAge: number | undefined;
@@ -67,9 +67,7 @@ describe('access tokens expire and refresh rows do not age out by date', () => {
       res as never,
     );
     const exp = (new JwtService({}).decode(body.accessToken) as { exp?: number }).exp;
-    expect(exp).toEqual(expect.any(Number));
-    expect((exp ?? 0) - Math.floor(Date.now() / 1000)).toBeGreaterThan(14 * 60);
-    expect((exp ?? 0) - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(15 * 60);
+    expect(exp).toBeUndefined();
     expect(storedExpiresAt?.toISOString()).toBe(REFRESH_TOKEN_UNTIL.toISOString());
     expect(cookieMaxAge).toBe(REFRESH_COOKIE_MAX_AGE_MS);
   });
@@ -98,7 +96,7 @@ describe('access tokens expire and refresh rows do not age out by date', () => {
     const out = await serviceWith(prisma).refresh(presented, 'native', {} as never);
     expect(out.refreshToken).toMatch(/^[0-9a-f]{96}$/);
     const exp = (new JwtService({}).decode(out.accessToken) as { exp?: number }).exp;
-    expect((exp ?? 0) - Math.floor(Date.now() / 1000)).toBeGreaterThan(14 * 60);
+    expect(exp).toBeUndefined();
   });
 
   it('rejects an expired access token and accepts a fresh one', async () => {
@@ -110,7 +108,7 @@ describe('access tokens expire and refresh rows do not age out by date', () => {
     );
     const fresh = await jwt.signAsync(
       { sub: 'user-1', email: 'a@b.c', role: 'USER' },
-      { secret: SECRET, expiresIn: '15m' },
+      { secret: SECRET },
     );
     const ctx = (token: string) => ({
       switchToHttp: () => ({

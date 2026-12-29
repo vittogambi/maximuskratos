@@ -11,7 +11,7 @@ function PlanDetailContent() {
 
 export default function PlanDetailPage() {
   return (
-    <Suspense fallback={<div className="mk-plans-wrap"><div className="mk-mx-skeleton" aria-hidden><span /></div></div>}>
+    <Suspense fallback={<div className="mk-plans-wrap" data-route-loading="1" aria-busy="true"><div className="mk-mx-skeleton" aria-hidden><span /></div></div>}>
       <PlanDetailContent />
     </Suspense>
   );

@@ -1,0 +1,58 @@
+/* Cover fade between member/admin sections. Opacity only: no transform, so fixed docks stay put. */
+.frame {
+  position: relative;
+  width: 100%;
+}
+
+.preload {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--mk-canvas);
+}
+
+.incomingHold {
+  opacity: 0;
+}
+
+.incomingFade {
+  position: relative;
+  z-index: 3;
+  background: var(--mk-canvas);
+  animation: mk-route-content-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contentSettle {
+  animation: mk-route-content-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mk-route-content-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incomingFade,
+  .contentSettle {
+    animation: none;
+  }
+
+  .incomingHold {
+    opacity: 1;
+  }
+}

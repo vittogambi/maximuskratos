@@ -47,6 +47,9 @@
   --mk-lavender: var(--hm-lavender-400);
   --mk-rose: var(--hm-rose-400);
   --mk-blue: var(--hm-blue-400);
+  --mk-health: #3d9a88;
+  --mk-status-skipped: #d46565;
+  --mk-status-na: #8aa4b8;
 
   --color-bg: var(--mk-canvas);
   --color-surface: var(--mk-surface);
@@ -142,161 +145,13 @@
 /* ─── Immersive Questionnaire Shell (.dk-shell, Human Mastery) ─── */
 [data-mk-surface='questionnaire'].dk-shell {
   background:
-    radial-gradient(ellipse 80% 34% at 50% -12%, rgba(221, 184, 120, 0.055), transparent 62%),
+    radial-gradient(ellipse 80% 34% at 50% -12%, color-mix(in srgb, var(--mk-gold) 6%, transparent), transparent 62%),
     var(--mk-canvas);
 }
 
 [data-mk-surface='questionnaire'] .dk-stage {
   background: transparent;
   max-width: none;
-}
-
-[data-mk-surface='questionnaire'] .dk-read,
-[data-mk-surface='questionnaire'] .dk-welcome,
-[data-mk-surface='questionnaire'] .dk-outro-body {
-  max-width: 660px;
-  width: 100%;
-  margin-inline: auto;
-  min-width: 0;
-}
-
-[data-mk-surface='questionnaire'] .dk-question {
-  width: 100%;
-  min-width: 0;
-}
-
-[data-mk-surface='questionnaire'] .dk-question__answers {
-  min-width: 0;
-  border: 0;
-  margin: 0;
-  padding: 2px;
-}
-
-[data-mk-surface='questionnaire'] .dk-read {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  padding-inline: 0;
-}
-
-[data-mk-surface='questionnaire'] .dk-welcome.dk-read {
-  background: var(--mk-surface);
-  border-radius: var(--radius-widget, 18px);
-  box-shadow: var(--mk-elev-1);
-  padding: 24px 22px;
-}
-
-[data-mk-surface='questionnaire'] .dk-outro-body {
-  padding-top: 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-[data-mk-surface='questionnaire'] .dk-read__meta {
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  margin-bottom: 16px;
-}
-
-[data-mk-surface='questionnaire'] .dk-read__module {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mk-gold);
-}
-
-[data-mk-surface='questionnaire'] .dk-read__count {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
-}
-
-[data-mk-surface='questionnaire'] .dk-question-text {
-  font-family: var(--font-body);
-  font-size: clamp(1.25rem, 4.2vw, 1.625rem);
-  font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  text-wrap: balance;
-}
-
-[data-mk-surface='questionnaire'] .dk-question-context {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-[data-mk-surface='questionnaire'] .dk-question-ambit {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--mk-gold);
-}
-
-[data-mk-surface='questionnaire'] .dk-read__choice {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--mk-gold);
-  font-variant-numeric: tabular-nums;
-}
-
-[data-mk-surface='questionnaire'] .dk-continue-hint {
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-[data-mk-surface='questionnaire'] .dk-welcome__title,
-[data-mk-surface='questionnaire'] .dk-outro-title {
-  font-family: var(--font-editorial);
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  color: var(--mk-editorial-ink);
-  text-wrap: balance;
-}
-
-[data-mk-surface='questionnaire'] .dk-outro-eyebrow {
-  color: var(--mk-gold);
-  letter-spacing: 0.09em;
-}
-
-[data-mk-surface='questionnaire'] .dk-welcome__objective p,
-[data-mk-surface='questionnaire'] .dk-outro-text {
-  color: var(--color-text-secondary);
-  line-height: 1.62;
-}
-
-[data-mk-surface='questionnaire'] .dk-shadow-overall,
-[data-mk-surface='questionnaire'] .dk-shadow-board {
-  background: var(--mk-surface);
-  border: 0;
-  border-radius: var(--radius-widget, 18px);
-  box-shadow: var(--mk-elev-1);
-}
-
-[data-mk-surface='questionnaire'] .dk-shadow-row + .dk-shadow-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-[data-mk-surface='questionnaire'] .dk-question__answers button[role='radio'][aria-checked='true'] {
-  background-color: var(--mk-gold);
-  border-color: var(--mk-gold);
-  color: #0c0d10;
-}
-
-[data-mk-surface='questionnaire'] .dk-multi-counter {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--mk-surface);
-  box-shadow: var(--mk-ring);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--mk-gold);
 }
 
 /* Subtle top ambient obsidian light differentiated by surface family */
@@ -323,6 +178,54 @@
 html:has([data-mk-surface='member']),
 html:has([data-mk-surface='member']) body {
   overflow-x: visible;
+}
+
+/* Semana keeps horizontal scroll inside the calendar. Sticky chrome needs a visible document overflow. */
+html:has([data-mk-page='week']),
+html:has([data-mk-page='week']) body {
+  overflow-x: visible;
+}
+
+[data-mk-surface='member']:has([data-mk-page='week']),
+[data-mk-surface='member']:has([data-mk-page='week']) .mk-app-main,
+[data-mk-surface='member']:has([data-mk-page='week']) .mk-app-content,
+[data-mk-surface='member']:has([data-mk-page='week']) .mk-app-content > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (max-width: 959px) {
+  [data-mk-surface='member']:has([data-mk-page='mi-vida']) .mk-app-content {
+    padding-bottom: 0;
+  }
+
+  html:has([data-mk-page='week'][data-surface='dated']),
+  html:has([data-mk-page='week'][data-surface='dated']) body {
+    overflow: hidden;
+  }
+
+  [data-mk-surface='member']:has([data-mk-page='week'][data-surface='dated']) .mk-app-content {
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  [data-mk-page='week'][data-surface='dated'] {
+    height: calc(100dvh - var(--mk-topbar-h, 52px) - var(--mk-tabbar-h, 80px));
+    max-height: calc(100dvh - var(--mk-topbar-h, 52px) - var(--mk-tabbar-h, 80px));
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  [data-mk-page='week'][data-surface='dated'] > * {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
 }
 
 /* Linear "Calmer Interface": chrome recedes behind working content */
@@ -558,6 +461,110 @@ html:has([data-mk-surface='member']) body {
 [data-mk-surface='member'] .mk-dir-saved__card + .mk-dir-mode {
   border-top: 0;
   padding-top: 8px;
+}
+
+[data-mk-surface='member'] .mk-dir-exp {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+[data-mk-surface='member'] .mk-dir-exp__panel,
+[data-mk-surface='member'] .mk-dir-exp__finish {
+  padding: 20px 18px;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface);
+  box-shadow: var(--mk-elev-1);
+  gap: 14px;
+}
+
+[data-mk-surface='member'] .mk-dir-exp__recall {
+  background: color-mix(in srgb, var(--mk-canvas) 72%, var(--mk-elevated));
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  font-family: var(--font-editorial, Georgia, serif);
+  color: var(--mk-editorial-ink);
+}
+
+[data-mk-surface='member'] .mk-dir-exp__question {
+  font-weight: 400;
+  color: var(--mk-editorial-ink);
+}
+
+[data-mk-surface='member'] .mk-dir-exp__source {
+  border: 0;
+  border-radius: var(--radius-panel, 16px);
+  background: color-mix(in srgb, var(--mk-canvas) 80%, var(--mk-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+[data-mk-surface='member'] .mk-dir-exp .mk-m-textarea,
+[data-mk-surface='member'] .mk-dir-exp textarea {
+  border-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: color-mix(in srgb, var(--mk-canvas) 82%, var(--mk-elevated));
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: max(16px, 1.02rem);
+  line-height: 1.48;
+  color: var(--mk-editorial-ink);
+}
+
+[data-mk-surface='member'] .mk-dir-ev-list {
+  gap: 10px;
+}
+
+[data-mk-surface='member'] .mk-dir-ev {
+  border: 0;
+  border-radius: var(--radius-widget, 18px);
+  background: var(--mk-surface);
+  box-shadow: var(--mk-elev-1);
+}
+
+[data-mk-surface='member'] .mk-dir-ev__summary {
+  min-height: 52px;
+  padding: 14px 16px;
+}
+
+[data-mk-surface='member'] .mk-dir-ev__answer {
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: 17px;
+  line-height: 1.48;
+  color: var(--mk-editorial-ink);
+}
+
+[data-mk-surface='member'] .mk-dir-mode__section {
+  padding: 16px;
+  border-radius: var(--radius-panel, 16px);
+  background: color-mix(in srgb, var(--mk-canvas) 80%, var(--mk-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+[data-mk-surface='member'] .mk-dir-mode__source {
+  padding: 14px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+[data-mk-surface='member'] .mk-dir-mode__source:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+[data-mk-surface='member'] .mk-dir-exp__followup {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 520px) {
+  [data-mk-surface='member'] .mk-dir-exp__followup {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-mk-surface='member'] .mk-dir-exp__source-actions {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 520px) {
+  [data-mk-surface='member'] .mk-dir-exp__source-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* ─── Ola 4D: Cuenta (Operational Groups) ─── */

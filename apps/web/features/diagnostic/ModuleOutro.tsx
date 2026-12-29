@@ -5,10 +5,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { apiDiagnosticState, type AuditCloseDto, type DiagnosticState } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
-import { continuePastModule } from '@/lib/diagnostic-continue';
+import { continuePastModule, routeDiagnosticFromState, settleModuleOutro } from '@/lib/diagnostic-continue';
+import { moduleDisplayTitle } from './section-copy';
 import { questionnaireStageLabel, ProgressRail } from './ProgressRail';
+import { knownTerritoryIdentity } from '@/components/ui/MkIcon';
 import { PlayerStage } from './PlayerStage';
 import { AuditCloseScreen } from './AuditCloseScreen';
+import { QuestionnaireLoad } from './QuestionnaireLoad';
+import read from './QuestionnaireRead.module.css';
 
 export function ModuleOutro() {
   const router = useRouter();
@@ -19,21 +23,23 @@ export function ModuleOutro() {
   const [loading, setLoading] = useState(!isAuditClose);
   const [error, setError] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
+  const [railReady, setRailReady] = useState(false);
+  const [moduleTitle, setModuleTitle] = useState<string | null>(null);
+  const [moduleOrder, setModuleOrder] = useState<number | null>(null);
+  const [moduleTotal, setModuleTotal] = useState<number | null>(null);
+  const [passIndex, setPassIndex] = useState<number | null>(null);
+  const [passTotal, setPassTotal] = useState<number | null>(null);
+  const [territoryLabel, setTerritoryLabel] = useState<string | null>(null);
+  const [personalDepth, setPersonalDepth] = useState(false);
   const [auditClose, setAuditClose] = useState<AuditCloseDto | null>(null);
   const [revisitQuestionId, setRevisitQuestionId] = useState<string | null>(null);
   const started = useRef(false);
 
   async function goNext(state: DiagnosticState) {
-    if (state.nextStep.type === 'question' && state.sessionState.currentModuleSlug) {
-      router.replace(`/diagnostico/modulo/${state.sessionState.currentModuleSlug}/pregunta`);
-      return;
-    }
     if (state.nextStep.type === 'diagnostic_complete') {
       await refresh({ force: true });
-      router.replace('/diagnostico/resultado');
-      return;
     }
-    throw new Error('unexpected_step');
+    routeDiagnosticFromState(state, router);
   }
 
   async function handleContinue() {
@@ -42,11 +48,20 @@ export function ModuleOutro() {
     setLoading(true);
     setError(null);
     try {
-      const next = await continuePastModule(token, slug);
+      const marked = await continuePastModule(token, slug);
+      const next = await settleModuleOutro(token, marked);
       setPct(next.sessionState.completionPct);
+      setModuleTitle(moduleDisplayTitle(next.sessionState.currentModuleSlug, next.sessionState.currentModuleTitle));
+      setModuleOrder(next.sessionState.currentModuleOrder);
+      setModuleTotal(next.sessionState.totalModules);
+      setPassIndex(next.sessionState.passSettledCount ?? next.sessionState.passQuestionIndex ?? null);
+      setPassTotal(next.sessionState.passQuestionCount ?? null);
+      setRailReady(Boolean(next.sessionState.passQuestionCount));
+      setTerritoryLabel(knownTerritoryIdentity(next.sessionState.focusTerritory ?? null)?.label ?? null);
+      setPersonalDepth(Boolean(next.sessionState.personalDepth));
       await goNext(next);
     } catch {
-      setError('No pudimos continuar. Revisa tu conexión e intenta de nuevo.');
+      setError('No pudimos abrir el cuestionario. Inténtalo nuevamente.');
       setLoading(false);
     }
   }
@@ -79,6 +94,14 @@ export function ModuleOutro() {
       apiDiagnosticState(token)
         .then((s) => {
           setPct(s.sessionState.completionPct);
+          setModuleTitle(moduleDisplayTitle(s.sessionState.currentModuleSlug, s.sessionState.currentModuleTitle));
+          setModuleOrder(s.sessionState.currentModuleOrder);
+          setModuleTotal(s.sessionState.totalModules);
+          setPassIndex(s.sessionState.passSettledCount ?? s.sessionState.passQuestionIndex ?? null);
+          setPassTotal(s.sessionState.passQuestionCount ?? null);
+          setRailReady(Boolean(s.sessionState.passQuestionCount));
+          setTerritoryLabel(knownTerritoryIdentity(s.sessionState.focusTerritory ?? null)?.label ?? null);
+          setPersonalDepth(Boolean(s.sessionState.personalDepth));
           if (s.nextStep.type === 'module_outro' && s.nextStep.data.auditClose) {
             setAuditClose(s.nextStep.data.auditClose);
             setRevisitQuestionId(s.nextStep.data.auditClose.revisitQuestionId);
@@ -96,8 +119,20 @@ export function ModuleOutro() {
 
     if (token) {
       apiDiagnosticState(token)
-        .then((s) => setPct(s.sessionState.completionPct))
-        .catch(() => {});
+        .then((s) => {
+          setPct(s.sessionState.completionPct);
+          setModuleTitle(moduleDisplayTitle(s.sessionState.currentModuleSlug, s.sessionState.currentModuleTitle));
+          setModuleOrder(s.sessionState.currentModuleOrder);
+          setModuleTotal(s.sessionState.totalModules);
+          setPassIndex(s.sessionState.passSettledCount ?? s.sessionState.passQuestionIndex ?? null);
+          setPassTotal(s.sessionState.passQuestionCount ?? null);
+          setRailReady(Boolean(s.sessionState.passQuestionCount));
+          setTerritoryLabel(knownTerritoryIdentity(s.sessionState.focusTerritory ?? null)?.label ?? null);
+          setPersonalDepth(Boolean(s.sessionState.personalDepth));
+        })
+        .catch(() => {
+          setError('No pudimos abrir el cuestionario. Inténtalo nuevamente.');
+        });
     }
     void handleContinue();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,14 +140,19 @@ export function ModuleOutro() {
 
   return (
     <PlayerStage
-      header={(
+      header={railReady ? (
         <ProgressRail
           pct={pct}
-          contextLabel={questionnaireStageLabel(slug)}
+          moduleTitle={moduleTitle}
+          moduleOrder={moduleTotal != null && moduleTotal > 1 ? moduleOrder : null}
+          moduleTotal={moduleTotal != null && moduleTotal > 1 ? moduleTotal : null}
+          passIndex={passIndex}
+          passTotal={passTotal}
+          contextLabel={territoryLabel ?? questionnaireStageLabel(slug, { personalDepth })}
           variant="outro"
           back={isAuditClose && revisitQuestionId ? { onClick: handleBack, disabled: loading } : null}
         />
-      )}
+      ) : null}
       primary={{
         label: loading ? 'Cargando…' : 'Continuar',
         onClick: handleContinue,
@@ -120,20 +160,13 @@ export function ModuleOutro() {
       }}
     >
       {error ? (
-        <p className="dk-player-error" role="alert">{error}</p>
+        <p className={read.error} role="alert">{error}</p>
       ) : isAuditClose && auditClose ? (
         <AuditCloseScreen close={auditClose} />
       ) : !isAuditClose ? (
-        <div className="auth-loading" role="status" aria-live="polite" style={{ flexDirection: 'column', gap: 12 }}>
-          <span className="auth-spinner" aria-hidden />
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-secondary)' }}>
-            Guardamos este módulo. Continuando…
-          </p>
-        </div>
+        <QuestionnaireLoad label="Guardamos este módulo. Continuando…" />
       ) : (
-        <div className="auth-loading">
-          <span className="auth-spinner" aria-hidden />
-        </div>
+        <QuestionnaireLoad />
       )}
     </PlayerStage>
   );

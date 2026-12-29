@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { Calendar, Check, ChevronRight, Clock, Link2, Plus, Sparkles, Unlink } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, postLife } from '@/lib/life/life-client';
@@ -43,7 +42,6 @@ export function PlanLifeBridge({
   planId,
   territory,
   actions,
-  designedWeeklyMinutes,
   onLinksChanged,
 }: {
   planId: string;
@@ -116,11 +114,6 @@ export function PlanLifeBridge({
   const planLinks = useMemo(
     () => links.filter((l) => l.planId === planId),
     [links, planId],
-  );
-
-  const totalSessionsPerWeek = useMemo(
-    () => actions.reduce((sum, a) => sum + (a.occasionsPerWeek ?? 1), 0),
-    [actions],
   );
 
   async function handleConfirmLink() {
@@ -202,77 +195,45 @@ export function PlanLifeBridge({
 
   return (
     <aside className={styles.bridgeWrap} aria-label="Relación con tu semana">
-      <section className={styles.card}>
-        <p className={styles.eyebrow}>En tu vida</p>
-        <div className={styles.lifeRows}>
-          <button
-            type="button"
-            className={styles.lifeActionRow}
-            onClick={() => {
-              setChoice(habitual && habitual.activities.length > 0 ? 'link_existing' : 'calendar');
-              setSheetOpen(true);
-            }}
-          >
-            <span className={styles.lifeRowIcon} style={{ background: 'rgba(122, 201, 156, 0.16)', color: '#7ac99c' }}>
-              <Link2 size={16} aria-hidden="true" />
-            </span>
-            <span className={styles.lifeRowText}>
-              <strong>Relacionar con mi rutina</strong>
-              <span>Evita representar lo mismo dos veces</span>
-            </span>
-            <span className={styles.goldTag}>Ver</span>
-          </button>
-        </div>
+      <button
+        type="button"
+        className={styles.lifeRow}
+        onClick={() => {
+          setChoice(habitual && habitual.activities.length > 0 ? 'link_existing' : 'calendar');
+          setSheetOpen(true);
+        }}
+      >
+        <span>Relacionar con mi rutina</span>
+        <ChevronRight size={20} aria-hidden="true" />
+      </button>
 
-        {planLinks.length > 0 ? (
-          <div className={styles.linkedList}>
-            <p className={styles.eyebrow}>Vínculos activos</p>
-            {planLinks.map((link) => (
-              <div key={link.id} className={styles.linkedPill}>
-                <div className={styles.linkedPillText}>
-                  <strong>{link.actionTitle}</strong>
-                  <span>Vinculada con {link.lifeActivityTitle}, sin añadir horas</span>
-                </div>
-                <button
-                  type="button"
-                  className={styles.unlinkBtn}
-                  disabled={busy}
-                  aria-label={`Desvincular ${link.actionTitle} de ${link.lifeActivityTitle}`}
-                  onClick={() => void handleUnlink(link.id, link.actionTitle)}
-                >
-                  <Unlink size={13} aria-hidden="true" />
-                  Desvincular
-                </button>
+      {planLinks.length > 0 ? (
+        <div className={styles.linkedList}>
+          {planLinks.map((link) => (
+            <div key={link.id} className={styles.linkedPill}>
+              <div className={styles.linkedPillText}>
+                <strong>{link.actionTitle}</strong>
+                <span>{link.lifeActivityTitle}</span>
               </div>
-            ))}
-          </div>
-        ) : null}
+              <button
+                type="button"
+                className={styles.unlinkBtn}
+                disabled={busy}
+                aria-label={`Desvincular ${link.actionTitle} de ${link.lifeActivityTitle}`}
+                onClick={() => void handleUnlink(link.id, link.actionTitle)}
+              >
+                <Unlink size={13} aria-hidden="true" />
+                Desvincular
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
-        {feedback ? (
-          <p className={styles.successBanner} role="status">
-            {feedback}
-          </p>
-        ) : null}
-
-        <ButtonLink variant="secondary" size="lg" block href={`/semana/revision?planId=${encodeURIComponent(planId)}`}>
-          Revisar cómo estoy avanzando
-        </ButtonLink>
-      </section>
-
-      {designedWeeklyMinutes && designedWeeklyMinutes > 0 ? (
-        <section className={styles.card}>
-          <p className={styles.eyebrow}>Dedicación diseñada</p>
-          <p className={styles.bigMetric}>{formatMinutes(designedWeeklyMinutes)}</p>
-          <p className={styles.mutedNote}>
-            No se suma automáticamente a tu rutina. {actions.length}{' '}
-            {actions.length === 1 ? 'acción definida' : 'acciones definidas'}, {totalSessionsPerWeek}{' '}
-            {totalSessionsPerWeek === 1 ? 'sesión prevista' : 'sesiones previstas'} por semana.
-          </p>
-          <Link href={`/semana?planId=${encodeURIComponent(planId)}`} className={styles.inlineLink}>
-            <span>Comprender mi tiempo en Semana</span>
-            <ChevronRight size={15} aria-hidden="true" />
-          </Link>
-        </section>
+      {feedback ? (
+        <p className={styles.successBanner} role="status">
+          {feedback}
+        </p>
       ) : null}
 
       <BottomSheet

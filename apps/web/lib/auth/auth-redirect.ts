@@ -1,7 +1,7 @@
 import type { MeResponse } from '@/lib/api';
 import { isAdminRole } from '@/lib/auth/roles';
 import { canUseMemberProduct } from '@/lib/member-access';
-import { shouldOpenWelcome, type WelcomeState } from '@/lib/welcome';
+import type { WelcomeState } from '@/lib/welcome';
 
 const MEMBER_ROUTE_PREFIXES = [
   '/panel',
@@ -57,8 +57,7 @@ export function getPostAuthPath(
 ): string {
   if (isAdminRole(user.role)) return '/admin';
   const safe = safeNextPath(next);
-  if (safe) return safe;
-  if (shouldOpenWelcome(user.welcome, user.id)) return '/bienvenida';
+  if (safe && safe !== '/bienvenida' && !safe.startsWith('/bienvenida?') && !safe.startsWith('/bienvenida/')) return safe;
   if (!canUseMemberProduct(user)) return '/panel';
   return '/panel';
 }

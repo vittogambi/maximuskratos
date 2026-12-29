@@ -34,6 +34,7 @@ export function SingleChoiceOptions({ options, selected, onSelect, figures = fal
             <ChoiceOption
               value={opt.id}
               title={opt.textEs}
+              className="dk-choice-option"
               icon={figures ? sexFigure(opt.textEs) : undefined}
             />
           </motion.div>

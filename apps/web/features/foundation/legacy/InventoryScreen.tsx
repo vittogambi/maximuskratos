@@ -38,16 +38,16 @@ type ChipState = 'off' | 'habitual' | 'wish';
 const GROUP_ICON = {
   'Cuerpo y salud': Heart,
   'Trabajo y dinero': Briefcase,
-  'Desarrollo personal': BookOpen,
-  Relaciones: Users,
+  'Aprendizaje y crecimiento': BookOpen,
+  'Familia y vida social': Users,
   'Vida cotidiana': House,
 } as const;
 
 const GROUP_TYPE: Record<string, ActivityType> = {
   'Cuerpo y salud': 'sport',
   'Trabajo y dinero': 'work',
-  'Desarrollo personal': 'learning',
-  Relaciones: 'social',
+  'Aprendizaje y crecimiento': 'learning',
+  'Familia y vida social': 'social',
   'Vida cotidiana': 'home',
 };
 

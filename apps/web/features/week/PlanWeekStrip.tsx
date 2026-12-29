@@ -1,12 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { Calendar, Check, ChevronDown, ChevronUp, Clock, Plus, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { ActionSlotPicker, type SlotSelection } from '@/components/time/ActionSlotPicker';
-import { DAY_LABEL, DAY_SHORT, type Activity } from '@/lib/life/model';
+import { DAY_LABEL, type Activity } from '@/lib/life/model';
 import { journeyCalendar, saveRecord, type CalendarPayload } from '@/lib/journey-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { isoFromWeekday, mondayOf } from '@/lib/life/life-week';
@@ -20,14 +18,14 @@ import {
 } from '@/lib/plan-placements-api';
 import styles from './PlanWeekStrip.module.css';
 
-function slotLabel(slot: PlanPlacement): string {
-  const day = DAY_SHORT[slot.day] ?? `D${slot.day}`;
+function slotWhen(slot: PlanPlacement): string {
+  const day = DAY_LABEL[slot.day] ?? `Día ${slot.day}`;
   if (slot.time.kind === 'AT') return `${day} ${slot.time.start}`;
   if (slot.time.kind === 'MOMENT') {
-    const m = slot.time.moment === 'MORNING' ? 'mañana' : slot.time.moment === 'AFTERNOON' ? 'tarde' : 'noche';
-    return `${day} (${m})`;
+    const moment = slot.time.moment === 'MORNING' ? 'mañana' : slot.time.moment === 'AFTERNOON' ? 'tarde' : 'noche';
+    return `${day}, ${moment}`;
   }
-  return `${day} (flexible)`;
+  return `${day}, sin hora fija`;
 }
 
 type EditingTarget = {
@@ -47,6 +45,11 @@ export function PlanWeekStrip({
   sharedPlacements,
   sharedLoading,
   onReloadPlacements,
+  editRequest = null,
+  onEditRequestConsumed,
+  hidePromotedCard = false,
+  scheduleActionId = null,
+  onScheduleActionConsumed,
 }: {
   token: string;
   weekStart: string;
@@ -59,6 +62,11 @@ export function PlanWeekStrip({
   sharedPlacements?: PlanPlacementsWeekDto | null;
   sharedLoading?: boolean;
   onReloadPlacements?: () => void;
+  editRequest?: { actionId: string; placementId: string } | null;
+  onEditRequestConsumed?: () => void;
+  hidePromotedCard?: boolean;
+  scheduleActionId?: string | null;
+  onScheduleActionConsumed?: () => void;
 }) {
   const [localData, setLocalData] = useState<PlanPlacementsWeekDto | null>(null);
   const data = sharedPlacements !== undefined ? sharedPlacements : localData;
@@ -66,7 +74,6 @@ export function PlanWeekStrip({
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState<EditingTarget | null>(null);
   const [slotValue, setSlotValue] = useState<SlotSelection>(null);
 
@@ -94,6 +101,27 @@ export function PlanWeekStrip({
     if (onReloadPlacements) onReloadPlacements();
     await reload();
   }, [onReloadPlacements, reload]);
+
+  useEffect(() => {
+    if (!scheduleActionId || !data) return;
+    const action = data.actions.find((row) => row.actionId === scheduleActionId);
+    if (action) {
+      setEditing({ action, placementId: null });
+      setSlotValue(null);
+    }
+    onScheduleActionConsumed?.();
+  }, [scheduleActionId, data, onScheduleActionConsumed]);
+
+  useEffect(() => {
+    if (!editRequest || !data) return;
+    const action = data.actions.find((row) => row.actionId === editRequest.actionId);
+    const slot = (data.placementsByActionId[editRequest.actionId] ?? []).find((row) => row.id === editRequest.placementId);
+    if (action && slot) {
+      setEditing({ action, placementId: slot.id });
+      setSlotValue(slot.time.kind === 'AT' ? { day: slot.day, start: slot.time.start } : null);
+    }
+    onEditRequestConsumed?.();
+  }, [editRequest, data, onEditRequestConsumed]);
 
   const otherPlacements = useMemo(() => {
     if (!data || !editing) return [];
@@ -132,28 +160,6 @@ export function PlanWeekStrip({
     );
   }
 
-  if (!planFilterId) {
-    const activePlans = data?.plans ?? [];
-    if (activePlans.length === 0) return null;
-    return (
-      <section className={styles.wrap} aria-label="Filtrar por plan activo">
-        <div className={styles.planBar}>
-          {activePlans.map((plan) => (
-            <button
-              key={plan.id}
-              type="button"
-              className={styles.planChipIdle}
-              onClick={() => onSelectPlan(plan.id)}
-            >
-              <Calendar size={13} aria-hidden="true" />
-              <span>{plan.title.length > 32 ? `${plan.title.slice(0, 32)}…` : plan.title}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
   const activePlan = data?.plans[0] ?? null;
   const actions = data?.actions ?? [];
   const records = data?.records ?? [];
@@ -162,7 +168,6 @@ export function PlanWeekStrip({
   const partialCount = records.filter((r) => r.status === 'PARTIAL').length;
   const canRecordToday = todayIso >= weekStart && todayIso <= isoFromWeekday(weekStart, 7);
   const currentWeek = weekStart === mondayOf(todayIso);
-  const visibleActions = expanded || actions.length <= 1 ? actions : actions.slice(0, 1);
 
   function openAddSlot(action: PlanPlacementsActionDto) {
     setEditing({ action, placementId: null });
@@ -252,173 +257,7 @@ export function PlanWeekStrip({
     onChanged?.();
   }
 
-  async function handleQuickDone(action: PlanPlacementsActionDto) {
-    if (!canRecordToday || weekStart !== mondayOf(todayIso)) return;
-    setBusyId(action.actionId);
-    setFeedback(null);
-    try {
-      const existingToday = recordsForDay(calendarRecords, action.actionId, todayIso);
-      const pending = existingToday.find((row) => row.status === 'PENDING');
-      const recorded = existingToday.filter((row) => row.status !== 'PENDING');
-      const flexible = action.occasionsPerWeek > 1;
-      if (recorded.length > 0 && (!flexible || recorded.length >= action.occasionsPerWeek)) {
-        setFeedback('Ya registraste esta acción hoy.');
-        return;
-      }
-      const target = pending ?? null;
-      const occurrenceKey = target
-        ? occurrenceKeyOf(target)
-        : creationOccurrenceKey(todayIso, existingToday.map((row) => occurrenceKeyOf(row)));
-      await saveRecord(token, {
-        actionId: action.actionId,
-        day: todayIso,
-        occurrenceKey,
-        status: 'DONE',
-        expectedRevision: expectedRevisionOf(target),
-      });
-      setFeedback(`Registraste «${briefActionTitle(action.title)}» como realizada.`);
-      await refreshAfterWrite();
-      onChanged?.();
-    } catch {
-      setFeedback('No pudimos guardar el registro. Inténtalo de nuevo.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  return (
-    <section className={styles.wrap} aria-label="Plan activo en Semana" data-testid="plan-week-strip">
-      <div className={styles.card}>
-        <div className={styles.headerRow}>
-          <div className={styles.titleGroup}>
-            <p className={styles.planTitle}>{activePlan ? activePlan.title : 'Plan activo'}</p>
-            {currentWeek ? (
-              <span className={styles.progressBadge}>{`${doneCount} de ${totalScheduled}`}</span>
-            ) : null}
-          </div>
-          <div className={styles.headerActions}>
-            <Link
-              href={`/planes/${encodeURIComponent(planFilterId)}`}
-              className={styles.linkBtn}
-            >
-              Ver plan
-            </Link>
-            <button
-              type="button"
-              className={styles.closeBtn}
-              aria-label="Quitar filtro de plan"
-              onClick={onClearPlan}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        {currentWeek && totalScheduled > 0 ? (
-          <div className={styles.progressBar} aria-hidden="true">
-            {Array.from({ length: Math.min(totalScheduled, 12) }).map((_, idx) => (
-              <i
-                key={idx}
-                className={`${styles.seg} ${
-                  idx < doneCount ? styles.segDone : idx < doneCount + partialCount ? styles.segPartial : ''
-                }`}
-              />
-            ))}
-          </div>
-        ) : null}
-
-        {feedback ? (
-          <p className={styles.feedback} role="status">
-            {feedback}
-          </p>
-        ) : null}
-
-        <ul className={styles.actionList}>
-          {visibleActions.map((action) => {
-            const slots = data?.placementsByActionId[action.actionId] ?? [];
-            const weekRecords = records.filter((r) => r.actionId === action.actionId);
-            const done = weekRecords.filter((r) => r.status === 'DONE').length;
-            const weekDone = done >= action.occasionsPerWeek;
-            const canPlace = slots.length < action.occasionsPerWeek;
-            const hasSlotToday =
-              slots.length === 0 || slots.some((s) => isoFromWeekday(weekStart, s.day) === todayIso);
-
-            return (
-              <li key={action.actionId} className={styles.actionItem} data-action-id={action.actionId}>
-                <div className={styles.actionInfo}>
-                  <span className={styles.actionTitle}>{briefActionTitle(action.title)}</span>
-                  <p className={styles.meta}>
-                    {`${action.occasionsPerWeek} ${action.occasionsPerWeek === 1 ? 'vez' : 'veces'}/sem`}
-                    {action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}
-                  </p>
-                </div>
-
-                <div className={styles.actionControls}>
-                  {slots.map((slot) => (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      className={styles.slotBtn}
-                      disabled={!currentWeek || busyId === action.actionId}
-                      aria-label={`Cambiar horario ${slotLabel(slot)}`}
-                      onClick={() => openEditSlot(action, slot)}
-                    >
-                      <Clock size={13} aria-hidden="true" />
-                      <span>{slotLabel(slot)}</span>
-                    </button>
-                  ))}
-
-                  {currentWeek && canPlace ? (
-                    <Button
-                      variant="secondary"
-                      disabled={busyId === action.actionId}
-                      onClick={() => {
-                        if (!action.minutesPerOccasion || action.minutesPerOccasion < 1) {
-                          setFeedback('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
-                          return;
-                        }
-                        openAddSlot(action);
-                      }}
-                    >
-                      <Plus size={14} aria-hidden="true" />
-                      <span>{slots.length > 0 ? 'Añadir horario' : 'Agendar'}</span>
-                    </Button>
-                  ) : null}
-
-                  {currentWeek && weekDone ? (
-                    <span className={styles.doneBadge}>
-                      <Check size={14} aria-hidden="true" />
-                      <span>Realizada</span>
-                    </span>
-                  ) : currentWeek && canRecordToday ? (
-                    <Button
-                      variant="ghost"
-                      loading={busyId === action.actionId}
-                      onClick={() => void handleQuickDone(action)}
-                    >
-                      <Check size={14} aria-hidden="true" />
-                      <span>{hasSlotToday ? 'Registrar hoy' : 'Registrar'}</span>
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-
-        {actions.length > 1 ? (
-          <button
-            type="button"
-            className={styles.expandBtn}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-            <span>{expanded ? 'Mostrar menos' : `Ver todas las acciones (${actions.length})`}</span>
-          </button>
-        ) : null}
-      </div>
-
+  const sheet = (
       <BottomSheet
         open={editing !== null}
         onOpenChange={(open) => {
@@ -475,6 +314,89 @@ export function PlanWeekStrip({
           />
         ) : null}
       </BottomSheet>
-    </section>
+  );
+
+  async function handleQuickDone(action: PlanPlacementsActionDto) {
+    if (!canRecordToday || weekStart !== mondayOf(todayIso)) return;
+    setBusyId(action.actionId);
+    setFeedback(null);
+    try {
+      const existingToday = recordsForDay(calendarRecords, action.actionId, todayIso);
+      const pending = existingToday.find((row) => row.status === 'PENDING');
+      const recorded = existingToday.filter((row) => row.status !== 'PENDING');
+      const flexible = action.occasionsPerWeek > 1;
+      if (recorded.length > 0 && (!flexible || recorded.length >= action.occasionsPerWeek)) {
+        setFeedback('Ya registraste esta acción hoy.');
+        return;
+      }
+      const target = pending ?? null;
+      const occurrenceKey = target
+        ? occurrenceKeyOf(target)
+        : creationOccurrenceKey(todayIso, existingToday.map((row) => occurrenceKeyOf(row)));
+      await saveRecord(token, {
+        actionId: action.actionId,
+        day: todayIso,
+        occurrenceKey,
+        status: 'DONE',
+        expectedRevision: expectedRevisionOf(target),
+      });
+      setFeedback(`Registraste «${briefActionTitle(action.title)}» como realizada.`);
+      await refreshAfterWrite();
+      onChanged?.();
+    } catch {
+      setFeedback('No pudimos guardar el registro. Inténtalo de nuevo.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const pendingActions = actions.filter(
+    (action) => (data?.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek,
+  );
+
+  if (pendingActions.length === 0 || hidePromotedCard) return sheet;
+
+  return (
+    <>
+      <section className={styles.wrap} aria-label="Acciones de plan sin horario" data-testid="plan-week-strip">
+        <div className={styles.card}>
+          <p className={styles.kicker}>Acciones de plan sin horario</p>
+          {feedback ? (
+            <p className={styles.feedback} role="status">
+              {feedback}
+            </p>
+          ) : null}
+          <ul className={styles.actionList}>
+            {pendingActions.map((action) => (
+              <li key={action.actionId} className={styles.actionItem} data-action-id={action.actionId}>
+                <div className={styles.actionInfo}>
+                  <span className={styles.actionTitle}>{briefActionTitle(action.title)}</span>
+                  <p className={styles.meta}>
+                    {action.minutesPerOccasion ? `${action.minutesPerOccasion} min` : 'Sin duración'}
+                    {action.planTitle ? ` · ${action.planTitle}` : ''}
+                  </p>
+                </div>
+                {currentWeek ? (
+                  <Button
+                    variant="secondary"
+                    disabled={busyId === action.actionId}
+                    onClick={() => {
+                      if (!action.minutesPerOccasion || action.minutesPerOccasion < 1) {
+                        setFeedback('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
+                        return;
+                      }
+                      openAddSlot(action);
+                    }}
+                  >
+                    Agendar
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      {sheet}
+    </>
   );
 }

@@ -56,9 +56,21 @@ export function ChoiceGroup({ value, onValueChange, className, children, ...rest
   );
 }
 
-export function ChoiceOption({ value, disabled, ...content }: ChoiceContent & { value: string; disabled?: boolean }) {
+export function ChoiceOption({
+  value,
+  disabled,
+  className,
+  variant = 'row',
+  ...content
+}: ChoiceContent & { value: string; disabled?: boolean; className?: string; variant?: 'row' | 'tile' }) {
   return (
-    <Radio.Root value={value} disabled={disabled} className={styles.option} nativeButton render={<button type="button" />}>
+    <Radio.Root
+      value={value}
+      disabled={disabled}
+      className={cn(styles.option, variant === 'tile' && styles.tile, className)}
+      nativeButton
+      render={<button type="button" />}
+    >
       <Content {...content} />
     </Radio.Root>
   );

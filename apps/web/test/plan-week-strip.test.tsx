@@ -78,37 +78,36 @@ describe('cumplimiento de la franja del plan', () => {
   it('no trata un registro no realizado como sesión cumplida y deja programar', async () => {
     vi.mocked(fetchPlanPlacements).mockResolvedValue(week([{ status: 'SKIPPED' }]));
     renderStrip();
-    expect(await screen.findByText('0/1')).toBeTruthy();
-    expect(screen.getByText(/1 no realizada/)).toBeTruthy();
+    expect(await screen.findByText('0 de 1 realizada esta semana')).toBeTruthy();
     expect(screen.queryByText('Realizada esta semana')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Agendar sesión' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Marcar como realizada hoy' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agendar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Registrar' })).toBeTruthy();
   });
 
   it('cuenta la parcial aparte y no cierra la semana', async () => {
     vi.mocked(fetchPlanPlacements).mockResolvedValue(week([{ status: 'PARTIAL' }]));
     renderStrip();
-    expect(await screen.findByText('0/1')).toBeTruthy();
-    expect(screen.getAllByText(/1 parcial/).length).toBeGreaterThan(0);
+    expect(await screen.findByText('0 de 1 realizada esta semana')).toBeTruthy();
     expect(screen.queryByText('Realizada esta semana')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Agendar sesión' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agendar' })).toBeTruthy();
   });
 
   it('marca la semana realizada solo con DONE y sigue permitiendo ubicar una hora si falta', async () => {
     vi.mocked(fetchPlanPlacements).mockResolvedValue(week([{ status: 'DONE' }]));
     renderStrip();
-    expect(await screen.findByText('1/1')).toBeTruthy();
-    expect(screen.getByText('Realizada esta semana')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Marcar como realizada hoy' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Agendar sesión' })).toBeTruthy();
+    expect(await screen.findByText('1 de 1 realizada esta semana')).toBeTruthy();
+    expect(screen.getAllByText('Realizada esta semana').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Registrar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Agendar' })).toBeTruthy();
   });
 
-  it('oculta programar cuando las sesiones previstas ya tienen hora, aunque no estén realizadas', async () => {
+  it('oculta programar cuando las sesiones programadas ya tienen hora, aunque no estén realizadas', async () => {
     vi.mocked(fetchPlanPlacements).mockResolvedValue(week([{ status: 'SKIPPED' }], 1));
     renderStrip();
-    await waitFor(() => expect(screen.getByText('0/1')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('0 de 1 realizada esta semana')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Agendar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Agendar sesión' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Añadir horario' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Marcar como realizada hoy' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cambiar horario, Lunes 18:30' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Registrar' })).toBeTruthy();
   });
 });

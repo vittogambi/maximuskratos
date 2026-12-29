@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   moduleFullySettled,
   moduleMatchesTerritory,
+  modulePositionInScope,
   parseTerritoryParam,
   questionMatchesTerritory,
   readFocusTerritory,
@@ -10,6 +11,10 @@ import {
   uniqueTerritoryForQuestions,
   withFocusTerritory,
   withoutFocusTerritory,
+  withPersonalDepthScope,
+  readPersonalDepthScope,
+  progressForPersonalDepth,
+  isPersonalDepthModuleSlug,
 } from '../src/diagnostic/diagnostic-territory';
 import { questionNavMeta } from '../src/diagnostic/player-navigation';
 
@@ -97,7 +102,31 @@ describe('diagnostic-territory', () => {
       outroSeen: false,
       module: { questions: [{ id: 'open', sourceRef: 'formulario-v1:E-AUD-001!R7' }] },
     };
-    expect(selectPlayable([first, second], new Set(['done']), 'MENTALIDAD')).toBe(second);
+    expect(selectPlayable([first, second], new Set(['done']), 'MENTALIDAD')).toBe(first);
+  });
+
+  it('numbers personal depth against that pass, not the 31-module catalog', () => {
+    const catalog = [
+      { slug: 'e-aud-s1', questions: [{ sourceRef: 'formulario-v1:E-AUD-001!R6' }] },
+      { slug: 'e-per-origen', questions: [{ sourceRef: 'formulario-v1:E-PER-000!R7' }] },
+      { slug: 'e-per-valores', questions: [{ sourceRef: 'formulario-v1:E-PER-001!R1' }] },
+      { slug: 'e-per-vision', questions: [{ sourceRef: 'formulario-v1:E-PER-002!R1' }] },
+    ];
+    expect(modulePositionInScope(catalog, 'e-per-valores', null)).toEqual({ order: 3, total: 4 });
+    expect(modulePositionInScope(catalog, 'e-per-valores', null, true)).toEqual({ order: 2, total: 3 });
+  });
+
+  it('flags personal depth scope on session metadata', () => {
+    expect(isPersonalDepthModuleSlug('e-per-origen')).toBe(true);
+    expect(isPersonalDepthModuleSlug('e-aud-s4')).toBe(false);
+    const scoped = withPersonalDepthScope({ source: 'panel' });
+    expect(readPersonalDepthScope(scoped)).toBe(true);
+    const rows = progressForPersonalDepth([
+      { module: { slug: 'e-aud-s1' } },
+      { module: { slug: 'e-per-vision' } },
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.module.slug).toBe('e-per-vision');
   });
 
   it('drops the territory focus without touching other metadata', () => {

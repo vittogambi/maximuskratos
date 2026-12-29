@@ -210,68 +210,15 @@ export function LifeMandala({
 }
 
 /**
- * Distinct geometric SVG emblem for each of the four MK territories.
- */
-export function TerritoryEmblem({ territory }: { territory: TerritoryCode }) {
-  if (territory === 'MENTALIDAD') {
-    return (
-      <svg viewBox="0 0 180 96" aria-hidden="true" style={{ width: '160px', height: '86px', display: 'block', margin: '0 auto' }}>
-        <ellipse cx="90" cy="48" rx="70" ry="26" fill="none" stroke="#9c9ee6" strokeWidth="1.4" opacity="0.82" transform="rotate(-18 90 48)" />
-        <ellipse cx="90" cy="48" rx="70" ry="26" fill="none" stroke="#9c9ee6" strokeWidth="1.4" opacity="0.82" transform="rotate(18 90 48)" />
-        <circle cx="90" cy="48" r="30" fill="none" stroke="#9c9ee6" strokeWidth="1.2" opacity="0.9" />
-        <line x1="68" y1="26" x2="112" y2="70" stroke="#9c9ee6" strokeWidth="1.1" opacity="0.65" />
-        <line x1="112" y1="26" x2="68" y2="70" stroke="#9c9ee6" strokeWidth="1.1" opacity="0.65" />
-        <circle cx="90" cy="48" r="4.5" fill="#9c9ee6" />
-      </svg>
-    );
-  }
-  if (territory === 'RELACIONES') {
-    return (
-      <svg viewBox="0 0 180 96" aria-hidden="true" style={{ width: '160px', height: '86px', display: 'block', margin: '0 auto' }}>
-        <circle cx="72" cy="44" r="32" fill="none" stroke="#d592a9" strokeWidth="1.5" opacity="0.85" />
-        <circle cx="108" cy="44" r="32" fill="none" stroke="#d592a9" strokeWidth="1.5" opacity="0.85" />
-        <circle cx="90" cy="44" r="4.5" fill="#d592a9" />
-        <path d="M 40 76 Q 90 92 140 76" fill="none" stroke="#d592a9" strokeWidth="1.4" opacity="0.72" />
-      </svg>
-    );
-  }
-  if (territory === 'FINANZAS') {
-    return (
-      <svg viewBox="0 0 180 96" aria-hidden="true" style={{ width: '160px', height: '86px', display: 'block', margin: '0 auto' }}>
-        <path d="M 38 34 L 130 16 L 138 34" fill="none" stroke="#ddb878" strokeWidth="1.4" opacity="0.72" />
-        <rect x="34" y="34" width="112" height="50" rx="10" fill="none" stroke="#ddb878" strokeWidth="1.5" opacity="0.9" />
-        <line x1="34" y1="50" x2="146" y2="50" stroke="#ddb878" strokeWidth="1.1" opacity="0.55" />
-        <rect x="118" y="56" width="28" height="18" rx="4" fill="none" stroke="#ddb878" strokeWidth="1.4" />
-        <circle cx="90" cy="59" r="4" fill="#ddb878" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 180 96" aria-hidden="true" style={{ width: '160px', height: '86px', display: 'block', margin: '0 auto' }}>
-      <circle cx="90" cy="48" r="36" fill="none" stroke="#7ac99c" strokeWidth="1.5" opacity="0.85" />
-      <path
-        d="M 28 48 L 62 48 L 73 29 L 85 68 L 96 42 L 106 48 L 152 48"
-        fill="none"
-        stroke="#7ac99c"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="90" cy="48" r="4" fill="#7ac99c" />
-    </svg>
-  );
-}
-
-/**
  * Editorial Golden Compass for Mi Dirección (/proposito).
  */
-export function DirectionCompass({ angleDeg = 0 }: { angleDeg?: number }) {
+export function DirectionCompass({ angleDeg = 0, size = 124 }: { angleDeg?: number; size?: number }) {
   const ticks = Array.from({ length: 24 }, (_, idx) => idx * 15);
   return (
     <svg
       viewBox="0 0 160 160"
       aria-hidden="true"
-      style={{ width: '124px', height: '124px', display: 'block', margin: '0 auto' }}
+      style={{ width: size, height: size, display: 'block' }}
     >
       <circle cx="80" cy="80" r="64" fill="rgba(221,184,120,0.04)" stroke="rgba(221,184,120,0.28)" strokeWidth="1.2" />
       <circle cx="80" cy="80" r="42" fill="none" stroke="rgba(221,184,120,0.16)" strokeWidth="1" />
@@ -311,13 +258,23 @@ export function DirectionCompass({ angleDeg = 0 }: { angleDeg?: number }) {
  * Conceptual 4-ring IKIGAI intersection artwork ("Tú" at the center).
  * Strictly visual; never infers or computes an automatic life purpose.
  */
-export function IkigaiRings() {
+export type IkigaiRingsSize = 'default' | 'hero' | 'compact';
+
+const IKIGAI_RING_SIZE: Record<IkigaiRingsSize, { width: string; height: string }> = {
+  default: { width: '190px', height: '182px' },
+  hero: { width: 'min(100%, 17.5rem)', height: 'auto' },
+  compact: { width: '4.25rem', height: 'auto' },
+};
+
+export function IkigaiRings({ size = 'default', className }: { size?: IkigaiRingsSize; className?: string }) {
+  const dim = IKIGAI_RING_SIZE[size];
   return (
     <svg
       viewBox="0 0 220 210"
       role="img"
       aria-label="Cuatro círculos conectados alrededor de ti"
-      style={{ width: '190px', height: '182px', display: 'block', margin: '0 auto' }}
+      className={className}
+      style={{ width: dim.width, height: dim.height, display: 'block', margin: '0 auto', aspectRatio: '220 / 210' }}
     >
       <circle cx="84" cy="84" r="56" fill="rgba(156,158,230,0.05)" stroke="#9c9ee6" strokeWidth="1.4" opacity="0.88" />
       <circle cx="136" cy="84" r="56" fill="rgba(213,146,169,0.05)" stroke="#d592a9" strokeWidth="1.4" opacity="0.88" />

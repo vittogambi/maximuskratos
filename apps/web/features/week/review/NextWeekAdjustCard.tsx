@@ -406,7 +406,7 @@ export function NextWeekAdjustCard({ viewedWeek, reviewNote, onApplied, onSavedO
         </p>
       ) : sessions.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          No tienes sesiones cuantificadas previstas para la próxima semana. Puedes guardar tu decisión sin modificar horarios o ajustar tu rutina desde Semana.
+          No tienes sesiones cuantificadas programadas para la próxima semana. Puedes guardar tu decisión sin modificar horarios o ajustar tu rutina desde Semana.
         </p>
       ) : (
         <>

@@ -1,15 +1,14 @@
 .reviewStack {
   display: grid;
-  gap: 16px;
+  gap: 1.35rem;
 }
 
 .sheet {
   display: grid;
-  gap: 16px;
-  padding: 20px;
-  border-radius: var(--radius-panel, 16px);
-  background: var(--mk-surface, #17191c);
-  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  gap: 1.15rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .sheetHead {
@@ -36,21 +35,19 @@
 .changeTitle {
   margin: 0;
   font-family: var(--font-editorial, 'Noto Serif', Georgia, serif);
-  font-size: clamp(21px, 4.5vw, 26px);
+  font-size: clamp(1.55rem, 5vw, 2.05rem);
   font-weight: 400;
-  line-height: 1.32;
+  line-height: 1.28;
   color: var(--mk-editorial-ink, #f1eadf);
+  overflow-wrap: break-word;
   text-wrap: pretty;
 }
 
 .metaStrip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-control, 12px);
-  background: var(--mk-elevated, #1d2024);
-  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 7%, transparent);
+  gap: 1rem;
+  padding: 0.15rem 0 0.35rem;
 }
 
 .metaCell {
@@ -81,9 +78,11 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-secondary, #b8bac0);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .bodyText {
@@ -98,6 +97,15 @@
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--color-text-secondary, #b8bac0);
+}
+
+.doneWhen {
+  margin: 0;
+  font-family: var(--font-editorial, "Noto Serif", Georgia, serif);
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--mk-editorial-ink, var(--color-text));
+  overflow-wrap: break-word;
 }
 
 .actionList {
@@ -177,23 +185,18 @@
 
 .callout {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-control, 12px);
-  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 8%, var(--mk-surface, #17191c));
-  border-left: 2px solid var(--mk-gold, #d9b87b);
-  color: var(--color-text-secondary, #b8bac0);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 .directionQuote {
   margin: 0;
-  padding-left: 12px;
-  border-left: 2px solid color-mix(in srgb, var(--mk-gold, #d9b87b) 45%, transparent);
   font-family: var(--font-editorial, 'Noto Serif', Georgia, serif);
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.45;
-  color: var(--color-text-secondary, #b8bac0);
+  color: var(--color-text-secondary);
+  overflow-wrap: break-word;
 }
 
 .originQuote {
@@ -258,4 +261,15 @@
   font-size: 14px;
   line-height: 1.4;
   color: var(--color-error, #e87979);
+}
+
+.planner {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.plannerTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

@@ -33,23 +33,23 @@ const ICONS: Record<ActivityType, typeof Moon> = {
 };
 
 export const TYPE_COLOR: Record<ActivityType, string> = {
-  sleep: '#6e70b8',
-  work: '#4f7a9a',
-  sport: '#3f8a62',
-  food: '#b8924a',
-  social: '#b56b80',
-  learning: '#4e88a3',
-  home: '#6f7a5e',
-  transit: '#8a6e4e',
-  care: '#9a6b90',
-  money: '#5a7388',
-  leisure: '#5a8a72',
-  metric: '#6d717c',
-  other: '#6d717c',
+  sleep: '#8b90d6',
+  work: '#7aa0bc',
+  sport: '#5ecf8a',
+  food: '#e09a62',
+  social: '#c489b0',
+  learning: '#4eb4c8',
+  home: '#a3b06a',
+  transit: '#c4a06a',
+  care: '#e08a7a',
+  money: '#7d9aab',
+  leisure: '#6aaf8e',
+  metric: '#9aa0aa',
+  other: '#9aa0aa',
 };
 
 export function typeColor(type: ActivityType): string {
-  return TYPE_COLOR[type] ?? '#6d717c';
+  return TYPE_COLOR[type] ?? TYPE_COLOR.other;
 }
 
 export function TypeMark({

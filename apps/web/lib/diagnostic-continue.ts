@@ -10,16 +10,48 @@ export function ambitoPathForTerritory(
   return base;
 }
 
+/** Where to return after leaving or finishing the current questionnaire, not the 31-module catalog. */
+export function questionnaireHomeHref(session: {
+  focusTerritory?: string | null;
+  personalDepth?: boolean;
+  currentModuleSlug?: string | null;
+}): string {
+  if (session.focusTerritory) return `/ambito/${encodeURIComponent(session.focusTerritory)}`;
+  if (session.personalDepth || session.currentModuleSlug?.startsWith('e-per-')) {
+    return '/explorar/profundizar';
+  }
+  return '/explorar';
+}
+
 /** Marks the finished module seen and returns the next real step. */
 export async function continuePastModule(token: string, moduleSlug: string): Promise<DiagnosticState> {
   await apiDiagnosticOutroSeen(token, moduleSlug);
   return apiDiagnosticState(token);
 }
 
-export async function settleModuleOutro(token: string, state: DiagnosticState): Promise<DiagnosticState> {
-  if (state.nextStep.type !== 'module_outro') return state;
-  if (state.nextStep.data.moduleSlug === 'e-aud-s6') return state;
-  return continuePastModule(token, state.nextStep.data.moduleSlug);
+type SettleModuleOutroOptions = {
+  /** When true, only closes outros of personal depth modules (e-per-*). */
+  personalDepthOnly?: boolean;
+};
+
+/** Closes every finished module that is already answered, until a question, pause or completion. */
+export async function settleModuleOutro(
+  token: string,
+  state: DiagnosticState,
+  options?: SettleModuleOutroOptions,
+): Promise<DiagnosticState> {
+  const seen = new Set<string>();
+  let current = state;
+  while (current.nextStep.type === 'module_outro' && current.nextStep.data.moduleSlug !== 'e-aud-s6') {
+    const slug = current.nextStep.data.moduleSlug;
+    if (options?.personalDepthOnly && !slug.startsWith('e-per-')) break;
+    if (seen.has(slug)) {
+      throw new Error('No pudimos cerrar la sección.');
+    }
+    seen.add(slug);
+    current = await continuePastModule(token, slug);
+  }
+  return current;
 }
 
 type DiagnosticRouter = { replace: (path: string) => void; push?: (path: string) => void };
@@ -43,7 +75,7 @@ export function routeDiagnosticFromState(
     return;
   }
   if (nextStep.type === 'phase_end') {
-    go('/diagnostico/resultado');
+    go(sessionState.personalDepth ? '/explorar/profundizar' : '/diagnostico/resultado');
     return;
   }
   if (nextStep.type === 'question' && sessionState.currentModuleSlug) {

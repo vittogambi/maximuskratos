@@ -111,10 +111,12 @@ export function CompactClock({
   label,
   value,
   onChange,
+  appearance = 'default',
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  appearance?: 'default' | 'field';
 }) {
   const surfaceContainer = useSurfaceContainer();
   const parsed = parseClock(value);
@@ -285,14 +287,16 @@ export function CompactClock({
   const hourShown = typed?.part === 'hour' ? typed.text || '--' : hh || '--';
   const minuteShown = typed?.part === 'minute' ? typed.text || '--' : mm || '--';
 
+  const field = appearance === 'field';
+
   return (
-    <div className={styles.clockBox} role="group" aria-label={`${label}, formato 24 horas`}>
-      <span className={styles.clockBoxLabel}>{label}</span>
-      <div className={styles.clock24Pill}>
+    <div className={field ? styles.clockFieldBox : styles.clockBox} role="group" aria-label={`${label}, formato 24 horas`}>
+      <span className={field ? styles.clockFieldLabel : styles.clockBoxLabel}>{label}</span>
+      <div className={field ? styles.clockFieldPill : styles.clock24Pill}>
         <button
           ref={hourBtnRef}
           type="button"
-          className={styles.clock24Select}
+          className={field ? styles.clockFieldSelect : styles.clock24Select}
           aria-label={`${label}, hora`}
           aria-haspopup="listbox"
           aria-expanded={openPart === 'hour'}
@@ -303,11 +307,11 @@ export function CompactClock({
         >
           {hourShown}
         </button>
-        <span className={styles.clock24Colon} aria-hidden="true">:</span>
+        <span className={field ? styles.clockFieldColon : styles.clock24Colon} aria-hidden="true">:</span>
         <button
           ref={minBtnRef}
           type="button"
-          className={styles.clock24Select}
+          className={field ? styles.clockFieldSelect : styles.clock24Select}
           aria-label={`${label}, minutos`}
           aria-haspopup="listbox"
           aria-expanded={openPart === 'minute'}

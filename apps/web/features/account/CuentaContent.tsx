@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import {
+  Bell,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  Globe,
+  LogOut,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { fullRoleLabel } from '@/lib/auth/roles';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -27,6 +37,7 @@ export function CuentaContent() {
   const subscription = user?.subscription;
   const status = subscription?.status;
   const [commercial, setCommercial] = useState<MembershipView | null>(null);
+  const [commercialReady, setCommercialReady] = useState(false);
   const [buildInfo, setBuildInfo] = useState<{
     webCommit: string;
     buildId: string;
@@ -36,8 +47,24 @@ export function CuentaContent() {
   } | null>(null);
   useEffect(() => {
     const token = getAccessToken();
-    if (!token) return;
-    void fetchMyMembership(token).then(setCommercial).catch(() => setCommercial(null));
+    if (!token) {
+      setCommercialReady(true);
+      return;
+    }
+    let cancelled = false;
+    void fetchMyMembership(token)
+      .then((view) => {
+        if (!cancelled) setCommercial(view);
+      })
+      .catch(() => {
+        if (!cancelled) setCommercial(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCommercialReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user?.id]);
   useEffect(() => {
     const isLocalAcceptance =
@@ -68,7 +95,7 @@ export function CuentaContent() {
   const { shouldAnimate: entrance } = useAppEntranceOnce(`${MOTION_SESSION.dashboardEntrance}:cuenta`);
 
   return (
-    <div className="mk-dashboard mk-cuenta">
+    <div className="mk-dashboard mk-cuenta" data-route-loading={commercialReady ? undefined : '1'}>
       <AppReveal className="mk-cuenta-stack" active={entrance}>
       {/* User info */}
       <div className="mk-cuenta-avatar-row">
@@ -127,20 +154,18 @@ export function CuentaContent() {
       <div className="mk-cuenta-section">
         <p className="mk-section-eyebrow">Tu cuenta</p>
         <nav className={styles.links} aria-label="Gestión de cuenta">
-          <ButtonLink href="/perfil" variant="ghost" className={styles.link}>
-            Perfil Maestro
-            <ChevronRight size={18} aria-hidden="true" />
-          </ButtonLink>
           <ButtonLink href="/cuenta/membresia" variant="ghost" className={styles.link}>
-            Membresía y pagos
+            <span className={styles.linkLead}>
+              <CreditCard size={18} className={styles.linkIcon} aria-hidden="true" />
+              <span>Membresía y pagos</span>
+            </span>
             <ChevronRight size={18} aria-hidden="true" />
           </ButtonLink>
           <ButtonLink href="/cuenta/notificaciones" variant="ghost" className={styles.link}>
-            Notificaciones y horario de silencio
-            <ChevronRight size={18} aria-hidden="true" />
-          </ButtonLink>
-          <ButtonLink href="/bienvenida?repaso=1" variant="ghost" className={styles.link}>
-            Conoce Maximus Kratos
+            <span className={styles.linkLead}>
+              <Bell size={18} className={styles.linkIcon} aria-hidden="true" />
+              <span>Notificaciones y horario de silencio</span>
+            </span>
             <ChevronRight size={18} aria-hidden="true" />
           </ButtonLink>
         </nav>
@@ -151,25 +176,40 @@ export function CuentaContent() {
         <p className="mk-section-eyebrow">Accesos</p>
         <nav className={styles.links} aria-label="Accesos">
           <ButtonLink href="/precios" variant="ghost" className={styles.link}>
-            Ver planes y precios
+            <span className={styles.linkLead}>
+              <Sparkles size={18} className={styles.linkIcon} aria-hidden="true" />
+              <span>Ver planes y precios</span>
+            </span>
             <ChevronRight size={18} aria-hidden="true" />
           </ButtonLink>
           {canUseMemberProduct(user) ? (
-            <ButtonLink href="/diagnostico/resultado" variant="ghost" className={styles.link}>
-              Qué quedó guardado del cuestionario
+            <ButtonLink href="/diagnostico/resultado?vista=respuestas" variant="ghost" className={styles.link}>
+              <span className={styles.linkLead}>
+                <ClipboardList size={18} className={styles.linkIcon} aria-hidden="true" />
+                <span>Qué quedó guardado del cuestionario</span>
+              </span>
               <ChevronRight size={18} aria-hidden="true" />
             </ButtonLink>
           ) : null}
           <ButtonLink href="/" variant="ghost" className={styles.link}>
-            Sitio público
+            <span className={styles.linkLead}>
+              <Globe size={18} className={styles.linkIcon} aria-hidden="true" />
+              <span>Sitio público</span>
+            </span>
             <ChevronRight size={18} aria-hidden="true" />
           </ButtonLink>
           <ButtonLink href="/terminos" variant="ghost" className={styles.link}>
-            Términos de Servicio
+            <span className={styles.linkLead}>
+              <FileText size={18} className={styles.linkIcon} aria-hidden="true" />
+              <span>Términos de Servicio</span>
+            </span>
             <ChevronRight size={18} aria-hidden="true" />
           </ButtonLink>
           <ButtonLink href="/privacidad" variant="ghost" className={styles.link}>
-            Política de Privacidad
+            <span className={styles.linkLead}>
+              <Shield size={18} className={styles.linkIcon} aria-hidden="true" />
+              <span>Política de Privacidad</span>
+            </span>
             <ChevronRight size={18} aria-hidden="true" />
           </ButtonLink>
         </nav>
@@ -177,7 +217,8 @@ export function CuentaContent() {
 
       {/* Logout */}
       <div className="mk-cuenta-foot">
-        <Button variant="danger" block onClick={() => logout()}>
+        <Button variant="danger" block onClick={() => void logout()}>
+          <LogOut size={18} aria-hidden="true" />
           Cerrar sesión
         </Button>
         <p className="mk-cuenta-note">Maximus Kratos · {new Date().getFullYear()}</p>

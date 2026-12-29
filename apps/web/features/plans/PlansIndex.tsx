@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronRight, Plus, Target } from 'lucide-react';
 import { MemberLoading, MemberNote } from '@/components/member/MemberState';
 import { ActivePlanWidget } from '@/components/widgets';
@@ -11,6 +11,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { fetchPlansList, peekPlansListCache } from '@/lib/plans-cache';
+import { rememberedMemberAccountId } from '@/lib/member-section-cache';
 import type { PlanRow } from '@/lib/journey-api';
 import { planStageLabel, territoryDisplayLabel } from '@/lib/territory-ui-copy';
 import styles from './PlansIndex.module.css';
@@ -52,7 +53,8 @@ export function PlansIndex() {
   const territoryFilter = searchParams.get('territorio');
   const stageFilter = parseStageFilter(searchParams.get('estado'));
   const { user, status: authStatus } = useAuthSession();
-  const [plans, setPlans] = useState<PlanRow[] | null>(() => peekPlansListCache(user?.id));
+  const accountId = user?.id ?? rememberedMemberAccountId();
+  const [plans, setPlans] = useState<PlanRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loadGenRef = useRef(0);
 
@@ -65,7 +67,7 @@ export function PlansIndex() {
       return;
     }
     setError(null);
-    fetchPlansList(token, { force, userId: user?.id })
+    fetchPlansList(token, { force, userId: accountId })
       .then((rows) => {
         if (reqId !== loadGenRef.current) return;
         setPlans(rows);
@@ -74,14 +76,19 @@ export function PlansIndex() {
         if (reqId !== loadGenRef.current) return;
         setError('No pudimos cargar tus planes. Inténtalo nuevamente.');
       });
-  }, [user?.id]);
+  }, [accountId]);
+
+  useLayoutEffect(() => {
+    const cached = peekPlansListCache(accountId);
+    if (cached) setPlans(cached);
+  }, [accountId]);
 
   useEffect(() => {
-    if (authStatus === 'loading') return;
-    const cached = peekPlansListCache(user?.id);
+    const cached = peekPlansListCache(accountId);
     if (cached) setPlans(cached);
+    if (authStatus === 'loading' && !getAccessToken()) return;
     load(false);
-  }, [authStatus, user?.id, load]);
+  }, [authStatus, accountId, load]);
 
   const syncStageFilter = useCallback(
     (next: (typeof STAGE_FILTERS)[number]) => {
@@ -149,7 +156,7 @@ export function PlansIndex() {
     );
   }
 
-  if (!plans || authStatus === 'loading') {
+  if (!plans) {
     return <MemberLoading label="Cargando tus planes" />;
   }
 
@@ -201,7 +208,7 @@ export function PlansIndex() {
         </section>
       ) : null}
       {inTerritory.length === 0 ? (
-        <div className={styles.emptyStack} style={{ marginBottom: 24 }}>
+        <div className={styles.emptyStack}>
           <section className={styles.emptyCard} aria-labelledby="plans-empty-title">
             <div className={styles.emptyHeroTop}>
               <span className={styles.emptyBadge} aria-hidden="true">

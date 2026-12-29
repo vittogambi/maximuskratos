@@ -12,9 +12,9 @@ describe('lo que Propósito puede consultar del cuestionario', () => {
   it('sin cuestionario no hay respuestas y la entrada es empezar', () => {
     const sections = buildPurposeEvidence({ sessionStatus: null, moduleStatus: {}, questions, responses: [], activities: [] });
     expect(sections.map((row) => [row.id, row.answered, row.access, row.href])).toEqual([
-      ['vision', 0, 'NOT_STARTED', '/diagnostico?alcance=general'],
-      ['values', 0, 'NOT_STARTED', '/diagnostico?alcance=general'],
-      ['ikigai', 0, 'NOT_STARTED', '/diagnostico?alcance=general'],
+      ['vision', 0, 'NOT_STARTED', '/explorar'],
+      ['values', 0, 'NOT_STARTED', '/explorar'],
+      ['ikigai', 0, 'NOT_STARTED', '/explorar'],
     ]);
   });
 
@@ -39,7 +39,7 @@ describe('lo que Propósito puede consultar del cuestionario', () => {
     ]);
     expect(vision!.answered).toBe(1);
     expect(values!.groups[0]!.items[0]!.texts).toEqual(['Honestidad', 'Libertad', 'Familia']);
-    expect(ikigai).toMatchObject({ answered: 0, access: 'LATER', href: '/diagnostico' });
+    expect(ikigai).toMatchObject({ answered: 0, access: 'LATER', href: '/explorar' });
   });
 
   it('IKIGAI se muestra por los cuatro campos del cuestionario, sin cruce ni puntaje', () => {

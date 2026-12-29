@@ -52,8 +52,8 @@ function recordErrorCopy(code: string | null, status: number): string {
   if (code === 'OCCASION_DONE') return 'Ya registraste esta ocasión. No pasa a no correspondía.';
   if (code === 'ACTION_NOT_STARTED') return 'Esa acción todavía no empieza en esa fecha.';
   if (code === 'ACTION_ENDED') return 'Esa acción ya no está vigente para ese día.';
-  if (code === 'NOT_AN_OCCASION') return 'Esta acción no estaba prevista para ese día.';
-  if (code === 'FLEX_WEEK_CAP') return 'Ya completaste los registros previstos para esta semana.';
+  if (code === 'NOT_AN_OCCASION') return 'Esta acción no estaba programada para ese día.';
+  if (code === 'FLEX_WEEK_CAP') return 'Ya completaste los registros programados para esta semana.';
   if (code === 'FUTURE_EXECUTION_DATE') return 'Podrás registrar lo ocurrido cuando llegue este día.';
   if (status === 403) return 'Esta semana ya está cerrada. Puedes ver sus registros.';
   return 'No pudimos guardar el registro. Inténtalo de nuevo.';

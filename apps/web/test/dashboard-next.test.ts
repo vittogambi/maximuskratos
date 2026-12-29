@@ -34,7 +34,7 @@ describe('dashboard next step', () => {
     expect(next.description).toContain('organizar la semana');
     expect(next.primaryAction).toBe('Crear un plan');
     expect(next.secondaryAction).toBe('Explorar con preguntas');
-    expect(next.secondaryHref).toBe('/diagnostico?alcance=general');
+    expect(next.secondaryHref).toBe('/explorar');
     expect(next.href).toBe('/disenar');
   });
 

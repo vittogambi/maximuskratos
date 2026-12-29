@@ -31,7 +31,7 @@ export function writerBlock(input: { formularioCompleted: boolean; directionStat
     return {
       code: 'FORMULARIO_REQUIRED',
       message: 'Termina el cuestionario antes de guardar planes o tareas.',
-      nextHref: '/diagnostico',
+      nextHref: '/explorar',
     };
   }
   if (!isWorkingDirection(input.directionStatus)) {

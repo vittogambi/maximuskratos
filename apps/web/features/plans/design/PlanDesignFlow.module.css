@@ -10,12 +10,13 @@
 .bar {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 24;
   min-width: 0;
   box-sizing: border-box;
+  padding-bottom: 4px;
   background: var(--mk-canvas, #101113);
 }
 
@@ -52,18 +53,21 @@
   flex: 1 1 auto;
   margin: 0;
   min-width: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-editorial, "Noto Serif", serif);
+  font-size: 1.05rem;
+  font-weight: 500;
   line-height: 1.3;
   text-align: center;
-  overflow-wrap: anywhere;
+  color: var(--mk-editorial-ink, var(--color-text));
+  overflow-wrap: break-word;
 }
 
 .stepLabel {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-secondary, #b8bac0);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--mk-gold);
 }
 
 .trackBars {
@@ -79,12 +83,15 @@
 
 .trackSeg {
   display: block;
-  height: 3px;
+  height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
 }
 
-.trackSeg[data-state='reached'],
+.trackSeg[data-state='reached'] {
+  background: color-mix(in srgb, var(--mk-gold) 55%, transparent);
+}
+
 .trackSeg[data-state='current'] {
   background: var(--mk-gold, #d9b87b);
 }
@@ -191,7 +198,7 @@
   font-size: 14px;
   line-height: 1.45;
   color: var(--color-text, #f3f0ea);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .summaryMeta {

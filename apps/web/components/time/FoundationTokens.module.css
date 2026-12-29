@@ -1085,6 +1085,59 @@
   outline: none;
 }
 
+.clockFieldBox {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.clockFieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.clockFieldPill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  background: var(--mk-surface, #17191c);
+}
+
+.clockFieldPill:focus-within {
+  border-color: var(--color-focus, #e8cc98);
+}
+
+.clockFieldSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+
+.clockFieldSelect:focus {
+  outline: none;
+}
+
+.clockFieldColon {
+  color: var(--color-text-secondary, #b8bac0);
+  font-size: 16px;
+  font-weight: 650;
+}
+
 .clock24Colon {
   color: var(--v3-ink-muted);
   font-family: var(--font-display-metric);

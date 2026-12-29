@@ -181,7 +181,7 @@ export function WeekPlanPanel({
                   : row.paused
                     ? 'En pausa'
                     : futureDay
-                      ? 'Prevista'
+                      ? 'Programada'
                       : closed
                         ? 'Sin registro'
                         : 'Registrar';

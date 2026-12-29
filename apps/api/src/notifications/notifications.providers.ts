@@ -82,7 +82,7 @@ const LOCK_SCREEN_SAFE_COPY: Record<string, { title: string; body: string }> = {
   },
   SCHEDULED_ACTION_TODAY: {
     title: 'Maximus Kratos',
-    body: 'Tienes una acción prevista para hoy en tu semana.',
+    body: 'Tienes una acción programada para hoy en tu semana.',
   },
   REEVALUATION_ELIGIBLE: {
     title: 'Maximus Kratos',

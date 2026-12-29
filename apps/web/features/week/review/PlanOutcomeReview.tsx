@@ -110,7 +110,7 @@ export function PlanOutcomeReview({ territory, planId, view, weekStart, onSaved 
         <>
           <p className={styles.muted}>Aún sin comprobar.</p>
           {checkLabel ? (
-            <p className={styles.meta}>Revisión del resultado prevista para el {checkLabel}.</p>
+            <p className={styles.meta}>Revisión del resultado programada para el {checkLabel}.</p>
           ) : null}
           <Button variant="ghost" className={styles.alignStart} onClick={() => setExpanded(true)}>
             Anotar lo que ya puedes comprobar

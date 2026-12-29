@@ -118,7 +118,7 @@ function collectUnavailableNotes(payload: WeekPlanPayload, catalog: WeekAgendaCa
     const title = catalog.references.find((r) => r.actionId === ref.actionId)?.title ?? 'Una acción';
     if (status === 'PAUSED') notes.push(`Revisa: ${title} ya no está disponible porque su plan está en pausa.`);
     else if (status === 'ENDED') notes.push(`Revisa: ${title} ya no está disponible porque terminó.`);
-    else if (status === 'NOT_IN_WEEK') notes.push(`Revisa: ${title} no está prevista esta semana.`);
+    else if (status === 'NOT_IN_WEEK') notes.push(`Revisa: ${title} no está programada esta semana.`);
     else notes.push(`Revisa: ${title} ya no está disponible.`);
   }
   return notes;

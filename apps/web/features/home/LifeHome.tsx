@@ -34,6 +34,7 @@ import {
   type DayActivitySummaryDto,
 } from '@/lib/calendar-summary-api';
 import { LivingDateStrip } from '@/features/week/calendar/LivingDateStrip';
+import { monthListAround } from '@/features/week/calendar/scrollable-month';
 import {
   JourneyApiError,
   saveRecord,
@@ -41,6 +42,7 @@ import {
   type PlanRow,
 } from '@/lib/journey-api';
 import { fetchPlansList } from '@/lib/plans-cache';
+import { fetchPlanPlacements, type PlanPlacementsWeekDto } from '@/lib/plan-placements-api';
 import { postLife } from '@/lib/life/life-client';
 import { commandKey, defaultSchedule } from '@/lib/life/present';
 import type { TemplateActivity } from '@/lib/life/life-types';
@@ -59,7 +61,9 @@ import { TypeMark, typeColor } from '@/components/time/TypeMark';
 import type { ActivityType, Incorporation } from '@/lib/life/model';
 import { longCivilDay, shortWeekRange } from '@/lib/life/life-week';
 import { CollapseMotion, MkMotionProvider, RevealBlock } from '@/components/motion/MkMotion';
-import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
+import { AddActivitySheet, type AddActivityPersistResult } from '@/features/week/editor/AddActivitySheet';
+import { persistResultFromCreateBody } from '@/features/week/editor/add-activity-catalog';
+import { habitualPlanningSummary, pickTemplateActivity, semanaActivityHref } from '@/features/week/editor/activity-intent';
 import {
   ActionRecordSheet,
   type ActionRecordStatus,
@@ -250,6 +254,7 @@ export function LifeHome({
   }, [orientationStorageKey]);
 
   const [activePlans, setActivePlans] = useState<PlanRow[]>([]);
+  const [planPlacements, setPlanPlacements] = useState<PlanPlacementsWeekDto | null>(null);
   const [links, setLinks] = useState<PlanActionActivityLinkDto[]>([]);
   const [todayReflection, setTodayReflection] = useState<DailyReflectionDto | null>(null);
   const [reflectionOpen, setReflectionOpen] = useState(false);
@@ -267,6 +272,7 @@ export function LifeHome({
   } | null>(null);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
   const [todayLogs, setTodayLogs] = useState<LifeActivityLogDto[]>([]);
+  const [overnightLogs, setOvernightLogs] = useState<LifeActivityLogDto[]>([]);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [quickActivity, setQuickActivity] = useState<{ id: string; name: string; type?: ActivityType } | null>(null);
   const [quickPlanActionId, setQuickPlanActionId] = useState<string | null>(null);
@@ -295,7 +301,6 @@ export function LifeHome({
     const q = params.toString();
     router.replace(q ? `/panel?${q}` : '/panel', { scroll: false });
   }, [router, searchParams, selectedDate, today]);
-  const [addingActivity, setAddingActivity] = useState(false);
   const [localRecords, setLocalRecords] = useState<Map<string, LocalActionRecord>>(new Map());
   const quickLockRef = useRef(false);
 
@@ -307,8 +312,9 @@ export function LifeHome({
       fetchPlansList(token).catch(() => [] as PlanRow[]),
       fetchActionLinks(token).catch(() => [] as PlanActionActivityLinkDto[]),
       fetchDailyReflections(token, { from: selectedDate, to: selectedDate }).catch(() => [] as DailyReflectionDto[]),
-      fetchLifeActivityLogs(token, { from: selectedDate, to: selectedDate }).catch(() => [] as LifeActivityLogDto[]),
-    ]).then(([plans, actionLinks, reflections, logs]) => {
+      fetchLifeActivityLogs(token, { from: addIsoDays(selectedDate, -1), to: selectedDate }).catch(() => [] as LifeActivityLogDto[]),
+      fetchPlanPlacements(token, weekStart).catch(() => null),
+    ]).then(([plans, actionLinks, reflections, logs, placements]) => {
       if (!mounted) return;
       setActivePlans(
         plans.filter((p) => {
@@ -319,11 +325,13 @@ export function LifeHome({
       setLinks(actionLinks);
       setTodayReflection(reflections.find((r) => r.day === selectedDate) ?? null);
       setTodayLogs(logs.filter((l) => l.day === selectedDate));
+      setOvernightLogs(logs.filter((l) => l.day === addIsoDays(selectedDate, -1)));
+      setPlanPlacements(placements);
     });
     return () => {
       mounted = false;
     };
-  }, [selectedDate, summaryBump]);
+  }, [selectedDate, summaryBump, weekStart]);
 
   // Fetch calendar summaries only when the user opens the date picker sheet
   useEffect(() => {
@@ -331,7 +339,16 @@ export function LifeHome({
     const token = getAccessToken();
     if (!token) return;
     let cancelled = false;
-    const bounds = calView === 'month' ? monthGridBoundsFor(selectedDate) : weekBoundsFor(selectedDate);
+    const bounds =
+      calView === 'month'
+        ? (() => {
+            const months = monthListAround(selectedDate);
+            return {
+              from: monthGridBoundsFor(months[0]!).from,
+              to: monthGridBoundsFor(months[months.length - 1]!).to,
+            };
+          })()
+        : weekBoundsFor(selectedDate);
     setSummaryLoading(true);
     setSummaryError(null);
     void fetchCalendarSummary(token, { from: bounds.from, to: bounds.to })
@@ -540,14 +557,28 @@ export function LifeHome({
         if (isPast && !hasVerifiableHistoricalPlan) {
           return Boolean(rec && rec.status !== 'PENDING');
         }
+        const placedToday = (planPlacements?.placementsByActionId[action.id] ?? []).some((slot) => slot.day === selectedDayNum);
+        if (placedToday) return true;
         if (action.weekday != null) {
           return action.weekday === selectedDayNum;
         }
         // Flexible action: only appears in the daily agenda if explicitly recorded on this exact day.
         return Boolean(rec && rec.status !== 'PENDING');
       }),
-    [allActivePlanActions, representedActionIds, selectedDayNum, isPast, hasVerifiableHistoricalPlan, recordFor, selectedDate],
+    [allActivePlanActions, representedActionIds, selectedDayNum, isPast, hasVerifiableHistoricalPlan, recordFor, selectedDate, planPlacements],
   );
+
+  const planStartByActionId = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!planPlacements) return map;
+    for (const action of allActivePlanActions) {
+      const slot = (planPlacements.placementsByActionId[action.id] ?? []).find(
+        (row) => row.day === selectedDayNum && row.time.kind === 'AT',
+      );
+      if (slot?.time.kind === 'AT') map.set(action.id, slot.time.start);
+    }
+    return map;
+  }, [planPlacements, allActivePlanActions, selectedDayNum]);
 
   // Unambiguous occurrence resolver for QuickCaptureSheet (Precision #2)
   const resolvePlanActionOccurrences = useCallback(
@@ -661,10 +692,9 @@ export function LifeHome({
     typeKey: string,
     incorporation: Incorporation,
     catalogKey: string | null,
-  ) {
+  ): Promise<AddActivityPersistResult> {
     const token = getAccessToken();
-    if (!token || addingActivity) return;
-    setAddingActivity(true);
+    if (!token) return { ok: false, error: 'Inicia sesión para añadir actividades.' };
     setRecordError(null);
     try {
       const res = await postLife(token, '/life/activities', {
@@ -678,16 +708,42 @@ export function LifeHome({
         schedule: defaultSchedule(typeKey, catalogKey, incorporation),
       });
       if (res.unknown || res.status >= 400) {
-        setRecordError('No pudimos añadir la actividad. Inténtalo de nuevo.');
-        return;
+        return { ok: false, error: 'No pudimos añadir la actividad. Inténtalo de nuevo.' };
       }
-      setAddActivityOpen(false);
       await onLifeRefresh?.();
       setSummaryBump((n) => n + 1);
-      setFeedbackToast(`Añadida a tu rutina: ${title}`);
-    } finally {
-      setAddingActivity(false);
+      const parsed = persistResultFromCreateBody(res.body, { catalogKey, title, incorporation });
+      if (parsed.ok) setFeedbackToast(`Añadida a tu rutina: ${parsed.title}`);
+      return parsed;
+    } catch {
+      return { ok: false, error: 'No pudimos añadir la actividad. Inténtalo de nuevo.' };
     }
+  }
+
+  async function handleIncorporateActivityFromHome(activityId: string): Promise<AddActivityPersistResult> {
+    const token = getAccessToken();
+    const row = templateActivities.find((a) => a.id === activityId);
+    if (!token || !row) return { ok: false, error: 'No encontramos esa actividad.' };
+    const res = await postLife(token, `/life/activities/${activityId}/policy`, {
+      commandKey: commandKey('incorporate'),
+      expectedPolicyRevision: row.policyRevision,
+      incorporation: 'INCORPORATED',
+    });
+    if (res.unknown || res.status >= 400) {
+      return { ok: false, error: 'No pudimos incorporar la actividad. Inténtalo de nuevo.' };
+    }
+    await onLifeRefresh?.();
+    setSummaryBump((n) => n + 1);
+    const fresh = pickTemplateActivity(res.body, { activityId }) ?? row;
+    const title = fresh.policy?.title ?? 'Actividad';
+    setFeedbackToast(`Incorporada a tu rutina: ${title}`);
+    return {
+      ok: true,
+      activityId,
+      title,
+      incorporation: 'INCORPORATED',
+      planningSummary: habitualPlanningSummary(fresh.policy),
+    };
   }
 
   async function handleQuickToggleDone(
@@ -870,7 +926,7 @@ export function LifeHome({
               {isFuture ? (
                 <div style={{ minWidth: 0 }}>
                   <span className={styles.rowTitle}>{linked.actionTitle}</span>
-                  <span className={styles.rowMeta}>{`Horario previsto, ${cleanName(row.name)}`}</span>
+                  <span className={styles.rowMeta}>{`Horario programado, ${cleanName(row.name)}`}</span>
                 </div>
               ) : (
                 <button
@@ -953,13 +1009,17 @@ export function LifeHome({
                 {(() => {
                   const planned =
                     row.piece === 'from'
-                      ? 'Prevista, continúa mañana'
+                      ? 'Programada, continúa mañana'
                       : row.piece === 'until'
-                        ? 'Prevista, desde anoche'
-                        : `Prevista, ${formatMinutes(row.minutes)}`;
+                        ? 'Programada, desde anoche'
+                        : `Programada, ${formatMinutes(row.minutes)}`;
                   if (isFuture) return planned;
-                  const log = todayLogs.find((item) => item.lifeActivityId === row.activityId);
-                  if (!log) return isPast ? `${planned}. Sin registro` : planned;
+                  const logDay = row.piece === 'until' ? addIsoDays(selectedDate, -1) : selectedDate;
+                  const pool = row.piece === 'until' ? overnightLogs : todayLogs;
+                  const log =
+                    pool.find((item) => item.occurrenceId === row.sourceId) ??
+                    pool.find((item) => item.lifeActivityId === row.activityId && item.day === logDay);
+                  if (!log) return 'Sin registro';
                   if (log.status === 'PARTIAL') return 'Parcial';
                   if (log.status === 'SKIPPED') return 'No realizada';
                   return 'Realizada';
@@ -1488,7 +1548,7 @@ export function LifeHome({
                           ]
                             .filter(Boolean)
                             .join(', ')
-                        : `${leadPlanTotalSessions} ${leadPlanTotalSessions === 1 ? 'sesión prevista' : 'sesiones previstas'} esta semana${leadPlanActions.length > 1 ? ` · ${leadPlanActions.length} acciones` : ''}`}
+                        : `${leadPlanTotalSessions} ${leadPlanTotalSessions === 1 ? 'sesión programada' : 'sesiones programadas'} esta semana${leadPlanActions.length > 1 ? ` · ${leadPlanActions.length} acciones` : ''}`}
                     </span>
                     <Link href={`/planes/${leadPlan.id}`} className={styles.goldLink}>
                       Ver plan
@@ -1502,7 +1562,7 @@ export function LifeHome({
             <section className={styles.openSection} aria-label="Agenda del día">
               <div className={styles.sectionHead}>
                 <h3 className={styles.sectionTitle}>
-                  {isFuture ? 'Previsto para este día' : isPast ? 'Registros del día' : 'Agenda de hoy'}
+                  {isFuture ? 'Programado para este día' : isPast ? 'Registros del día' : 'Agenda de hoy'}
                 </h3>
                 {absent && isToday && agenda.length > 0 ? (
                   <span className={styles.routineTag}>Estás viendo tu rutina habitual</span>
@@ -1620,7 +1680,7 @@ export function LifeHome({
                         <div className={styles.timeRow}>
                           <span className={styles.timeCol}>
                             <strong>Plan</strong>
-                            <span>{action.weekday != null ? 'Hoy' : 'Registro'}</span>
+                            <span>{planStartByActionId.get(action.id) ?? (action.weekday != null ? 'Hoy' : 'Registro')}</span>
                           </span>
                           <div className={`${styles.timeCard} ${isDone ? styles.timeCardDone : ''} ${isPartial ? styles.timeCardPartial : ''}`}>
                             <span
@@ -1650,7 +1710,7 @@ export function LifeHome({
                             {isFuture ? (
                               <div style={{ minWidth: 0 }}>
                                 <span className={styles.rowTitle}>{action.title}</span>
-                                <span className={styles.rowMeta}>{`Acción prevista${planOrigin}`}</span>
+                                <span className={styles.rowMeta}>{`Acción programada${planOrigin}`}</span>
                               </div>
                             ) : (
                               <button
@@ -1670,7 +1730,7 @@ export function LifeHome({
                                           ? `No correspondía${planOrigin}`
                                           : linkInfo
                                             ? `Vinculada con ${linkInfo.lifeActivityTitle}${planOrigin}`
-                                            : `Prevista para hoy${planOrigin}`}
+                                            : `Sin registro${planOrigin}`}
                                 </span>
                               </button>
                             )}
@@ -1791,7 +1851,7 @@ export function LifeHome({
                   onClick={() => openRecordSheetFor(primaryUnrecordedAction.id, 'default', selectedDate)}
                 >
                   <SlidersHorizontal size={14} aria-hidden="true" />
-                  <span>Registrar una sesión prevista</span>
+                  <span>Registrar una sesión programada</span>
                 </button>
               ) : null}
             </section>
@@ -2051,7 +2111,7 @@ export function LifeHome({
               <section className={styles.card} aria-label="Autoconocimiento">
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Autoconocimiento</h3>
-                  <Link href="/diagnostico?alcance=general" className={styles.goldLink}>
+                  <Link href="/explorar" className={styles.goldLink}>
                     Cuestionario
                   </Link>
                 </div>
@@ -2075,6 +2135,7 @@ export function LifeHome({
           open={datePickerOpen}
           onOpenChange={setDatePickerOpen}
           title="Elegir fecha"
+          contentInset="panel"
           description="Consulta otro día o abre tu semana completa."
           actions={
             <ButtonLink
@@ -2102,24 +2163,33 @@ export function LifeHome({
             viewMode={calView}
             onViewModeChange={setCalView}
             showLegend={false}
+            scrollableMonth
           />
         </BottomSheet>
 
         {/* Direct Add Activity Sheet from Inicio (Precision #1) */}
         <AddActivitySheet
           open={addActivityOpen}
-          busy={addingActivity}
           existingActivities={templateActivities}
           onClose={() => setAddActivityOpen(false)}
-          onPickCatalog={(catalogKey, title, typeKey, incorporation) => {
-            void handleCreateActivityFromHome(title, typeKey, incorporation, catalogKey);
-          }}
-          onCreateCustom={(title, typeKey, incorporation) => {
-            void handleCreateActivityFromHome(title, typeKey, incorporation, null);
-          }}
-          onEditExisting={(id) => {
+          onPickCatalog={(catalogKey, title, typeKey, incorporation) =>
+            handleCreateActivityFromHome(title, typeKey, incorporation, catalogKey)
+          }
+          onCreateCustom={(title, typeKey, incorporation) =>
+            handleCreateActivityFromHome(title, typeKey, incorporation, null)
+          }
+          onIncorporateExisting={handleIncorporateActivityFromHome}
+          onViewRoutine={(id) => {
             setAddActivityOpen(false);
-            router.push(`/semana?vista=habitual&actividad=${encodeURIComponent(id)}`);
+            router.push(semanaActivityHref(id, 'ver'));
+          }}
+          onOrganizeRoutine={(id, opts) => {
+            if (opts?.dismissCatalog !== false) setAddActivityOpen(false);
+            router.push(semanaActivityHref(id, 'organizar'));
+          }}
+          onEditActivity={(id) => {
+            setAddActivityOpen(false);
+            router.push(semanaActivityHref(id, 'editar'));
           }}
         />
 
@@ -2226,7 +2296,12 @@ export function LifeHome({
           }}
         />
 
-        <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+        <HelpSheet
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
+          surface="home"
+          weekNeedsPrepare={absent}
+        />
 
         {undoState ? (
           <Toast

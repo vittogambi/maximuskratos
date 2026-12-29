@@ -1,0 +1,11 @@
+.shell {
+  height: 100dvh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 34% at 50% -12%, color-mix(in srgb, var(--mk-gold) 6%, transparent), transparent 62%),
+    var(--mk-canvas);
+  color: var(--color-text);
+}

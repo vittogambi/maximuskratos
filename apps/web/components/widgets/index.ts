@@ -16,8 +16,6 @@ export { WeeklyHistoryWidget, summarizeClosedWeeks } from './WeeklyHistoryWidget
 export type { WeeklyHistoryWidgetProps, ClosedWeekInput, ClosedWeekSummary } from './WeeklyHistoryWidget';
 export { ContinuityCard } from './ContinuityCard';
 export type { ContinuityCardProps } from './ContinuityCard';
-export { MasterProfileWidget } from './MasterProfileWidget';
-export type { MasterProfileWidgetProps } from './MasterProfileWidget';
 export { OrganizationHistoryWidget } from './OrganizationHistoryWidget';
 export type { OrganizationHistoryWidgetProps } from './OrganizationHistoryWidget';
 export type { TodayCommitmentWidgetProps } from './TodayCommitmentWidget';
@@ -88,8 +86,8 @@ export function buildCalendarWeekCadence(calendar: CalendarPayload | null): Week
           : state === 'today'
             ? 'hoy'
             : state === 'planned'
-              ? 'prevista'
-              : 'sin acciones previstas';
+              ? 'programada'
+              : 'sin acciones programadas';
 
     return {
       day,

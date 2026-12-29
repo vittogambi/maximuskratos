@@ -12,13 +12,13 @@ export default async function SemanaPage() {
   const slice = lifeSliceEnabled();
   if (!slice) {
     return (
-      <Suspense fallback={<p className="mk-m-muted" aria-busy="true">Cargando tu semana…</p>}>
+      <Suspense fallback={<p className="mk-m-muted" aria-busy="true" data-route-loading="1">Cargando tu semana…</p>}>
         <CalendarScreen />
       </Suspense>
     );
   }
   return (
-    <Suspense fallback={<p className="mk-m-muted" aria-busy="true">Cargando tu semana…</p>}>
+    <Suspense fallback={<p className="mk-m-muted" aria-busy="true" data-route-loading="1">Cargando tu semana…</p>}>
       <SemanaApp />
     </Suspense>
   );

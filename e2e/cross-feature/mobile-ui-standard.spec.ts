@@ -422,8 +422,7 @@ async function auditScreen(page: Page, label: string): Promise<Issue[]> {
         if (block && (block.textContent ?? '').trim().length > (el.textContent ?? '').trim().length + 2) continue;
       }
       const narrowDayStrip = el.closest('[role="group"][aria-label="Días de la semana"]') && window.innerWidth < 360;
-      const narrowWeekMap = el.closest('[data-testid="mobile-week-map"]') && window.innerWidth < 375;
-      if (narrowDayStrip || narrowWeekMap) {
+      if (narrowDayStrip) {
         if (el.getBoundingClientRect().height < 44) issues.push(`${where}: day ${name(el)} height ${Math.round(el.getBoundingClientRect().height)}`);
         continue;
       }

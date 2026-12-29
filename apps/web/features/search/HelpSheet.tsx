@@ -1,12 +1,32 @@
 'use client';
 
+import { useEffect } from 'react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { HELP_TOPICS } from './command-registry';
-import styles from './GlobalSearch.module.css';
+import { HelpPanel } from './HelpPanel';
+import type { HelpSurface } from './help-catalog';
+import { useSearchContext } from './use-search-context';
 
-const HOME_TOPICS = ['routine-week', 'log-schedule', 'prepare-week', 'design', 'profile', 'memory'] as const;
+export function HelpSheet({
+  open,
+  onClose,
+  surface = 'home',
+  weekForecast = false,
+  weekNeedsPrepare = false,
+  initialTopicId = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  surface?: HelpSurface;
+  weekForecast?: boolean;
+  weekNeedsPrepare?: boolean;
+  initialTopicId?: string | null;
+}) {
+  const { ctx, loadContext, ready } = useSearchContext();
 
-export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (open) void loadContext();
+  }, [open, loadContext]);
+
   return (
     <BottomSheet
       open={open}
@@ -14,20 +34,17 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
         if (!next) onClose();
       }}
       title="Ayuda"
-      description="Consultas breves. Puedes volver cuando lo necesites."
+      layout="help"
+      contentInset="panel"
     >
-      <div className={styles.groups}>
-        {HOME_TOPICS.map((id) => {
-          const topic = HELP_TOPICS[id];
-          if (!topic) return null;
-          return (
-            <section key={id} className={styles.helpBody}>
-              <strong>{topic.title}</strong>
-              <p>{topic.body}</p>
-            </section>
-          );
-        })}
-      </div>
+      {ready ? (
+        <HelpPanel
+          key={`${surface}:${initialTopicId ?? ''}:${open ? '1' : '0'}`}
+          ctx={{ ...ctx, surface, weekForecast, weekNeedsPrepare }}
+          initialTopicId={initialTopicId}
+          onNavigate={onClose}
+        />
+      ) : null}
     </BottomSheet>
   );
 }

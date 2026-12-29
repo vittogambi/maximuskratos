@@ -13,7 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         '/app',
         '/api',
         '/panel',
-        '/perfil',
+        '/reevaluar',
         '/ruta',
         '/cuenta',
         '/diagnostico',

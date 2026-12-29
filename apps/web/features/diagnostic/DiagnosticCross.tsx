@@ -87,29 +87,29 @@ export function DiagnosticCross({
   }
 
   return (
-    <section className="dk-cross" aria-label="Cruce">
+    <section className={styles.cross} aria-label="Cruce">
       {step === 0 ? (
         <>
-          <p className="dk-shadow-result__title">Cruce</p>
-          <h2 className="ik-question font-body">Arma las combinaciones que quieras explorar.</h2>
-          <p className="dk-question-context">Elige una actividad de cada fila y guárdala. Puedes armar más de una. Siguiente sigue apagado hasta que guardes al menos una posibilidad.</p>
-          <p className="dk-cross__status" role="status">
+          <p className={styles.kicker}>Cruce</p>
+          <h2 className={styles.title}>Arma las combinaciones que quieras explorar.</h2>
+          <p className={styles.context}>Elige una actividad de cada fila y guárdala. Puedes armar más de una. Siguiente sigue apagado hasta que guardes al menos una posibilidad.</p>
+          <p className={styles.status} role="status">
             {missing.length > 0
               ? `Falta elegir en ${listNames(missing)}.`
               : 'Ya elegiste una actividad en cada fila. Guarda la posibilidad para poder seguir.'}
           </p>
           {mixes.length > 0 ? (
-            <p className="dk-cross__status" role="status">
+            <p className={styles.status} role="status">
               Posibilidad guardada. Ya puedes seguir. Si eliges otra vez, armas una posibilidad nueva. La guardada sigue en la lista.
             </p>
           ) : null}
           {rows.map((row) => {
             const items = activities.filter((item) => item.field === row.field);
             return (
-              <div key={row.field} className="dk-cross__row" role="group" aria-label={row.row}>
-                <p className="dk-cross__label">{row.row}</p>
-                {items.length === 0 ? <p className="dk-question-context">Falta al menos una actividad.</p> : null}
-                <div className="dk-cross__items">
+              <div key={row.field} className={styles.row} role="group" aria-label={row.row}>
+                <p className={styles.label}>{row.row}</p>
+                {items.length === 0 ? <p className={styles.context}>Falta al menos una actividad.</p> : null}
+                <div className={styles.items}>
                   {items.map((item) => {
                     const on = draft[row.field] === item.sourceRef;
                     return (
@@ -125,12 +125,12 @@ export function DiagnosticCross({
               </div>
             );
           })}
-          {preview ? <p className="dk-cross__preview">{preview}</p> : null}
+          {preview ? <p className={styles.preview}>{preview}</p> : null}
           <Button variant="primary" size="lg" block disabled={!complete(draft)} onClick={saveMix}>
             Guardar esta posibilidad
           </Button>
           {mixes.length > 0 ? (
-            <ol className="dk-cross__saved">
+            <ol className={styles.saved}>
               {mixes.map((mix, index) => (
                 <li key={mix.id}>
                   <p>Posibilidad {index + 1}. {purposeSentence(activities, mix.parts)}</p>
@@ -145,9 +145,9 @@ export function DiagnosticCross({
       ) : null}
       {step === 1 ? (
         <>
-          <p className="dk-shadow-result__title">Mi propósito general</p>
-          <h2 className="ik-question font-body">Elige una de las posibilidades que exploraste.</h2>
-          <div className="dk-cross__values">
+          <p className={styles.kicker}>Mi propósito general</p>
+          <h2 className={styles.title}>Elige una de las posibilidades que exploraste.</h2>
+          <div className={styles.values}>
             {mixes.map((mix, index) => (
               <ChoiceToggle
                 key={mix.id}

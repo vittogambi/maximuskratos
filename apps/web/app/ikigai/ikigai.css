@@ -79,6 +79,44 @@ to {
   flex-direction: column;
   overflow: hidden;
 }
+.ik-shell[data-variant='start'] {
+  min-height: 100dvh;
+  height: auto;
+  overflow: auto;
+}
+.ik-shell[data-variant='start'] .ik-main {
+  flex: 0 1 auto;
+  display: block;
+  min-height: 0;
+  --ik-main-pb: 2rem;
+}
+.ik-top--start .ik-top__lead {
+  flex: 1;
+  min-width: 0;
+}
+.ik-start-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem 0.35rem 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--mk-gold, #ddb878);
+  text-decoration: none;
+}
+.ik-start-back:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.ik-start-mark {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
 .ik-cta-bar--stack {
   flex-direction: column;
   gap: 0.7rem;

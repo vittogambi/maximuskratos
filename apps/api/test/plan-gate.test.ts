@@ -51,7 +51,7 @@ describe('writerBlock', () => {
   it('asks for a persisted formulario reading before any direction', () => {
     expect(writerBlock({ formularioCompleted: false, directionStatus: 'CONFIRMADO_POR_USUARIO' })).toMatchObject({
       code: 'FORMULARIO_REQUIRED',
-      nextHref: '/diagnostico',
+      nextHref: '/explorar',
     });
   });
 

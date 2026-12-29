@@ -5,7 +5,7 @@ import { projectAgenda } from '@/lib/life/agenda';
 import { analyzeWeek, clockPieces, formatSpanRange, overlapRanges } from '@/lib/life/time';
 import type { OccurrenceView, SnapshotResponse } from '@/lib/life/life-types';
 import { draftSnapshot, occurrenceApplied, overlayWeek } from '../lib/life/life-overlay';
-import { isoFromWeekday, longCivilDay, shortWeekRange } from '../lib/life/life-week';
+import { glanceWhenLabel, isoFromWeekday, longCivilDay, shortWeekRange } from '../lib/life/life-week';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/features/week/life-save';
 
 function fromCatalog(key: string, patch: Partial<Activity> = {}): Activity {
@@ -150,6 +150,8 @@ describe('civil labels', () => {
   it('names the contract Monday without shifting the day', () => {
     expect(longCivilDay('2026-12-07')).toBe('Lunes 7 de diciembre');
     expect(shortWeekRange('2026-12-07')).toBe('7–13 dic');
+    expect(glanceWhenLabel('2026-12-26', '23:00', '07:00', true)).toBe('Sáb 26 dic · 23:00–07:00 (+1 día)');
+    expect(glanceWhenLabel('2026-12-26', '09:00', '17:00', false)).toBe('Sáb 26 dic · 09:00–17:00');
   });
 });
 

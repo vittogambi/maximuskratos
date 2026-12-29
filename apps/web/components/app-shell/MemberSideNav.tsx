@@ -5,20 +5,12 @@ import { usePathname } from 'next/navigation';
 import { AppIcon } from '@/components/app-icon';
 import { Logo } from '@/components/logo';
 import { MkIcon, type MkIconConcept } from '@/components/ui/MkIcon';
-import { isMemberNavActive } from '@/lib/member-nav';
+import { handleMemberNavClick, isMemberNavActive } from '@/lib/member-nav';
 import { cn } from '@/lib/utils/cn';
+import { MEMBER_NAV_DESKTOP } from './member-nav-items';
 import shellStyles from './AppShell.module.css';
 
-const LINKS: readonly { href: string; label: string; concept: MkIconConcept }[] = [
-  { href: '/panel', label: 'Inicio', concept: 'nav.inicio' },
-  { href: '/semana', label: 'Semana', concept: 'tool.semana' },
-  { href: '/planes', label: 'Planes', concept: 'nav.planes' },
-  { href: '/explorar', label: 'Mi vida', concept: 'nav.mi_vida' },
-  { href: '/proposito', label: 'Mi dirección', concept: 'tool.direccion' },
-  { href: '/memoria', label: 'Mi recorrido', concept: 'nav.recorrido' },
-  { href: '/perfil', label: 'Perfil Maestro', concept: 'tool.perfil' },
-  { href: '/cuenta', label: 'Cuenta', concept: 'nav.cuenta' },
-];
+const LINKS = MEMBER_NAV_DESKTOP;
 
 type SideLink = { href: string; label: string; concept?: MkIconConcept; icon?: string; externalNote?: string };
 
@@ -26,13 +18,13 @@ export function MemberSideNav({
   links = LINKS,
   activePath,
   pendingHref,
-  onNavigateStart,
+  onMemberNavigate,
   onSelect,
 }: {
   links?: readonly SideLink[];
   activePath?: string;
   pendingHref?: string | null;
-  onNavigateStart?: (href: string) => void;
+  onMemberNavigate?: (href: string) => void;
   onSelect?: (href: string) => boolean;
 } = {}) {
   const pathname = usePathname();
@@ -45,15 +37,7 @@ export function MemberSideNav({
         size="sm"
         mark="brand"
         markOnly
-        onClick={(event) => {
-          if (onSelect?.('/panel')) {
-            event.preventDefault();
-            return;
-          }
-          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-            onNavigateStart?.('/panel');
-          }
-        }}
+        onClick={(event) => handleMemberNavClick(event, '/panel', { onSelect, onNavigate: onMemberNavigate })}
       />
       <nav aria-label="Navegación principal">
         {links.map((link) => {
@@ -67,19 +51,11 @@ export function MemberSideNav({
               aria-current={active ? 'page' : undefined}
               aria-busy={pending || undefined}
               aria-label={link.externalNote ? `${link.label}. ${link.externalNote}` : undefined}
-              onClick={(event) => {
-                if (onSelect?.(link.href)) {
-                  event.preventDefault();
-                  return;
-                }
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
-                  onNavigateStart?.(link.href);
-                }
-              }}
+              onClick={(event) => handleMemberNavClick(event, link.href, { onSelect, onNavigate: onMemberNavigate })}
             >
               {active || pending ? <span className={shellStyles.sideNavIndicator} aria-hidden="true" /> : null}
               {link.concept ? (
-                <MkIcon concept={link.concept} size={17} />
+                <MkIcon concept={link.concept} size={17} strokeWidth={active || pending ? 2 : 1.5} />
               ) : link.icon ? (
                 <AppIcon name={link.icon} size={17} />
               ) : null}

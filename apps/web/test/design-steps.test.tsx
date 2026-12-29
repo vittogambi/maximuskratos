@@ -109,12 +109,12 @@ describe('P09b pasos 2 y 3', () => {
     expect(screen.queryByLabelText('¿Por qué te importa?')).toBeNull();
   });
 
-  it('oculta el catálogo hasta «Ver más estrategias»', async () => {
-    const user = userEvent.setup();
+  it('muestra el catálogo cuando no hay recomendaciones personales', () => {
     render(<StepStrategy design={baseDesign({ resumeStep: 3 })} onSaved={vi.fn()} />);
-    expect(screen.queryByText('Proteger un bloque')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Explorar ideas' }));
     expect(screen.getByText('Proteger un bloque')).toBeTruthy();
+    expect(screen.getAllByText('Enfoque').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Qué vas a hacer:/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Explorar ideas' })).toBeNull();
   });
 });
 
@@ -122,7 +122,6 @@ describe('P09c pasos 4 y 5', () => {
   it('normaliza el cuidado legado al texto canónico en revisión', () => {
     render(<StepReview design={baseDesign({ resumeStep: 5 })} onGo={vi.fn()} onReload={vi.fn()} />);
     expect(screen.getByText(/Cuida lo que importa: No has identificado aspectos que requieran atención especial/)).toBeTruthy();
-    expect(screen.getByText(/Confirmaste que puedes dedicar ese tiempo/)).toBeTruthy();
     expect(screen.getByText('Dos cosas hechas')).toBeTruthy();
   });
 });

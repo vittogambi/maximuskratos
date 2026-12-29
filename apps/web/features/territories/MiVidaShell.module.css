@@ -1,0 +1,40 @@
+.shell:global(.mk-mx-wrap) {
+  gap: clamp(1.35rem, 4.5vw, 1.75rem);
+  padding-bottom: calc(var(--mk-tabbar-h, 80px) + clamp(1.25rem, 4vw, 2rem));
+}
+
+.header {
+  display: grid;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-editorial, "Noto Serif", serif);
+  font-size: clamp(1.65rem, 5.8vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.12;
+  color: var(--color-text);
+}
+
+.content {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .shell:global(.mk-mx-wrap) {
+    gap: 2rem;
+    width: min(54rem, 100%);
+    padding-bottom: 3rem;
+  }
+
+  .header {
+    gap: 0.5rem;
+  }
+
+  .title {
+    font-size: 2.35rem;
+  }
+}

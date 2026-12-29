@@ -3113,12 +3113,12 @@ export function DoneScene({
         </ul>
       </RevealBlock>
 
-      <RevealBlock delay={0} className={styles.actionDock}>
+      <div className={styles.actionDock}>
         <Button variant="primary" size="lg" block onClick={onNext}>
           Ver mi semana
           <ArrowRight size={17} aria-hidden="true" />
         </Button>
-      </RevealBlock>
+      </div>
     </section>
   );
 }

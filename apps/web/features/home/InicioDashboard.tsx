@@ -34,7 +34,7 @@ const DIAGNOSTIC_IN_PROGRESS_STEPS = new Set([
 
 function DashboardSkeleton() {
   return (
-    <div className="mk-dashboard">
+    <div className="mk-dashboard" data-route-loading="1" aria-busy="true">
       <div className="mk-skeleton mk-skeleton--kpi-row" aria-hidden />
       <div className="mk-skeleton mk-skeleton--radar" aria-hidden />
       <div className="mk-skeleton mk-skeleton--card" aria-hidden />
@@ -74,7 +74,7 @@ function InProgressDashboard({ progress }: { progress: DiagnosticProgressDto }) 
           </div>
         </div>
 
-        <ButtonLink variant="primary" block href="/diagnostico">
+        <ButtonLink variant="primary" block href="/explorar">
           {hasStarted ? 'Continuar diagnóstico →' : 'Comenzar diagnóstico →'}
         </ButtonLink>
       </div>
@@ -237,8 +237,8 @@ function ProfileDashboard({
       </AppReveal>
 
       <AppReveal className={styles.actions} active={entrance} delay={stagger * 5}>
-        <ButtonLink variant="primary" block href="/perfil">
-          Ver mi perfil completo →
+        <ButtonLink variant="primary" block href="/explorar">
+          Explorar Mi vida →
         </ButtonLink>
         <ButtonLink variant="ghost" block href="/proposito">
           Hoja de ruta
@@ -311,6 +311,10 @@ export function InicioDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean
 
     setLoaded(true);
   }, [status, user]);
+
+  if (status === 'loading') {
+    return <StartDashboard lifeEnabled={lifeEnabled} />;
+  }
 
   if (!loaded || status !== 'authenticated') return <DashboardSkeleton />;
 

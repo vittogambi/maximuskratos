@@ -1,0 +1,46 @@
+.load {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 40dvh;
+  padding: 24px 20px;
+}
+
+.mark {
+  width: 36px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--mk-gold);
+  animation: loadPulse 900ms var(--mk-ease-out) infinite;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+@keyframes loadPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,4 +1,4 @@
-/* Shell structural rail, navigation activity bar, and route transition (RC2-A1) */
+/* Shell structural rail and navigation activity bar */
 
 .sideRail {
   display: none;
@@ -20,22 +20,6 @@
   width: 100%;
 }
 
-.routeFrameEnter {
-  animation: route-enter 160ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
-}
-
-@keyframes route-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .sideNavLink {
   position: relative;
 }
@@ -49,6 +33,25 @@
   border-radius: 999px;
   background: var(--mk-gold, #d9b87b);
   pointer-events: none;
+  animation: mk-side-indicator-in 180ms var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes mk-side-indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sideNavIndicator {
+    animation: none;
+  }
 }
 
 .sideNavPending {
@@ -80,9 +83,3 @@
   background: rgba(255, 255, 255, 0.04);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .routeFrame,
-  .routeFrameEnter {
-    animation: none;
-  }
-}

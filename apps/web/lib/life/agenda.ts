@@ -266,6 +266,49 @@ function rowsFor(activity: Activity, includeCarried: boolean): { clock: AgendaRo
   return { clock, open, pending, weekly };
 }
 
+export function withMondayCarryIn(
+  projection: AgendaProjection,
+  activities: Activity[],
+  carry: Array<{ id: string; activityId: string; end: string | null }>,
+): AgendaProjection {
+  const byId = new Map(activities.map((row) => [row.id, row]));
+  const extra: AgendaRow[] = [];
+  for (const session of carry) {
+    const activity = byId.get(session.activityId);
+    const end = session.end ? parseClock(session.end) : null;
+    if (!activity || end == null || end <= 0) continue;
+    extra.push(clockRow(activity, session.id, 1, 0, end, true));
+  }
+  if (extra.length === 0) return projection;
+  return {
+    ...projection,
+    days: projection.days.map((day) =>
+      day.day !== 1
+        ? day
+        : {
+            ...day,
+            clock: [...extra, ...day.clock.filter((row) => row.piece !== 'until')].sort(
+              (a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'),
+            ),
+          },
+    ),
+  };
+}
+
+export function keepMondayCarryIn(projection: AgendaProjection, carryInIds: ReadonlySet<string>): AgendaProjection {
+  return {
+    ...projection,
+    days: projection.days.map((day) =>
+      day.day !== 1
+        ? day
+        : {
+            ...day,
+            clock: day.clock.filter((row) => row.piece !== 'until' || carryInIds.has(row.sourceId)),
+          },
+    ),
+  };
+}
+
 export function projectAgenda(
   activities: Activity[],
   report: TimeReport = analyzeWeek(activities),

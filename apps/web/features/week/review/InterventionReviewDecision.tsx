@@ -64,7 +64,7 @@ function ReviewLead({ view }: { view: InterventionPlanView }) {
   let text: string;
   if (weekTotals.scheduled > 0 && (weekTotals.unrecorded > 0 || weekTotals.upcoming > 0)) {
     const parts: string[] = [
-      `Registraste ${weekTotals.done} de ${weekTotals.scheduled} sesiones previstas esta semana.`,
+      `Registraste ${weekTotals.done} de ${weekTotals.scheduled} sesiones programadas esta semana.`,
     ];
     if (weekTotals.unrecorded > 0) {
       parts.push(
@@ -83,8 +83,8 @@ function ReviewLead({ view }: { view: InterventionPlanView }) {
     text = parts.join(' ');
   } else if (withoutBasis) {
     text = missingCriterion
-      ? 'Completaste las sesiones previstas. Todavía falta comparar la pregunta semanal y definir un criterio para comprobar el resultado.'
-      : 'Completaste las sesiones previstas. Todavía falta comparar la pregunta semanal para valorar el resultado.';
+      ? 'Completaste las sesiones programadas. Todavía falta comparar la pregunta semanal y definir un criterio para comprobar el resultado.'
+      : 'Completaste las sesiones programadas. Todavía falta comparar la pregunta semanal para valorar el resultado.';
   } else {
     text = view.review.text;
   }
@@ -241,7 +241,7 @@ function ActionReviewDecision({ territory, planId, view, weekStart, onSaved }: D
       ) : (
         <>
           <p className={styles.prose}>
-            La revisión de la estrategia está prevista para el {view.reviewAt ? civilDayLabel(view.reviewAt) ?? view.reviewAt : 'horizonte pactado'}. Mientras, puedes ajustar acciones sueltas.
+            La revisión de la estrategia está programada para el {view.reviewAt ? civilDayLabel(view.reviewAt) ?? view.reviewAt : 'horizonte pactado'}. Mientras, puedes ajustar acciones sueltas.
           </p>
           {!expanded ? (
             <Button className={styles.alignStart} onClick={() => setExpanded(true)}>Ajustar acciones</Button>
@@ -468,7 +468,7 @@ function PlanReviewDecision({
         </>
       ) : (
         <p className={styles.prose}>
-          La revisión de estrategia está prevista para el {view.reviewAt ?? 'horizonte pactado'}. Hasta entonces puedes registrar ejecución y resultado.
+          La revisión de estrategia está programada para el {view.reviewAt ?? 'horizonte pactado'}. Hasta entonces puedes registrar ejecución y resultado.
         </p>
       )}
     </div>

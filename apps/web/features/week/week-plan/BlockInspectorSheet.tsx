@@ -1037,7 +1037,7 @@ export function BlockInspectorSheet({
 
             {!block.planAction && obstacles.length > 0 && block.category !== 'rest' ? (
               <div className={styles.infoBlock}>
-                <p className={styles.infoLabel}>Alternativas previstas ante imprevistos</p>
+                <p className={styles.infoLabel}>Alternativas programadas ante imprevistos</p>
                 {obstacles.map((ob) => (
                   <p key={ob.id} className={styles.infoCopy}>
                     <strong>{ob.obstacle}</strong>

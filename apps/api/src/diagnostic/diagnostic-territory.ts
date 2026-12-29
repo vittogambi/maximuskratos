@@ -55,6 +55,31 @@ export function withFocusTerritory(metadata: unknown, territory: Territory): Rec
   return { ...base, focusTerritory: territory };
 }
 
+/** Slugs of the personal depth questionnaire (formulario e-per-*), not territorial audit. */
+export function isPersonalDepthModuleSlug(slug: string): boolean {
+  return slug.startsWith('e-per-');
+}
+
+export function readPersonalDepthScope(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object') return false;
+  return (metadata as Record<string, unknown>).personalDepthScope === true;
+}
+
+export function withPersonalDepthScope(metadata: unknown): Record<string, unknown> {
+  const base = metadata && typeof metadata === 'object' ? { ...(metadata as Record<string, unknown>) } : {};
+  return { ...base, personalDepthScope: true };
+}
+
+export function withoutPersonalDepthScope(metadata: unknown): Record<string, unknown> {
+  const base = metadata && typeof metadata === 'object' ? { ...(metadata as Record<string, unknown>) } : {};
+  delete base.personalDepthScope;
+  return base;
+}
+
+export function progressForPersonalDepth<T extends { module: { slug: string } }>(progress: T[]): T[] {
+  return progress.filter((entry) => isPersonalDepthModuleSlug(entry.module.slug));
+}
+
 export type ScopedQuestion = { id: string; sourceRef: string | null };
 
 export type PlayableProgress<T extends ScopedQuestion = ScopedQuestion> = {
@@ -67,6 +92,32 @@ export type PlayableProgress<T extends ScopedQuestion = ScopedQuestion> = {
 export function questionsInScope<T extends ScopedQuestion>(questions: T[], territory: Territory | null): T[] {
   if (!territory) return questions;
   return questions.filter((question) => question.sourceRef != null && territoryForSourceRef(question.sourceRef) === territory);
+}
+
+/** Modules the player may count in this pass. Territory and personal depth never use the full catalog. */
+export function modulesInPlayerScope<T extends { slug: string; questions: { sourceRef: string | null }[] }>(
+  modules: T[],
+  territory: Territory | null,
+  personalDepth = false,
+): T[] {
+  if (territory) return modules.filter((module) => moduleMatchesTerritory(module.questions, territory));
+  if (personalDepth) return modules.filter((module) => isPersonalDepthModuleSlug(module.slug));
+  return modules;
+}
+
+/** Position of a module inside the current pass, not the 31-module catalog unless that is the pass. */
+export function modulePositionInScope(
+  modules: { slug: string; questions: { sourceRef: string | null }[] }[],
+  slug: string,
+  territory: Territory | null,
+  personalDepth = false,
+): { order: number; total: number } {
+  const scoped = modulesInPlayerScope(modules, territory, personalDepth);
+  const index = scoped.findIndex((module) => module.slug === slug);
+  return {
+    order: index >= 0 ? index + 1 : 1,
+    total: Math.max(scoped.length, 1),
+  };
 }
 
 /** A module is finished only when every question is settled, not a territory subset. */
@@ -89,10 +140,7 @@ export function selectPlayable<T extends PlayableProgress>(
     if (row.status === 'LOCKED') continue;
     const scope = questionsInScope(row.module.questions, territory);
     if (scope.some((question) => !settledIds.has(question.id))) return row;
-  }
-  for (const row of progress) {
-    if (row.status === 'LOCKED' || row.outroSeen) continue;
-    if (moduleFullySettled(row.module.questions, settledIds)) return row;
+    if (!row.outroSeen && moduleFullySettled(row.module.questions, settledIds)) return row;
   }
   return null;
 }

@@ -114,19 +114,16 @@ export function DirectionalStage({
     }
   }, [stageKey, onSceneEnter]);
 
-  const offset = reduced || !isSwap ? 0 : direction * 12;
+  // No translate on this wrapper: descendants use position:fixed (Foundation actionDock).
+  // transform on an ancestor pins fixed UI to the animating box (buttons appear mid-viewport, then jump).
+  void direction;
   return (
     <motion.div
       key={stageKey}
       className={className}
-      initial={reduced || !isSwap ? false : { opacity: 0.01, x: offset }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: reduced ? 0 : 0.16, ease: MK_EASE_OUT }}
-      transformTemplate={(_latest, generated) =>
-        generated === 'translateX(0px)' || generated === 'translate3d(0px, 0px, 0px)' || generated === 'none'
-          ? 'none'
-          : generated
-      }
+      initial={reduced || !isSwap ? false : { opacity: 0.01 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduced ? 0 : 0.12, ease: MK_EASE_OUT }}
     >
       {children}
     </motion.div>

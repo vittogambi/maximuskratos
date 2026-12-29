@@ -1980,6 +1980,7 @@ model LifeActivityLog {
   title          String
   status         String   @default("DONE")
   actualMinutes  Int?     @map("actual_minutes")
+  start          String?
   note           String?
   linkedActionId String?  @map("linked_action_id")
   linkedPlanId   String?  @map("linked_plan_id")

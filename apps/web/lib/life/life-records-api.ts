@@ -44,6 +44,7 @@ export type LifeActivityLogDto = {
   title: string;
   status: 'DONE' | 'PARTIAL' | 'SKIPPED';
   actualMinutes: number | null;
+  start: string | null;
   note: string | null;
   linkedActionId: string | null;
   linkedPlanId: string | null;
@@ -213,6 +214,7 @@ export async function saveLifeActivityLog(
     title: string;
     status?: 'DONE' | 'PARTIAL' | 'SKIPPED';
     actualMinutes?: number | null;
+    start?: string | null;
     note?: string | null;
     linkedActionId?: string | null;
     linkedPlanId?: string | null;

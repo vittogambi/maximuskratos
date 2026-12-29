@@ -1,9 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { X } from 'lucide-react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import {
   apiDiagnosticState,
@@ -13,13 +12,14 @@ import {
 } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { journeySynthesis, saveSynthesis } from '@/lib/journey-api';
-import { ambitoPathForTerritory, continuePastModule } from '@/lib/diagnostic-continue';
+import { ambitoPathForTerritory, continuePastModule, questionnaireHomeHref, settleModuleOutro } from '@/lib/diagnostic-continue';
 import { AppIcon } from '@/components/app-icon';
 import { MkIcon, knownTerritoryIdentity } from '@/components/ui/MkIcon';
-import { Logo } from '@/components/logo';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
 import { Button } from '@/components/ui/Button';
-import styles from './DiagnosticPlayer.module.css';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { QuestionnaireLoad } from './QuestionnaireLoad';
+import read from './QuestionnaireRead.module.css';
 import {
   buildInitialSelection,
   continueHint,
@@ -31,10 +31,10 @@ import {
 } from './QuestionCard';
 import { DiagnosticCross, type CrossActivity, type CrossDraft } from './DiagnosticCross';
 import { moduleIntroIcon } from './module-intro-icon';
-import { presentProgress, ProgressRail, questionnaireStageLabel } from './ProgressRail';
+import { ProgressRail, questionnaireStageLabel } from './ProgressRail';
 import { PlayerStage } from './PlayerStage';
 import { consumePlayerNav, playerBackTarget, playerNavEpoch, rememberPlayerNav } from './player-back';
-import { moduleDisplayTitle, moduleSectionIntro } from './section-copy';
+import { moduleDisplayTitle, moduleIntroParts } from './section-copy';
 import { activityAnswer, activityCounts, activityDraftReady, activityField, activityLens, isIkigaiClose, type ActivityFieldName } from '@/features/diagnostic/activity-map';
 import { oceanClosedReading } from '@/lib/ocean-reading';
 import { shadowClosedReading, shadowPoints } from '@/features/diagnostic/shadow-reading';
@@ -47,14 +47,6 @@ import {
 } from './diagnostic-motion';
 
 type PlayerStatus = 'loading' | 'module_intro' | 'question' | 'error';
-
-function introAddsDetail(title: string | null | undefined, intro: string | null | undefined): boolean {
-  const text = intro?.trim() ?? '';
-  if (!text) return false;
-  const heading = (title ?? '').toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
-  const line = text.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
-  return heading !== line && !heading.includes(line);
-}
 
 const BROOKS_SCALE = [
   'Totalmente falso / casi nunca.',
@@ -213,24 +205,12 @@ function crossActivities(
   return [...byRef.values()];
 }
 
-function useIsDesktopPlayer(): boolean {
-  const [isDesktop, setIsDesktop] = useState(false);
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const sync = () => setIsDesktop(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-  return isDesktop;
-}
-
 export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?: string } = {}) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const revisar = searchParams.get('revisar') === '1';
   const { status, refresh } = useAuthSession();
   const reduced = useReducedMotion();
-  const isDesktop = useIsDesktopPlayer();
   const [playerStatus, setPlayerStatus] = useState<PlayerStatus>('loading');
   const [state, setState] = useState<DiagnosticState | null>(null);
   const [selection, setSelection] = useState<ReturnType<typeof buildInitialSelection> | null>(null);
@@ -238,7 +218,8 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
-  const [leaveUnsaved, setLeaveUnsaved] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+  const [exitKind, setExitKind] = useState<'empty' | 'ready' | 'partial'>('empty');
   const shownAtRef = useRef<number>(Date.now());
   const historyRef = useRef<HistoryEntry[]>([]);
   const heldRef = useRef<DiagnosticState | 'outro' | null>(null);
@@ -283,7 +264,14 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     let cancelled = false;
     const epoch = playerNavEpoch();
 
-    apiDiagnosticState(token, routeModuleSlug ? { module: routeModuleSlug } : undefined)
+    apiDiagnosticState(
+      token,
+      routeModuleSlug
+        ? revisar
+          ? { introModule: routeModuleSlug }
+          : { module: routeModuleSlug }
+        : undefined,
+    )
       .then((s) => {
         if (cancelled || epoch !== playerNavEpoch()) return;
         hydratedRef.current = true;
@@ -350,7 +338,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     } else if (s.nextStep.type === 'territory_complete' || s.nextStep.type === 'territory_pause') {
       router.replace(ambitoPathForTerritory(s.nextStep.data.territory, s.nextStep.type));
     } else if (s.nextStep.type === 'phase_end') {
-      router.replace('/diagnostico/resultado');
+      router.replace(questionnaireHomeHref(s.sessionState));
     }
   }
 
@@ -358,17 +346,12 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     const token = getAccessToken();
     if (!token) return;
     try {
-      const next = await continuePastModule(token, slug);
+      const marked = await continuePastModule(token, slug);
+      const next = await settleModuleOutro(token, marked);
       if (next.nextStep.type === 'diagnostic_complete') {
         pendingOutroRef.current = null;
         await refresh({ force: true });
         router.replace('/diagnostico/resultado');
-        return;
-      }
-      if (next.nextStep.type === 'module_outro') {
-        pendingOutroRef.current = next.nextStep.data.moduleSlug;
-        setError('No pudimos continuar. Revisa tu conexión e intenta de nuevo.');
-        if (!stateRef.current) setPlayerStatus('error');
         return;
       }
       pendingOutroRef.current = null;
@@ -482,7 +465,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     setNavDirection(1);
     setIsSubmitting(true);
     setError(null);
-    setLeaveUnsaved(false);
+    setExitOpen(false);
 
     try {
       const next = await apiDiagnosticSubmitResponse(token, {
@@ -527,8 +510,12 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
       }
 
       if (wasRevisit) {
-        const resumed = await apiDiagnosticState(token, { after: submittedId });
-        applyState(resumed, false, true);
+        try {
+          const resumed = await apiDiagnosticState(token, { after: submittedId });
+          applyState(resumed, false, true);
+        } catch {
+          applyState(next, false, true);
+        }
         return;
       }
 
@@ -615,31 +602,35 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     if (held) applyState(held, false, true);
   }
 
-  async function handleSaveAndExit() {
+  function handleSaveAndExit() {
     if (isSubmitting || isExiting) return;
     if (reveal) {
-      router.push('/panel');
+      router.push(questionnaireHomeHref(state?.sessionState ?? {}));
       return;
     }
     const question = state?.nextStep.type === 'question' ? state.nextStep.data : null;
     const presence = playerStatus === 'question' && question && selection
       ? answerPresence(question, selection)
       : 'empty';
-
+    setExitKind(presence === 'partial' ? 'partial' : presence === 'ready' ? 'ready' : 'empty');
     if (presence === 'partial' && question) {
-      setLeaveUnsaved(true);
       setError(`${continueHint(question)} Si sales ahora, lo escrito en esta pregunta no se guarda.`);
-      return;
     }
+    setExitOpen(true);
+  }
 
-    if (presence !== 'ready' || !question || !selection) {
-      router.push('/panel');
+  async function confirmExit() {
+    if (isSubmitting || isExiting) return;
+    const question = state?.nextStep.type === 'question' ? state.nextStep.data : null;
+    if (exitKind !== 'ready' || !question || !selection) {
+      setExitOpen(false);
+      router.push(questionnaireHomeHref(state?.sessionState ?? {}));
       return;
     }
 
     setIsSubmitting(true);
     setIsExiting(true);
-    setLeaveUnsaved(false);
+    setExitOpen(false);
     setError(null);
     try {
       const token = getAccessToken();
@@ -650,7 +641,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
         expectedRevision: question.answerRevision ?? 0,
         latencyMs: Date.now() - shownAtRef.current,
       });
-      router.push('/panel');
+      router.push(questionnaireHomeHref(state?.sessionState ?? {}));
     } catch {
       setError('No pudimos guardar tu respuesta. Revisa tu conexión e intenta de nuevo.');
       setIsExiting(false);
@@ -762,10 +753,8 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
 
   if (playerStatus === 'loading') {
     return (
-      <main className="dk-player-shell">
-        <div className="dk-player-center">
-          <div className="auth-loading"><span className="auth-spinner" aria-hidden /></div>
-        </div>
+      <main>
+        <QuestionnaireLoad />
       </main>
     );
   }
@@ -774,26 +763,28 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
     return (
       <PlayerStage
         header={null}
-        primary={{ label: 'Volver al inicio', onClick: () => router.push('/diagnostico') }}
+        primary={{ label: 'Volver', onClick: () => router.push(questionnaireHomeHref(state?.sessionState ?? {})) }}
       >
-        <p className="dk-player-error" role="alert">{error ?? 'Algo salió mal. Inténtalo nuevamente.'}</p>
+        <p className={read.error} role="alert">{error ?? 'Algo salió mal. Inténtalo nuevamente.'}</p>
       </PlayerStage>
     );
   }
 
   const introStep =
-    onIntro && ss.currentModuleOrder != null && ss.totalModules > 0
+    onIntro && ss.currentModuleOrder != null && ss.totalModules > 1
       ? `Módulo ${ss.currentModuleOrder} de ${ss.totalModules}`
       : null;
-  const introMinutes =
-    onIntro && ss.currentModuleEstimatedMinutes != null && ss.currentModuleEstimatedMinutes > 0
-      ? ss.currentModuleEstimatedMinutes === 1
-        ? '1 minuto'
-        : `${ss.currentModuleEstimatedMinutes} minutos`
-      : null;
   const introIcon = onIntro ? moduleIntroIcon(ss.currentModuleSlug, ss.currentModuleIcon) : null;
-  const sectionIntro = moduleSectionIntro(ss.currentModuleSlug);
-  const territory = knownTerritoryIdentity(ss.currentTerritory);
+  const isDepth = Boolean(ss.personalDepth || ss.currentModuleSlug?.startsWith('e-per-'));
+  const introParts = moduleIntroParts(
+    ss.currentModuleSlug,
+    ss.currentModuleIntro,
+    moduleDisplayTitle(ss.currentModuleSlug, ss.currentModuleTitle),
+  );
+  const territory = knownTerritoryIdentity(ss.focusTerritory ?? null);
+  const moduleTerritory = knownTerritoryIdentity(ss.currentTerritory);
+  const passIndex = ss.passQuestionCount ? (ss.passSettledCount ?? 0) : null;
+  const passTotal = ss.passQuestionCount ?? null;
 
   const primaryLabel = onIntro
     ? 'Comenzar'
@@ -801,106 +792,18 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
       ? 'Guardando…'
       : 'Continuar';
 
-  const answeredCount =
-    playerStatus === 'question'
-      ? (ss.areaSections?.find((section) => section.current)?.answered ?? null)
-      : null;
-  const globalProgress = presentProgress(ss.completionPct);
-  const questionTotal = ss.moduleQuestionCount;
-  const questionIndex = ss.currentQuestionIndex;
-  const hasCounter = playerStatus === 'question' && questionIndex != null && questionTotal != null && questionTotal > 0;
-  const asideBarPct =
-    hasCounter && answeredCount != null
-      ? Math.min(100, Math.max(0, Math.round((answeredCount / questionTotal!) * 100)))
-      : hasCounter
-        ? Math.min(100, Math.max(0, Math.round(((questionIndex! - 1) / questionTotal!) * 100)))
-        : globalProgress.width;
-  const asideIcon = moduleIntroIcon(ss.currentModuleSlug, ss.currentModuleIcon);
-
-  const desktopAside = isDesktop ? (
-    <>
-      <div className={styles.asideTop}>
-        <div className={styles.asideBrand}>
-          <Logo href="/panel" size="sm" mark="brand" markOnly />
-          <p className={styles.asideStage} style={territory ? { color: territory.color } : undefined}>
-            {territory ? territory.label : questionnaireStageLabel(ss.currentModuleSlug)}
-          </p>
-        </div>
-
-        <div className={styles.asideModuleCard}>
-          <div className={styles.asideModuleHead}>
-            {territory ? (
-              <span className={styles.asideModuleIcon} style={{ color: territory.color, background: territory.bg }} aria-hidden="true">
-                <MkIcon concept={territory.concept} size={18} />
-              </span>
-            ) : asideIcon ? (
-              <span className={styles.asideModuleIcon} aria-hidden="true">
-                <AppIcon name={asideIcon} size={18} />
-              </span>
-            ) : null}
-            <div>
-              {ss.currentModuleOrder != null && ss.totalModules > 0 ? (
-                <p className={styles.asideModuleOrder}>
-                  Módulo {ss.currentModuleOrder} de {ss.totalModules}
-                </p>
-              ) : null}
-              <p className={styles.asideModuleTitle}>
-                {moduleDisplayTitle(ss.currentModuleSlug, ss.currentModuleTitle)}
-              </p>
-            </div>
-          </div>
-
-          <div className={styles.asideProgressBlock}>
-            <div className={styles.asideMeterRow}>
-              <span>{hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}` : 'Introducción'}</span>
-              <span>
-                {hasCounter && answeredCount != null
-                  ? `${answeredCount} de ${questionTotal} respondidas`
-                  : globalProgress.amount}
-              </span>
-            </div>
-            <div
-              className={styles.asideTrack}
-              role="progressbar"
-              aria-valuenow={asideBarPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}. ${globalProgress.text}` : globalProgress.text}
-            >
-              <div
-                className={styles.asideFill}
-                style={{ width: `${asideBarPct}%`, background: territory ? territory.color : undefined }}
-              />
-            </div>
-            <p className={styles.asideGlobalNote}>
-              {hasCounter ? `Exploración total: ${globalProgress.amount}` : introMinutes ? `Tiempo estimado: ${introMinutes}` : globalProgress.text}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className={styles.asideActions}>
-        {playerStatus === 'question' || playerStatus === 'module_intro' ? (
-          <Button
-            variant="ghost"
-            block
-            onClick={() => void handleSaveAndExit()}
-            disabled={isSubmitting || isExiting}
-          >
-            <X size={16} aria-hidden="true" />
-            <span>Guardar y salir</span>
-          </Button>
-        ) : null}
-      </div>
-    </>
-  ) : null;
+  const exitCopy = exitKind === 'partial'
+    ? `${currentQuestion ? `${continueHint(currentQuestion)} ` : ''}Si sales ahora, lo escrito en esta pregunta no se guarda. Las respuestas anteriores ya guardadas se conservan.`
+    : exitKind === 'ready'
+      ? 'Guardaremos esta respuesta y saldrás. Al volver, continúas desde la última respuesta guardada.'
+      : 'Las respuestas ya guardadas se conservan. Esta pregunta no tiene una respuesta lista para guardar.';
 
   return (
     <>
       <PlayerStage
         bodyRef={scrollRef}
+        bodyAlign={onIntro && !reveal ? 'center' : 'start'}
         sectionsRail={null}
-        desktopAside={desktopAside}
         describedBy={asking && !reveal && !isValid ? 'dk-continue-hint' : undefined}
         note={
           reveal?.kind === 'cross'
@@ -923,19 +826,18 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
           disabled: reveal?.kind === 'cross' ? !crossDraft?.ready || isSubmitting : reveal ? isSubmitting : onIntro ? false : !isValid || isSubmitting,
           loading: isSubmitting && !isExiting,
         }}
-        back={isDesktop && (reveal || canGoBack) ? {
-          label: 'Anterior',
-          onClick: handleGoBack,
-          disabled: isSubmitting || isExiting || (!reveal && !canGoBack),
-        } : null}
-        header={isDesktop ? null : (
+        header={(
           <ProgressRail
             pct={ss.completionPct}
             questionIndex={playerStatus === 'question' ? ss.currentQuestionIndex : undefined}
             questionTotal={playerStatus === 'question' ? ss.moduleQuestionCount : undefined}
-            answeredCount={answeredCount}
-            contextLabel={territory ? territory.label : questionnaireStageLabel(ss.currentModuleSlug)}
-            fillColor={territory?.color ?? null}
+            moduleOrder={ss.totalModules > 1 ? ss.currentModuleOrder : undefined}
+            moduleTotal={ss.totalModules > 1 ? ss.totalModules : undefined}
+            passIndex={passIndex}
+            passTotal={passTotal}
+            moduleTitle={moduleDisplayTitle(ss.currentModuleSlug, ss.currentModuleTitle)}
+            contextLabel={territory ? territory.label : questionnaireStageLabel(ss.currentModuleSlug, { personalDepth: ss.personalDepth })}
+            aside={onIntro ? introStep : null}
             exitLabel={playerStatus === 'question' || playerStatus === 'module_intro' ? 'Guardar y salir' : null}
             exitDisabled={isSubmitting || isExiting}
             onExit={playerStatus === 'question' || playerStatus === 'module_intro' ? handleSaveAndExit : undefined}
@@ -946,57 +848,64 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
           />
         )}
       >
-        <div
-          className="dk-stage__frame"
-          data-territory={territory?.code ?? undefined}
-          style={territory ? { ['--player-territory' as string]: territory.color, ['--player-territory-bg' as string]: territory.bg } : undefined}
-        >
+        <div className={read.frame}>
         <AnimatePresence mode="wait" initial={false} custom={navDirection}>
           {playerStatus === 'module_intro' && !reveal && (
             <motion.div
               key={`intro-${introKey}`}
               custom={navDirection}
-              className="dk-read dk-intro-body"
+              className={read.frame}
               variants={reduced ? undefined : moduleIntroVariants}
               initial={reduced ? false : 'initial'}
               animate={reduced ? undefined : 'animate'}
               exit={reduced ? undefined : 'exit'}
             >
               <motion.div
+                className={read.depthIntro}
                 variants={reduced ? undefined : introStaggerContainer}
                 initial={reduced ? false : 'hidden'}
                 animate={reduced ? undefined : 'show'}
               >
-                {ss.currentModuleOrder != null && ss.totalModules > 0 && (
-                  <motion.p className="dk-intro-meta" variants={reduced ? undefined : introStaggerItem}>
-                    Módulo {ss.currentModuleOrder} de {ss.totalModules}
-                  </motion.p>
-                )}
-                {territory ? (
+                {moduleTerritory ? (
                   <motion.div
-                    className="dk-module-icon-wrap"
+                    className={read.depthMark}
                     variants={reduced ? undefined : introIconItem}
-                    style={{ color: territory.color }}
+                    style={{ color: moduleTerritory.color }}
                   >
-                    <MkIcon concept={territory.concept} size={28} />
+                    <MkIcon concept={moduleTerritory.concept} size={32} />
                   </motion.div>
                 ) : introIcon ? (
                   <motion.div
-                    className="dk-module-icon-wrap"
+                    className={read.depthMark}
                     variants={reduced ? undefined : introIconItem}
                   >
-                    <AppIcon name={introIcon} size={28} />
+                    <AppIcon name={introIcon} size={32} />
                   </motion.div>
                 ) : null}
-                <motion.h1 className="dk-intro-title" variants={reduced ? undefined : introStaggerItem}>
+                <motion.h1 className={read.depthTitle} variants={reduced ? undefined : introStaggerItem}>
                   {moduleDisplayTitle(ss.currentModuleSlug, ss.currentModuleTitle)}
                 </motion.h1>
+                {introParts.epigraph ? (
+                  <motion.p className={read.depthEpigraph} variants={reduced ? undefined : introStaggerItem}>
+                    {introParts.epigraph}
+                  </motion.p>
+                ) : null}
+                {introParts.body.map((paragraph) => (
+                  <motion.p key={paragraph} className={read.depthCopy} variants={reduced ? undefined : introStaggerItem}>
+                    {paragraph}
+                  </motion.p>
+                ))}
+                {introParts.caption ? (
+                  <motion.p className={read.depthCaption} variants={reduced ? undefined : introStaggerItem}>
+                    {introParts.caption}
+                  </motion.p>
+                ) : null}
                 {ss.currentModuleSlug === 'e-aud-s6' ? (
-                  <motion.div className="dk-intro-brooks" variants={reduced ? undefined : introStaggerItem}>
-                    <p className="dk-intro-text">
+                  <motion.div variants={reduced ? undefined : introStaggerItem}>
+                    <p className={read.depthCopy}>
                       La siguiente sección está basada en el trabajo del profesor de Harvard Arthur Brooks. Para las siguientes preguntas, considera esta escala:
                     </p>
-                    <ol className="dk-intro-scale">
+                    <ol className={read.scale}>
                       {BROOKS_SCALE.map((label, index) => (
                         <li key={label}>
                           <span>{index + 1}</span>
@@ -1005,26 +914,9 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
                       ))}
                     </ol>
                   </motion.div>
-                ) : sectionIntro ? (
-                  <>
-                    {sectionIntro.map((paragraph) => (
-                      <motion.p key={paragraph} className="dk-intro-text" variants={reduced ? undefined : introStaggerItem}>
-                        {paragraph}
-                      </motion.p>
-                    ))}
-                    {ss.currentModuleSlug === 'f-rad-001-s1' && introAddsDetail(ss.currentModuleTitle, ss.currentModuleIntro) ? (
-                      <motion.p className="dk-intro-text" variants={reduced ? undefined : introStaggerItem}>
-                        {ss.currentModuleIntro}
-                      </motion.p>
-                    ) : null}
-                  </>
-                ) : introAddsDetail(ss.currentModuleTitle, ss.currentModuleIntro) ? (
-                  <motion.p className="dk-intro-text" variants={reduced ? undefined : introStaggerItem}>
-                    {ss.currentModuleIntro}
-                  </motion.p>
                 ) : null}
                 {ss.currentModuleEstimatedMinutes != null && ss.currentModuleEstimatedMinutes > 0 && (
-                  <motion.p className="dk-intro-duration" variants={reduced ? undefined : introStaggerItem}>
+                  <motion.p className={read.depthMeta} variants={reduced ? undefined : introStaggerItem}>
                     {ss.currentModuleEstimatedMinutes === 1
                       ? '1 minuto'
                       : `${ss.currentModuleEstimatedMinutes} minutos`}
@@ -1038,7 +930,7 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
           {reveal ? (
             <motion.div
               key="shadow-result"
-              className="dk-read"
+              className={read.frame}
               variants={reduced ? undefined : questionScreenVariants}
               initial={reduced ? false : 'initial'}
               animate={reduced ? undefined : 'animate'}
@@ -1068,22 +960,30 @@ export function DiagnosticPlayer({ moduleSlug: routeModuleSlug }: { moduleSlug?:
                 selection={selection}
                 onChange={setSelection}
                 locked={isSubmitting || isExiting}
-                moduleTitle={moduleDisplayTitle(ss.currentModuleSlug, ss.currentModuleTitle)}
-                questionIndex={ss.currentQuestionIndex}
-                questionTotal={ss.moduleQuestionCount}
+                depth={isDepth}
                 ikigaiMap={ikigaiMapFor(currentQuestion, selection, historyRef.current)}
               />
             </motion.div>
           )}
         </AnimatePresence>
-        {error ? <p className="dk-player-error" role="alert">{error}</p> : null}
-        {leaveUnsaved ? (
-          <Button block className={styles.leave} onClick={() => router.push('/panel')}>
-            Salir sin guardar
-          </Button>
-        ) : null}
+        {error ? <p className={read.error} role="alert">{error}</p> : null}
         </div>
       </PlayerStage>
+      <BottomSheet
+        open={exitOpen}
+        onOpenChange={setExitOpen}
+        layout="confirm"
+        title="Salir del cuestionario"
+        description={exitCopy}
+        actions={(
+          <>
+            <Button variant="secondary" size="lg" onClick={() => setExitOpen(false)}>Seguir respondiendo</Button>
+            <Button variant="primary" size="lg" onClick={() => void confirmExit()} disabled={isSubmitting || isExiting}>
+              {exitKind === 'ready' ? 'Guardar y salir' : exitKind === 'partial' ? 'Salir sin guardar' : 'Salir'}
+            </Button>
+          </>
+        )}
+      />
     </>
   );
 }

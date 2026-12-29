@@ -375,7 +375,7 @@ export function reviewProposal(input: {
       : 'Faltan veces por anotar';
     return {
       code: 'NO_RECORDS',
-      text: `De lo que anotaste, hiciste ${pct} %. ${gap}. Antes de mantener o aumentar lo previsto, conviene anotar qué pasó.`,
+      text: `De lo que anotaste, hiciste ${pct} %. ${gap}. Antes de mantener o aumentar lo programado, conviene anotar qué pasó.`,
     };
   }
   const progressed = input.progress === 'ADVANCE' || input.progress === 'MAINTAINED';

@@ -55,8 +55,8 @@ const TERRITORY_LABEL: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  EXPECTED: 'Prevista',
-  PLANNED: 'Prevista',
+  EXPECTED: 'Programada',
+  PLANNED: 'Programada',
   MOVED: 'Reprogramada',
   EXTRA: 'Adicional',
   EXCEPTED: 'Exceptuada',
@@ -605,7 +605,7 @@ export function MemberDossierScreen() {
                       <h2 className="admin-card__title">{plan.title}</h2>
                       <p className="admin-card__subtitle">
                         {plan.territory ? TERRITORY_LABEL[plan.territory] ?? plan.territory : 'Sin ámbito'}
-                        {plan.reviewAt ? ` · Revisión prevista: ${plan.reviewAt}` : ''}
+                        {plan.reviewAt ? ` · Revisión programada: ${plan.reviewAt}` : ''}
                       </p>
                     </div>
                     <Badge variant={plan.stage === 'ACTIVE' ? 'success' : 'muted'}>

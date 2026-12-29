@@ -13,6 +13,7 @@ import { TextAreaField, TextField } from '@/components/ui/Field';
 import { MkIcon } from '@/components/ui/MkIcon';
 import { DesignStepContext } from './DesignStepContext';
 import styles from './StepResult.module.css';
+import chrome from './DesignStepChrome.module.css';
 
 type Props = { design: DesignView; onSaved: (view: DesignView) => void };
 
@@ -141,15 +142,15 @@ export function StepResult({ design, onSaved }: Props) {
   };
 
   return (
-    <div className="mk-ds-proposal mk-dp-result mk-ds-step2">
+    <div className={`mk-ds-proposal mk-dp-result mk-ds-step2 ${styles.step}`}>
       <div className={`mk-dp-result__change-card ${styles.changeContext}`}>
         <p className={`mk-dp-result__change-kicker ${styles.changeKicker}`}>Tu cambio</p>
         <p className={`mk-dp-result__change-text ${styles.changeText}`}>{design.change.text}</p>
       </div>
 
-      <header className="mk-ds-step2__intro">
-        <h2 className="mk-ds-question">¿Qué quieres que sea distinto?</h2>
-        <p className="mk-ds-help">Define un resultado concreto para reconocer tu avance, o prueba algo para aprender.</p>
+      <header className={`mk-ds-step2__intro ${chrome.intro}`}>
+        <h2 className={`mk-ds-question ${chrome.question}`}>¿Qué quieres que sea distinto?</h2>
+        <p className={`mk-ds-help ${chrome.support}`}>Define un resultado concreto para reconocer tu avance, o prueba algo para aprender.</p>
       </header>
 
       <ChoiceGroup
@@ -159,21 +160,23 @@ export function StepResult({ design, onSaved }: Props) {
         onValueChange={(value) => choose(value as ResultMode)}
       >
         <ChoiceOption
+          className={styles.mode}
           value="RESULT"
-          icon={<MkIcon concept="tool.resultado" size={18} />}
+          icon={<MkIcon concept="tool.resultado" size={20} />}
           title="Quiero lograr algo concreto"
           description="Define un resultado observable y cómo sabrás que ocurrió."
         />
         <ChoiceOption
+          className={styles.mode}
           value="EXPLORATION"
-          icon={<MkIcon concept="tool.aprendizaje" size={18} />}
+          icon={<MkIcon concept="tool.aprendizaje" size={20} />}
           title="Quiero probar algo y aprender"
           description="Define qué quieres probar y qué observarás."
         />
       </ChoiceGroup>
 
       {mode === 'RESULT' ? (
-        <div className="mk-dp-result__fields">
+        <div className={`mk-dp-result__fields ${styles.fields}`}>
           <TextAreaField
             id="design-sought"
             label="¿Qué sería distinto al terminar?"
@@ -214,12 +217,12 @@ export function StepResult({ design, onSaved }: Props) {
             }}
             placeholder="Una foto, un mensaje, lo que te diga otra persona"
           />
-          <p className="mk-ds-help">Completar las acciones no demuestra el resultado.</p>
+          <p className={styles.note}>Completar las acciones no demuestra el resultado.</p>
         </div>
       ) : null}
 
       {mode === 'EXPLORATION' ? (
-        <div className="mk-dp-result__fields">
+        <div className={`mk-dp-result__fields ${styles.fields}`}>
           <TextAreaField
             id="design-sought"
             label="¿Qué quieres explorar?"
@@ -250,16 +253,14 @@ export function StepResult({ design, onSaved }: Props) {
             }}
             placeholder="Qué te quedaría claro."
           />
-          <p className="mk-ds-help">Al revisar anotas lo aprendido, no un resultado conseguido.</p>
+          <p className={styles.note}>Al revisar anotas lo aprendido, no un resultado conseguido.</p>
         </div>
       ) : null}
 
       {mode ? (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-            ¿Cuándo lo revisas?
-          </span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="radiogroup" aria-label="¿Cuándo lo revisas?">
+        <div className={styles.horizon}>
+          <span className={styles.horizonLabel}>¿Cuándo lo revisas?</span>
+          <div className={styles.horizonGroup} role="radiogroup" aria-label="¿Cuándo lo revisas?">
             {HORIZON_OPTIONS.map((weeks) => {
               const active = horizon === weeks;
               return (
@@ -269,18 +270,7 @@ export function StepResult({ design, onSaved }: Props) {
                   role="radio"
                   aria-checked={active}
                   onClick={() => setHorizon(weeks)}
-                  style={{
-                    minHeight: 44,
-                    padding: '8px 14px',
-                    borderRadius: 12,
-                    border: active ? '1px solid #ddb878' : '1px solid rgba(255,255,255,0.1)',
-                    background: active ? 'rgba(221,184,120,0.16)' : '#14161a',
-                    color: active ? '#f8e5bf' : '#f3f1ed',
-                    font: 'inherit',
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className={active ? styles.horizonOn : styles.horizonBtn}
                 >
                   {`En ${weeksLabel(weeks)}`}
                 </button>

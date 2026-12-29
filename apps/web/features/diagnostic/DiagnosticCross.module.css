@@ -1,3 +1,72 @@
 .remove {
   margin-top: 0.35rem;
 }
+
+.cross {
+  display: grid;
+  gap: 1rem;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--mk-gold);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(1.4375rem, 5.2vw, 1.8125rem);
+  font-weight: 600;
+  line-height: 1.24;
+  color: var(--color-text);
+}
+
+.context,
+.status,
+.preview {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.status,
+.preview {
+  color: var(--color-text);
+}
+
+.row,
+.values {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.saved {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-text);
+}

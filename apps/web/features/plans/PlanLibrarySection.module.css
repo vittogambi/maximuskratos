@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  margin-top: 28px;
 }
 
 .header {
@@ -117,58 +118,83 @@
   padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 0.75rem;
+  align-items: stretch;
 }
 
 @media (min-width: 768px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 1rem;
   }
 }
 
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  border-radius: var(--radius-widget);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 18px;
+  align-items: start;
+  gap: 0.85rem 0.75rem;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 1rem 0.95rem 1.1rem;
+  border-radius: var(--radius-panel, 16px);
   background: var(--mk-surface);
   border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
   box-shadow: var(--mk-elev-1);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--mk-dur-hover, 140ms) ease,
+    transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
 }
 
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.card:active {
+  transform: scale(0.985);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .iconBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--mk-elevated);
-  color: var(--mk-gold);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   flex-shrink: 0;
 }
 
-.cardBadges {
+.cardCopy {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.cardMeta {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.35rem;
   min-width: 0;
 }
 
 .territory {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--mk-gold);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  overflow-wrap: break-word;
+}
+
+.metaDot {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1;
 }
 
 .schedule {
@@ -181,22 +207,37 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: var(--color-text);
-  line-height: 1.3;
+  line-height: 1.28;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .seeks {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: 0.9375rem;
+  line-height: 1.5;
   color: var(--color-text-secondary);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
-.cardFoot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0;
+.chevron {
+  margin-top: 0.15rem;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: 1.2rem 1.15rem 1.25rem;
+  }
+
+  .cardTitle {
+    font-size: 1.125rem;
+  }
 }
 
 .empty {
@@ -254,5 +295,23 @@
   .filterChip:hover {
     border-color: color-mix(in srgb, var(--color-text) 22%, transparent);
     color: var(--color-text);
+  }
+
+  .card:hover {
+    background: var(--mk-elevated);
+  }
+
+  .card:hover .chevron {
+    color: var(--mk-gold);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:active {
+    transform: none;
   }
 }

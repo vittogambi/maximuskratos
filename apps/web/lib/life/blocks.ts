@@ -1,5 +1,5 @@
 import type { Activity } from '@/lib/life/model';
-import { DAY_MINUTES, scheduleContribution, type ConflictPair, type Span } from '@/lib/life/time';
+import { DAY_MINUTES, parseClock, scheduleContribution, type ConflictPair, type Span } from '@/lib/life/time';
 
 export type PlacedBlock = {
   activity: Activity;
@@ -18,14 +18,20 @@ export function firstBusyDay(activities: Activity[], fallback = 1): number {
 export function blocksOnDay(
   activities: Activity[],
   day: number,
-  options?: { includeCarried?: boolean },
+  options?: { includeCarried?: boolean; carryInIds?: ReadonlySet<string> },
 ): PlacedBlock[] {
   const includeCarried = options?.includeCarried !== false;
   return activities
     .filter((activity) => activity.incorporation === 'INCORPORATED')
     .flatMap((activity) =>
       scheduleContribution(activity)
-        .spans.filter((span) => span.day === day && (includeCarried || !span.carriedFromPreviousWeek))
+        .spans.filter((span) => {
+          if (span.day !== day) return false;
+          if (!span.carriedFromPreviousWeek) return true;
+          if (!includeCarried) return false;
+          if (!options?.carryInIds) return true;
+          return Boolean(span.sourceId && options.carryInIds.has(span.sourceId));
+        })
         .map((span) => ({
           activity,
           span,
@@ -34,6 +40,33 @@ export function blocksOnDay(
         })),
     )
     .sort((a, b) => a.span.start - b.span.start);
+}
+
+export function mondayCarryBlocks(
+  activities: Activity[],
+  carry: Array<{ id: string; activityId: string; end: string | null }>,
+): PlacedBlock[] {
+  const byId = new Map(activities.map((row) => [row.id, row]));
+  const blocks: PlacedBlock[] = [];
+  for (const session of carry) {
+    const activity = byId.get(session.activityId);
+    const end = session.end ? parseClock(session.end) ?? 0 : 0;
+    if (!activity || end <= 0) continue;
+    blocks.push({
+      activity,
+      span: {
+        day: 1,
+        start: 0,
+        end,
+        activityId: activity.id,
+        sourceId: session.id,
+        carriedFromPreviousWeek: true,
+      },
+      top: 0,
+      height: Math.max(2.2, (end / DAY_MINUTES) * 100),
+    });
+  }
+  return blocks;
 }
 
 export function clockLabel(minutes: number): string {

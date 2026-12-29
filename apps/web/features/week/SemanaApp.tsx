@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { refreshAccessOnce } from '@/lib/api';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -11,18 +11,28 @@ import { foundationPath, readFoundationAccess } from '@/lib/foundation-access';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { getLife, getLifeSessionGeneration, getLifeShared, postLife, setLifeSessionScope } from '@/lib/life/life-client';
-import { memberSectionGeneration, peekWeekSection, writeWeekSection } from '@/lib/member-section-cache';
-import { draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life/life-overlay';
+import { memberSectionGeneration, peekWeekSection, rememberedMemberAccountId, writeWeekSection } from '@/lib/member-section-cache';
+import { carryInOvernightSessions, draftSnapshot, occurrenceApplied, overlayWeek, weekSessions, clockAfter, type WeekSession } from '@/lib/life/life-overlay';
 import { commandKeyForAttempt, editorAfterAttempt } from '@/features/week/life-save';
 import { buildCompatibilityMap, resolveOverlapKind } from '@/lib/life/life-compatibility';
-import { addIsoDays, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, santiagoNowMinutes, santiagoToday, weekdayFromIso } from '@/lib/life/life-week';
+import { addIsoDays, compactCivilDay, glanceWhenLabel, isoFromWeekday, lifeErrorCopy, longCivilDay, mondayOf, santiagoNowMinutes, santiagoToday, weekdayFromIso } from '@/lib/life/life-week';
 import { mergeV4IntoDoc } from '@/lib/life/life-schedule-map';
 import { ConflictSheet } from '@/features/week/editor/ConflictSheet';
 import { InsightScreen } from '@/features/week/InsightScreen';
 import { HabitualLibrary } from '@/features/week/routine/HabitualLibrary';
+import { SemanaScopeBar } from '@/features/week/SemanaScopeBar';
+import semanaPanelStyles from '@/features/week/SemanaSurfacePanel.module.css';
 import { AddActivitySheet } from '@/features/week/editor/AddActivitySheet';
+import { persistResultFromCreateBody, type AddActivityPersistResult } from '@/features/week/editor/add-activity-catalog';
+import {
+  habitualPlanningSummary,
+  parseSemanaActivityAction,
+  pickTemplateActivity,
+} from '@/features/week/editor/activity-intent';
 import { PlanWeekStrip } from '@/features/week/PlanWeekStrip';
-import { ActionSlotPicker, type SlotSelection } from '@/components/time/ActionSlotPicker';
+import { planCalendarBlocks, planTerritoriesByPlanId as buildPlanTerritoriesByPlanId } from '@/features/week/plan-calendar';
+import { logCalendarBlocks, untimedSpontaneousLogs } from '@/features/week/log-calendar';
+import { type SlotSelection } from '@/components/time/ActionSlotPicker';
 import {
   fetchPlanPlacements,
   savePlanPlacements,
@@ -30,18 +40,70 @@ import {
   type PlanPlacementsActionDto,
   type PlanPlacementsWeekDto,
 } from '@/lib/plan-placements-api';
+import { saveRecord } from '@/lib/journey-api';
+import {
+  deleteLifeActivityLog,
+  readLifeActivityLogs,
+  saveLifeActivityLog,
+  type LifeActivityLogDto,
+} from '@/lib/life/life-records-api';
 import { briefActionTitle } from '@/lib/catalog-presentation';
 import { HelpSheet } from '@/features/search/HelpSheet';
 import { CalendarExportSheet } from '@/features/week/CalendarExportSheet';
 import styles from '@/components/time/Fundacion.module.css';
 import weekLiveStyles from '@/features/week/calendar/WeekLive.module.css';
-import { DAY_LABEL, type ActivityType, type Incorporation } from '@/lib/life/model';
-import { projectAgenda, type AgendaRow } from '@/lib/life/agenda';
+import {
+  emptyWeekSnapshot,
+  inferDatedWeekMode,
+  setWeekCacheEntry,
+  weekModeHint,
+  type DatedWeekCacheEntry,
+} from '@/features/week/calendar/calendar-week-view';
+import { type ActivityType, type Incorporation } from '@/lib/life/model';
+import { withMondayCarryIn, projectAgenda, type AgendaRow } from '@/lib/life/agenda';
+
+function clockFromMinutes(minutes: number): string {
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function activityPlannedMinutes(activity: { policy: { schedule: { lines: Array<{ kind: string; minutes?: number; minutesEach?: number; start?: string; end?: string; spansNextDay?: boolean }> } } | null } | undefined): number {
+  const line = activity?.policy?.schedule.lines[0];
+  if (!line) return 60;
+  if (line.kind === 'COUNT' && line.minutesEach && line.minutesEach > 0) return line.minutesEach;
+  if ((line.kind === 'DAY' || line.kind === 'WINDOW' || line.kind === 'WEEKLY_HOURS') && line.minutes && line.minutes > 0) return line.minutes;
+  if (line.kind === 'CLOCK' && line.start && line.end) {
+    const start = Number(line.start.slice(0, 2)) * 60 + Number(line.start.slice(3, 5));
+    const end = Number(line.end.slice(0, 2)) * 60 + Number(line.end.slice(3, 5));
+    const length = line.spansNextDay || end <= start ? end + 1440 - start : end - start;
+    if (length > 0) return length;
+  }
+  return 60;
+}
+
+function persistedOccurrenceId(id: string): string | null {
+  return id.startsWith('virtual:') ? null : id;
+}
+
+function sessionForAgendaRow(sessions: WeekSession[], row: AgendaRow, dayNumber: number, weekStart: string | null): WeekSession | undefined {
+  const byId = sessions.find((item) => item.id === row.sourceId);
+  if (byId) return byId;
+  if (row.piece === 'until') {
+    const prevIso = weekStart ? addIsoDays(isoFromWeekday(weekStart, dayNumber), -1) : null;
+    return sessions.find((item) => item.activityId === row.activityId && item.iso === prevIso && item.spansNextDay);
+  }
+  const start = clockFromMinutes(row.order);
+  return (
+    sessions.find((item) => item.activityId === row.activityId && item.day === dayNumber && item.start === start) ??
+    sessions.find((item) => item.activityId === row.activityId && item.day === dayNumber && Boolean(item.start))
+  );
+}
 import { analyzeWeek, formatMinutes, formatSpanRange, overlapRanges, type ConflictPair } from '@/lib/life/time';
 import { LineSheet, type Draft } from '@/features/week/editor/LineSheet';
 import { RowScopeSheet } from '@/features/week/editor/RowScopeSheet';
 import { rowEditScope, type RowScope } from '@/features/week/editor/row-scope';
 import { SessionEditor } from '@/features/week/editor/SessionEditor';
+import { SessionGlanceSheet } from '@/features/week/editor/SessionGlanceSheet';
+import { SlotActionSheet, type SlotSheetResume, type SlotTarget } from '@/features/week/editor/SlotActionSheet';
 import {
   WeekSkeleton,
   WeekSurface,
@@ -49,7 +111,6 @@ import {
   type Period,
   type Presentation,
 } from '@/features/week/calendar/WeekSurface';
-import { earliestRoutineEffectiveFrom } from '@/features/week/calendar/plan-day';
 import type {
   DatedWeekResponse,
   OccurrenceView,
@@ -58,6 +119,11 @@ import type {
   VirtualItem,
 } from '@/lib/life/life-types';
 import { commandKey, defaultSchedule, toInventoryActivity } from '@/lib/life/present';
+import {
+  addDraftCompatibility,
+  inventoryWithScheduleDraft,
+  scheduleDraftConflicts,
+} from '@/lib/life/schedule-conflicts';
 
 type CommitResult = {
   ok: boolean;
@@ -65,6 +131,7 @@ type CommitResult = {
   code?: string;
   unknown: boolean;
   body: Record<string, unknown> | null;
+  message?: string;
 };
 
 type Surface = 'habitual' | 'dated' | 'analysis' | 'inventory';
@@ -135,7 +202,7 @@ export function SemanaApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuthSession();
-  const accountId = user?.id ?? null;
+  const accountId = user?.id ?? rememberedMemberAccountId();
   const [token, setToken] = useState<string | null>(null);
   const vistaRaw = searchParams.get('vista');
   const vista = vistaRaw === 'rutina' ? 'habitual' : vistaRaw;
@@ -145,13 +212,15 @@ export function SemanaApp() {
   const requestedPlanId = searchParams.get('planId');
   const requestedProgramar = searchParams.get('programar') === '1';
   const requestedExport = searchParams.get('exportar') === '1';
+  const requestedActivityId = searchParams.get('actividad');
+  const requestedActivityAction = parseSemanaActivityAction(searchParams.get('accion'));
   const consumedProgramarRef = useRef(false);
   const consumedExportRef = useRef(false);
   const requestGenRef = useRef(0);
-  const cachedWeek = peekWeekSection(accountId);
-  const [template, setTemplate] = useState<TemplateResponse | null>(cachedWeek?.template ?? null);
-  const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(cachedWeek?.snapshot ?? null);
+  const [template, setTemplate] = useState<TemplateResponse | null>(null);
+  const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [dated, setDated] = useState<SnapshotResponse | null>(null);
+  const [previousWeek, setPreviousWeek] = useState<SnapshotResponse | null>(null);
   const [datedMode, setDatedMode] = useState<'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT' | null>(null);
   const [surface, setSurface] = useState<Surface>(
     vista === 'habitual' ? 'habitual' : 'dated',
@@ -167,13 +236,13 @@ export function SemanaApp() {
   const [presentation, setPresentation] = useState<Presentation>('grid');
   const desktopInitRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (desktopInitRef.current) return;
     desktopInitRef.current = true;
-    if (typeof window !== 'undefined' && window.innerWidth >= 960) {
-      setPeriod('week');
-      setPresentation('grid');
-    }
+    if (typeof window === 'undefined') return;
+    setPeriod(window.matchMedia('(max-width: 767px)').matches ? 'day' : 'week');
+    setPresentation('grid');
+    setNowMinutes(santiagoNowMinutes());
   }, []);
 
   useEffect(() => {
@@ -202,34 +271,56 @@ export function SemanaApp() {
         ? document.activeElement
         : null;
   }, []);
-  const routineEffectiveFrom = useMemo(
-    () => earliestRoutineEffectiveFrom(template?.activities),
-    [template?.activities],
-  );
   const [focusDay, setFocusDay] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [organizeId, setOrganizeId] = useState<string | null>(null);
+  const [catalogConfiguredIds, setCatalogConfiguredIds] = useState<string[]>([]);
+  const [routineFocusId, setRoutineFocusId] = useState<string | null>(null);
+  const activityIntentConsumedRef = useRef<string | null>(null);
+  const activities = useMemo(
+    () => (template?.activities ?? []).filter((row) => !row.archivedAt),
+    [template?.activities],
+  );
   const [sessionId, setSessionId] = useState<string | null>(searchParams.get('sesion'));
   const [sessionSeed, setSessionSeed] = useState<{ day: number; start?: string | null } | null>(null);
-  const [slotTarget, setSlotTarget] = useState<{ day: number; minute: number; start: string } | null>(null);
+  const [slotTarget, setSlotTarget] = useState<SlotTarget | null>(null);
+  const [slotResume, setSlotResume] = useState<SlotSheetResume | null>(null);
+  const slotResumeTargetRef = useRef<SlotTarget | null>(null);
+  const [slotPlacedId, setSlotPlacedId] = useState<string | null>(null);
+  const [slotLogBusy, setSlotLogBusy] = useState(false);
+  const [slotLogError, setSlotLogError] = useState<string | null>(null);
+  const [slotSessionBusy, setSlotSessionBusy] = useState(false);
+  const [slotSessionError, setSlotSessionError] = useState<string | null>(null);
   const [planPlacements, setPlanPlacements] = useState<PlanPlacementsWeekDto | null>(null);
   const [planPlacementsLoading, setPlanPlacementsLoading] = useState(false);
   const [slotPlanAction, setSlotPlanAction] = useState<PlanPlacementsActionDto | null>(null);
   const [slotPlanPick, setSlotPlanPick] = useState<SlotSelection>(null);
   const [slotPlanBusy, setSlotPlanBusy] = useState(false);
   const [slotPlanError, setSlotPlanError] = useState<string | null>(null);
+  const [planEditRequest, setPlanEditRequest] = useState<{ actionId: string; placementId: string } | null>(null);
+  const [weekLogs, setWeekLogs] = useState<LifeActivityLogDto[]>([]);
+  const [glance, setGlance] = useState<
+    | { kind: 'life'; session: WeekSession; dayIso: string | null }
+    | { kind: 'preview'; activityId: string; name: string; day: number; dayIso: string; startMin: number }
+    | { kind: 'plan'; actionId: string; placementId: string; title: string; day: number; startMin: number }
+    | { kind: 'log'; logId: string }
+    | null
+  >(null);
+  const [glanceBusy, setGlanceBusy] = useState(false);
+  const [glanceError, setGlanceError] = useState<string | null>(null);
   const planPlacementsReq = useRef(0);
-  const [gapChoice, setGapChoice] = useState<{ day: number; start: string; options: { id: string; name: string; minutes: number }[] } | null>(null);
   const [scopeTarget, setScopeTarget] = useState<{ activityId: string; name: string; dayIso: string | null } | null>(null);
   const [scopeKind, setScopeKind] = useState<Exclude<RowScope, { kind: 'session' }> | null>(null);
   const [routineFromCalendar, setRoutineFromCalendar] = useState(false);
   const [conflict, setConflict] = useState<ConflictPair | null>(null);
+  const [pendingOrganizeDraft, setPendingOrganizeDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [weekMissing, setWeekMissing] = useState<string | null>(null);
   const [pendingControl, setPendingControl] = useState<string | null>(null);
   const [sessionConflict, setSessionConflict] = useState(false);
   const [attemptKey, setAttemptKey] = useState<string | null>(null);
   const [attemptBody, setAttemptBody] = useState<string | null>(null);
-  const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>(cachedWeek ? 'ok' : 'loading');
+  const [gate, setGate] = useState<'loading' | 'ok' | 'blocked' | 'mismatch' | 'error' | 'guest'>('loading');
   const [datedStatus, setDatedStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [datedTick, setDatedTick] = useState(0);
   const [summaryBump, setSummaryBump] = useState(0);
@@ -258,12 +349,22 @@ export function SemanaApp() {
   } | null>(null);
 
   const currentMonday = template ? mondayOf(template.today) : null;
-  const selectedMonday =
+  const urlMonday =
     lifeWeek && /^\d{4}-\d{2}-\d{2}$/.test(lifeWeek)
       ? mondayOf(lifeWeek)
       : requestedDiaParam && /^\d{4}-\d{2}-\d{2}$/.test(requestedDiaParam)
         ? mondayOf(requestedDiaParam)
         : currentMonday;
+  const [viewMonday, setViewMonday] = useState<string | null>(null);
+  const [planScheduleActionId, setPlanScheduleActionId] = useState<string | null>(null);
+  const weekCacheRef = useRef(new Map<string, DatedWeekCacheEntry>());
+  const selectedMondayRef = useRef<string | null>(null);
+  const weekInflightRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (urlMonday) setViewMonday(urlMonday);
+  }, [urlMonday]);
+  const selectedMonday = viewMonday ?? urlMonday;
+  selectedMondayRef.current = selectedMonday;
 
   const refresh = useCallback(
     async (access: string, ownerScope?: string | null) => {
@@ -333,6 +434,14 @@ export function SemanaApp() {
     [accountId],
   );
 
+  useLayoutEffect(() => {
+    const cached = peekWeekSection(accountId);
+    if (!cached) return;
+    setTemplate(cached.template);
+    setSnapshot(cached.snapshot);
+    setGate('ok');
+  }, [accountId]);
+
   useEffect(() => {
     let cancelled = false;
     setLifeSessionScope(accountId);
@@ -394,6 +503,61 @@ export function SemanaApp() {
     router.replace(query ? `/semana?${query}` : '/semana', { scroll: false });
   }, [router, searchParams]);
 
+  const applyActivityIntent = useCallback(
+    (activityId: string, action: 'ver' | 'organizar' | 'editar') => {
+      setSurface('habitual');
+      if (action === 'ver') {
+        setRoutineFocusId(activityId);
+        return;
+      }
+      if (action === 'organizar') {
+        const row = activities.find((item) => item.id === activityId);
+        if (row?.policy?.incorporation === 'ASPIRATIONAL') {
+          setRoutineFocusId(activityId);
+          return;
+        }
+        setOrganizeId(activityId);
+        setEditingId(null);
+        return;
+      }
+      setEditingId(activityId);
+      setOrganizeId(null);
+    },
+    [activities],
+  );
+
+  const handleOrganizeRoutine = useCallback(
+    (activityId: string, opts?: { dismissCatalog?: boolean }) => {
+      if (opts?.dismissCatalog) setAddSheetOpen(false);
+      applyActivityIntent(activityId, 'organizar');
+    },
+    [applyActivityIntent],
+  );
+
+  useEffect(() => {
+    if (!requestedActivityId || !template) return;
+    const action = requestedActivityAction ?? 'ver';
+    const signature = `${requestedActivityId}:${action}:${template.today}`;
+    if (activityIntentConsumedRef.current === signature) return;
+    const row = activities.find((item) => item.id === requestedActivityId && !item.archivedAt);
+    if (!row) return;
+    activityIntentConsumedRef.current = signature;
+    applyActivityIntent(requestedActivityId, action);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('actividad');
+    params.delete('accion');
+    const query = params.toString();
+    router.replace(query ? `/semana?${query}` : '/semana', { scroll: false });
+  }, [
+    activities,
+    applyActivityIntent,
+    requestedActivityAction,
+    requestedActivityId,
+    router,
+    searchParams,
+    template,
+  ]);
+
   useEffect(() => {
     if (!requestedProgramar) {
       consumedProgramarRef.current = false;
@@ -427,8 +591,63 @@ export function SemanaApp() {
   useEffect(() => {
     const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/semana';
     if (gate === 'blocked') router.replace(foundationPath(returnTo));
-    if (gate === 'guest') router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
+    if (gate === 'guest') router.replace('/login');
   }, [gate, router]);
+
+  const fetchDatedWeek = useCallback(
+    async (monday: string, options?: { applyUi?: boolean }) => {
+      if (!token || !template || monday === currentMonday) return;
+      const applyUi = options?.applyUi !== false && selectedMondayRef.current === monday;
+
+      const cached = weekCacheRef.current.get(monday);
+      if (cached) {
+        if (applyUi) {
+          setDatedMode(cached.mode);
+          setDated(cached.snapshot);
+          setDatedStatus('ok');
+          setError(null);
+        }
+        return;
+      }
+
+      if (weekInflightRef.current.has(monday)) return;
+      weekInflightRef.current.add(monday);
+
+      if (applyUi) {
+        setDatedStatus('loading');
+        setDated((prev) => (prev?.weekStart === monday ? prev : emptyWeekSnapshot(monday, template)));
+        setDatedMode(inferDatedWeekMode(monday, currentMonday));
+      }
+
+      try {
+        const result = await api(`/life/week?weekStart=${monday}`, token, { method: 'GET' });
+        if (result.status >= 400) {
+          if (applyUi && selectedMondayRef.current === monday) {
+            setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo leer esa semana.'));
+            setDatedStatus('error');
+          }
+          return;
+        }
+        const week = result.body as DatedWeekResponse;
+        const snap = virtualAsSnapshot(week, template);
+        setWeekCacheEntry(weekCacheRef.current, monday, { snapshot: snap, mode: week.mode });
+        if (selectedMondayRef.current === monday) {
+          setDatedMode(week.mode);
+          setDated(snap);
+          setDatedStatus('ok');
+          setError(null);
+        }
+      } catch {
+        if (selectedMondayRef.current === monday) {
+          setError('No se pudo leer esa semana.');
+          setDatedStatus('error');
+        }
+      } finally {
+        weekInflightRef.current.delete(monday);
+      }
+    },
+    [token, template, currentMonday],
+  );
 
   useEffect(() => {
     if (!token || !template || !selectedMonday || selectedMonday === currentMonday) {
@@ -437,31 +656,22 @@ export function SemanaApp() {
       setDatedStatus('idle');
       return;
     }
-    let cancelled = false;
-    setDatedStatus('loading');
-    void api(`/life/week?weekStart=${selectedMonday}`, token, { method: 'GET' })
-      .then((result) => {
-        if (cancelled) return;
-        if (result.status >= 400) {
-          setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo leer esa semana.'));
-          setDatedStatus('error');
-          return;
-        }
-        const week = result.body as DatedWeekResponse;
-        setDatedMode(week.mode);
-        setDated(virtualAsSnapshot(week, template));
-        setDatedStatus('ok');
-        setError(null);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setError('No se pudo leer esa semana.');
-        setDatedStatus('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, template, selectedMonday, currentMonday, datedTick]);
+    void fetchDatedWeek(selectedMonday, { applyUi: true });
+  }, [token, template, selectedMonday, currentMonday, datedTick, fetchDatedWeek]);
+
+  useEffect(() => {
+    if (summaryBump === 0 || !selectedMonday || selectedMonday === currentMonday || surface !== 'dated') return;
+    weekCacheRef.current.delete(selectedMonday);
+    void fetchDatedWeek(selectedMonday, { applyUi: true });
+  }, [summaryBump, selectedMonday, currentMonday, surface, fetchDatedWeek]);
+
+  useEffect(() => {
+    if (!token || !template || !selectedMonday || surface !== 'dated') return;
+    const previous = addIsoDays(selectedMonday, -7);
+    const next = addIsoDays(selectedMonday, 7);
+    if (previous !== currentMonday) void fetchDatedWeek(previous, { applyUi: false });
+    if (next !== currentMonday) void fetchDatedWeek(next, { applyUi: false });
+  }, [token, template, selectedMonday, currentMonday, surface, fetchDatedWeek]);
 
   const flight = useRef<string | null>(null);
   const openedOnce = useRef(false);
@@ -495,8 +705,9 @@ export function SemanaApp() {
         return { ok: false, status: 0, unknown: true, body: null };
       }
       if (result.status >= 400) {
-        setError(lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo guardar.'));
-        return { ok: false, status: result.status, code: result.body.code, unknown: false, body: null };
+        const message = lifeErrorCopy(result.body.code, result.body.message ?? 'No se pudo guardar.');
+        setError(message);
+        return { ok: false, status: result.status, code: result.body.code, unknown: false, body: null, message };
       }
       const saved = result.body && typeof result.body === 'object' && 'mode' in result.body ? (result.body as unknown as SnapshotResponse) : null;
       if (saved) setSnapshot(saved);
@@ -514,21 +725,31 @@ export function SemanaApp() {
     return result.ok ? result.body : null;
   }
 
-  const activities = (template?.activities ?? []).filter((row) => !row.archivedAt);
   const editing = activities.find((row) => row.id === editingId) ?? null;
+  const organizing = activities.find((row) => row.id === organizeId) ?? null;
   const inventory = useMemo(() => activities.map(toInventoryActivity), [activities]);
+  const conflictActivities = useMemo(() => {
+    if (pendingOrganizeDraft && organizing) {
+      return inventoryWithScheduleDraft(activities, organizing.id, pendingOrganizeDraft);
+    }
+    return inventory;
+  }, [activities, organizing, inventory, pendingOrganizeDraft]);
   const compatMap = useMemo(() => buildCompatibilityMap(inventory), [inventory]);
   const report = useMemo(() => analyzeWeek(inventory), [inventory]);
   const metrics = template?.metrics ?? [];
-  const liveSnapshot = dated ?? snapshot;
   const viewingCurrent = !selectedMonday || selectedMonday === currentMonday;
-  const planWeekStart = selectedMonday ?? liveSnapshot?.weekStart ?? template?.weekStart ?? null;
+  const displayMonday = selectedMonday ?? currentMonday;
+  const datedWeekAligned = Boolean(dated && displayMonday && dated.weekStart === displayMonday);
+  const liveSnapshot = viewingCurrent ? snapshot : datedWeekAligned ? dated : null;
+  const weekLoading = surface === 'dated' && !viewingCurrent && datedStatus === 'loading';
+  const planWeekStart = displayMonday ?? liveSnapshot?.weekStart ?? template?.weekStart ?? null;
+  const planWeekAligned = Boolean(planWeekStart && displayMonday && planWeekStart === displayMonday);
 
   const reloadPlanPlacements = useCallback(() => {
     if (!token || !planWeekStart) return;
     const request = ++planPlacementsReq.current;
     setPlanPlacementsLoading(true);
-    void fetchPlanPlacements(token, planWeekStart, requestedPlanId)
+    void fetchPlanPlacements(token, planWeekStart, null)
       .then((res) => {
         if (request !== planPlacementsReq.current) return;
         setPlanPlacements(res);
@@ -540,21 +761,56 @@ export function SemanaApp() {
       .finally(() => {
         if (request === planPlacementsReq.current) setPlanPlacementsLoading(false);
       });
-  }, [token, planWeekStart, requestedPlanId]);
+  }, [token, planWeekStart]);
+
+  useEffect(() => {
+    if (!token || !planWeekStart || surface !== 'dated') return;
+    let cancelled = false;
+    void readLifeActivityLogs(token, { from: addIsoDays(planWeekStart, -1), to: addIsoDays(planWeekStart, 6) }).then((result) => {
+      if (!cancelled && result.ok) setWeekLogs(result.rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, planWeekStart, surface, summaryBump]);
+
+  useEffect(() => {
+    if (!token || !template || !planWeekStart || surface !== 'dated') {
+      setPreviousWeek(null);
+      return;
+    }
+    let cancelled = false;
+    const previousMonday = addIsoDays(planWeekStart, -7);
+    void api(`/life/week?weekStart=${previousMonday}`, token, { method: 'GET' })
+      .then((result) => {
+        if (cancelled) return;
+        if (result.status >= 400) {
+          setPreviousWeek(null);
+          return;
+        }
+        setPreviousWeek(virtualAsSnapshot(result.body as DatedWeekResponse, template));
+      })
+      .catch(() => {
+        if (!cancelled) setPreviousWeek(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, template, planWeekStart, surface, datedTick, summaryBump]);
 
   useEffect(() => {
     if (surface !== 'dated') return;
     reloadPlanPlacements();
   }, [surface, reloadPlanPlacements, summaryBump]);
-  const readOnly = Boolean(datedMode && datedMode !== 'REALIZED');
-  const modeLabel =
-    datedMode === 'VIRTUAL'
-      ? 'Historial no materializado'
-      : datedMode === 'FORECAST'
-        ? 'Previsión futura'
-        : datedMode === 'REALIZED' && !viewingCurrent
-          ? 'Semana persistida'
-          : 'Semana actual';
+  const readOnly = Boolean(!viewingCurrent && datedMode && datedMode !== 'REALIZED');
+  const calendarModeHint = weekModeHint(viewingCurrent ? null : datedMode);
+  const planPendingActions = useMemo(() => {
+    if (!planWeekAligned || !planPlacements) return [];
+    return planPlacements.actions.filter(
+      (action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek,
+    );
+  }, [planPlacements, planWeekAligned]);
+  const planTerritoriesByPlanId = useMemo(() => buildPlanTerritoriesByPlanId(planPlacements), [planPlacements]);
 
   async function authorizeHabitualCompatibility(activityAId: string, activityBId: string) {
     const actA = activities.find((a) => a.id === activityAId);
@@ -572,16 +828,25 @@ export function SemanaApp() {
     }
   }
 
-  async function createActivity(title: string, typeKey: string, incorporation: Incorporation, catalogKey: string | null) {
+  async function createActivity(
+    title: string,
+    typeKey: string,
+    incorporation: Incorporation,
+    catalogKey: string | null,
+  ): Promise<AddActivityPersistResult> {
     if (typeKey === 'sleep' || catalogKey === 'sleep') {
       const existing = activities.find((row) => row.catalogKey === 'sleep' || row.policy?.typeKey === 'sleep');
       if (existing) {
-        setAddSheetOpen(false);
-        setEditingId(existing.id);
-        return;
+        return {
+          ok: true,
+          activityId: existing.id,
+          title: existing.policy?.title ?? title,
+          incorporation: existing.policy?.incorporation ?? 'INCORPORATED',
+          planningSummary: habitualPlanningSummary(existing.policy),
+        };
       }
     }
-    const created = (await mutate('/life/activities', {
+    const created = await mutate('/life/activities', {
       commandKey: commandKey('create'),
       catalogKey,
       title,
@@ -590,38 +855,139 @@ export function SemanaApp() {
       tracking: catalogKey === 'gym' ? 'OPTIONAL' : 'NONE',
       incorporation,
       schedule: defaultSchedule(typeKey, catalogKey, incorporation),
-    })) as { activities?: { id: string; policy?: { title?: string } }[] } | null;
-    const id =
-      created?.activities?.find((row: { policy?: { title?: string } }) => row.policy?.title === title)?.id ??
-      created?.activities?.at(-1)?.id;
-    setAddSheetOpen(false);
-    if (id) setEditingId(id);
+    });
+    if (!created) {
+      return { ok: false, error: 'No pudimos añadir la actividad. Inténtalo de nuevo.' };
+    }
+    setSummaryBump((b) => b + 1);
+    return persistResultFromCreateBody(created, { catalogKey, title, incorporation });
+  }
+
+  async function commitOrganizePolicy(draft: Draft, row: (typeof activities)[number]) {
+    const result = await mutate(`/life/activities/${row.id}/policy`, {
+      commandKey: commandKey('policy'),
+      expectedPolicyRevision: row.policyRevision,
+      title: draft.title,
+      commitment: draft.commitment,
+      tracking: draft.tracking,
+      incorporation: draft.incorporation,
+      schedule: draft.schedule,
+      territory: draft.territory,
+    });
+    if (result) {
+      if (addSheetOpen) {
+        setCatalogConfiguredIds((prev) => (prev.includes(row.id) ? prev : [...prev, row.id]));
+      } else {
+        setRoutineFocusId(row.id);
+      }
+      setOrganizeId(null);
+      setPendingOrganizeDraft(null);
+      setConflict(null);
+    }
+  }
+
+  function tryOrganizeSave(draft: Draft) {
+    if (!organizing) return;
+    const pairs = scheduleDraftConflicts(activities, organizing.id, draft);
+    if (pairs.length === 0) {
+      void commitOrganizePolicy(draft, organizing);
+      return;
+    }
+    setPendingOrganizeDraft(draft);
+    setConflict(pairs[0] ?? null);
+  }
+
+  async function incorporateExistingActivity(activityId: string): Promise<AddActivityPersistResult> {
+    const row = activities.find((a) => a.id === activityId);
+    if (!row) return { ok: false, error: 'No encontramos esa actividad.' };
+    const result = await mutate(`/life/activities/${activityId}/policy`, {
+      commandKey: commandKey('incorporate'),
+      expectedPolicyRevision: row.policyRevision,
+      incorporation: 'INCORPORATED',
+    });
+    if (!result) {
+      return { ok: false, error: 'No pudimos incorporar la actividad. Inténtalo de nuevo.' };
+    }
+    setSummaryBump((b) => b + 1);
+    const fresh = pickTemplateActivity(result, { activityId }) ?? row;
+    return {
+      ok: true,
+      activityId,
+      title: fresh.policy?.title ?? 'Actividad',
+      incorporation: 'INCORPORATED',
+      planningSummary: habitualPlanningSummary(fresh.policy),
+    };
+  }
+
+  function scrollSemanaPageTop() {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    const main = document.querySelector('.mk-app-content');
+    if (main instanceof HTMLElement) main.scrollTop = 0;
   }
 
   function goWeek(monday: string | null, nextSurface: Surface) {
-    const params = new URLSearchParams();
-    if (nextSurface === 'habitual') params.set('vista', 'habitual');
-    if (nextSurface === 'dated') params.set('vista', 'reloj');
-    if (monday && template && monday !== mondayOf(template.today)) params.set('lifeWeek', monday);
-    const href = params.toString() ? `/semana?${params.toString()}` : '/semana';
-    const current = `${window.location.pathname}${window.location.search}`;
-    if (current !== href) router.replace(href);
     setSurface(nextSurface);
+    if (nextSurface === 'dated') {
+      setViewMonday(monday && template ? monday : currentMonday);
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextSurface === 'habitual') {
+      params.set('vista', 'habitual');
+      if (!monday) params.delete('lifeWeek');
+    } else if (nextSurface === 'dated') {
+      params.set('vista', 'reloj');
+      if (monday && template && monday !== mondayOf(template.today)) {
+        params.set('lifeWeek', monday);
+      } else {
+        params.delete('lifeWeek');
+      }
+    }
+    const query = params.toString();
+    const href = query ? `/semana?${query}` : '/semana';
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== href) router.replace(href, { scroll: false });
+  }
+
+  function switchSemanaSurface(next: 'dated' | 'habitual') {
+    if (surface === next) return;
+    goWeek(next === 'dated' ? currentMonday : null, next);
+    requestAnimationFrame(() => {
+      scrollSemanaPageTop();
+      requestAnimationFrame(scrollSemanaPageTop);
+    });
   }
 
   const incorporated = inventory.filter((row) => row.incorporation === 'INCORPORATED');
+  const previousSunday = planWeekStart ? addIsoDays(planWeekStart, -1) : null;
   const shown = surface === 'dated' ? overlayWeek(incorporated, liveSnapshot) : incorporated;
   const repeatingWeek = surface !== 'dated' || !liveSnapshot || liveSnapshot.mode === 'ABSENT';
-  const projection = projectAgenda(shown, analyzeWeek(shown), { includeCarried: repeatingWeek });
-  const sessions = weekSessions(incorporated, surface === 'dated' ? liveSnapshot : null);
+  const carrySessions =
+    surface === 'dated' && previousSunday ? carryInOvernightSessions(incorporated, previousWeek, previousSunday) : [];
+  const carryInIds = new Set(carrySessions.map((row) => row.id));
+  const projection = (() => {
+    const raw = projectAgenda(shown, analyzeWeek(shown), { includeCarried: repeatingWeek });
+    return surface === 'dated' ? withMondayCarryIn(raw, shown, carrySessions) : raw;
+  })();
+  const sessions = [
+    ...weekSessions(incorporated, surface === 'dated' ? liveSnapshot : null),
+    ...carrySessions,
+  ];
   const openSession = sessions.find((row) => row.id === sessionId) ?? null;
   const freeSessions = sessions.filter((row) => row.day === null && row.status !== 'CANCELLED');
+  const pendingSessions = freeSessions.filter(
+    (session) => !weekLogs.some((log) => log.occurrenceId === session.id),
+  );
 
   function dayPreview(source: typeof shown, day: number) {
     const slice = projectAgenda(source, analyzeWeek(source), { includeCarried: repeatingWeek }).days[day - 1];
     if (!slice) return null;
     return { clocked: slice.clockedMinutes, open: slice.openMinutes, undescribed: slice.undescribedMinutes };
   }
+
+  const autoPreparedWeekRef = useRef<string | null>(null);
+  const slotPrepareTriedRef = useRef<string | null>(null);
 
   async function prepareWeek(): Promise<SnapshotResponse | null> {
     if (!token || !liveSnapshot || flight.current) return null;
@@ -647,13 +1013,36 @@ export function SemanaApp() {
     return null;
   }
 
+  useEffect(() => {
+    if (!token || surface !== 'dated' || !viewingCurrent) return;
+    if (!liveSnapshot || liveSnapshot.mode !== 'ABSENT') return;
+    if (incorporated.length === 0) return;
+    if (autoPreparedWeekRef.current === liveSnapshot.weekStart) return;
+    autoPreparedWeekRef.current = liveSnapshot.weekStart;
+    void prepareWeek();
+  }, [token, surface, viewingCurrent, liveSnapshot, incorporated.length]);
+
+  useEffect(() => {
+    if (!slotTarget) {
+      slotPrepareTriedRef.current = null;
+      return;
+    }
+    if (surface !== 'dated' || !viewingCurrent) return;
+    if (!liveSnapshot || liveSnapshot.mode !== 'ABSENT') return;
+    if (pendingControl) return;
+    const key = `${liveSnapshot.weekStart}:${slotTarget.day}:${slotTarget.start}`;
+    if (slotPrepareTriedRef.current === key) return;
+    slotPrepareTriedRef.current = key;
+    void prepareWeek();
+  }, [slotTarget, surface, viewingCurrent, liveSnapshot, pendingControl]);
+
   async function writePlace(
     session: WeekSession,
     draft: { day: number; start: string | null },
     control: 'save' | 'replace' | 'clear-hour',
     expectedRevisionOverride?: number,
-  ): Promise<{ ok: boolean; conflict?: boolean; revision?: number }> {
-    if (!liveSnapshot || session.shield) return { ok: false };
+  ): Promise<{ ok: boolean; conflict?: boolean; revision?: number; message?: string }> {
+    if (!liveSnapshot || session.shield) return { ok: false, message: session.shield ? 'Esta sesión está protegida.' : 'No pudimos agendar esta sesión.' };
     const iso = isoFromWeekday(liveSnapshot.weekStart, draft.day);
     const payload = {
       expectedRevision: expectedRevisionOverride ?? session.revision,
@@ -668,7 +1057,7 @@ export function SemanaApp() {
     const result = await commit(control, `/life/occurrences/${session.id}/place`, { commandKey: key, ...payload }, { skipTemplate: true });
     if (result.status === 409) {
       setSessionConflict(true);
-      return { ok: false, conflict: true };
+      return { ok: false, conflict: true, message: 'Esta sesión cambió. Vuelve a cargar.' };
     }
     const read = result.body && 'activities' in result.body ? (result.body as unknown as SnapshotResponse) : null;
     const confirmed = Boolean(read && occurrenceApplied(read, session.id, { day: iso, start: draft.start }));
@@ -693,7 +1082,7 @@ export function SemanaApp() {
       const savedOcc = read?.activities.flatMap((a) => a.occurrences).find((o) => o.id === session.id);
       return { ok: true, revision: savedOcc?.revision };
     }
-    return { ok: false };
+    return { ok: false, message: result.message ?? 'No pudimos agendar esta sesión.' };
   }
 
   function handleProposeMove(proposal: DragMoveProposal) {
@@ -798,6 +1187,313 @@ export function SemanaApp() {
     }
   }
 
+  function glanceLog(): LifeActivityLogDto | null {
+    if (!glance) return null;
+    if (glance.kind === 'log') return weekLogs.find((row) => row.id === glance.logId) ?? null;
+    if (glance.kind === 'life') {
+      return (
+        weekLogs.find((row) => row.occurrenceId === glance.session.id) ??
+        weekLogs.find((row) => row.lifeActivityId === glance.session.activityId && row.day === glance.session.iso) ??
+        null
+      );
+    }
+    if (glance.kind === 'preview') {
+      return weekLogs.find((row) => row.lifeActivityId === glance.activityId && row.day === glance.dayIso) ?? null;
+    }
+    return null;
+  }
+
+  function canMutateGlanceLog() {
+    return Boolean(glanceLog() && viewingCurrent && !readOnly);
+  }
+
+  function canDeleteGlanceSession() {
+    if (!glance || !viewingCurrent || readOnly || !template?.today) return false;
+    if (glance.kind === 'life') {
+      return Boolean(
+        glance.session.iso &&
+          glance.session.iso >= template.today &&
+          !glance.session.shield &&
+          persistedOccurrenceId(glance.session.id),
+      );
+    }
+    if (glance.kind === 'preview') return glance.dayIso >= template.today;
+    return false;
+  }
+
+  async function saveGlanceLog(patch: { day?: string; start?: string | null; title?: string }) {
+    if (!token || !template?.today) return;
+    const existing = glanceLog();
+    if (!existing) return;
+    const day = patch.day ?? existing.day;
+    const start = patch.start !== undefined ? patch.start : existing.start;
+    if (day === existing.day && (start ?? null) === (existing.start ?? null) && (patch.title ?? existing.title) === existing.title) {
+      setGlance(null);
+      return;
+    }
+    if (day > template.today) {
+      await scheduleGlanceLog(existing, day, start ?? '12:00');
+      return;
+    }
+    if (existing.lifeActivityId && day !== existing.day) {
+      const effectiveFrom = activities.find((row) => row.id === existing.lifeActivityId)?.policy?.effectiveFrom?.slice(0, 10) ?? null;
+      if (effectiveFrom && day < effectiveFrom) {
+        setGlanceError('La actividad todavía no existía ese día.');
+        return;
+      }
+    }
+    setGlanceBusy(true);
+    setGlanceError(null);
+    const saved = await saveLifeActivityLog(token, {
+      id: existing.id,
+      day,
+      source: existing.source,
+      lifeActivityId: existing.lifeActivityId,
+      occurrenceId: existing.occurrenceId,
+      title: patch.title ?? existing.title,
+      status: existing.status,
+      actualMinutes: existing.actualMinutes,
+      start: patch.start !== undefined ? patch.start : existing.start,
+      expectedRevision: existing.revision,
+    });
+    setGlanceBusy(false);
+    if (!saved.ok) {
+      setGlanceError(saved.message ?? 'No se pudo guardar el registro.');
+      return;
+    }
+    setWeekLogs((rows) => {
+      const next = rows.filter((row) => row.id !== existing.id);
+      if (saved.log) next.push(saved.log);
+      return next;
+    });
+    setSummaryBump((b) => b + 1);
+    setGlance(null);
+  }
+
+  async function scheduleGlanceLog(existing: LifeActivityLogDto, dayIso: string, start: string) {
+    if (!token || !existing.occurrenceId) {
+      setGlanceError('Este registro libre se queda en hoy o en un día pasado.');
+      return;
+    }
+    setGlanceBusy(true);
+    setGlanceError(null);
+    let snap = liveSnapshot;
+    if (!snap || snap.mode === 'ABSENT') snap = await prepareWeek();
+    if (!snap) {
+      setGlanceBusy(false);
+      setGlanceError('Preparando esta semana para poder agendar.');
+      return;
+    }
+    const session = weekSessions(incorporated, snap).find((row) => row.id === existing.occurrenceId);
+    if (!session) {
+      setGlanceBusy(false);
+      setGlanceError('No está esa sesión.');
+      return;
+    }
+    const placed = await writePlace(session, { day: weekdayFromIso(dayIso), start }, 'save');
+    if (!placed.ok) {
+      setGlanceBusy(false);
+      setGlanceError(placed.message ?? 'No pudimos agendar esta sesión.');
+      return;
+    }
+    const deleted = await deleteLifeActivityLog(token, existing.id);
+    setGlanceBusy(false);
+    if (!deleted.ok) {
+      setGlanceError('Quedó agendada, pero no se pudo quitar el registro.');
+      setSummaryBump((b) => b + 1);
+      return;
+    }
+    setWeekLogs((rows) => rows.filter((row) => row.id !== existing.id));
+    setFocusDay(weekdayFromIso(dayIso));
+    setSummaryBump((b) => b + 1);
+    setGlance(null);
+  }
+
+  async function deleteGlanceLog() {
+    if (!token) return;
+    const existing = glanceLog();
+    if (!existing) return;
+    setGlanceBusy(true);
+    setGlanceError(null);
+    const deleted = await deleteLifeActivityLog(token, existing.id);
+    setGlanceBusy(false);
+    if (!deleted.ok) {
+      setGlanceError('No se pudo eliminar el registro.');
+      return;
+    }
+    setWeekLogs((rows) => rows.filter((row) => row.id !== existing.id));
+    setSummaryBump((b) => b + 1);
+    setGlance(null);
+  }
+
+  async function deleteGlanceSession() {
+    if (!glance || !template?.today) return;
+    setGlanceBusy(true);
+    setGlanceError(null);
+    let session: WeekSession | null = glance.kind === 'life' ? glance.session : null;
+    if (glance.kind === 'preview') {
+      let snap = liveSnapshot;
+      if (!snap || snap.mode === 'ABSENT') snap = await prepareWeek();
+      if (!snap) {
+        setGlanceBusy(false);
+        setGlanceError('Preparando esta semana para poder quitar esta sesión.');
+        return;
+      }
+      session = weekSessions(incorporated, snap).find(
+        (row) => row.activityId === glance.activityId && row.iso === glance.dayIso && row.status !== 'CANCELLED',
+      ) ?? null;
+    }
+    if (!session || !persistedOccurrenceId(session.id)) {
+      setGlanceBusy(false);
+      setGlanceError('No está esa sesión.');
+      return;
+    }
+    if (session.shield) {
+      setGlanceBusy(false);
+      setGlanceError('Esta sesión está protegida.');
+      return;
+    }
+    const result = await commit('unanchor', `/life/occurrences/${session.id}/unanchor`, {
+      commandKey: commandKey('unanchor'),
+      expectedRevision: session.revision,
+    }, { skipTemplate: true });
+    const read = result.body && 'activities' in result.body ? (result.body as unknown as SnapshotResponse) : null;
+    const confirmed = Boolean(read && occurrenceApplied(read, session.id, { day: null, start: null }));
+    setGlanceBusy(false);
+    if (!confirmed) {
+      setGlanceError(result.message ?? 'No se pudo eliminar la sesión.');
+      return;
+    }
+    setSummaryBump((b) => b + 1);
+    setGlance(null);
+  }
+
+  async function saveGlance(status: 'DONE' | 'PARTIAL' | 'SKIPPED', actualMinutes?: number) {
+    if (!token || !glance || !template?.today) return;
+    const glanceDay =
+      glance.kind === 'life'
+        ? glance.dayIso ?? glance.session.iso
+        : glance.kind === 'preview'
+          ? glance.dayIso
+          : glance.kind === 'log'
+            ? weekLogs.find((row) => row.id === glance.logId)?.day ?? null
+            : planWeekStart
+              ? isoFromWeekday(planWeekStart, glance.day)
+              : null;
+    if (!glanceDay || glanceDay > template.today || (glance.kind === 'life' && (!glance.session.iso || glance.session.iso > template.today))) {
+      setGlanceError('Podrás registrar lo ocurrido cuando llegue este día.');
+      return;
+    }
+    setGlanceBusy(true);
+    try {
+      if (glance.kind === 'life') {
+        const session = glance.session;
+        if (!session.iso) return;
+        const occurrenceId = persistedOccurrenceId(session.id);
+        const existing =
+          weekLogs.find((row) => occurrenceId && row.occurrenceId === occurrenceId) ??
+          weekLogs.find((row) => row.lifeActivityId === session.activityId && row.day === session.iso);
+        const saved = await saveLifeActivityLog(token, {
+          id: existing?.id,
+          day: session.iso,
+          source: 'HABITUAL',
+          lifeActivityId: session.activityId,
+          occurrenceId,
+          title: session.name,
+          status,
+          actualMinutes: status === 'SKIPPED' ? null : (actualMinutes ?? session.minutes),
+          start: session.start,
+          expectedRevision: existing?.revision,
+        });
+        if (!saved.ok) {
+          setError(saved.message ?? 'No se pudo guardar el registro.');
+          return;
+        }
+        setWeekLogs((rows) => {
+          const next = rows.filter((row) =>
+            occurrenceId ? row.occurrenceId !== occurrenceId : !(row.lifeActivityId === session.activityId && row.day === session.iso),
+          );
+          if (saved.log) next.push(saved.log);
+          return next;
+        });
+        setGlance(null);
+        return;
+      }
+      if (glance.kind === 'preview') {
+        const existing = weekLogs.find(
+          (row) => row.lifeActivityId === glance.activityId && row.day === glance.dayIso,
+        );
+        const plannedMinutes = activityPlannedMinutes(activities.find((row) => row.id === glance.activityId));
+        const saved = await saveLifeActivityLog(token, {
+          id: existing?.id,
+          day: glance.dayIso,
+          source: 'HABITUAL',
+          lifeActivityId: glance.activityId,
+          title: glance.name,
+          status,
+          actualMinutes: status === 'SKIPPED' ? null : (actualMinutes ?? plannedMinutes),
+          expectedRevision: existing?.revision,
+        });
+        if (!saved.ok) {
+          setError(saved.message ?? 'No se pudo guardar el registro.');
+          return;
+        }
+        setWeekLogs((rows) => {
+          const next = rows.filter(
+            (row) => !(row.lifeActivityId === glance.activityId && row.day === glance.dayIso),
+          );
+          if (saved.log) next.push(saved.log);
+          return next;
+        });
+        setGlance(null);
+        return;
+      }
+      if (glance.kind === 'log') {
+        const existing = weekLogs.find((row) => row.id === glance.logId);
+        if (!existing) return;
+        const saved = await saveLifeActivityLog(token, {
+          id: existing.id,
+          day: existing.day,
+          source: existing.source,
+          lifeActivityId: existing.lifeActivityId,
+          occurrenceId: existing.occurrenceId,
+          title: existing.title,
+          status,
+          actualMinutes: status === 'SKIPPED' ? null : (actualMinutes ?? existing.actualMinutes),
+          start: existing.start,
+          expectedRevision: existing.revision,
+        });
+        if (!saved.ok) {
+          setError(saved.message ?? 'No se pudo guardar el registro.');
+          return;
+        }
+        setWeekLogs((rows) => {
+          const next = rows.filter((row) => row.id !== existing.id);
+          if (saved.log) next.push(saved.log);
+          return next;
+        });
+        setGlance(null);
+        return;
+      }
+      const dayIso = planWeekStart ? isoFromWeekday(planWeekStart, glance.day) : '';
+      if (!dayIso) return;
+      await saveRecord(token, {
+        actionId: glance.actionId,
+        day: dayIso,
+        status,
+        actualMinutes: status === 'SKIPPED' ? null : (actualMinutes ?? null),
+        expectedRevision: null,
+      });
+      reloadPlanPlacements();
+      setSummaryBump((b) => b + 1);
+      setGlance(null);
+    } catch {
+      setError('No se pudo guardar el registro.');
+    } finally {
+      setGlanceBusy(false);
+    }
+  }
+
   function onAgendaRow(row: AgendaRow) {
     if (surface !== 'dated') {
       setRoutineFromCalendar(false);
@@ -806,7 +1502,7 @@ export function SemanaApp() {
     }
     const dayNumber = row.day ?? focusDay;
     const dayIso = selectedMonday ? isoFromWeekday(selectedMonday, dayNumber) : null;
-    const session = sessions.find((item) => item.id === row.sourceId);
+    const session = sessionForAgendaRow(sessions, row, dayNumber, selectedMonday);
     const scope = rowEditScope({
       mode: (viewingCurrent ? liveSnapshot?.mode : datedMode) ?? null,
       viewingCurrent,
@@ -815,13 +1511,23 @@ export function SemanaApp() {
       hasSession: Boolean(session),
       planAssignment: false,
     });
-    if (scope.kind === 'session' && session) {
+    if (session && (scope.kind === 'session' || scope.kind === 'past-date' || scope.kind === 'past-week' || row.piece === 'until')) {
       captureSheetFocus();
-      setSessionConflict(false);
-      const todayNumber = template?.today ? weekdayFromIso(template.today) : focusDay;
-      const seedDay = viewingCurrent && focusDay < todayNumber ? todayNumber : focusDay;
-      setSessionSeed(session.day == null ? { day: seedDay } : null);
-      setSessionId(session.id);
+      setGlanceError(null);
+      setGlance({ kind: 'life', session, dayIso });
+      return;
+    }
+    if ((scope.kind === 'apply' || scope.kind === 'past-date' || scope.kind === 'past-week') && dayIso) {
+      captureSheetFocus();
+      setGlanceError(null);
+      setGlance({
+        kind: 'preview',
+        activityId: row.activityId,
+        name: row.name,
+        day: dayNumber,
+        dayIso: row.piece === 'until' ? addIsoDays(dayIso, -1) : dayIso,
+        startMin: row.order,
+      });
       return;
     }
     captureSheetFocus();
@@ -836,6 +1542,238 @@ export function SemanaApp() {
     setSessionConflict(false);
     setSessionSeed(session.day == null ? { day: seedDay } : null);
     setSessionId(session.id);
+  }
+
+  function closeSlotSheet() {
+    setSlotTarget(null);
+    setSlotResume(null);
+    slotResumeTargetRef.current = null;
+    setSlotPlacedId(null);
+    setSlotPlanAction(null);
+    setSlotPlanPick(null);
+    setSlotPlanError(null);
+    setSlotLogError(null);
+    setSlotSessionError(null);
+    setSlotSessionBusy(false);
+    setSlotLogBusy(false);
+    setSlotPlanBusy(false);
+  }
+
+  function existingLogForSession(session: WeekSession, dayIso: string) {
+    return (
+      weekLogs.find((row) => row.occurrenceId === session.id) ??
+      weekLogs.find((row) => row.lifeActivityId === session.activityId && row.day === dayIso && !row.occurrenceId) ??
+      null
+    );
+  }
+
+  function slotBlockReason(session: WeekSession, target: SlotTarget): string | null {
+    if (session.shield) return 'Esta sesión está protegida.';
+    if (session.minutes < 1) return 'Esta sesión no tiene duración. Indícala en la rutina antes de ponerle hora.';
+    const iso = planWeekStart ? isoFromWeekday(planWeekStart, target.day) : '';
+    const effectiveFrom = activities.find((row) => row.id === session.activityId)?.policy?.effectiveFrom ?? null;
+    if (iso && template?.today && iso < template.today) {
+      return readOnly ? 'Esta semana no se puede registrar.' : null;
+    }
+    if (iso && effectiveFrom && iso < effectiveFrom) return 'La actividad todavía no existía ese día.';
+    if (!viewingCurrent || readOnly) return 'Esta semana no se puede agendar.';
+    return null;
+  }
+
+  function slotOverlap(session: WeekSession, target: SlotTarget) {
+    if (!target.start || session.minutes < 1) return null;
+    const startMin = target.minute;
+    const sessionEnd = startMin + session.minutes;
+    const rows = [
+      ...(projection.days.find((item) => item.day === target.day)?.clock ?? []),
+      ...(target.day < 7 ? projection.days.find((item) => item.day === target.day + 1)?.clock ?? [] : []),
+    ];
+    const blocks = rows.flatMap((row) => {
+      if (row.sourceId === session.id) return [];
+      const origin = row.day !== target.day ? 1440 + row.order : row.order;
+      return [{
+        start: origin,
+        end: origin + row.minutes,
+        name: row.name,
+        activityId: row.activityId,
+      }];
+    });
+    const hits = blocks.filter((block) => block.start < sessionEnd && block.end > startMin);
+    const ranges = overlapRanges(startMin, session.minutes, hits);
+    if (hits.length === 0 || ranges.length === 0) return null;
+    const names = Array.from(new Set(hits.map((hit) => hit.name)));
+    const conflictHits = hits.filter(
+      (hit) => resolveOverlapKind(session.activityId, hit.activityId, compatMap) === 'conflict',
+    );
+    return {
+      kind: conflictHits.length > 0 ? 'conflict' as const : 'allowed' as const,
+      names: conflictHits.length > 0 ? Array.from(new Set(conflictHits.map((hit) => hit.name))) : names,
+      rangeLabel: ranges.map(formatSpanRange).join(' y '),
+    };
+  }
+
+  async function confirmSlotSession(
+    session: WeekSession,
+    target: SlotTarget,
+    opts: { record?: 'DONE' | 'PARTIAL' | 'SKIPPED'; actualMinutes?: number | null; acceptConflict?: boolean },
+  ) {
+    if (!token || !planWeekStart || !template?.today) return;
+    const iso = isoFromWeekday(planWeekStart, target.day);
+    const blocked = slotBlockReason(session, target);
+    if (blocked) {
+      setSlotSessionError(blocked);
+      return;
+    }
+    const persistLog = async (status: 'DONE' | 'PARTIAL' | 'SKIPPED') => {
+      const existing = existingLogForSession(session, iso);
+      return saveLifeActivityLog(token, {
+        id: existing?.id,
+        day: iso,
+        source: 'HABITUAL',
+        lifeActivityId: session.activityId,
+        occurrenceId: session.id,
+        title: session.name,
+        status,
+        actualMinutes: status === 'SKIPPED' ? null : (opts.actualMinutes ?? session.minutes),
+        start: target.start,
+        expectedRevision: existing?.revision,
+      });
+    };
+
+    if (iso < template.today) {
+      setSlotSessionBusy(true);
+      setSlotSessionError(null);
+      const saved = await persistLog(opts.record ?? 'DONE');
+      setSlotSessionBusy(false);
+      if (!saved.ok) {
+        setSlotSessionError(saved.message ?? 'No se pudo guardar el registro.');
+        return;
+      }
+      if (saved.log) {
+        setWeekLogs((rows) => [...rows.filter((row) => row.occurrenceId !== session.id && row.id !== saved.log!.id), saved.log!]);
+      }
+      setSummaryBump((b) => b + 1);
+      closeSlotSheet();
+      return;
+    }
+    if (liveSnapshot?.mode === 'ABSENT') {
+      setSlotSessionError('Preparando esta semana para poder agendar.');
+      return;
+    }
+    const overlap = slotOverlap(session, target);
+    if (overlap?.kind === 'conflict' && !opts.acceptConflict) {
+      setSlotSessionError('Coincide con otra actividad. Acepta la coincidencia para agendar.');
+      return;
+    }
+    setSlotSessionBusy(true);
+    setSlotSessionError(null);
+    if (slotPlacedId !== session.id) {
+      const placed = await writePlace(session, { day: target.day, start: target.start }, 'save');
+      if (!placed.ok) {
+        setSlotSessionBusy(false);
+        setSlotSessionError(placed.message ?? 'No pudimos agendar esta sesión.');
+        return;
+      }
+      setSlotPlacedId(session.id);
+    }
+    if (opts.record && iso <= template.today) {
+      const saved = await persistLog(opts.record);
+      if (!saved.ok) {
+        setSlotSessionBusy(false);
+        setSlotSessionError(saved.message ?? 'Quedó agendada, pero no se pudo guardar el registro.');
+        setSummaryBump((b) => b + 1);
+        return;
+      }
+      if (saved.log) {
+        setWeekLogs((rows) => [...rows.filter((row) => row.occurrenceId !== session.id && row.id !== saved.log!.id), saved.log!]);
+      }
+    }
+    setSlotSessionBusy(false);
+    closeSlotSheet();
+  }
+
+  function confirmSlotPlan() {
+    if (!token || !slotTarget || !slotPlanAction || !planPlacements || !planWeekStart) return;
+    if (!slotPlanAction.minutesPerOccasion || slotPlanAction.minutesPerOccasion < 1) {
+      setSlotPlanError('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
+      return;
+    }
+    const pick = slotPlanPick ?? { day: slotTarget.day, start: slotTarget.start };
+    const current = planPlacements.placementsByActionId[slotPlanAction.actionId] ?? [];
+    if (current.length >= slotPlanAction.occasionsPerWeek) {
+      setSlotPlanError('Esta acción ya tiene todas sus sesiones ubicadas.');
+      return;
+    }
+    const duplicate = current.some(
+      (slot) => slot.day === pick.day && slot.time.kind === 'AT' && slot.time.start === pick.start,
+    );
+    if (duplicate) {
+      setSlotPlanError('Ya tienes esa sesión en ese mismo horario.');
+      return;
+    }
+    const next: PlanPlacement[] = [
+      ...current,
+      {
+        id: `pl-${slotPlanAction.actionId.slice(0, 8)}-${Date.now().toString(36)}`,
+        day: pick.day,
+        time: { kind: 'AT', start: pick.start },
+      },
+    ];
+    setSlotPlanBusy(true);
+    setSlotPlanError(null);
+    void savePlanPlacements(token, planWeekStart, {
+      actionId: slotPlanAction.actionId,
+      placements: next,
+      expectedRevision: planPlacements.revision,
+    }).then((res) => {
+      setSlotPlanBusy(false);
+      if (!res.ok) {
+        setSlotPlanError(res.message ?? 'No pudimos guardar el horario.');
+        return;
+      }
+      closeSlotSheet();
+      reloadPlanPlacements();
+      setSummaryBump((b) => b + 1);
+    });
+  }
+
+  function saveSlotLog(input: { title: string; status: 'DONE' | 'PARTIAL' | 'SKIPPED'; actualMinutes: number | null; target: SlotTarget }) {
+    if (!token || !planWeekStart || slotLogBusy) return;
+    const dayIso = isoFromWeekday(planWeekStart, input.target.day);
+    if (template?.today && dayIso > template.today) {
+      setSlotLogError('Podrás registrar lo ocurrido cuando llegue este día.');
+      return;
+    }
+    const existing = weekLogs.find(
+      (row) =>
+        row.source === 'SPONTANEOUS' &&
+        row.day === dayIso &&
+        row.start === input.target.start &&
+        row.title === input.title,
+    );
+    setSlotLogBusy(true);
+    setSlotLogError(null);
+    void saveLifeActivityLog(token, {
+      id: existing?.id,
+      day: dayIso,
+      source: 'SPONTANEOUS',
+      title: input.title,
+      status: input.status,
+      actualMinutes: input.status === 'SKIPPED' ? null : (input.actualMinutes ?? input.target.durationMinutes),
+      start: input.target.start,
+      expectedRevision: existing?.revision,
+    }).then((res) => {
+      setSlotLogBusy(false);
+      if (!res.ok) {
+        setSlotLogError(res.message ?? 'No se pudo guardar el registro.');
+        return;
+      }
+      if (res.log) {
+        setWeekLogs((rows) => [...rows.filter((row) => row.id !== res.log!.id), res.log!]);
+      }
+      setSummaryBump((b) => b + 1);
+      closeSlotSheet();
+    });
   }
 
   async function applyFromScope() {
@@ -855,7 +1793,7 @@ export function SemanaApp() {
 
   if (gate === 'loading') {
     return (
-      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate="loading" data-state="loading" aria-busy="true">
+      <div className={`${styles.shell} ${styles.weekShell}`} data-mk-page="week" data-ready="0" data-gate="loading" data-state="loading" data-route-loading="1" aria-busy="true">
         <WeekSkeleton />
       </div>
     );
@@ -863,7 +1801,7 @@ export function SemanaApp() {
 
   if (gate === 'blocked' || gate === 'guest') {
     return (
-      <div className={`${styles.shell} ${styles.weekShell}`} data-ready="0" data-gate={gate} data-state={gate}>
+      <div className={`${styles.shell} ${styles.weekShell}`} data-mk-page="week" data-ready="0" data-gate={gate} data-state={gate}>
         <div className={styles.main}>
           <p className={styles.muted} role="status">
             {gate === 'blocked'
@@ -896,92 +1834,85 @@ export function SemanaApp() {
   }
 
   return (
-    <div className={`${styles.shell} ${styles.weekShell}`} data-mk-hm="true" data-busy={pendingControl ? '1' : '0'} data-ready={template ? '1' : '0'} data-surface={surface} data-sessions={sessions.length}>
+    <div className={`${styles.shell} ${styles.weekShell}`} data-mk-page="week" data-mk-hm="true" data-busy={pendingControl ? '1' : '0'} data-ready={template ? '1' : '0'} data-route-loading={surface === 'dated' && viewingCurrent && ((!snapshot && !weekMissing) || nowMinutes === null) ? '1' : undefined} data-surface={surface} data-sessions={sessions.length}>
       <div className={styles.main}>
-        {surface === 'dated' && !viewingCurrent && datedMode ? (
-          <p className={styles.muted}>
-            {datedMode === 'VIRTUAL'
-              ? 'Esta semana ya pasó. Ves tu rutina habitual como referencia. No se puede modificar.'
-              : datedMode === 'FORECAST'
-                ? 'Esta semana todavía no empieza. Ves tu rutina habitual como referencia.'
-                : 'Esta semana ya pasó. Los horarios ya no se pueden cambiar.'}
-          </p>
-        ) : null}
         {surface === 'habitual' && template ? (
-          <HabitualLibrary
-            template={template}
-            report={report}
-            datedTabLabel="Calendario"
-            onSelectDated={() => goWeek(currentMonday, 'dated')}
-            onEdit={(id) => {
-              setError(null);
-              setEditingId(id);
-            }}
-            onAdd={() => {
-              setError(null);
-              setAddSheetOpen(true);
-            }}
+          <SemanaScopeBar
+            surface="habitual"
+            onSelectDated={() => switchSemanaSurface('dated')}
+            onSelectHabitual={() => switchSemanaSurface('habitual')}
           />
         ) : null}
-        {surface === 'dated' && template && token ? (
-          <div className={weekLiveStyles.mobilePlanStrip}>
-            <PlanWeekStrip
-              token={token}
-              weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
-              todayIso={template.today}
-              activities={shown}
-              planFilterId={requestedPlanId}
-              sharedPlacements={planPlacements}
-              sharedLoading={planPlacementsLoading}
-              onReloadPlacements={reloadPlanPlacements}
-              onSelectPlan={(planId) => {
-                const params = new URLSearchParams(searchParams.toString());
-                params.set('planId', planId);
-                router.replace(`/semana?${params.toString()}`);
+        {template ? (
+          <div className={semanaPanelStyles.stack}>
+          <div
+            id="semana-panel-habitual"
+            role="tabpanel"
+            aria-labelledby="semana-tab-habitual"
+            className={semanaPanelStyles.panel}
+            hidden={surface !== 'habitual'}
+            aria-hidden={surface !== 'habitual'}
+          >
+            <HabitualLibrary
+              chromeExternal
+              template={template}
+              report={report}
+              focusActivityId={routineFocusId}
+              onFocusActivityDone={() => setRoutineFocusId(null)}
+              onHelp={() => setHelpOpen(true)}
+              onEdit={(id) => {
+                setError(null);
+                setEditingId(id);
+                setOrganizeId(null);
               }}
-              onClearPlan={() => {
-                const params = new URLSearchParams(searchParams.toString());
-                params.delete('planId');
-                const qs = params.toString();
-                router.replace(qs ? `/semana?${qs}` : '/semana');
+              onAdd={() => {
+                setError(null);
+                setAddSheetOpen(true);
               }}
-              onChanged={() => setSummaryBump((b) => b + 1)}
             />
           </div>
-        ) : null}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          {surface === 'dated' && token && (selectedMonday ?? template?.weekStart) ? (
-            <Button variant="ghost" onClick={() => setExportOpen(true)}>
-              Exportar calendario
-            </Button>
-          ) : null}
-          <Button variant="ghost" onClick={() => setHelpOpen(true)}>
-            Ayuda
-          </Button>
-        </div>
-        {surface === 'dated' && template ? (
-          <div data-plan-context={requestedPlanId ? '1' : '0'}>
+          <div
+            id="semana-panel-dated"
+            role="tabpanel"
+            aria-labelledby="semana-tab-dated"
+            className={semanaPanelStyles.panel}
+            data-plan-context={requestedPlanId ? '1' : '0'}
+            hidden={surface !== 'dated'}
+            aria-hidden={surface !== 'dated'}
+          >
           <WeekSurface
-            scope={surface}
+            scope="dated"
+            suppressScopeChrome
+            scopeBar={
+              <SemanaScopeBar
+                embedded
+                surface="dated"
+                onSelectDated={() => switchSemanaSurface('dated')}
+                onSelectHabitual={() => switchSemanaSurface('habitual')}
+              />
+            }
             viewingCurrent={viewingCurrent}
+            calendarModeHint={calendarModeHint}
             absent={Boolean(liveSnapshot && liveSnapshot.mode === 'ABSENT')}
-            readOnly={surface === 'dated' && (readOnly || !viewingCurrent)}
+            readOnly={surface !== 'dated' || readOnly || !viewingCurrent}
             weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
             today={template.today}
-            routineEffectiveFrom={routineEffectiveFrom}
             nowMinutes={nowMinutes ?? undefined}
             focusDay={focusDay}
             period={period}
             presentation={presentation}
             activities={shown}
             projection={projection}
+            carryInIds={surface === 'dated' ? carryInIds : undefined}
+            carrySessions={surface === 'dated' ? carrySessions : undefined}
             pendingControl={pendingControl}
             weekError={surface === 'dated' ? weekMissing : null}
+            weekLoading={weekLoading}
             summaryBump={summaryBump}
             onPeriod={setPeriod}
             onPresentation={setPresentation}
             onFocusDay={setFocusDay}
-            onScope={(next) => goWeek(next === 'dated' ? currentMonday : null, next)}
+            onScope={switchSemanaSurface}
             onShiftWeek={
               surface === 'dated' && selectedMonday
                 ? (delta) => goWeek(addIsoDays(selectedMonday, delta * 7), 'dated')
@@ -995,59 +1926,106 @@ export function SemanaApp() {
               setError(null);
               setAddChooserOpen(true);
             }}
-            onPickEmptySlot={
-              surface === 'dated' && !readOnly && liveSnapshot?.mode !== 'ABSENT'
-                ? (day, minute) => {
-                    captureSheetFocus();
-                    const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-                    setSlotTarget({ day, minute, start });
-                  }
-                : undefined
+            onExport={token && (selectedMonday ?? template.weekStart) ? () => setExportOpen(true) : undefined}
+            onHelp={() => setHelpOpen(true)}
+            planBlocks={planWeekAligned ? planCalendarBlocks(planPlacements) : []}
+            planTerritoriesByPlanId={planTerritoriesByPlanId}
+            logBlocks={
+              planWeekAligned && planWeekStart
+                ? logCalendarBlocks(
+                    weekLogs,
+                    planWeekStart,
+                    new Set(sessions.filter((row) => row.day != null).map((row) => row.id)),
+                  )
+                : []
             }
-            planPanelNode={
-              surface === 'dated' && token ? (
+            planPendingActions={planPendingActions}
+            onPlanPendingAction={(actionId) => setPlanScheduleActionId(actionId)}
+            planWeekHost={
+              token && planWeekAligned ? (
                 <PlanWeekStrip
                   token={token}
-                  weekStart={selectedMonday ?? liveSnapshot?.weekStart ?? template.weekStart}
+                  weekStart={planWeekStart ?? template.weekStart}
                   todayIso={template.today}
                   activities={shown}
-                  planFilterId={requestedPlanId}
+                  planFilterId={null}
                   sharedPlacements={planPlacements}
                   sharedLoading={planPlacementsLoading}
                   onReloadPlacements={reloadPlanPlacements}
+                  hidePromotedCard
+                  scheduleActionId={planScheduleActionId}
+                  onScheduleActionConsumed={() => setPlanScheduleActionId(null)}
                   onSelectPlan={(planId) => {
                     const params = new URLSearchParams(searchParams.toString());
                     params.set('planId', planId);
-                    router.replace(`/semana?${params.toString()}`);
+                    router.replace(`/semana?${params.toString()}`, { scroll: false });
                   }}
                   onClearPlan={() => {
                     const params = new URLSearchParams(searchParams.toString());
                     params.delete('planId');
                     const qs = params.toString();
-                    router.replace(qs ? `/semana?${qs}` : '/semana');
+                    router.replace(qs ? `/semana?${qs}` : '/semana', { scroll: false });
                   }}
                   onChanged={() => setSummaryBump((b) => b + 1)}
+                  editRequest={planEditRequest}
+                  onEditRequestConsumed={() => setPlanEditRequest(null)}
                 />
               ) : null
             }
-            onGap={(day, minute, gapMinutes) => {
-              const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-              const eligible = freeSessions.filter((row) => row.minutes <= gapMinutes);
-              if (eligible.length === 0) return;
-              if (eligible.length === 1) {
-                setSessionSeed({ day, start });
-                setSessionConflict(false);
-                setSessionId(eligible[0].id);
-                return;
+            untimedLogs={untimedSpontaneousLogs(weekLogs)}
+            onLogBlock={(block) => {
+              setGlanceError(null);
+              setGlance({ kind: 'log', logId: block.id });
+            }}
+            sessionMarks={(() => {
+              const marks: Record<string, 'DONE' | 'SKIPPED' | 'PARTIAL'> = {};
+              for (const log of weekLogs) {
+                if (log.status !== 'DONE' && log.status !== 'SKIPPED' && log.status !== 'PARTIAL') continue;
+                if (log.occurrenceId) marks[log.occurrenceId] = log.status;
+                if (log.lifeActivityId && log.day) marks[`${log.lifeActivityId}:${log.day}`] = log.status;
               }
-              setGapChoice({
-                day,
-                start,
-                options: eligible.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes })),
+              const weekStartIso = planWeekStart;
+              if (weekStartIso && planPlacements) {
+                for (const block of planCalendarBlocks(planPlacements)) {
+                  const dayIso = isoFromWeekday(weekStartIso, block.day);
+                  const rec = planPlacements.records.find((row) => row.actionId === block.actionId && row.day === dayIso);
+                  if (rec && (rec.status === 'DONE' || rec.status === 'SKIPPED' || rec.status === 'PARTIAL')) {
+                    marks[block.id] = rec.status;
+                  }
+                }
+              }
+              return marks;
+            })()}
+            onPlanBlock={(block) => {
+              setGlanceError(null);
+              setGlance({
+                kind: 'plan',
+                actionId: block.actionId,
+                placementId: block.id,
+                title: block.title,
+                day: block.day,
+                startMin: block.startMin,
               });
             }}
-            freeSessions={freeSessions.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes, type: row.type }))}
+            onPickEmptySlot={
+              surface === 'dated' && !readOnly
+                ? (day, minute, durationMinutes = 60) => {
+                    captureSheetFocus();
+                    const start = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+                    setSlotLogError(null);
+                    setSlotPlanAction(null);
+                    setSlotPlanPick(null);
+                    setSlotPlanError(null);
+                    setSlotResume(null);
+                    slotResumeTargetRef.current = null;
+                    setSlotPlacedId(null);
+                    setSlotTarget({ day, minute, start, durationMinutes });
+                  }
+                : undefined
+            }
+            freeSessions={pendingSessions.map((row) => ({ id: row.id, name: row.name, minutes: row.minutes, type: row.type }))}
           />
+          </div>
           </div>
         ) : null}
         <p
@@ -1075,9 +2053,6 @@ export function SemanaApp() {
             ))}
           </div>
         ) : null}
-        {surface === 'dated' && !viewingCurrent && datedStatus === 'loading' && !dated ? (
-          <WeekSkeleton />
-        ) : null}
         {surface === 'dated' && datedStatus === 'error' && !dated ? (
           <MemberError
             title="No pudimos leer esa semana"
@@ -1085,9 +2060,232 @@ export function SemanaApp() {
             onRetry={() => setDatedTick((tick) => tick + 1)}
           />
         ) : null}
+        <SessionGlanceSheet
+          open={glance !== null}
+          title={
+            glance?.kind === 'life'
+              ? glance.session.name
+              : glance?.kind === 'preview'
+                ? glance.name
+                : glance?.kind === 'plan'
+                  ? glance.title
+                  : glance?.kind === 'log'
+                    ? weekLogs.find((row) => row.id === glance.logId)?.title ?? 'Registro'
+                    : 'Sesión'
+          }
+          when={
+            glance?.kind === 'life' && glance.session.iso
+              ? glanceWhenLabel(glance.session.iso, glance.session.start, glance.session.end, glance.session.spansNextDay)
+              : glance?.kind === 'preview'
+                ? glanceWhenLabel(
+                    glance.dayIso,
+                    `${String(Math.floor(glance.startMin / 60)).padStart(2, '0')}:${String(glance.startMin % 60).padStart(2, '0')}`,
+                  )
+                : glance?.kind === 'plan' && planWeekStart
+                  ? glanceWhenLabel(
+                      isoFromWeekday(planWeekStart, glance.day),
+                      `${String(Math.floor(glance.startMin / 60)).padStart(2, '0')}:${String(glance.startMin % 60).padStart(2, '0')}`,
+                    )
+                  : glance?.kind === 'log'
+                    ? (() => {
+                        const log = weekLogs.find((row) => row.id === glance.logId);
+                        if (!log) return '';
+                        if (!log.start) return compactCivilDay(log.day);
+                        const startMin = Number(log.start.slice(0, 2)) * 60 + Number(log.start.slice(3, 5));
+                        const minutes = log.actualMinutes && log.actualMinutes > 0 ? log.actualMinutes : 60;
+                        const rawEnd = startMin + minutes;
+                        const overnight = rawEnd > 1440;
+                        const endMin = overnight ? rawEnd - 1440 : Math.min(1440, rawEnd);
+                        const end = overnight
+                          ? `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`
+                          : endMin >= 1440
+                            ? '24:00'
+                            : `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+                        return glanceWhenLabel(log.day, log.start, end, overnight);
+                      })()
+                    : ''
+          }
+          status={(() => {
+            if (!glance) return '';
+            if (glance.kind === 'life') {
+              const log =
+                weekLogs.find((row) => row.occurrenceId === glance.session.id) ??
+                weekLogs.find((row) => row.lifeActivityId === glance.session.activityId && row.day === glance.session.iso);
+              if (log?.status === 'DONE') return 'Realizada';
+              if (log?.status === 'SKIPPED') return 'No realizada';
+              if (log?.status === 'PARTIAL') return 'Parcial';
+              if (template?.today && ((glance.dayIso && glance.dayIso > template.today) || (glance.session.iso && glance.session.iso > template.today))) {
+                return 'Programada';
+              }
+              return 'Sin registro';
+            }
+            if (glance.kind === 'preview') {
+              const log = weekLogs.find(
+                (row) => row.lifeActivityId === glance.activityId && row.day === glance.dayIso,
+              );
+              if (log?.status === 'DONE') return 'Realizada';
+              if (log?.status === 'SKIPPED') return 'No realizada';
+              if (log?.status === 'PARTIAL') return 'Parcial';
+              if (template?.today && glance.dayIso > template.today) return 'Programada';
+              return 'Sin registro';
+            }
+            if (glance.kind === 'log') {
+              const log = weekLogs.find((row) => row.id === glance.logId);
+              if (log?.status === 'DONE') return 'Realizada';
+              if (log?.status === 'SKIPPED') return 'No realizada';
+              if (log?.status === 'PARTIAL') return 'Parcial';
+              return 'Sin registro';
+            }
+            const dayIso = planWeekStart ? isoFromWeekday(planWeekStart, glance.day) : '';
+            const rec = planPlacements?.records.find((row) => row.actionId === glance.actionId && row.day === dayIso);
+            if (rec?.status === 'DONE') return 'Realizada';
+            if (rec?.status === 'SKIPPED') return 'No realizada';
+            if (rec?.status === 'PARTIAL') return 'Parcial';
+            if (dayIso && template?.today && dayIso > template.today) return 'Programada';
+            return 'Sin registro';
+          })()}
+          canRecord={(() => {
+            if (!glance || !template?.today) return false;
+            if (glance.kind === 'life') {
+              const viewedDay = glance.dayIso ?? glance.session.iso;
+              return Boolean(glance.session.iso && glance.session.iso <= template.today && viewedDay && viewedDay <= template.today);
+            }
+            if (glance.kind === 'preview') return glance.dayIso <= template.today;
+            if (glance.kind === 'log') {
+              const log = weekLogs.find((row) => row.id === glance.logId);
+              return Boolean(log && log.day <= template.today);
+            }
+            const dayIso = planWeekStart ? isoFromWeekday(planWeekStart, glance.day) : '';
+            return Boolean(dayIso && dayIso <= template.today);
+          })()}
+          canEdit={(() => {
+            if (!glance || !viewingCurrent || readOnly) return false;
+            if (glance.kind === 'life') {
+              return Boolean(
+                persistedOccurrenceId(glance.session.id) &&
+                  (!template?.today || !glance.session.iso || glance.session.iso >= template.today),
+              );
+            }
+            if (glance.kind === 'preview') return Boolean(template?.today && glance.dayIso >= template.today);
+            if (glance.kind === 'log') return false;
+            return true;
+          })()}
+          canDelete={canMutateGlanceLog() || canDeleteGlanceSession()}
+          deleteLabel={glanceLog() ? 'Eliminar registro' : 'Eliminar sesión'}
+          deleteKeepLabel={glanceLog() ? 'Conservar registro' : 'Conservar sesión'}
+          deleteNote={
+            glanceLog()
+              ? glance?.kind === 'log'
+                ? 'Este registro se quitará del calendario.'
+                : 'Se quitará el registro. La sesión seguirá en el calendario.'
+              : 'Esta sesión se quitará del calendario y quedará pendiente de horario.'
+          }
+          error={glanceError}
+          logMove={(() => {
+            if (!glance || glance.kind !== 'log' || !canMutateGlanceLog() || !planWeekStart || !template?.today) return null;
+            const log = glanceLog();
+            if (!log) return null;
+            return {
+              weekStart: planWeekStart,
+              todayIso: template.today,
+              day: weekdayFromIso(log.day),
+              start: log.start ?? '12:00',
+              durationMinutes: log.actualMinutes && log.actualMinutes > 0 ? log.actualMinutes : 60,
+              allowFutureDays: Boolean(log.occurrenceId),
+              onSave: (next: { day: number; start: string }) => {
+                void saveGlanceLog({ day: isoFromWeekday(planWeekStart, next.day), start: next.start });
+              },
+            };
+          })()}
+          titleEdit={(() => {
+            if (!glance || glance.kind !== 'log' || !canMutateGlanceLog()) return null;
+            const log = glanceLog();
+            if (!log || log.source !== 'SPONTANEOUS') return null;
+            return {
+              value: log.title,
+              onSave: (title: string) => {
+                void saveGlanceLog({ title });
+              },
+            };
+          })()}
+          recordMinutes={(() => {
+            if (!glance) return null;
+            if (glance.kind === 'life') {
+              const log =
+                weekLogs.find((row) => row.occurrenceId === glance.session.id) ??
+                weekLogs.find((row) => row.lifeActivityId === glance.session.activityId && row.day === glance.session.iso);
+              return { plannedMinutes: glance.session.minutes, actualMinutes: log?.actualMinutes ?? null };
+            }
+            if (glance.kind === 'preview') {
+              const log = weekLogs.find((row) => row.lifeActivityId === glance.activityId && row.day === glance.dayIso);
+              const plannedMinutes = activityPlannedMinutes(activities.find((row) => row.id === glance.activityId));
+              return { plannedMinutes, actualMinutes: log?.actualMinutes ?? null };
+            }
+            if (glance.kind === 'log') {
+              const log = weekLogs.find((row) => row.id === glance.logId);
+              if (!log) return null;
+              return {
+                plannedMinutes: log.actualMinutes && log.actualMinutes > 0 ? log.actualMinutes : 60,
+                actualMinutes: log.actualMinutes,
+              };
+            }
+            const dayIso = planWeekStart ? isoFromWeekday(planWeekStart, glance.day) : '';
+            const plannedMinutes =
+              planPlacements?.actions.find((row) => row.actionId === glance.actionId)?.minutesPerOccasion ?? 60;
+            return { plannedMinutes: plannedMinutes && plannedMinutes > 0 ? plannedMinutes : 60, actualMinutes: null };
+          })()}
+          busy={glanceBusy}
+          onDone={(minutes) => void saveGlance('DONE', minutes)}
+          onPartial={(minutes) => void saveGlance('PARTIAL', minutes)}
+          onSkip={() => void saveGlance('SKIPPED')}
+          onEdit={() => {
+            if (!glance) return;
+            if (glance.kind === 'life') {
+              setSessionConflict(false);
+              setSessionSeed(glance.session.day == null ? { day: focusDay } : null);
+              setSessionId(glance.session.id);
+              setGlance(null);
+              return;
+            }
+            if (glance.kind === 'log') return;
+            if (glance.kind === 'preview') {
+              const target = glance;
+              setGlanceBusy(true);
+              void prepareWeek().then((saved) => {
+                setGlanceBusy(false);
+                setGlance(null);
+                if (!saved) return;
+                for (const activity of saved.activities) {
+                  if (activity.id !== target.activityId) continue;
+                  const occurrence = activity.occurrences.find(
+                    (row) => row.id && row.plannedDay === target.dayIso && row.status !== 'CANCELLED',
+                  );
+                  if (occurrence?.id) {
+                    setSessionConflict(false);
+                    setSessionSeed(null);
+                    setSessionId(occurrence.id);
+                  }
+                }
+              });
+              return;
+            }
+            setPlanEditRequest({ actionId: glance.actionId, placementId: glance.placementId });
+            setGlance(null);
+          }}
+          onDelete={() => {
+            if (glanceLog()) void deleteGlanceLog();
+            else void deleteGlanceSession();
+          }}
+          onClose={() => {
+            setGlanceError(null);
+            setGlance(null);
+          }}
+        />
         <SessionEditor
           session={openSession}
           weekStart={liveSnapshot?.weekStart ?? template?.weekStart ?? ''}
+          todayIso={template?.today ?? ''}
+          effectiveFrom={activities.find((row) => row.id === openSession?.activityId)?.policy?.effectiveFrom ?? null}
           initialDay={sessionSeed?.day}
           initialStart={sessionSeed?.start}
           finalFocus={sheetReturnFocusRef}
@@ -1241,7 +2439,6 @@ export function SemanaApp() {
             if (!open) setAddChooserOpen(false);
           }}
           title="Añadir"
-          description="Agenda una sesión que ya existe o añade una actividad a tu rutina."
         >
           <div style={{ display: 'grid', gap: 8 }}>
             <Button
@@ -1252,7 +2449,7 @@ export function SemanaApp() {
                 setSchedulePickerOpen(true);
               }}
             >
-              Agendar sesión
+              Agendar una sesión sin horario
             </Button>
             <Button
               variant="secondary"
@@ -1262,213 +2459,86 @@ export function SemanaApp() {
                 setAddSheetOpen(true);
               }}
             >
-              Añadir a mi rutina
+              Añadir a la rutina habitual
             </Button>
           </div>
         </BottomSheet>
-        <BottomSheet
-          open={slotTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setSlotTarget(null);
-              setSlotPlanAction(null);
-              setSlotPlanPick(null);
-              setSlotPlanError(null);
-            }
-          }}
-          finalFocus={sheetReturnFocusRef}
-          title="Agendar sesión"
-          description={
-            slotTarget
-              ? `${DAY_LABEL[slotTarget.day]} · ${slotTarget.start}`
-              : 'Elige qué quieres agendar.'
-          }
-          actions={
-            slotPlanAction ? (
-              <>
-                <Button
-                  variant="primary"
-                  block
-                  loading={slotPlanBusy}
-                  onClick={() => {
-                    if (!token || !slotTarget || !slotPlanAction || !planPlacements || !planWeekStart) return;
-                    if (!slotPlanAction.minutesPerOccasion || slotPlanAction.minutesPerOccasion < 1) {
-                      setSlotPlanError('Esta acción no tiene una duración definida. Ábrela en el plan para indicarla antes de agendar.');
-                      return;
-                    }
-                    const pick = slotPlanPick ?? { day: slotTarget.day, start: slotTarget.start };
-                    const current = planPlacements.placementsByActionId[slotPlanAction.actionId] ?? [];
-                    if (current.length >= slotPlanAction.occasionsPerWeek) {
-                      setSlotPlanError('Esta acción ya tiene todas sus sesiones ubicadas.');
-                      return;
-                    }
-                    const duplicate = current.some(
-                      (slot) => slot.day === pick.day && slot.time.kind === 'AT' && slot.time.start === pick.start,
-                    );
-                    if (duplicate) {
-                      setSlotPlanError('Ya tienes esa sesión en ese mismo horario.');
-                      return;
-                    }
-                    const next: PlanPlacement[] = [
-                      ...current,
-                      {
-                        id: `pl-${slotPlanAction.actionId.slice(0, 8)}-${Date.now().toString(36)}`,
-                        day: pick.day,
-                        time: { kind: 'AT', start: pick.start },
-                      },
-                    ];
-                    setSlotPlanBusy(true);
-                    setSlotPlanError(null);
-                    void savePlanPlacements(token, planWeekStart, {
-                      actionId: slotPlanAction.actionId,
-                      placements: next,
-                      expectedRevision: planPlacements.revision,
-                    }).then((res) => {
-                      setSlotPlanBusy(false);
-                      if (!res.ok) {
-                        setSlotPlanError(res.message ?? 'No pudimos guardar el horario.');
-                        return;
-                      }
-                      setSlotTarget(null);
-                      setSlotPlanAction(null);
-                      setSlotPlanPick(null);
-                      reloadPlanPlacements();
-                      setSummaryBump((b) => b + 1);
-                    });
-                  }}
-                >
-                  Confirmar horario
-                </Button>
-                <Button
-                  variant="secondary"
-                  block
-                  onClick={() => {
-                    setSlotPlanPick(slotPlanPick ?? (slotTarget ? { day: slotTarget.day, start: slotTarget.start } : null));
-                  }}
-                >
-                  Cambiar horario
-                </Button>
-                <Button
-                  variant="ghost"
-                  block
-                  onClick={() => {
-                    setSlotPlanAction(null);
-                    setSlotPlanPick(null);
-                    setSlotPlanError(null);
-                  }}
-                >
-                  Volver
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="ghost"
-                block
-                onClick={() => {
-                  setSlotTarget(null);
-                  setSlotPlanAction(null);
-                }}
-              >
-                Cancelar
-              </Button>
-            )
-          }
-        >
-          {slotPlanAction && slotTarget ? (
-            <div style={{ display: 'grid', gap: 10 }}>
-              <p style={{ margin: 0 }}>{briefActionTitle(slotPlanAction.title)}</p>
-              <p className={styles.muted} style={{ margin: 0 }}>
-                {`${DAY_LABEL[(slotPlanPick ?? slotTarget).day]} · ${(slotPlanPick ?? slotTarget).start}`}
-                {slotPlanAction.minutesPerOccasion ? ` · ${slotPlanAction.minutesPerOccasion} min` : ''}
-              </p>
-              {slotPlanPick ? (
-                <ActionSlotPicker
-                  activityName={briefActionTitle(slotPlanAction.title)}
-                  durationMinutes={slotPlanAction.minutesPerOccasion}
-                  activities={shown}
-                  weekStart={planWeekStart ?? ''}
-                  todayIso={template?.today ?? ''}
-                  value={slotPlanPick}
-                  onChange={setSlotPlanPick}
-                  allowFlexible={false}
-                />
-              ) : null}
-              {slotPlanError ? <p className={styles.muted} role="alert">{slotPlanError}</p> : null}
-            </div>
-          ) : (
-          <div style={{ display: 'grid', gap: 10 }}>
-            {freeSessions.length > 0 ? (
-              <>
-                <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
-                  Sesiones pendientes
-                </p>
-                {groupFreeSessions(freeSessions).map((group) => (
-                  <Button
-                    key={group[0].id}
-                    variant="secondary"
-                    block
-                    onClick={() => {
-                      if (!slotTarget) return;
-                      const picked = slotTarget;
-                      setSlotTarget(null);
-                      setSessionSeed({ day: picked.day, start: picked.start });
-                      setSessionConflict(false);
-                      setSessionId(group[0].id);
-                    }}
-                  >
-                    {`${group[0].name} · ${formatMinutes(group[0].minutes)}`}
-                  </Button>
-                ))}
-              </>
-            ) : null}
-            {viewingCurrent && planPlacements?.actions?.some((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek) ? (
-              <>
-                <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
-                  Acciones de mis planes
-                </p>
-                {planPlacements.actions
-                  .filter((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek && Boolean(action.minutesPerOccasion && action.minutesPerOccasion >= 1))
-                  .map((action) => (
-                    <Button
-                      key={action.actionId}
-                      variant="secondary"
-                      block
-                      onClick={() => {
-                        if (!slotTarget) return;
-                        setSlotPlanAction(action);
-                        setSlotPlanPick({ day: slotTarget.day, start: slotTarget.start });
-                        setSlotPlanError(null);
-                      }}
-                    >
-                      {`${briefActionTitle(action.title)}${action.minutesPerOccasion ? ` · ${action.minutesPerOccasion} min` : ''}`}
-                    </Button>
-                  ))}
-                {planPlacements.actions.some((action) => (planPlacements.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek && !(action.minutesPerOccasion && action.minutesPerOccasion >= 1)) ? (
-                  <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
-                    Hay acciones sin duración definida. Ábrelas en el plan para indicarla antes de agendar.
-                  </p>
-                ) : null}
-              </>
-            ) : null}
-            <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
-              Otras opciones
-            </p>
-            <Button
-              variant="secondary"
-              block
-              onClick={() => {
-                setSlotTarget(null);
-                setAddSheetOpen(true);
-              }}
-            >
-              Añadir a mi rutina
-            </Button>
-            <p className={styles.muted} style={{ margin: 0, fontSize: 12.5 }}>
-              Añadir a mi rutina modifica lo que se repite cada semana.
-            </p>
-          </div>
+        <SlotActionSheet
+          slotTarget={slotTarget}
+          canRecord={Boolean(
+            slotTarget &&
+              planWeekStart &&
+              template?.today &&
+              isoFromWeekday(planWeekStart, slotTarget.day) <= template.today,
           )}
-        </BottomSheet>
+          preferRecord={Boolean(
+            slotTarget &&
+              planWeekStart &&
+              template?.today &&
+              isoFromWeekday(planWeekStart, slotTarget.day) < template.today,
+          )}
+          preparing={liveSnapshot?.mode === 'ABSENT'}
+          canScheduleWeek={Boolean(viewingCurrent && !readOnly)}
+          freeSessions={freeSessions}
+          weekLogs={weekLogs}
+          resume={slotResume}
+          schedulablePlanActions={
+            viewingCurrent
+              ? (planPlacements?.actions ?? []).filter(
+                  (action) =>
+                    (planPlacements?.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek &&
+                    Boolean(action.minutesPerOccasion && action.minutesPerOccasion >= 1),
+                )
+              : []
+          }
+          planTerritoriesByPlanId={planTerritoriesByPlanId}
+          missingDurationPlanCount={
+            viewingCurrent
+              ? (planPlacements?.actions ?? []).filter(
+                  (action) =>
+                    (planPlacements?.placementsByActionId[action.actionId] ?? []).length < action.occasionsPerWeek &&
+                    !(action.minutesPerOccasion && action.minutesPerOccasion >= 1),
+                ).length
+              : 0
+          }
+          weekStart={planWeekStart ?? ''}
+          todayIso={template?.today ?? ''}
+          finalFocus={sheetReturnFocusRef}
+          selectedPlanAction={slotPlanAction}
+          selectedPlanPick={slotPlanPick}
+          planBusy={slotPlanBusy}
+          planError={slotPlanError}
+          logBusy={slotLogBusy}
+          logError={slotLogError}
+          sessionBusy={slotSessionBusy}
+          sessionError={slotSessionError}
+          overlapFor={slotOverlap}
+          blockReasonFor={slotBlockReason}
+          onClose={closeSlotSheet}
+          onConfirmFreeSession={(session, target, opts) => {
+            void confirmSlotSession(session, target, opts);
+          }}
+          onPickPlanAction={(action, target) => {
+            setSlotPlanAction(action);
+            setSlotPlanPick({ day: target.day, start: target.start });
+            setSlotPlanError(null);
+          }}
+          onPlanPickChange={setSlotPlanPick}
+          onConfirmPlanAction={confirmSlotPlan}
+          onBackFromPlanAction={() => {
+            setSlotPlanAction(null);
+            setSlotPlanPick(null);
+            setSlotPlanError(null);
+          }}
+          onSaveQuickLog={saveSlotLog}
+          onAddToRoutine={(context) => {
+            if (!slotTarget) return;
+            slotResumeTargetRef.current = slotTarget;
+            setSlotResume(context);
+            setSlotTarget(null);
+            setAddSheetOpen(true);
+          }}
+        />
         <BottomSheet
           open={schedulePickerOpen}
           onOpenChange={(open) => {
@@ -1481,13 +2551,13 @@ export function SemanaApp() {
             </Button>
           }
         >
-          {freeSessions.length === 0 ? (
+          {pendingSessions.length === 0 ? (
             <p className={styles.muted}>
               No tienes sesiones pendientes de agendar.
             </p>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
-              {groupFreeSessions(freeSessions).map((group) => (
+              {groupFreeSessions(pendingSessions).map((group) => (
                 <Button
                   key={group[0].id}
                   variant="secondary"
@@ -1538,21 +2608,45 @@ export function SemanaApp() {
         </BottomSheet>
         <AddActivitySheet
           open={addSheetOpen}
-          busy={pendingControl !== null}
           existingActivities={activities}
-          onClose={() => setAddSheetOpen(false)}
-          onPickCatalog={(catalogKey, title, typeKey, incorporation) => {
-            void createActivity(title, typeKey, incorporation, catalogKey);
-          }}
-          onCreateCustom={(title, typeKey: ActivityType, incorporation) => {
-            void createActivity(title, typeKey, incorporation, null);
-          }}
-          onEditExisting={(id) => {
+          orchestrateSetup
+          activeSetupId={organizeId}
+          configuredSetupIds={catalogConfiguredIds}
+          onClose={() => {
             setAddSheetOpen(false);
-            setEditingId(id);
+            setCatalogConfiguredIds([]);
+            const resumeTarget = slotResumeTargetRef.current;
+            slotResumeTargetRef.current = null;
+            if (resumeTarget) setSlotTarget(resumeTarget);
+          }}
+          onPickCatalog={(catalogKey, title, typeKey, incorporation) =>
+            createActivity(title, typeKey, incorporation, catalogKey)
+          }
+          onCreateCustom={(title, typeKey: ActivityType, incorporation) =>
+            createActivity(title, typeKey, incorporation, null)
+          }
+          onIncorporateExisting={incorporateExistingActivity}
+          onViewRoutine={(id) => {
+            setAddSheetOpen(false);
+            slotResumeTargetRef.current = null;
+            setSlotResume(null);
+            applyActivityIntent(id, 'ver');
+          }}
+          onOrganizeRoutine={handleOrganizeRoutine}
+          onEditActivity={(id) => {
+            setAddSheetOpen(false);
+            slotResumeTargetRef.current = null;
+            setSlotResume(null);
+            applyActivityIntent(id, 'editar');
           }}
         />
-        <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+        <HelpSheet
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
+          surface={surface === 'habitual' ? 'habitual' : 'calendar'}
+          weekForecast={calendarModeHint === 'FORECAST'}
+          weekNeedsPrepare={liveSnapshot?.mode === 'ABSENT'}
+        />
         {token && (selectedMonday ?? template?.weekStart) && template ? (
           <CalendarExportSheet
             open={exportOpen}
@@ -1580,37 +2674,6 @@ export function SemanaApp() {
           />
         ) : null}
       </div>
-      <BottomSheet
-        open={gapChoice !== null}
-        onOpenChange={(open) => {
-          if (!open) setGapChoice(null);
-        }}
-        title="Agendar sesión"
-        description={gapChoice ? `${longCivilDay(isoFromWeekday(selectedMonday ?? template?.weekStart ?? '', gapChoice.day))}, desde las ${gapChoice.start}` : undefined}
-        actions={
-          <Button variant="ghost" block onClick={() => setGapChoice(null)}>
-            Cancelar
-          </Button>
-        }
-      >
-        <div style={{ display: 'grid', gap: 8 }}>
-          {gapChoice?.options.map((option) => (
-            <Button
-              key={option.id}
-              variant="secondary"
-              block
-              onClick={() => {
-                setSessionSeed({ day: gapChoice.day, start: gapChoice.start });
-                setSessionConflict(false);
-                setSessionId(option.id);
-                setGapChoice(null);
-              }}
-            >
-              {`${option.name}, ${formatMinutes(option.minutes)}`}
-            </Button>
-          ))}
-        </div>
-      </BottomSheet>
       <RowScopeSheet
         open={scopeTarget !== null && scopeKind !== null}
         title={scopeTarget?.name ?? ''}
@@ -1631,9 +2694,11 @@ export function SemanaApp() {
       />
       <LineSheet
         activity={editing}
+        variant="full"
         busy={pendingControl !== null}
         error={editing ? error : null}
         fromCalendar={routineFromCalendar}
+        peerActivities={activities}
         onClose={() => {
           setEditingId(null);
           setRoutineFromCalendar(false);
@@ -1649,6 +2714,7 @@ export function SemanaApp() {
             tracking: draft.tracking,
             incorporation: draft.incorporation,
             schedule: draft.schedule,
+            territory: draft.territory,
           }).then((result) => {
             if (result) setEditingId(null);
           });
@@ -1668,6 +2734,26 @@ export function SemanaApp() {
             incorporation: 'INCORPORATED',
           });
         }}
+      />
+      <LineSheet
+        activity={organizing}
+        variant="organize"
+        busy={pendingControl !== null}
+        error={organizing ? error : null}
+        onClose={() => {
+          setOrganizeId(null);
+          setPendingOrganizeDraft(null);
+          setConflict(null);
+          setError(null);
+        }}
+        peerActivities={activities}
+        draftOverride={pendingOrganizeDraft}
+        onConflictReview={(draft) => tryOrganizeSave(draft)}
+        onSave={(draft: Draft) => {
+          tryOrganizeSave(draft);
+        }}
+        onArchive={() => undefined}
+        onIncorporate={() => undefined}
       />
       {moveProposal && liveSnapshot ? (() => {
         const { session, fromDay, fromStart, toDay, toStart } = moveProposal;
@@ -1853,9 +2939,21 @@ export function SemanaApp() {
 
       <ConflictSheet
         pair={conflict}
-        activities={inventory}
+        activities={conflictActivities}
+        elevation={organizeId ? 'raised' : 'default'}
         onClose={() => setConflict(null)}
         onMove={(id, schedule) => {
+          if (pendingOrganizeDraft && organizing && id === organizing.id && schedule.kind !== 'weekly_count') {
+            const next: Draft = {
+              ...pendingOrganizeDraft,
+              schedule: mergeV4IntoDoc(pendingOrganizeDraft.schedule, schedule),
+            };
+            setPendingOrganizeDraft(next);
+            const pairs = scheduleDraftConflicts(activities, organizing.id, next);
+            setConflict(pairs.length > 0 ? pairs[0]! : null);
+            if (pairs.length === 0) void commitOrganizePolicy(next, organizing);
+            return;
+          }
           const row = activities.find((item) => item.id === id);
           if (!row?.policy || schedule.kind === 'weekly_count') return;
           void mutate(`/life/activities/${id}/policy`, {
@@ -1867,9 +2965,31 @@ export function SemanaApp() {
         }}
         onEdit={(id) => {
           setConflict(null);
+          if (organizing && id === organizing.id) return;
           setEditingId(id);
         }}
-        onCompatible={() => setConflict(null)}
+        onCompatible={(a, b) => {
+          void (async () => {
+            await authorizeHabitualCompatibility(a, b);
+            if (!pendingOrganizeDraft || !organizing) {
+              setConflict(null);
+              return;
+            }
+            let next = pendingOrganizeDraft;
+            if (a === organizing.id) next = addDraftCompatibility(next, b);
+            if (b === organizing.id) next = addDraftCompatibility(next, a);
+            setPendingOrganizeDraft(next);
+            const pairs = scheduleDraftConflicts(activities, organizing.id, next, {
+              bilateralCompatPeerIds: [a, b],
+            });
+            if (pairs.length === 0) {
+              setConflict(null);
+              await commitOrganizePolicy(next, organizing);
+              return;
+            }
+            setConflict(pairs[0] ?? null);
+          })();
+        }}
       />
     </div>
   );

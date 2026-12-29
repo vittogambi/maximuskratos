@@ -1,7 +1,3 @@
-/* Shared responsive stage for DiagnosticPlayer (RC2-A5):
-   - Mobile (<1024px): single focused reading column + sticky mobile rail + keyboard-safe CTA
-   - Desktop (>=1024px): intentional two-column composition (context rail + balanced reading column) */
-
 .stage {
   height: var(--dk-vv-height, 100dvh);
   max-height: 100dvh;
@@ -12,12 +8,8 @@
   overflow: hidden;
 }
 
-.mobileHeader {
+.header {
   display: block;
-}
-
-.desktopAside {
-  display: none;
 }
 
 .mainColumn {
@@ -35,9 +27,8 @@
   overflow-y: auto;
   overflow-x: clip;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
-  padding: 18px max(20px, env(safe-area-inset-right, 0px)) 24px max(20px, env(safe-area-inset-left, 0px));
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px));
 }
 
 .bodyInner {
@@ -45,18 +36,25 @@
   max-width: 640px;
   margin-inline: auto;
   min-width: 0;
-  padding-inline: 4px;
   box-sizing: border-box;
+}
+
+.bodyCenter {
+  justify-content: flex-start;
+}
+
+@media (min-width: 768px) {
+  .bodyCenter {
+    justify-content: center;
+  }
 }
 
 .nav {
   flex-shrink: 0;
-  padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
-    max(20px, env(safe-area-inset-left, 0px));
-  background: rgba(12, 13, 16, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(255, 255, 255, 0.075);
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  background: var(--mk-canvas);
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .navInner {
@@ -73,69 +71,33 @@
   align-items: stretch;
 }
 
-.navActions :global(button) {
+.nav :global(button) {
   min-height: 52px;
 }
 
-@media (max-width: 359px) {
-  .body {
-    padding-inline: 14px;
-  }
+.note {
+  min-height: 1.2em;
+  margin: 8px 0 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--color-text-muted);
+}
 
+@media (max-width: 359px) {
+  .body,
   .nav {
-    padding-inline: 14px;
+    padding-inline: 16px;
   }
 }
 
-@media (min-width: 1024px) {
-  .stageWithAside {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: 300px minmax(0, 1fr);
-    max-width: 1240px;
-    margin-inline: auto;
+@media (min-width: 768px) {
+  .body {
+    padding: 28px 24px 32px;
   }
 
-  .stageWithAside .mobileHeader {
-    display: none;
-  }
-
-  .stageWithAside .desktopAside {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
-    min-height: 0;
-    padding: 28px 24px;
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
-    background: rgba(11, 12, 14, 0.68);
-    overflow-y: auto;
-  }
-
-  .stageWithAside .mainColumn {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    min-width: 0;
-    overflow: auto;
-  }
-
-  .stageWithAside .body {
-    flex: 0 1 auto;
-    overflow: visible;
-    padding: 40px 48px 12px;
-  }
-
-  .stageWithAside .bodyInner {
-    max-width: 660px;
-  }
-
-  .stageWithAside .nav {
-    padding: 8px 48px 24px;
-    background: transparent;
-    border-top: 0;
-  }
-
-  .stageWithAside .navInner {
-    max-width: 660px;
+  .nav {
+    padding: 16px 24px calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }

@@ -6,17 +6,24 @@ La personalidad de MK aparece en la marca y, con medida, en la reflexión. El pr
 
 ## Niveles de voz
 
-- **A. Marca.** Inspiradora, sobria y aspiracional. Solo en la bienvenida y en marketing.
+- **A. Marca.** Inspiradora, sobria y aspiracional. Solo en marketing.
 - **B. Producto.** Directa, humana y concreta. Sin metáforas que no ayuden a una decisión.
 - **C. Reflexión.** Respetuosa y abierta. No juzga ni afirma lo que no sabemos.
 - **D. Sistema.** Transparente y precisa sobre el estado de la operación.
 
 ## Glosario
 
+- Ámbito: Mentalidad, Relaciones, Finanzas o Salud física. Son las cuatro áreas de autoconocimiento en Mi vida. No se usan como nombre de los grupos del catálogo de rutina.
+- Exploración personal: acceso en Mi vida y Mi dirección a las preguntas del cuestionario completo, incluidas origen, identidad, valores y visión. No es un quinto ámbito.
+- Cuestionario completo: el alcance general del cuestionario. Incluye preguntas de los ámbitos y otras perspectivas personales.
+- Mi dirección: la declaración de lo que la persona quiere construir, cuidar o aportar. CLEAR se muestra como Confirmada por ti. EXPLORE se muestra como Idea en construcción.
+- Categoría: uno de los cinco grupos del catálogo de sugerencias de rutina (Cuerpo y salud, Trabajo y dinero, Aprendizaje y crecimiento, Familia y vida social, Vida cotidiana). En interfaz se dice categoría, no ámbito.
+- Tipo de actividad: la clasificación de calendario de una actividad (p. ej. Deporte, Trabajo, Vínculos). Las claves técnicas (`ActivityType`) no cambian.
+- Grupo de revisión: agrupación operativa derivada del tipo, solo para la revisión semanal (`REVIEW_GROUPS`). No es una clasificación de autoconocimiento.
 - Semana: el calendario con fechas.
 - Rutina habitual: lo que se repite cada semana.
-- Calendario: fechas concretas. En la hoja «Qué mostrar», el contenido ordinario se llama Actividades.
-- Día, Agenda y Semana: vistas del calendario.
+- Calendario: fechas concretas.
+- Día y Semana: vistas del calendario.
 - Actividad: algo de tu vida que ocupa tiempo o lo pide.
 - Deseo: una actividad que quieres incorporar y que no ocupa horas.
 - Indicador: un dato que observas y que no ocupa horas.
@@ -24,16 +31,24 @@ La personalidad de MK aparece en la marca y, con medida, en la reflexión. El pr
 - Acción: lo que haces dentro de un plan.
 - Sesión: una vez concreta, con fecha, de una actividad o una acción.
 - Agendar sesión: asignar fecha u horario a una sesión que ya existe. No significa que ya se haya hecho. En el buscador, «programar» encuentra la misma acción.
+- Agendar y registrar: ubicar una sesión sin horario y anotar lo ocurrido en la misma operación.
 - Registro: lo que la persona indicó que ocurrió.
 - Resultado: si se logró lo que se buscaba. Una acción realizada no lo demuestra.
 - Fundación: nombre del módulo. En las instrucciones se dice «Configura tu rutina».
+- Vincular a un ámbito: enlace opcional entre una actividad de rutina y uno de los cuatro ámbitos. No sustituye la categoría del catálogo ni el tipo de actividad.
+- Lectura: una posible interpretación basada en tu exploración; no es un hecho ni una recomendación obligatoria.
+- Descubrimiento: una lectura que reconociste como propia o parcialmente propia.
+
+## Taxonomías (funciones distintas)
+
+Los tres pilares (Espíritu, Mente, Cuerpo), los cuatro ámbitos y las categorías del catálogo de rutina responden a preguntas diferentes. No se intercambian en copy ni se presentan como la misma clasificación. Human Mastery es denominación interna de diseño, no copy de producto.
 
 ## Tiempo
 
 Estos cuatro conceptos no se intercambian:
 
 - Tiempo indicado: lo que la rutina habitual declara.
-- Tiempo previsto: lo que una semana concreta tiene programado.
+- Tiempo programado: lo que una semana concreta tiene programado.
 - Tiempo registrado: lo que la persona anotó que ocurrió.
 - Tiempo sin información: tiempo del que no hay dato. No es tiempo libre.
 
@@ -43,7 +58,7 @@ El tiempo compartido por actividades que pueden coincidir se cuenta una sola vez
 
 Los enums persistidos no cambian. Lo visible es:
 
-- Prevista: está en el calendario y la fecha no ha llegado.
+- Programada: está en el calendario y la fecha no ha llegado.
 - Realizada: `DONE`.
 - Parcial: `PARTIAL`.
 - No realizada: `SKIPPED`.

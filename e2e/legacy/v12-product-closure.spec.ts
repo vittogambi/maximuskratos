@@ -158,7 +158,6 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
     // F10: Verify filter geometry stability (<= 1px shift) & 0 horizontal overflow at 390px and 320px
     const calTab = page.getByRole('tab', { name: 'Calendario' });
     const diaTab = page.getByRole('tab', { name: 'Día', exact: true });
-    const agendaTab = page.getByRole('tab', { name: 'Agenda', exact: true });
     const semTab = page.getByRole('tab', { name: 'Semana', exact: true });
     const rectBefore = await diaTab.boundingBox();
     const calRectBefore = await calTab.boundingBox();
@@ -171,14 +170,9 @@ test.describe('MK V12 Product Experience & Weekly Execution Closure', () => {
     expect(Math.abs((rectAfterDia?.width ?? 0) - (rectBefore?.width ?? 0))).toBeLessThanOrEqual(1);
     if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '04-semana-dia-24h-390.png'), fullPage: false });
 
-    // Switch to Agenda
-    await agendaTab.click();
-    await expect(agendaTab).toHaveAttribute('aria-selected', 'true');
-    if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '05-semana-agenda-390.png'), fullPage: false });
-
     // Switch to Semana (compact 7-day visual map on mobile!)
     await semTab.click();
-    await expect(page.getByTestId('mobile-week-map')).toBeVisible();
+    await expect(page.getByTestId('week-time-grid')).toBeVisible();
     const calRectAfter = await calTab.boundingBox();
     expect(Math.abs((calRectAfter?.width ?? 0) - (calRectBefore?.width ?? 0))).toBeLessThanOrEqual(1);
     if (isChromium) await page.screenshot({ path: path.join(SHOT_DIR, '06-semana-mapa-390.png'), fullPage: false });

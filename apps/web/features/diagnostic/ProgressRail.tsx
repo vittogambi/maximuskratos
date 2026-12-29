@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils/cn';
@@ -18,19 +17,25 @@ export function presentProgress(pct: number): { width: number; text: string; amo
   return { width, text: `Progreso total: ${amount}`, amount };
 }
 
-/** Name of the pass from the section id. Unknown sections stay with the general name. */
-export function questionnaireStageLabel(slug: string | null | undefined): string {
+/** Name of this questionnaire. Personal depth is never a chapter of the 31-module catalog. */
+export function questionnaireStageLabel(
+  slug: string | null | undefined,
+  options?: { personalDepth?: boolean },
+): string {
+  if (options?.personalDepth || slug?.startsWith('e-per')) return 'Exploración personal';
   if (slug?.startsWith('e-aud')) return 'Auditoría inicial';
   if (slug?.startsWith('f-rad')) return 'Radiografía';
-  if (slug?.startsWith('e-per')) return 'Perfil';
-  return 'Cuestionario inicial';
+  return 'Cuestionario';
 }
 
 type Props = {
   pct: number;
   questionIndex?: number | null;
   questionTotal?: number | null;
-  answeredCount?: number | null;
+  moduleOrder?: number | null;
+  moduleTotal?: number | null;
+  passIndex?: number | null;
+  passTotal?: number | null;
   moduleTitle?: string | null;
   /** Short name of this pass, shown with the exit action. */
   contextLabel?: string | null;
@@ -45,11 +50,19 @@ type Props = {
   fillColor?: string | null;
 };
 
+function stepWidth(index: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.min(100, Math.max(0, (index / total) * 100));
+}
+
 export function ProgressRail({
   pct,
   questionIndex,
   questionTotal,
-  answeredCount,
+  moduleOrder,
+  moduleTotal,
+  passIndex,
+  passTotal,
   moduleTitle,
   contextLabel,
   variant = 'default',
@@ -58,31 +71,28 @@ export function ProgressRail({
   onExit,
   aside,
   back,
-  fillColor,
 }: Props) {
-  const progress = presentProgress(pct);
   const isOutro = variant === 'outro';
-  const hasCounter = questionIndex != null && questionTotal != null && questionTotal > 0;
-  const prevPctRef = useRef(progress.width);
-  const [pulse, setPulse] = useState(false);
-
-  useEffect(() => {
-    if (progress.width > prevPctRef.current) {
-      setPulse(true);
-      prevPctRef.current = progress.width;
-      const timer = window.setTimeout(() => setPulse(false), 650);
-      return () => window.clearTimeout(timer);
-    }
-    prevPctRef.current = progress.width;
-  }, [progress.width]);
-
-  const statusLabel = aside
+  const hasPass = passIndex != null && passTotal != null && passTotal > 0;
+  const hasQuestion = questionIndex != null && questionTotal != null && questionTotal > 0;
+  const hasModule = moduleOrder != null && moduleTotal != null && moduleTotal > 0;
+  const barPct = hasPass
+    ? stepWidth(passIndex!, passTotal!)
+    : isOutro
+      ? 100
+      : presentProgress(pct).width;
+  const local = aside
     ? aside
     : isOutro
-      ? 'Completo'
-      : hasCounter
+      ? (hasPass && passIndex === passTotal ? 'Completo' : null)
+      : hasQuestion
         ? `Pregunta ${questionIndex} de ${questionTotal}`
-        : progress.text;
+        : hasModule
+          ? `Módulo ${moduleOrder} de ${moduleTotal}`
+          : null;
+  const barAria = hasPass
+    ? `Avance del recorrido: ${passIndex} de ${passTotal}`
+    : local ?? presentProgress(pct).text;
 
   return (
     <div className={cn(styles.rail, isOutro && styles.complete)}>
@@ -106,52 +116,22 @@ export function ProgressRail({
           </Button>
         ) : <span className={styles.side} aria-hidden />}
       </div>
-      {(moduleTitle || aside || (isOutro && !hasCounter)) && (
+      <div
+        className={styles.track}
+        role="progressbar"
+        aria-valuenow={barPct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={barAria}
+      >
+        <div className={styles.fill} style={{ width: `${barPct}%` }} />
+      </div>
+      {(moduleTitle || local) ? (
         <div className={styles.info}>
           <span className={styles.module}>{moduleTitle ?? ''}</span>
-          {aside || isOutro ? (
-            <span className={cn(styles.counter, isOutro && styles.done)}>{statusLabel}</span>
-          ) : null}
+          {local ? <span className={cn(styles.counter, isOutro && passIndex === passTotal && styles.done)}>{local}</span> : null}
         </div>
-      )}
-
-      <div className={styles.meter}>
-        <span>{hasCounter ? `Pregunta ${questionIndex} de ${questionTotal}` : 'Exploración total'}</span>
-        <span>
-          {hasCounter && answeredCount != null
-            ? `${answeredCount} de ${questionTotal} respondidas`
-            : hasCounter
-              ? `Exploración total: ${progress.amount}`
-              : progress.amount}
-        </span>
-      </div>
-      {(() => {
-        const barPct = hasCounter && answeredCount != null
-          ? Math.min(100, Math.max(0, Math.round((answeredCount / questionTotal!) * 100)))
-          : hasCounter
-            ? Math.min(100, Math.max(0, Math.round(((questionIndex! - 1) / questionTotal!) * 100)))
-            : progress.width;
-        const barAria = hasCounter && answeredCount != null
-          ? `Pregunta ${questionIndex} de ${questionTotal}. ${answeredCount} de ${questionTotal} respuestas guardadas en este módulo. ${progress.text}`
-          : hasCounter
-            ? `Pregunta ${questionIndex} de ${questionTotal}. ${progress.text}`
-            : progress.text;
-        return (
-          <div
-            className={styles.track}
-            role="progressbar"
-            aria-valuenow={barPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={barAria}
-          >
-            <div
-              className={cn(styles.fill, pulse && styles.pulse)}
-              style={{ width: `${barPct}%`, background: fillColor ?? undefined }}
-            />
-          </div>
-        );
-      })()}
+      ) : null}
     </div>
   );
 }

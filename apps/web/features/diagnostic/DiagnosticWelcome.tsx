@@ -5,17 +5,19 @@ import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { ReviewVersionNote } from '@/components/app-shell/ReviewVersionNote';
+import { Logo } from '@/components/logo';
 import {
   apiDiagnosticStart,
   apiDiagnosticState,
   apiDiagnosticWelcomeSeen,
-  type DiagnosticState,
 } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { routeDiagnosticFromState, settleModuleOutro } from '@/lib/diagnostic-continue';
 import { questionnaireStageLabel, ProgressRail } from './ProgressRail';
 import { PlayerStage } from './PlayerStage';
+import { QuestionnaireLoad } from './QuestionnaireLoad';
 import { introStaggerContainer, introStaggerItem } from './diagnostic-motion';
+import read from './QuestionnaireRead.module.css';
 
 export function DiagnosticWelcome() {
   const router = useRouter();
@@ -24,6 +26,8 @@ export function DiagnosticWelcome() {
   const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [passIndex, setPassIndex] = useState(0);
+  const [passTotal, setPassTotal] = useState<number | null>(null);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -45,6 +49,8 @@ export function DiagnosticWelcome() {
           routeDiagnosticFromState(settled, router, 'push');
           return;
         }
+        setPassIndex(state.sessionState.passSettledCount ?? 0);
+        setPassTotal(state.sessionState.passQuestionCount ?? null);
         setReady(true);
       })
       .catch(() => setReady(true));
@@ -86,15 +92,16 @@ export function DiagnosticWelcome() {
 
   return (
     <PlayerStage
+      bodyAlign="center"
       header={(
         <ProgressRail
           pct={0}
-          questionIndex={null}
-          questionTotal={null}
+          passIndex={passIndex}
+          passTotal={passTotal}
           contextLabel={questionnaireStageLabel(null)}
           exitLabel="Salir"
           exitDisabled={loading}
-          onExit={() => router.push('/panel')}
+          onExit={() => router.push('/explorar')}
         />
       )}
       primary={{
@@ -104,28 +111,34 @@ export function DiagnosticWelcome() {
       }}
     >
       {!ready ? (
-        <div className="dk-welcome--loading">
-          <div className="auth-loading">
-            <span className="auth-spinner" aria-hidden />
-          </div>
-        </div>
+        <QuestionnaireLoad />
       ) : (
         <motion.div
-          className="dk-stage__frame dk-read dk-welcome"
+          className={read.depthIntro}
           variants={reduced ? undefined : introStaggerContainer}
           initial={reduced ? false : 'hidden'}
           animate={reduced ? undefined : 'show'}
         >
-          <motion.h1 className="dk-welcome__title" variants={reduced ? undefined : introStaggerItem}>
+          <motion.div variants={reduced ? undefined : introStaggerItem}>
+            <Logo href="/panel" size="sm" mark="brand" markOnly />
+          </motion.div>
+          <motion.h1 className={read.depthTitle} variants={reduced ? undefined : introStaggerItem}>
             El punto de partida
           </motion.h1>
-          <motion.div className="dk-welcome__objective" variants={reduced ? undefined : introStaggerItem}>
-            <p>Empieza por mirar cómo estás hoy. Estas preguntas te ayudarán a revisar tus decisiones, tus hábitos y tu entorno para reconocer qué está funcionando y qué necesita atención.</p>
-            <p>Responde según tu situación actual, aunque sea distinta de la que te gustaría tener.</p>
-            <p>Puedes guardar y salir. Al volver, continúas desde la última respuesta guardada.</p>
-          </motion.div>
+          <motion.p className={read.depthEpigraph} variants={reduced ? undefined : introStaggerItem}>
+            Empieza por mirar cómo estás hoy.
+          </motion.p>
+          <motion.p className={read.depthCopy} variants={reduced ? undefined : introStaggerItem}>
+            Estas preguntas te ayudarán a revisar tus decisiones, tus hábitos y tu entorno para reconocer qué está funcionando y qué necesita atención.
+          </motion.p>
+          <motion.p className={read.depthCopy} variants={reduced ? undefined : introStaggerItem}>
+            Responde según tu situación actual, aunque sea distinta de la que te gustaría tener.
+          </motion.p>
+          <motion.p className={read.depthCaption} variants={reduced ? undefined : introStaggerItem}>
+            Puedes guardar y salir. Al volver, continúas desde la última respuesta guardada.
+          </motion.p>
           <ReviewVersionNote />
-          {error ? <p className="dk-player-error" role="alert">{error}</p> : null}
+          {error ? <p className={read.error} role="alert">{error}</p> : null}
         </motion.div>
       )}
     </PlayerStage>

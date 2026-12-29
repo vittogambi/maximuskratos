@@ -1190,6 +1190,7 @@ export class LifeService {
         title: row.title,
         status: row.status as 'DONE' | 'PARTIAL' | 'SKIPPED',
         actualMinutes: row.actualMinutes,
+        start: row.start,
         note: row.note,
         linkedActionId: row.linkedActionId,
         linkedPlanId: row.linkedPlanId,
@@ -1211,6 +1212,7 @@ export class LifeService {
       title: string;
       status?: string;
       actualMinutes?: number | null;
+      start?: string | null;
       note?: string | null;
       linkedActionId?: string | null;
       linkedPlanId?: string | null;
@@ -1242,6 +1244,15 @@ export class LifeService {
               throw new LifeError('DURATION_INVALID', 'La duración observada debe ser positiva.');
             })();
     const note = typeof body.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 1500) : null;
+    let start: string | null | undefined;
+    if (body.start === null) start = null;
+    else if (typeof body.start === 'string' && body.start.trim()) {
+      const clock = body.start.trim();
+      if (parseClock(clock) === null) {
+        throw new LifeError('VALIDATION', 'Indica una hora de inicio válida.');
+      }
+      start = clock;
+    }
 
     let lifeActivityId: string | null = null;
     if (body.lifeActivityId) {
@@ -1263,10 +1274,37 @@ export class LifeService {
       }
     }
 
-    if (body.id) {
-      const existing = await this.prisma.lifeActivityLog.findFirst({ where: { id: body.id, userId } });
+    if (body.occurrenceId) {
+      const occ = await this.prisma.lifeOccurrence.findFirst({
+        where: { id: body.occurrenceId, activity: { userId } },
+        select: { plannedDay: true },
+      });
+      if (!occ) throw new LifeError('NOT_FOUND', 'No se encontró esa sesión.');
+      if (occ.plannedDay && occ.plannedDay > today) {
+        throw new LifeError('FUTURE_EXECUTION_DATE', 'Podrás registrar lo ocurrido cuando llegue este día.');
+      }
+    }
+
+    let logId = body.id;
+    let expectedRevision = body.expectedRevision;
+    if (!logId && body.occurrenceId) {
+      const prior = await this.prisma.lifeActivityLog.findFirst({
+        where: { userId, occurrenceId: body.occurrenceId },
+        orderBy: { updatedAt: 'desc' },
+      });
+      if (prior) {
+        if (prior.day !== day) {
+          throw new LifeError('VALIDATION', 'Esa sesión ya quedó registrada otro día.');
+        }
+        logId = prior.id;
+        expectedRevision = expectedRevision ?? prior.revision;
+      }
+    }
+
+    if (logId) {
+      const existing = await this.prisma.lifeActivityLog.findFirst({ where: { id: logId, userId } });
       if (!existing) throw new LifeError('NOT_FOUND', 'No se encontró ese registro.');
-      if (typeof body.expectedRevision === 'number' && existing.revision !== body.expectedRevision) {
+      if (typeof expectedRevision === 'number' && existing.revision !== expectedRevision) {
         throw new LifeError('CONFLICT_REVISION', 'Este registro cambió en otra ventana. Recarga antes de guardar.');
       }
       const updated = await this.prisma.lifeActivityLog.update({
@@ -1276,6 +1314,7 @@ export class LifeService {
           title,
           status,
           actualMinutes,
+          ...(start !== undefined ? { start } : {}),
           note,
           linkedActionId,
           linkedPlanId,
@@ -1303,6 +1342,7 @@ export class LifeService {
         title,
         status,
         actualMinutes,
+        start: start ?? null,
         note,
         linkedActionId,
         linkedPlanId,

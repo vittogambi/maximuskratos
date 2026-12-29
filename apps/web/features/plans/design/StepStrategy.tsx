@@ -11,6 +11,8 @@ import { TextAreaField, TextField } from '@/components/ui/Field';
 import { MkIcon, templateIconConcept } from '@/components/ui/MkIcon';
 import { useLeaveGuard } from '@/components/app-shell/LeaveGuard';
 import { DesignStepContext } from './DesignStepContext';
+import chrome from './DesignStepChrome.module.css';
+import styles from './StepStrategy.module.css';
 
 type Props = { design: DesignView; onSaved: (view: DesignView) => void };
 
@@ -208,16 +210,16 @@ export function StepStrategy({ design, onSaved }: Props) {
   );
 
   return (
-    <div className="mk-ds-proposal">
-      <div>
-        <h2 className="mk-ds-question">
+    <div className={`mk-ds-proposal ${styles.page}`}>
+      <div className={chrome.intro}>
+        <h2 className={`mk-ds-question ${chrome.question}`}>
           {phase === 'choose'
             ? '¿Cómo quieres empezar?'
             : template?.focusPrompt || template?.stagePrompt || 'Ajusta tu estrategia'}
         </h2>
-        <p className="mk-ds-help">
+        <p className={`mk-ds-help ${chrome.support}`}>
           {phase === 'choose'
-            ? 'Elige una propuesta o crea tu propia estrategia.'
+            ? 'Elige una forma de trabajar este cambio. Luego pasas a las acciones.'
             : 'Personaliza estos datos antes de definir tus acciones.'}
         </p>
       </div>
@@ -225,114 +227,126 @@ export function StepStrategy({ design, onSaved }: Props) {
       <DesignStepContext design={design} showResult />
 
       {phase === 'choose' ? (
-        <>
+        <div className={styles.stack}>
           {recommendations.basis === 'PERSONAL' ? (
-            <section className="mk-dp-group" aria-label="Propuestas recomendadas">
-              <p className="mk-dp-legend" style={{ margin: '0 0 4px' }}>Propuestas para empezar</p>
+            <section className={styles.group} aria-label="Propuestas para ti">
+              <h3 className={styles.groupTitle}>Para ti</h3>
+              <ul className={styles.list}>
               {recommendations.items.map((row) => {
                 if (row.kind === 'OWN') {
                   const pattern = context.patterns.find((item) => item.id === row.pattern)!;
                   const selected = choice?.kind === 'OWN' && choice.pattern === row.pattern;
                   return (
+                    <li key={row.pattern}>
                     <ChoiceToggle
-                      key={row.pattern}
-                      icon={<MkIcon concept="tool.estrategia" size={18} />}
+                      className={styles.pick}
+                      icon={<MkIcon concept="tool.estrategia" size={20} />}
                       title={pattern.label}
                       description={pattern.description}
                       selected={selected}
                       onSelect={() => choosePattern(row.pattern)}
                     >
-                      {row.reasons.length ? row.reasons.map((reason) => <span key={reason} className="mk-m-muted">{reason}</span>) : null}
+                      {row.reasons.length ? row.reasons.map((reason) => <span key={reason} className={styles.doLine}>{reason}</span>) : null}
                     </ChoiceToggle>
+                    </li>
                   );
                 }
                 const item = context.catalog.find((t) => t.id === row.templateId);
+                const selected = Boolean(item && choice?.kind === 'CATALOG' && choice.templateId === item.id);
                 return item ? (
+                  <li key={row.templateId}>
                   <ChoiceToggle
-                    key={row.templateId}
-                    icon={<MkIcon concept={templateIconConcept(item.id)} size={18} />}
+                    className={styles.pick}
+                    icon={<MkIcon concept={templateIconConcept(item.id)} size={20} />}
                     title={item.title}
                     description={item.seeks}
-                    selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
+                    selected={selected}
                     onSelect={() => chooseTemplate(item)}
                   >
-                    <span className="mk-m-muted">Qué harás: {item.action}</span>
-                    {row.reasons.length ? row.reasons.map((reason) => <span key={reason} className="mk-m-muted">{reason}</span>) : null}
+                    {selected ? <span className={styles.doLine}>{item.action}</span> : null}
+                    {row.reasons.length ? row.reasons.map((reason) => <span key={reason} className={styles.doLine}>{reason}</span>) : null}
                   </ChoiceToggle>
+                  </li>
                 ) : null;
               })}
+              </ul>
             </section>
           ) : null}
 
-          <div className="mk-dp-strategy__more">
-            {dedupedGroups.length > 0 && recommendations.basis === 'PERSONAL' ? (
-              <Button aria-expanded={showCatalog} onClick={() => setShowCatalog((value) => !value)}>
-                {showCatalog ? 'Ocultar más propuestas' : 'Ver más propuestas'}
-              </Button>
-            ) : null}
-            <Button aria-expanded={showOwn} onClick={() => setShowOwn((value) => !value)}>
-              {showOwn ? 'Ocultar estrategia propia' : 'Crear mi propia estrategia'}
-            </Button>
-          </div>
-
           {showCatalog
             ? dedupedGroups.map(({ goal, templates }) => (
-                <details key={goal.id} className="mk-mx-disclosure" open>
-                  <summary>
-                    <span>{goal.label}</span>
-                  </summary>
-                  <section className="mk-dp-group" aria-label={goal.label}>
-                    {templates.map((item) => (
-                      <ChoiceToggle
-                        key={item.id}
-                        icon={<MkIcon concept={templateIconConcept(item.id)} size={18} />}
-                        title={item.title}
-                        description={item.seeks}
-                        selected={choice?.kind === 'CATALOG' && choice.templateId === item.id}
-                        onSelect={() => chooseTemplate(item)}
-                      >
-                        <span className="mk-m-muted">Qué vas a hacer: {item.action}</span>
-                      </ChoiceToggle>
-                    ))}
-                  </section>
-                </details>
+                <section key={goal.id} className={styles.group} aria-labelledby={`mk-dp-goal-${goal.id}`}>
+                  <h3 id={`mk-dp-goal-${goal.id}`} className={styles.groupTitle}>
+                    {goal.label}
+                  </h3>
+                  <ul className={styles.list}>
+                    {templates.map((item) => {
+                      const selected = choice?.kind === 'CATALOG' && choice.templateId === item.id;
+                      return (
+                        <li key={item.id}>
+                          <ChoiceToggle
+                            className={styles.pick}
+                            icon={<MkIcon concept={templateIconConcept(item.id)} size={20} />}
+                            title={item.title}
+                            description={item.seeks}
+                            selected={selected}
+                            onSelect={() => chooseTemplate(item)}
+                          >
+                            {selected ? <span className={styles.doLine}>{item.action}</span> : null}
+                          </ChoiceToggle>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               ))
             : null}
 
           {showOwn ? (
-            <details className="mk-mx-disclosure" open>
-              <summary>
-                <span>Tu propio enfoque</span>
-              </summary>
-              <section className="mk-dp-context" aria-labelledby="mk-dp-own">
-                <h3 id="mk-dp-own" className="mk-dp-context__title">Tu propio enfoque</h3>
-                <p id="mk-dp-own-how" className="mk-dp-legend">¿Cómo quieres trabajarlo?</p>
-                <ChoiceGroup
-                  name="own-pattern"
-                  aria-labelledby="mk-dp-own-how"
-                  value={choice?.kind === 'OWN' ? choice.pattern : null}
-                  onValueChange={(value) => choosePattern(value as WorkPattern)}
-                >
-                  {(dedupedPatterns.length > 0 ? dedupedPatterns : context.patterns).map((pattern) => (
-                    <ChoiceOption
-                      key={pattern.id}
-                      value={pattern.id}
-                      icon={<MkIcon concept="tool.estrategia" size={18} />}
-                      title={pattern.label}
-                      description={pattern.description}
-                    />
-                  ))}
-                </ChoiceGroup>
-              </section>
-            </details>
+            <section className={styles.group} aria-labelledby="mk-dp-own">
+              <h3 id="mk-dp-own" className={styles.groupTitle}>
+                Tu propio enfoque
+              </h3>
+              <p id="mk-dp-own-how" className={`mk-ds-help ${chrome.support}`}>
+                ¿Cómo quieres trabajarlo?
+              </p>
+              <ChoiceGroup
+                name="own-pattern"
+                aria-labelledby="mk-dp-own-how"
+                value={choice?.kind === 'OWN' ? choice.pattern : null}
+                onValueChange={(value) => choosePattern(value as WorkPattern)}
+              >
+                {(dedupedPatterns.length > 0 ? dedupedPatterns : context.patterns).map((pattern) => (
+                  <ChoiceOption
+                    key={pattern.id}
+                    className={styles.pick}
+                    value={pattern.id}
+                    icon={<MkIcon concept="tool.estrategia" size={20} />}
+                    title={pattern.label}
+                    description={pattern.description}
+                  />
+                ))}
+              </ChoiceGroup>
+            </section>
           ) : null}
 
-        </>
+          <div className={styles.more}>
+            {dedupedGroups.length > 0 && recommendations.basis === 'PERSONAL' ? (
+              <Button variant="secondary" aria-expanded={showCatalog} onClick={() => setShowCatalog((value) => !value)}>
+                {showCatalog ? 'Ocultar otras ideas' : 'Explorar ideas'}
+              </Button>
+            ) : null}
+            <Button variant="secondary" aria-expanded={showOwn} onClick={() => setShowOwn((value) => !value)}>
+              {showOwn ? 'Ocultar estrategia propia' : 'Crear mi propia estrategia'}
+            </Button>
+          </div>
+        </div>
       ) : (
         <>
-          <section className="mk-dp-group" aria-label="Estrategia elegida">
+          <section className={styles.chosen} aria-label="Estrategia elegida">
             <ChoiceSummary
-              icon={<MkIcon concept={choice?.kind === 'CATALOG' ? templateIconConcept(choice.templateId) : 'tool.estrategia'} size={18} />}
+              className={styles.pick}
+              icon={<MkIcon concept={choice?.kind === 'CATALOG' ? templateIconConcept(choice.templateId) : 'tool.estrategia'} size={20} />}
               title={selectedTitle()}
               description={selectedLine() || undefined}
             />
@@ -360,7 +374,7 @@ export function StepStrategy({ design, onSaved }: Props) {
       {saveFailed && error ? <p id="design-save-error" className="mk-ds-error" role="alert" tabIndex={-1}>{error}</p> : error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
 
       <div className="mk-ds-foot mk-ds-foot--after-content">
-        {phase === 'choose' && !choice ? <p className="mk-ds-foot__hint">Elige una forma de empezar para continuar.</p> : null}
+        {phase === 'choose' && !choice ? <p className="mk-ds-foot__hint">Elige una opción para continuar.</p> : null}
         {phase === 'choose' ? (
           <Button
             variant="primary"

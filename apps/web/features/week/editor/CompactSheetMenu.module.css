@@ -1,0 +1,101 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: var(--mk-canvas, #101113);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.triggerLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.triggerIcon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.positioner {
+  z-index: 120;
+  outline: 0;
+}
+
+.popup {
+  box-sizing: border-box;
+  min-width: 11.5rem;
+  max-width: min(20rem, calc(100vw - 24px));
+  max-height: min(16rem, 50dvh);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: var(--mk-elevated, #1c1f25);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  scrollbar-width: thin;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.item[data-highlighted] {
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 10%, transparent);
+}
+
+.itemLabel {
+  text-align: left;
+}
+
+.itemCheck {
+  color: var(--mk-gold, #d9b87b);
+  flex-shrink: 0;
+}
+
+.iconTrigger {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: var(--mk-canvas, #101113);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconTrigger:hover {
+    color: var(--color-text);
+    border-color: color-mix(in srgb, var(--mk-gold, #d9b87b) 30%, transparent);
+  }
+}
+
+.iconTrigger:focus-visible,
+.trigger:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}

@@ -14,13 +14,13 @@ export type NextStepInput = {
 
 export function nextStep(input: NextStepInput): NextStep {
   if (input.hasActiveSession && (input.activeResponses ?? 0) === 0) {
-    return { href: '/diagnostico', label: 'Comenzar la auditoría', detail: 'La sesión está abierta y todavía no tiene respuestas.' };
+    return { href: '/explorar', label: 'Comenzar la auditoría', detail: 'La sesión está abierta y todavía no tiene respuestas.' };
   }
   if (input.hasActiveSession) {
-    return { href: '/diagnostico', label: 'Continuar la auditoría', detail: 'Retoma tu auditoría donde la dejaste.' };
+    return { href: '/explorar', label: 'Continuar la auditoría', detail: 'Retoma tu auditoría donde la dejaste.' };
   }
   if (!input.formularioCompleted) {
-    return { href: '/diagnostico', label: 'Comenzar la auditoría', detail: 'Todavía no hay una ficha cerrada.' };
+    return { href: '/explorar', label: 'Comenzar la auditoría', detail: 'Todavía no hay una ficha cerrada.' };
   }
   if (!input.directionWorks) {
     return {

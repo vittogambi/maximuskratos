@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { foundationPath, readFoundationAccess, resolvePostAuthPath } from '../lib/foundation-access';
+import { foundationPath, invalidateFoundationAccessCache, readFoundationAccess, resolvePostAuthPath } from '../lib/foundation-access';
 import { lifeSliceEnabled } from '../lib/life/life-slice-gate';
 
 vi.mock('../lib/life/life-slice-gate', () => ({
@@ -16,6 +16,7 @@ describe('foundation access', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.mocked(lifeSliceEnabled).mockReset();
+    invalidateFoundationAccessCache();
   });
 
   it('builds the fundacion path', () => {
@@ -43,7 +44,7 @@ describe('foundation access', () => {
     });
   });
 
-  it('sends a member without foundation to /fundacion even if welcome is pending', async () => {
+  it('sends a member without foundation to /fundacion', async () => {
     vi.mocked(lifeSliceEnabled).mockReturnValue(true);
     vi.stubGlobal(
       'fetch',
@@ -64,7 +65,7 @@ describe('foundation access', () => {
         null,
         'token',
       ),
-    ).resolves.toBe('/fundacion?next=%2Fbienvenida');
+    ).resolves.toBe('/fundacion?next=%2Fpanel');
   });
 
   it('does not reopen cinematic welcome after foundation is confirmed', async () => {
@@ -91,7 +92,7 @@ describe('foundation access', () => {
     ).resolves.toBe('/panel');
   });
 
-  it('keeps an explicit welcome review after foundation is confirmed', async () => {
+  it('does not reopen the retired welcome route after foundation is confirmed', async () => {
     vi.mocked(lifeSliceEnabled).mockReturnValue(true);
     vi.stubGlobal(
       'fetch',
@@ -112,7 +113,7 @@ describe('foundation access', () => {
         '/bienvenida?repaso=1',
         'token',
       ),
-    ).resolves.toBe('/bienvenida?repaso=1');
+    ).resolves.toBe('/panel');
   });
 
   it('login after skipped welcome goes to Inicio even if the slice looks off', async () => {

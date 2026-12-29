@@ -1,0 +1,71 @@
+.bar {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.bulk :global(button) {
+  min-height: 44px;
+}
+
+.reviewBar {
+  display: grid;
+  gap: 8px;
+}
+
+.reviewField {
+  position: relative;
+}
+
+.reviewField label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.reviewField :global(input) {
+  min-height: 48px;
+  padding: 0.75rem 2.75rem 0.75rem 2.6rem;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: var(--mk-surface);
+  box-shadow: none;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: 0.9rem;
+  z-index: 1;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 0.2rem;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.matchCount {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}

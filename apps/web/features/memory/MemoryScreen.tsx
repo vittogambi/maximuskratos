@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import {
   fetchMemberIntelligence,
@@ -12,12 +12,8 @@ import {
   type MemoryPlanRow,
   type MemoryView,
 } from '@/lib/journey-api';
-import {
-  OrganizationHistoryWidget,
-  WeeklyHistoryWidget,
-  type ClosedWeekInput,
-} from '@/components/widgets';
-import { directionStatusLabel, savedDateLabel } from '@/lib/direction-ui';
+import { type ClosedWeekInput } from '@/components/widgets';
+import { savedDateLabel } from '@/lib/direction-ui';
 import { getLife } from '@/lib/life/life-client';
 import {
   fetchDailyReflections,
@@ -32,6 +28,7 @@ import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { SHOW_GENERAL_ALIGNMENT } from '@/lib/product-phase';
 import {
   buildMemoryTimeline,
+  formatCivilDayLong,
   formatCivilDayShort,
   formatCivilMonthHeading,
   isoToCivilDay,
@@ -40,12 +37,18 @@ import {
 import { RoutineEvolutionDiff } from './RoutineEvolutionDiff';
 import { toInventoryActivity } from '@/lib/life/present';
 import { projectAgenda } from '@/lib/life/agenda';
-import { formatMinutes } from '@/lib/life/time';
+import { mondayOf, santiagoToday } from '@/lib/life/life-week';
+import type { ActivityType } from '@/lib/life/model';
 import type { TemplateResponse } from '@/lib/life/life-types';
 import { MemberError, MemberLoading } from '@/components/member/MemberState';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { ScopeTabBar, scopeTabClassName } from '@/components/ui/ScopeTabBar';
+import { TypeMark, typeColor } from '@/components/time/TypeMark';
+import { DailyReflectionSheet } from '@/features/week/records/DailyReflectionSheet';
 import { MkMotionProvider } from '@/components/motion/MkMotion';
 import { MemberPage } from '@/components/member/MemberPage';
+import { MemoryEvolution } from './MemoryEvolution';
+import { hasRepresentableEvolutionHistory } from './evolution-period';
 import styles from './MemoryScreen.module.css';
 
 const TERRITORY_NAME: Record<string, string> = {
@@ -112,13 +115,31 @@ function groupCuts(snaps: MemorySnapshot[]): Array<{ fingerprint: string; items:
 
 type MemoryFilter = 'all' | 'reflections' | 'changes' | 'routine' | 'self';
 
-const DECISION_LABEL: Record<string, string> = {
-  KEEP: 'Decidiste mantener tu organización',
-  ADJUST_NEXT_WEEK: 'Decidiste adaptar tu próxima semana',
-  ADJUST_ROUTINE: 'Decidiste revisar tu rutina habitual',
-  REVIEW_PLAN: 'Decidiste revisar tu plan',
-  NO_CHANGE: 'Revisaste tu semana sin cambios',
-};
+function ownWords(kind: MemoryTimelineEvent['kind']): boolean {
+  return kind === 'DIRECTION_VERSION' || kind === 'REFLECTION';
+}
+
+function TimelineEntry({ ev }: { ev: MemoryTimelineEvent }) {
+  const quote = ownWords(ev.kind) && ev.excerpt;
+  return (
+    <li className={styles.entry}>
+      <div className={styles.entryHead}>
+        <span className={ev.badgeTone === 'gold' ? styles.entryKicker : styles.entryKickerMuted}>{ev.badge}</span>
+        <time className={styles.entryDate} dateTime={ev.civilDay}>
+          {formatCivilDayShort(ev.civilDay)}
+        </time>
+      </div>
+      {quote ? <p className={styles.entryQuote}>{ev.excerpt}</p> : <p className={styles.entryTitle}>{ev.title}</p>}
+      {quote ? <p className={styles.entryWhisper}>{ev.title}</p> : ev.excerpt ? <p className={styles.entryBody}>{ev.excerpt}</p> : null}
+      {ev.meta ? <p className={styles.entryMeta}>{ev.meta}</p> : null}
+      {ev.href && ev.hrefLabel ? (
+        <Link href={ev.href} className={styles.entryLink}>
+          {ev.hrefLabel}
+        </Link>
+      ) : null}
+    </li>
+  );
+}
 
 function initialFilterFromParam(raw: string | null): MemoryFilter {
   if (raw === 'reflexiones' || raw === 'reflections') return 'reflections';
@@ -156,14 +177,24 @@ export function MemoryScreen() {
   const [ikigaiLoad, setIkigaiLoad] = useState<'loading' | 'ok' | 'error'>('loading');
   const [filter, setFilter] = useState<MemoryFilter>(() => initialFilterFromParam(searchParams.get('filtro')));
   const [error, setError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [partialFailureCount, setPartialFailureCount] = useState(0);
   const [showAllCuts, setShowAllCuts] = useState(false);
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(10);
+  const [reflectionOpen, setReflectionOpen] = useState(false);
+  const pagerRef = useRef<HTMLDivElement>(null);
+  const fromPagerRef = useRef(false);
+  const settleTimerRef = useRef<number | null>(null);
+  const dragRef = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
+  const perspectiveRef = useRef(perspective);
+  const [mobile, setMobile] = useState(false);
+  perspectiveRef.current = perspective;
 
   const load = useCallback(() => {
     const gen = ++loadGen.current;
     setError(null);
+    setHydrated(false);
     setPartialFailureCount(0);
     setIkigaiLoad('loading');
     const token = getAccessToken();
@@ -175,97 +206,101 @@ export function MemoryScreen() {
     const markPartialFailure = () => {
       if (alive()) setPartialFailureCount((n) => n + 1);
     };
-    fetchMemory(token)
-      .then((view) => {
-        if (alive()) setData(view);
-      })
-      .catch(() => {
-        if (alive()) setError('No pudimos cargar Mi recorrido. Inténtalo nuevamente.');
-      });
-    journeyWeeks(token)
-      .then((rows) => {
-        if (alive() && Array.isArray(rows)) setClosedWeeks(rows);
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setClosedWeeks([]);
-        markPartialFailure();
-      });
-    fetchMemberIntelligence(token)
-      .then((view) => {
-        if (alive()) setIntelligence(view);
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setIntelligence(null);
-        markPartialFailure();
-      });
-    fetchDailyReflections(token)
-      .then((rows) => {
-        if (alive()) setDailyReflections(rows);
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setDailyReflections([]);
-        markPartialFailure();
-      });
-    fetchLifeWeekReviews(token)
-      .then((rows) => {
-        if (alive()) setWeekReviews(rows);
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setWeekReviews([]);
-        markPartialFailure();
-      });
-    fetchRoutineSnapshots(token, 25)
-      .then((rows) => {
-        if (alive()) setRoutineSnapshots(rows);
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setRoutineSnapshots([]);
-        markPartialFailure();
-      });
-    void ikigaiApi
-      .listMine(IKIGAI_LIST_LIMIT)
-      .then((res) => {
-        if (!alive()) return;
-        setIkigaiSessions(res.sessions ?? []);
-        setIkigaiLoad('ok');
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setIkigaiSessions([]);
-        setIkigaiLoad('error');
-        markPartialFailure();
-      });
-    getLife(token, '/life/template')
-      .then((res) => {
-        if (res.unknown || res.status >= 400 || !res.body) {
-          if (res.status !== 403 && res.status !== 404) markPartialFailure();
-          return;
-        }
-        if (!alive()) return;
-        const tpl = res.body as unknown as TemplateResponse;
-        const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
-        const incorporated = activeActivities
-          .map(toInventoryActivity)
-          .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
-        if (incorporated.length > 0) {
-          const proj = projectAgenda(incorporated);
-          setRoutineSummary({
-            describedMinutes: proj.describedMinutes,
-            activityCount: incorporated.length,
-            weekStart: tpl.weekStart,
-          });
-        }
-      })
-      .catch(() => {
-        if (!alive()) return;
-        setRoutineSummary(null);
-        markPartialFailure();
-      });
+    void Promise.allSettled([
+      fetchMemory(token)
+        .then((view) => {
+          if (alive()) setData(view);
+        })
+        .catch(() => {
+          if (alive()) setError('No pudimos cargar Mi recorrido. Inténtalo nuevamente.');
+        }),
+      journeyWeeks(token)
+        .then((rows) => {
+          if (alive() && Array.isArray(rows)) setClosedWeeks(rows);
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setClosedWeeks([]);
+          markPartialFailure();
+        }),
+      fetchMemberIntelligence(token)
+        .then((view) => {
+          if (alive()) setIntelligence(view);
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setIntelligence(null);
+          markPartialFailure();
+        }),
+      fetchDailyReflections(token)
+        .then((rows) => {
+          if (alive()) setDailyReflections(rows);
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setDailyReflections([]);
+          markPartialFailure();
+        }),
+      fetchLifeWeekReviews(token)
+        .then((rows) => {
+          if (alive()) setWeekReviews(rows);
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setWeekReviews([]);
+          markPartialFailure();
+        }),
+      fetchRoutineSnapshots(token, 25)
+        .then((rows) => {
+          if (alive()) setRoutineSnapshots(rows);
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setRoutineSnapshots([]);
+          markPartialFailure();
+        }),
+      ikigaiApi
+        .listMine(IKIGAI_LIST_LIMIT)
+        .then((res) => {
+          if (!alive()) return;
+          setIkigaiSessions(res.sessions ?? []);
+          setIkigaiLoad('ok');
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setIkigaiSessions([]);
+          setIkigaiLoad('error');
+          markPartialFailure();
+        }),
+      getLife(token, '/life/template')
+        .then((res) => {
+          if (res.unknown || res.status >= 400 || !res.body) {
+            if (res.status !== 403 && res.status !== 404) markPartialFailure();
+            return;
+          }
+          if (!alive()) return;
+          const tpl = res.body as unknown as TemplateResponse;
+          const activeActivities = (tpl.activities ?? []).filter((a) => a.archivedAt == null);
+          const incorporated = activeActivities
+            .map(toInventoryActivity)
+            .filter((a) => a.incorporation === 'INCORPORATED' && a.type !== 'metric');
+          if (incorporated.length > 0) {
+            const proj = projectAgenda(incorporated);
+            setRoutineSummary({
+              describedMinutes: proj.describedMinutes,
+              activityCount: incorporated.length,
+              weekStart: tpl.weekStart,
+            });
+          }
+        })
+        .catch(() => {
+          if (!alive()) return;
+          setRoutineSummary(null);
+          markPartialFailure();
+        }),
+    ]).then(() => {
+      if (alive()) setHydrated(true);
+    });
   }, [user?.id]);
 
   useEffect(() => {
@@ -275,19 +310,83 @@ export function MemoryScreen() {
     };
   }, [load]);
 
+  const pageWidth = useCallback(() => Math.max(1, pagerRef.current?.clientWidth ?? 1), []);
+
+  const scrollToPerspective = useCallback(
+    (next: MemoryPerspective) => {
+      const node = pagerRef.current;
+      if (!node) return;
+      node.scrollLeft = next === 'evolucion' ? Math.round(pageWidth()) : 0;
+    },
+    [pageWidth],
+  );
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(max-width: 959px)');
+    const sync = () => setMobile(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!mobile || !hydrated) return;
+    if (fromPagerRef.current) {
+      fromPagerRef.current = false;
+      return;
+    }
+    scrollToPerspective(perspective);
+  }, [mobile, perspective, scrollToPerspective, hydrated]);
+
+  useEffect(() => {
+    if (!mobile || !hydrated) return;
+    const node = pagerRef.current;
+    if (!node) return;
+    const settle = () => {
+      const width = pageWidth();
+      const index = Math.round(node.scrollLeft / width);
+      const nearest = Math.max(0, Math.min(1, index)) * width;
+      if (Math.abs(node.scrollLeft - nearest) > 8) return;
+      const next: MemoryPerspective = nearest > 0 ? 'evolucion' : 'historia';
+      if (next === perspectiveRef.current) return;
+      fromPagerRef.current = true;
+      perspectiveRef.current = next;
+      setPerspective(next);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('vista', next);
+      router.replace(`/memoria?${params.toString()}`, { scroll: false });
+    };
+    const onScroll = () => {
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = window.setTimeout(settle, 80);
+    };
+    const onScrollEnd = () => {
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+      settle();
+    };
+    const onResize = () => scrollToPerspective(perspectiveRef.current);
+    node.addEventListener('scroll', onScroll, { passive: true });
+    node.addEventListener('scrollend', onScrollEnd);
+    window.addEventListener('resize', onResize);
+    return () => {
+      node.removeEventListener('scroll', onScroll);
+      node.removeEventListener('scrollend', onScrollEnd);
+      window.removeEventListener('resize', onResize);
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+    };
+  }, [mobile, pageWidth, router, scrollToPerspective, searchParams, hydrated]);
+
   if (error) {
     return <MemberError title="Mi recorrido" message={error} onRetry={load} />;
   }
 
-  if (!data || ikigaiLoad === 'loading') {
+  if (!data || ikigaiLoad === 'loading' || !hydrated) {
     return <MemberLoading label="Cargando Mi recorrido…" lines={3} />;
   }
 
   const history = data.directionHistory ?? [];
-  const currentRevision = history.length ? Math.max(...history.map((row) => row.revision)) : null;
   const closedPlans = data.plans.filter((row) => row.stage === 'CLOSED');
   const learningRows = closedPlans.filter((row) => row.learningNote?.trim());
-  const draft = data.draftPurpose;
   const hasDirectionHistory = history.some((row) => row.statement?.trim() || row.crossPossibility);
   const hasContract = Boolean(data.signedContract?.statement);
   const hasLearning = learningRows.length > 0;
@@ -328,25 +427,26 @@ export function MemoryScreen() {
     !hasIkigaiCompleted &&
     data.plans.length === 0;
   const destination = memoryDestination(data.plans);
-
-  const summaryItems = [
-    hasDailyReflections ? { label: 'Reflexiones', value: String(dailyReflections.length) } : null,
-    hasWeekReviews ? { label: 'Revisiones', value: String(weekReviews.length) } : null,
-    hasRoutineSnapshots ? { label: 'Versiones rutina', value: String(routineSnapshots.length) } : null,
-    hasWeeks ? { label: 'Semanas cerradas', value: String(closedWeeks.length) } : null,
-    hasLearning ? { label: 'Aprendizajes', value: String(learningRows.length) } : null,
-    hasPurposeWork ? { label: 'Propósito', value: `${workedPurpose.length}/9` } : null,
-    hasIkigaiCompleted ? { label: 'IKIGAI', value: String(ikigaiSessions.filter((session) => (session.status === 'COMPLETED' || session.status === 'FOLLOW_UP') && session.completedAt).length) } : null,
-  ].filter((item): item is { label: string; value: string } => item !== null);
+  const today = santiagoToday();
+  const hasHistoricalData = hasRepresentableEvolutionHistory({
+    closedWeekStarts: closedWeeks.map((row) => row.weekStart),
+    reviewWeekStarts: weekReviews.map((row) => row.weekStart),
+    today,
+  });
+  const foundationSnapshot = [...routineSnapshots]
+    .filter((snap) => snap.source === 'FOUNDATION_CONFIRMED')
+    .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))[0] ?? null;
+  const accountStartedDay = isoToCivilDay(user?.createdAt ?? null);
+  const foundationStartedDay = foundationSnapshot ? isoToCivilDay(foundationSnapshot.capturedAt) : null;
+  const journeyStartedDay = accountStartedDay ?? foundationStartedDay;
+  const journeyStartedLabel = journeyStartedDay ? formatCivilDayLong(journeyStartedDay) : null;
+  const journeyStartMonday = journeyStartedDay ? mondayOf(journeyStartedDay) : null;
+  const todayReflection = dailyReflections.find((row) => row.day === today) ?? null;
 
   const visibleCuts = showAllCuts ? snapshots : snapshots.slice(0, 6);
   const cutGroups = groupCuts(visibleCuts);
   const visibleOutcomes = showAllOutcomes ? outcomeHistory : outcomeHistory.slice(0, 3);
 
-  const showReflections = filter === 'all' || filter === 'reflections';
-  const showChanges = filter === 'all' || filter === 'changes';
-  const showRoutine = filter === 'all' || filter === 'routine';
-  const showSelf = filter === 'all' || filter === 'self';
   const isHistory = perspective === 'historia';
   const isEvolution = perspective === 'evolucion';
 
@@ -358,9 +458,14 @@ export function MemoryScreen() {
     routineSnapshots,
     ikigaiSessions,
   });
-  const filteredTimeline = filter === 'all'
+  const timelineCategories = new Set(timelineEvents.map((ev) => ev.category));
+  const filtersVisible = timelineEvents.length >= 5 && timelineCategories.size >= 2;
+  const activeFilter = filtersVisible ? filter : 'all';
+  const showChanges = activeFilter === 'all' || activeFilter === 'changes';
+  const showSelf = activeFilter === 'self';
+  const filteredTimeline = activeFilter === 'all'
     ? timelineEvents
-    : timelineEvents.filter((ev) => ev.category === filter);
+    : timelineEvents.filter((ev) => ev.category === activeFilter);
   const visibleTimeline = filteredTimeline.slice(0, historyLimit);
   const timelineMonthGroups = visibleTimeline.reduce<Array<{ monthKey: string; heading: string; items: MemoryTimelineEvent[] }>>((acc, ev) => {
     const monthKey = ev.civilDay.slice(0, 7);
@@ -383,6 +488,16 @@ export function MemoryScreen() {
     router.replace(q ? `/memoria?${q}` : '/memoria', { scroll: false });
   }
 
+  async function refreshReflections() {
+    const token = getAccessToken();
+    if (!token) return;
+    try {
+      setDailyReflections(await fetchDailyReflections(token));
+    } catch {
+      setPartialFailureCount((n) => n + 1);
+    }
+  }
+
   function selectPerspective(next: MemoryPerspective) {
     setPerspective(next);
     const params = new URLSearchParams(searchParams.toString());
@@ -393,10 +508,9 @@ export function MemoryScreen() {
   return (
     <MkMotionProvider>
       <MemberPage
-        eyebrow="MI RECORRIDO"
         title="Mi recorrido"
-        intro="Lo que has vivido, aprendido y decidido a lo largo del tiempo."
-        className="mk-memory"
+        intro="Lo que has escrito, decidido y organizado."
+        className={`mk-memory ${styles.pageWide}`}
       >
         {documentsRequested ? (
           <p className="mk-m-callout" role="status">
@@ -429,13 +543,28 @@ export function MemoryScreen() {
           </p>
         ) : null}
 
+        {isGlobalEmpty && !documentsRequested ? (
+        <>
+          <section className={styles.emptyCard} aria-labelledby="memory-empty">
+            <h2 id="memory-empty" className="mk-m-section-title">Aún no tienes aprendizajes guardados</h2>
+            <p className="mk-m-muted">{destination.note}</p>
+            <ButtonLink variant="primary" href={destination.href}>
+              {destination.label}
+            </ButtonLink>
+          </section>
+        </>
+      ) : null}
+
         {!isGlobalEmpty ? (
-          <div className={styles.perspectiveBar} role="tablist" aria-label="Perspectivas de Mi recorrido">
+          <div className={styles.shell}>
+          <ScopeTabBar label="Mi recorrido">
             <button
               type="button"
               role="tab"
+              id="memoria-tab-historia"
+              aria-controls="memoria-panel-historia"
               aria-selected={isHistory}
-              className={isHistory ? styles.perspectiveOn : styles.perspectiveBtn}
+              className={scopeTabClassName(isHistory)}
               onClick={() => selectPerspective('historia')}
             >
               Mi historia
@@ -443,16 +572,44 @@ export function MemoryScreen() {
             <button
               type="button"
               role="tab"
+              id="memoria-tab-evolucion"
+              aria-controls="memoria-panel-evolucion"
               aria-selected={isEvolution}
-              className={isEvolution ? styles.perspectiveOn : styles.perspectiveBtn}
+              className={scopeTabClassName(isEvolution)}
               onClick={() => selectPerspective('evolucion')}
             >
               Mi evolución
             </button>
-          </div>
-        ) : null}
+          </ScopeTabBar>
+          <div
+            ref={pagerRef}
+            className={styles.pager}
+            onPointerDown={(event) => {
+              dragRef.current = { x: event.clientX, y: event.clientY, dragged: false };
+            }}
+            onPointerMove={(event) => {
+              const drag = dragRef.current;
+              if (!drag) return;
+              const dx = Math.abs(event.clientX - drag.x);
+              const dy = Math.abs(event.clientY - drag.y);
+              if (dx > 10 && dx > dy) drag.dragged = true;
+            }}
+            onClickCapture={(event) => {
+              if (!dragRef.current?.dragged) return;
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+          >
+          <div
+            id="memoria-panel-historia"
+            role="tabpanel"
+            aria-labelledby="memoria-tab-historia"
+            className={styles.panel}
+            data-active={isHistory ? '1' : '0'}
+            aria-hidden={!isHistory}
+          >
 
-        {!isGlobalEmpty && isHistory ? (
+        {filtersVisible ? (
           <div className={styles.filterPills} role="tablist" aria-label="Filtrar historia">
             {(
               [
@@ -467,8 +624,8 @@ export function MemoryScreen() {
                 key={key}
                 type="button"
                 role="tab"
-                aria-selected={filter === key}
-                className={filter === key ? styles.filterPillOn : styles.filterPill}
+                aria-selected={activeFilter === key}
+                className={activeFilter === key ? styles.filterPillOn : styles.filterPill}
                 onClick={() => selectFilter(key)}
               >
                 {label}
@@ -477,270 +634,139 @@ export function MemoryScreen() {
           </div>
         ) : null}
 
-        {isHistory && !isGlobalEmpty && timelineMonthGroups.length > 0 ? (
-          <div className={styles.section}>
-            {timelineMonthGroups.map((group) => (
-              <div key={group.monthKey} style={{ display: 'grid', gap: 10 }}>
-                <p
-                  style={{
-                    margin: '4px 0 0',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    color: '#ddb878',
-                  }}
-                >
-                  {group.heading}
-                </p>
-                <ul className={styles.timeline}>
-                  {group.items.map((ev) => (
-                    <li key={ev.key} className={styles.node}>
-                      <div className={styles.nodeHead}>
-                        <span className={ev.badgeTone === 'gold' ? styles.badgeGold : styles.badgeMuted}>
-                          {ev.badge}
-                        </span>
-                        <span className={styles.nodeDate}>{formatCivilDayShort(ev.civilDay)}</span>
-                      </div>
-                      <p className={styles.nodeTitle}>{ev.title}</p>
-                      {ev.excerpt ? <p className={styles.editorialQuote}>«{ev.excerpt}»</p> : null}
-                      {ev.meta ? <p className={styles.meta}>{ev.meta}</p> : null}
-                      {ev.href && ev.hrefLabel ? (
-                        <Link href={ev.href} className={styles.storyGoldLink}>
-                          {ev.hrefLabel}
-                        </Link>
-                      ) : null}
+        {foundationSnapshot && activeFilter === 'all' && timelineEvents.length <= 1 ? (
+          <section className={styles.milestone} aria-labelledby="memory-first-routine">
+            <p className={styles.milestoneDate}>{journeyStartedLabel ?? formatCivilDayShort(isoToCivilDay(foundationSnapshot.capturedAt) ?? '')}</p>
+            <h2 id="memory-first-routine" className={styles.milestoneTitle}>Tu primera rutina</h2>
+            <p className={styles.milestoneMeta}>
+              {foundationSnapshot.activityCount === 1
+                ? '1 actividad incorporada'
+                : `${foundationSnapshot.activityCount} actividades incorporadas`}
+            </p>
+            {(foundationSnapshot.payload?.activities ?? []).filter((row) => row.incorporation === 'INCORPORATED').length > 0 ? (
+              <ul className={styles.milestoneList}>
+                {(foundationSnapshot.payload?.activities ?? [])
+                  .filter((row) => row.incorporation === 'INCORPORATED')
+                  .map((row) => (
+                    <li key={row.activityId}>
+                      <span className={styles.milestoneMark} style={{ color: typeColor((row.typeKey as ActivityType) || 'other') }}>
+                        <TypeMark type={(row.typeKey as ActivityType) || 'other'} size={18} />
+                      </span>
+                      <span>{row.title}</span>
                     </li>
+                  ))}
+              </ul>
+            ) : null}
+            <Link href="/semana?vista=habitual" className={styles.entryLink}>
+              Ver rutina actual
+            </Link>
+          </section>
+        ) : null}
+
+        {!hasDailyReflections && (activeFilter === 'all' || activeFilter === 'reflections') ? (
+          <section className={styles.reflectionInvite} aria-labelledby="memory-first-reflection">
+            <p id="memory-first-reflection" className={styles.inviteLead}>¿Qué quieres recordar de hoy?</p>
+            <Button variant="secondary" onClick={() => setReflectionOpen(true)}>
+              Escribir una reflexión
+            </Button>
+          </section>
+        ) : null}
+
+        {!isGlobalEmpty && timelineMonthGroups.length > 0 && !(foundationSnapshot && activeFilter === 'all' && timelineEvents.length <= 1) ? (
+          <div className={styles.journal}>
+            {timelineMonthGroups.map((group) => (
+              <div key={group.monthKey} className={styles.monthGroup}>
+                <h2 className={styles.monthHeading}>{group.heading}</h2>
+                <ul className={styles.rail}>
+                  {group.items.map((ev) => (
+                    <TimelineEntry key={ev.key} ev={ev} />
                   ))}
                 </ul>
               </div>
             ))}
             {filteredTimeline.length > historyLimit ? (
               <Button variant="secondary" block onClick={() => setHistoryLimit((n) => n + 10)}>
-                {`Ver más de mi historia (${filteredTimeline.length - historyLimit} restantes)`}
+                {`Ver más (${filteredTimeline.length - historyLimit})`}
               </Button>
             ) : null}
           </div>
         ) : null}
 
-        {isEvolution && !isGlobalEmpty ? (
-          <div className={styles.evolutionStack}>
-            {hasRoutineSnapshots && routineSnapshots.length >= 2 ? (
-              <div className={styles.section}>
-                <RoutineEvolutionDiff snapshots={routineSnapshots} />
-              </div>
-            ) : (
-              <div className={styles.section}>
-                <div className={styles.storyRailCard}>
-                  <div className={styles.storyRailMeta}>
-                    <span className={styles.storyRailDot} aria-hidden="true" />
-                    <span>Comparación de rutina</span>
-                  </div>
-                  <div className={styles.storyCardBody}>
-                    <h2 className={styles.storyCardTitle}>Cómo cambia tu rutina</h2>
-                    <p className={styles.meta}>
-                      {routineSnapshots.length === 1
-                        ? 'Tienes 1 versión registrada de tu rutina. La comparación aparecerá cuando guardes un cambio futuro real en tu plantilla habitual.'
-                        : 'La comparación de rutina aparecerá cuando existan al menos dos versiones reales guardadas.'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {hasDirectionHistory ? (
-              <div className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className="mk-m-section-title">Dirección en el tiempo</h2>
-                  <span className={styles.countPill}>{history.length}</span>
-                </div>
-                <ul className={styles.timeline}>
-                  {history.map((row) => {
-                    const isCurrent = currentRevision !== null && row.revision === currentRevision;
-                    return (
-                      <li key={row.id} className={styles.node}>
-                        <div className={styles.nodeHead}>
-                          <span className={isCurrent ? styles.badgeGold : styles.badgeMuted}>
-                            {isCurrent ? 'Dirección vigente' : 'Versión anterior'}
-                          </span>
-                          <span className={styles.nodeDate}>{savedDateLabel(row.createdAt)}</span>
-                        </div>
-                        {row.statement ? <p className={styles.editorialQuote}>«{row.statement}»</p> : null}
-                        <p className={styles.meta}>
-                          {directionStatusLabel(row.mode ?? null)}
-                          {row.desiredChange ? `, ${row.desiredChange}` : ''}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
-
-            {hasOutcomes ? (
-              <div className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className="mk-m-section-title">Comprobaciones de resultados</h2>
-                  <span className={styles.countPill}>{outcomeHistory.length}</span>
-                </div>
-                <ul className={styles.timeline}>
-                  {visibleOutcomes.map((ev) => (
-                    <li key={ev.id} className={styles.node}>
-                      <div className={styles.nodeHead}>
-                        <span className={styles.badgeGold}>Evidencia registrada</span>
-                        <span className={styles.nodeDate}>{savedDateLabel(ev.createdAt)}</span>
-                      </div>
-                      <p className={styles.nodeTitle}>{ev.planTitle}</p>
-                      {ev.text?.trim() ? <p className={styles.editorialQuote}>«{ev.text.trim()}»</p> : null}
-                      <Link href={`/planes/${ev.planId}`} className={styles.storyGoldLink}>
-                        Ver este plan
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {hasRoutine && routineSummary ? (
-              <div className={styles.section}>
-                <div className={styles.storyRailCard}>
-                  <div className={styles.storyRailMeta}>
-                    <span className={styles.storyRailDot} aria-hidden="true" />
-                    <span>Estado vigente</span>
-                  </div>
-                  <div className={styles.storyCardBody}>
-                    <h2 className={styles.storyCardTitle}>Tu rutina vigente</h2>
-                    <p className={styles.storyBigMetric}>
-                      {routineSummary.activityCount === 1
-                        ? '1 actividad reconocida'
-                        : `${routineSummary.activityCount} actividades reconocidas`}
-                    </p>
-                    <p className={styles.meta}>
-                      Estado actual, separado de las versiones pasadas.
-                    </p>
-                    <Link href="/semana" className={styles.storyGoldLink}>
-                      Consultar Semana
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </div>
+        {routineSnapshots.length >= 2 && activeFilter === 'routine' ? (
+          <RoutineEvolutionDiff snapshots={routineSnapshots} />
         ) : null}
 
-        {isHistory && data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
-          <div className={styles.section}>
-            <div className={styles.sectionHead}>
-              <h2 className="mk-m-section-title">Cambios en marcha</h2>
-              <span className={styles.countPill}>{data.plans.filter((p) => p.stage !== 'CLOSED').length}</span>
-            </div>
-            <ul className={styles.timeline}>
+        {data.plans.filter((p) => p.stage !== 'CLOSED').length > 0 && showChanges ? (
+          <section className={styles.openPlans} aria-labelledby="memory-open-plans">
+            <h2 id="memory-open-plans" className={styles.quietTitle}>Cambios en marcha</h2>
+            <ul className={styles.openPlanList}>
               {data.plans
                 .filter((p) => p.stage !== 'CLOSED')
                 .map((row) => (
-                  <li key={row.id} className={styles.node}>
-                    <div className={styles.nodeHead}>
-                      <span className={row.stage === 'PAUSED' ? styles.badgeMuted : styles.badgeGold}>
+                  <li key={row.id}>
+                    <Link href={row.stage === 'PREPARING' ? `/disenar/${row.id}` : `/planes/${row.id}`} className={styles.openPlanRow}>
+                      <span className={styles.openPlanTitle}>{row.title}</span>
+                      <span className={styles.openPlanMeta}>
                         {row.stage === 'PREPARING'
-                          ? 'Estado vigente · En preparación'
+                          ? 'En preparación'
                           : row.stage === 'PAUSED'
-                            ? 'Estado vigente · En pausa'
-                            : 'Estado vigente · Plan en marcha'}
+                            ? 'En pausa'
+                            : 'En marcha'}
+                        {row.outcome ? ` · ${row.outcome}` : ''}
                       </span>
-                    </div>
-                    <Link href={row.stage === 'PREPARING' ? `/disenar/${row.id}` : `/planes/${row.id}`} className={styles.planLink}>
-                      {row.title}
                     </Link>
-                    {row.outcome ? <p className={styles.meta}>Buscas: {row.outcome}</p> : null}
                   </li>
                 ))}
             </ul>
-          </div>
+          </section>
         ) : null}
 
-        {isGlobalEmpty && !documentsRequested ? (
-        <>
-          <section className={styles.emptyCard} aria-labelledby="memory-empty">
-            <h2 id="memory-empty" className="mk-m-section-title">Aún no tienes aprendizajes guardados</h2>
-            <p className="mk-m-muted">{destination.note}</p>
-            <ButtonLink variant="primary" href={destination.href}>
-              {destination.label}
-            </ButtonLink>
-          </section>
-          <nav className={styles.access} aria-label="Consultar">
-            <Link href="/perfil">Perfil Maestro</Link>
-            <Link href="/proposito">
-              {draft?.statement ? 'Continuar tu dirección' : 'Tu dirección'}
-            </Link>
-            <Link href="/diagnostico/resultado">
-              Respuestas del cuestionario
-            </Link>
-          </nav>
-        </>
-      ) : null}
-
-      {isHistory && !isGlobalEmpty && summaryItems.length > 0 ? (
-        <div className={styles.summaryStrip} aria-label="Resumen de tu historial">
-          {summaryItems.map((item) => (
-            <div key={item.label} className={styles.summaryCell}>
-              <strong className={styles.summaryValue}>{item.value}</strong>
-              <span className={styles.summaryLabel}>{item.label}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-
-      {!isGlobalEmpty && hasCuts && showSelf ? (
-        <section className={styles.section} aria-labelledby="memory-cuts">
-          <details className={styles.fold} open={filter === 'self'}>
-            <summary id="memory-cuts" style={{ fontSize: 15, fontWeight: 650, color: '#f4f1ea', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span>Lecturas y registros técnicos ({snapshots.length})</span>
+      {!isGlobalEmpty && hasCuts && activeFilter === 'self' ? (
+        <section className={styles.foldSection} aria-labelledby="memory-cuts">
+            <details className={styles.fold} open>
+            <summary id="memory-cuts">
+              Exploración registrada
             </summary>
-            <p className={styles.sectionNote} style={{ marginTop: 8 }}>
+            <p className={styles.sectionNote}>
               {intelligence?.reevaluation.readyForComparison
-                ? 'Hay registros de evolución compatibles disponibles. La diferencia entre dos registros no constituye una tendencia.'
-                : 'Cada registro es puntual. Con menos de dos registros globales compatibles no se calcula diferencia.'}
+                ? 'Hay registros comparables. La diferencia entre dos cortes no es una tendencia.'
+                : 'Cada registro es puntual. Con menos de dos cortes globales comparables no se calcula diferencia.'}
             </p>
-            <ul className={styles.timeline}>
+            <ul className={styles.rail}>
               {cutGroups.map((group) => {
                 const snap = group.items[0];
                 const isTerritory = snap.territoryScope !== 'ALL';
                 const scopeLabel = isTerritory
-                  ? `Ámbito: ${TERRITORY_NAME[snap.territoryScope] ?? snap.territoryScope}`
+                  ? TERRITORY_NAME[snap.territoryScope] ?? snap.territoryScope
                   : 'Lectura global';
                 return (
-                  <li key={group.fingerprint} className={styles.node}>
-                    <div className={styles.nodeHead}>
-                      <span className={isTerritory ? styles.badgeMuted : styles.badgeGold}>{scopeLabel}</span>
-                      <span className={styles.nodeDate}>
+                  <li key={group.fingerprint} className={styles.entry}>
+                    <div className={styles.entryHead}>
+                      <span className={isTerritory ? styles.entryKickerMuted : styles.entryKicker}>{scopeLabel}</span>
+                      <time className={styles.entryDate}>
                         {savedDateLabel(snap.createdAt)}
-                        {group.items.length > 1 ? `, ${group.items.length} registros` : ''}
-                      </span>
+                        {group.items.length > 1 ? ` · ${group.items.length} registros` : ''}
+                      </time>
                     </div>
                     {SHOW_GENERAL_ALIGNMENT && snap.general != null ? (
-                      <div className={styles.metricRow}>
-                        <span className={styles.metricText}>
-                          Alineación {Math.round(snap.general)} de 100
-                          {snap.eligible != null && snap.required != null ? ` (${snap.eligible}/${snap.required} señales)` : ''}
-                        </span>
-                        <span className={styles.miniTrack} aria-hidden="true">
-                          <span className={styles.miniFill} style={{ width: `${Math.max(0, Math.min(100, Math.round(snap.general)))}%` }} />
-                        </span>
-                      </div>
+                      <p className={styles.entryMeta}>
+                        Alineación {Math.round(snap.general)} de 100
+                        {snap.eligible != null && snap.required != null ? ` · ${snap.eligible} de ${snap.required} señales` : ''}
+                      </p>
                     ) : (
-                      <p className={styles.meta}>
+                      <p className={styles.entryMeta}>
                         {isTerritory
-                          ? 'Registro de respuestas del ámbito, sin índice numérico propio.'
+                          ? 'Respuestas de este ámbito, sin índice propio.'
                           : snap.eligible != null && snap.required != null
-                            ? `${snap.eligible} de ${snap.required} señales. Progreso de exploración ${Math.round(snap.completionPct)}%.`
-                            : `Progreso de exploración ${Math.round(snap.completionPct)}%.`}
+                            ? `${snap.eligible} de ${snap.required} señales · exploración ${Math.round(snap.completionPct)}%`
+                            : `Exploración ${Math.round(snap.completionPct)}%`}
                       </p>
                     )}
                     {group.items.length > 1 ? (
                       <details className={styles.fold}>
                         <summary>Ver los {group.items.length} registros</summary>
-                        <p className={styles.meta}>
-                          Comparten fecha, alcance y progreso de exploración. Eso no significa que las respuestas sean las mismas.
+                        <p className={styles.entryMeta}>
+                          Comparten fecha, alcance y progreso. Eso no significa que las respuestas sean las mismas.
                         </p>
                         <ul className={styles.foldList}>
                           {group.items.map((item, index) => (
@@ -748,7 +774,7 @@ export function MemoryScreen() {
                               Registro {index + 1}, {new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}
                               {SHOW_GENERAL_ALIGNMENT && item.general != null
                                 ? `, alineación ${Math.round(item.general)} de 100`
-                                : `, progreso de exploración ${Math.round(item.completionPct)}%`}
+                                : `, exploración ${Math.round(item.completionPct)}%`}
                             </li>
                           ))}
                         </ul>
@@ -760,37 +786,14 @@ export function MemoryScreen() {
             </ul>
             {snapshots.length > 6 ? (
               <Button variant="ghost" onClick={() => setShowAllCuts((prev) => !prev)}>
-                {showAllCuts ? 'Mostrar menos registros' : `Ver los ${snapshots.length - 6} registros restantes`}
+                {showAllCuts ? 'Mostrar menos registros' : `Ver los ${snapshots.length - 6} restantes`}
               </Button>
             ) : null}
           </details>
         </section>
       ) : null}
 
-      {isHistory && !isGlobalEmpty && hasPurposeWork && showSelf ? (
-        <section className={styles.section} aria-labelledby="memory-purpose">
-          <div className={styles.sectionHead}>
-            <h2 id="memory-purpose" className="mk-m-section-title">Elaboración del propósito</h2>
-            <Link href="/proposito/hoja" className={styles.headLink}>Ver hoja</Link>
-          </div>
-          <ul className={styles.purposeChips}>
-            {workedPurpose.map((row) => (
-              <li key={row.component} className={styles.purposeChip}>
-                <span className={styles.purposeChipLabel}>{row.label}</span>
-                <span className={styles.purposeChipStage}>{row.stage}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {isHistory && !isGlobalEmpty && hasWeeks && showRoutine ? <WeeklyHistoryWidget weeks={closedWeeks} /> : null}
-
-      {isHistory && !isGlobalEmpty && hasOrgHistory && intelligence && showRoutine ? (
-        <OrganizationHistoryWidget rows={intelligence.organizationHistory} />
-      ) : null}
-
-      {false && isHistory && !isGlobalEmpty && hasOutcomes && showChanges ? (
+      {false && !isGlobalEmpty && hasOutcomes && showChanges ? (
         <section className={styles.section} aria-labelledby="memory-outcomes">
           <div className={styles.sectionHead}>
             <h2 id="memory-outcomes" className="mk-m-section-title">Comprobaciones y evidencias</h2>
@@ -832,56 +835,15 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
-      {isHistory && !isGlobalEmpty && hasContract && showSelf ? (
+      {!isGlobalEmpty && hasContract && showSelf ? (
         <section className={styles.contractCard} aria-labelledby="memory-contract">
-          <h2 id="memory-contract" className="mk-m-section-title">Hoja firmada</h2>
-          <p className={styles.editorialQuote}>{data.signedContract!.statement}</p>
-          <p className={styles.meta}>Solo lectura. No se modifica desde aquí.</p>
+          <h2 id="memory-contract" className={styles.quietTitle}>Hoja firmada</h2>
+          <p className={styles.entryQuote}>{data.signedContract!.statement}</p>
+          <p className={styles.entryMeta}>Solo lectura. No se modifica desde aquí.</p>
         </section>
       ) : null}
 
-      {false && isHistory && !isGlobalEmpty && hasDirectionHistory && (showReflections || showSelf) ? (
-        <section className={styles.section} aria-labelledby="memory-direction">
-          <h2 id="memory-direction" className="mk-m-section-title">Tu dirección en el tiempo</h2>
-          <ul className={styles.timeline}>
-            {history.map((row) => {
-              const isCurrent = currentRevision !== null && row.revision === currentRevision;
-              return (
-                <li key={row.id} className={styles.node}>
-                  {row.statement ? (
-                    <>
-                      <p className={styles.editorialQuote}>{row.statement}</p>
-                      <p className={styles.meta}>
-                        {directionStatusLabel(row.mode ?? null)}
-                        {row.mode ? '. ' : ''}
-                        Guardada el {savedDateLabel(row.createdAt)}.
-                        {isCurrent ? ' Es la vigente.' : ''}
-                      </p>
-                    </>
-                  ) : row.crossPossibility ? (
-                    <>
-                      <p className="mk-plans-body">
-                        Guardaste una posibilidad en el cruce. No es una dirección que hayas escrito.
-                      </p>
-                      <p className={styles.meta}>
-                        Propuesta del cruce: {row.crossPossibility}. {savedDateLabel(row.createdAt)}.
-                      </p>
-                    </>
-                  ) : (
-                    <p className={styles.meta}>Todavía no hay una frase de dirección en esta versión ({savedDateLabel(row.createdAt)}).</p>
-                  )}
-                  {row.desiredChange ? <p className={styles.meta}>Cambio que tenías en mente: {row.desiredChange}</p> : null}
-                </li>
-              );
-            })}
-          </ul>
-          <Link href="/proposito" className={styles.subtleLink}>
-            {draft?.statement ? 'Continuar tu dirección' : 'Ir a tu dirección'}
-          </Link>
-        </section>
-      ) : null}
-
-      {isHistory && !hasLearning && destination.href.startsWith('/semana?planId=') ? (
+      {!hasLearning && destination.href.startsWith('/semana?planId=') ? (
         <section className={styles.section} aria-label="Plan en marcha">
           <p className="mk-m-muted">{destination.note}</p>
           <ButtonLink variant="primary" href={destination.href}>
@@ -890,25 +852,47 @@ export function MemoryScreen() {
         </section>
       ) : null}
 
+          </div>
+          <div
+            id="memoria-panel-evolucion"
+            role="tabpanel"
+            aria-labelledby="memoria-tab-evolucion"
+            className={styles.panel}
+            data-active={isEvolution ? '1' : '0'}
+            aria-hidden={!isEvolution}
+          >
+            {getAccessToken() ? (
+              <MemoryEvolution
+                token={getAccessToken()!}
+                closedWeeks={closedWeeks}
+                plans={data.plans}
+                intelligence={intelligence}
+                weekReviews={weekReviews}
+                hasHistoricalData={hasHistoricalData}
+                journeyStartedLabel={journeyStartedLabel}
+                journeyStartMonday={journeyStartMonday}
+                onOpenHistory={() => selectPerspective('historia')}
+              />
+            ) : null}
+          </div>
+          </div>
+          </div>
+        ) : null}
 
-      {!isGlobalEmpty ? (
-        <nav className={styles.inlineNav} aria-label="Otros destinos">
-          <Link href="/perfil" className={styles.subtleLink}>
-            Ver Perfil Maestro
-          </Link>
-          {!hasDirectionHistory ? (
-            <Link href="/proposito" className={styles.subtleLink}>
-              {draft?.statement ? 'Continuar tu dirección' : 'Ir a tu dirección'}
-            </Link>
-          ) : null}
-          <Link href="/planes" className={styles.subtleLink}>
-            Ver planes
-          </Link>
-          <Link href="/diagnostico/resultado" className={styles.subtleLink}>
-            Qué quedó guardado del cuestionario
-          </Link>
-        </nav>
-      ) : null}
+      <DailyReflectionSheet
+        open={reflectionOpen}
+        day={today}
+        today={today}
+        initial={todayReflection}
+        plans={data.plans
+          .filter((plan) => plan.stage === 'ACTIVE' || plan.stage === 'MAINTENANCE')
+          .map((plan) => ({ id: plan.id, label: plan.title }))}
+        onClose={() => setReflectionOpen(false)}
+        onSaved={() => {
+          setReflectionOpen(false);
+          void refreshReflections();
+        }}
+      />
     </MemberPage>
     </MkMotionProvider>
   );

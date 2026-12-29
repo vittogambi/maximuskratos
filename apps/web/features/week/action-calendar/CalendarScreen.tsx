@@ -1038,7 +1038,7 @@ export function CalendarScreen() {
           tone="warning"
           actions={<ButtonLink variant="ghost" href={`/planes/${pausedPlan.id}`}>Ver el plan en pausa</ButtonLink>}
         >
-          <p>El plan «{pausedPlan.title}» está en pausa. No tiene acciones previstas esta semana.</p>
+          <p>El plan «{pausedPlan.title}» está en pausa. No tiene acciones programadas esta semana.</p>
         </MemberNote>
       ) : null}
       {emptyWeek && !pausedPlan ? (
@@ -1250,7 +1250,7 @@ export function CalendarScreen() {
               </>
             ) : null}
             {displayActions.length === 0 && !emptyWeek && !hasOrganizedWeek ? (
-              <p className="mk-week-empty">No hay acciones previstas para este día.</p>
+              <p className="mk-week-empty">No hay acciones programadas para este día.</p>
             ) : null}
             {displayActions.length > 0 && primaryActionId == null && !weekClosed && !futureDay ? (
               <p className={cal.settledLine}>
@@ -1470,7 +1470,7 @@ export function CalendarScreen() {
               tone="warning"
               actions={<ButtonLink variant="ghost" href={`/planes/${pausedPlan.id}`}>Ver el plan en pausa</ButtonLink>}
             >
-              <p>El plan «{pausedPlan.title}» está en pausa. No tiene acciones previstas esta semana.</p>
+              <p>El plan «{pausedPlan.title}» está en pausa. No tiene acciones programadas esta semana.</p>
             </MemberNote>
           ) : null}
 

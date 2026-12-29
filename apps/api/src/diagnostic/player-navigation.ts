@@ -115,6 +115,31 @@ export function visibleQuestionTrail(
   return trail;
 }
 
+/** Position in the current pass. Intro uses questions already left behind; a question uses its place in the trail. */
+export function passProgressFor(
+  trail: { id: string; moduleSlug?: string }[],
+  input: { questionId?: string | null; moduleSlug?: string | null; throughModule?: boolean },
+): { index: number; count: number } {
+  const count = trail.length;
+  if (count === 0) return { index: 0, count: 0 };
+  if (input.questionId) {
+    const at = trail.findIndex((item) => item.id === input.questionId);
+    return { index: at >= 0 ? at + 1 : 0, count };
+  }
+  if (input.throughModule && input.moduleSlug) {
+    let last = 0;
+    trail.forEach((item, i) => {
+      if (item.moduleSlug === input.moduleSlug) last = i + 1;
+    });
+    return { index: last, count };
+  }
+  if (input.moduleSlug) {
+    const first = trail.findIndex((item) => item.moduleSlug === input.moduleSlug);
+    return { index: first >= 0 ? first : 0, count };
+  }
+  return { index: 0, count };
+}
+
 export function questionNavMeta(
   trail: { id: string; moduleSlug?: string }[],
   questionId: string,

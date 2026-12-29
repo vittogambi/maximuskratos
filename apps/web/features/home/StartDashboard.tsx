@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth/auth-session-provider';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 import { civilDayLabel, dashboardNextStep, type DashboardNext } from '@/lib/dashboard-next';
@@ -37,11 +37,12 @@ import { readFoundationAccess } from '@/lib/foundation-access';
 import { fetchAuthed } from '@/lib/api';
 import { habitualHomeSummary, pendingSessionPhrase, type HabitualHomeSummary } from '@/features/home/habitual-home';
 import { getLife, postLife } from '@/lib/life/life-client';
-import { overlayWeek, weekSessions } from '@/lib/life/life-overlay';
+import { carryInOvernightSessions, overlayWeek, snapshotFromDatedWeek, weekSessions } from '@/lib/life/life-overlay';
 import { commandKey, toInventoryActivity } from '@/lib/life/present';
-import { projectAgenda } from '@/lib/life/agenda';
+import { projectAgenda, withMondayCarryIn } from '@/lib/life/agenda';
 import { LifeHome } from '@/features/home/LifeHome';
 import { formatMinutes } from '@/lib/life/time';
+import { addIsoDays } from '@/lib/life/life-week';
 import type { SnapshotResponse, TemplateResponse } from '@/lib/life/life-types';
 import { lifeSliceEnabled } from '@/lib/life/life-slice-gate';
 import { readWelcomePass, territoryHref } from '@/lib/welcome';
@@ -56,7 +57,7 @@ import { MkIcon } from '@/components/ui/MkIcon';
 import { TerritoryOverview } from '@/features/profile/TerritoryOverview';
 import { ExplorationWidget } from '@/features/profile/ExplorationWidget';
 import { MemberError, MemberLoading, MemberNote } from '@/components/member/MemberState';
-import { memberSectionGeneration, peekHomeSection, writeHomeSection } from '@/lib/member-section-cache';
+import { memberSectionGeneration, peekHomeSection, rememberedMemberAccountId, writeHomeSection } from '@/lib/member-section-cache';
 import { JourneyMatrix } from '@/components/member/JourneyMatrix';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
@@ -190,7 +191,7 @@ function NextStepCard({
             </ButtonLink>
           ) : null}
           <ButtonLink variant="secondary" href="/disenar">Crear un plan</ButtonLink>
-          <ButtonLink variant="secondary" href="/diagnostico?alcance=general">Explorar con preguntas</ButtonLink>
+          <ButtonLink variant="secondary" href="/explorar">Explorar con preguntas</ButtonLink>
           <ButtonLink variant="ghost" href="/ikigai/empezar">Explorar mi IKIGAI</ButtonLink>
           <ButtonLink variant="ghost" href="/proposito">Definir mi dirección</ButtonLink>
         </nav>
@@ -243,28 +244,29 @@ function NextStepCard({
 
 export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean }) {
   const { user } = useAuthSession();
-  const cachedHome = peekHomeSection(user?.id);
-  const [data, setData] = useState<MemberDashboard | null>(cachedHome?.data ?? null);
-  const [retorno, setRetorno] = useState<ReturnReading | null>(cachedHome?.retorno ?? null);
+  const accountId = user?.id ?? rememberedMemberAccountId();
+  const [data, setData] = useState<MemberDashboard | null>(null);
+  const [retorno, setRetorno] = useState<ReturnReading | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [dashboardLoading, setDashboardLoading] = useState(!cachedHome);
-  const [secondaryReady, setSecondaryReady] = useState(Boolean(cachedHome));
-  const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>(cachedHome?.lifeAccess ?? 'skip');
-  const [habit, setHabit] = useState<HabitualHomeSummary | null>(cachedHome?.habit ?? null);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [secondaryReady, setSecondaryReady] = useState(false);
+  const [lifeAccess, setLifeAccess] = useState<'skip' | 'loading' | 'open' | 'confirmed'>('skip');
+  const [habit, setHabit] = useState<HabitualHomeSummary | null>(null);
   const [habitError, setHabitError] = useState(false);
-  const [todayOpen, setTodayOpen] = useState<{ day: string; name: string; minutes: number } | null>(cachedHome?.todayOpen ?? null);
-  const [lifeTemplate, setLifeTemplate] = useState<TemplateResponse | null>(cachedHome?.lifeTemplate ?? null);
-  const [lifeSnapshot, setLifeSnapshot] = useState<SnapshotResponse | null>(cachedHome?.lifeSnapshot ?? null);
+  const [todayOpen, setTodayOpen] = useState<{ day: string; name: string; minutes: number } | null>(null);
+  const [lifeTemplate, setLifeTemplate] = useState<TemplateResponse | null>(null);
+  const [lifeSnapshot, setLifeSnapshot] = useState<SnapshotResponse | null>(null);
+  const [previousLifeWeek, setPreviousLifeWeek] = useState<SnapshotResponse | null>(null);
   const [lifeWeekError, setLifeWeekError] = useState(false);
   const [preparingWeek, setPreparingWeek] = useState(false);
   const openKey = useRef<string | null>(null);
   const [resuming, setResuming] = useState(false);
   const [dismissedContinuityId, setDismissedContinuityId] = useState<string | null>(null);
   const [dismissingContinuity, setDismissingContinuity] = useState(false);
-  const [weekEntry, setWeekEntry] = useState<WeekPlanEntryView['entry'] | null>(cachedHome?.weekEntry ?? null);
-  const [weekPlanView, setWeekPlanView] = useState<WeekPlanWeekView | null>(cachedHome?.weekPlanView ?? null);
-  const [calendar, setCalendar] = useState<CalendarPayload | null>(cachedHome?.calendar ?? null);
-  const [summary, setSummary] = useState<OccasionSummaryPayload | null>(cachedHome?.summary ?? null);
+  const [weekEntry, setWeekEntry] = useState<WeekPlanEntryView['entry'] | null>(null);
+  const [weekPlanView, setWeekPlanView] = useState<WeekPlanWeekView | null>(null);
+  const [calendar, setCalendar] = useState<CalendarPayload | null>(null);
+  const [summary, setSummary] = useState<OccasionSummaryPayload | null>(null);
   const [marking, setMarking] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   const nowMin = useDayClock(calendar?.today, calendar?.timezone);
@@ -280,6 +282,24 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   const markingRef = useRef(false);
   const mutationSeqRef = useRef(0);
   const loadGenRef = useRef(0);
+
+  useLayoutEffect(() => {
+    const cached = peekHomeSection(accountId);
+    if (!cached) return;
+    setData(cached.data);
+    setRetorno(cached.retorno);
+    setWeekEntry(cached.weekEntry);
+    setWeekPlanView(cached.weekPlanView);
+    setCalendar(cached.calendar);
+    setSummary(cached.summary);
+    setLifeAccess(cached.lifeAccess);
+    setHabit(cached.habit);
+    setLifeTemplate(cached.lifeTemplate);
+    setLifeSnapshot(cached.lifeSnapshot);
+    setTodayOpen(cached.todayOpen);
+    setDashboardLoading(false);
+    setSecondaryReady(true);
+  }, [accountId]);
 
   const load = useCallback(() => {
     const reqId = ++loadGenRef.current;
@@ -303,7 +323,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       setHabitError(false);
       return;
     }
-    const cached = peekHomeSection(user?.id);
+    const cached = peekHomeSection(accountId);
     if (!cached) {
       setDashboardLoading(true);
       setSecondaryReady(false);
@@ -359,6 +379,14 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
           const snapshot = (await week.json()) as SnapshotResponse;
           if (!isCurrent()) return;
           setLifeSnapshot(snapshot);
+          const previousMonday = addIsoDays(snapshot.weekStart, -7);
+          const previous = await fetchAuthed(token, `/api/v1/life/week?weekStart=${previousMonday}`);
+          if (!isCurrent()) return;
+          if (previous.ok) {
+            setPreviousLifeWeek(snapshotFromDatedWeek(await previous.json(), snapshot.today));
+          } else {
+            setPreviousLifeWeek(null);
+          }
           if (snapshot.mode !== 'REALIZED') {
             setTodayOpen(null);
             return;
@@ -432,7 +460,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
   }, [lifeEnabled, user?.id]);
 
   useEffect(() => {
-    const cached = peekHomeSection(user?.id);
+    const cached = peekHomeSection(accountId);
     if (!cached) {
       setData(null);
       setRetorno(null);
@@ -441,13 +469,13 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       setSummary(null);
     }
     load();
-  }, [load, user?.id]);
+  }, [load, accountId]);
 
   useEffect(() => {
-    if (!user?.id || !data || dashboardLoading) return;
+    if (!accountId || !data || dashboardLoading) return;
     if (lifeAccess === 'loading') return;
     writeHomeSection({
-      userId: user.id,
+      userId: accountId,
       data,
       retorno,
       weekEntry,
@@ -460,7 +488,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
       lifeSnapshot,
       todayOpen,
     }, memberSectionGeneration());
-  }, [user?.id, data, dashboardLoading, retorno, weekEntry, weekPlanView, calendar, summary, lifeAccess, habit, lifeTemplate, lifeSnapshot, todayOpen]);
+  }, [accountId, data, dashboardLoading, retorno, weekEntry, weekPlanView, calendar, summary, lifeAccess, habit, lifeTemplate, lifeSnapshot, todayOpen]);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -720,8 +748,17 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
     .filter((row) => !row.archivedAt)
     .map(toInventoryActivity)
     .filter((row) => row.incorporation === 'INCORPORATED');
+  const previousSunday = lifeSnapshot ? addIsoDays(lifeSnapshot.weekStart, -1) : null;
   const lifeShown = overlayWeek(lifeActivities, lifeSnapshot);
-  const lifeProjection = lifeTemplate ? projectAgenda(lifeShown) : null;
+  const lifeCarrySessions =
+    previousSunday ? carryInOvernightSessions(lifeActivities, previousLifeWeek, previousSunday) : [];
+  const lifeProjection = lifeTemplate
+    ? withMondayCarryIn(
+        projectAgenda(lifeShown, undefined, { includeCarried: !lifeSnapshot || lifeSnapshot.mode === 'ABSENT' }),
+        lifeShown,
+        lifeCarrySessions,
+      )
+    : null;
   const lifeSessions = weekSessions(lifeActivities, lifeSnapshot);
   const lifeOpen = lifeSessions.find((row) => row.iso === lifeTemplate?.today && !row.start && row.status !== 'CANCELLED');
   const lifeNext = lifeOpen
@@ -1047,9 +1084,6 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             </nav>
           </section> : null}
 
-          <div className={styles.arrivalFoot}>
-            <ButtonLink variant="ghost" href="/bienvenida?repaso=1">Conoce Maximus Kratos</ButtonLink>
-          </div>
         </div>
       </div>
     );
@@ -1097,7 +1131,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
             ) : isQuietActiveDay && !mergeQuietIntoPulse && next ? (
               <section className={styles.heroCard} aria-label="Hoy">
                 <p className={styles.eyebrow}>Hoy</p>
-                <h2 className={styles.heroTitle}>Hoy no tienes acciones previstas</h2>
+                <h2 className={styles.heroTitle}>Hoy no tienes acciones programadas</h2>
                 <p className={styles.heroBody}>
                   {occasions.upcoming[0]
                     ? `La siguiente es el ${civilDayLabel(occasions.upcoming[0].day)}: ${occasions.upcoming[0].title}`
@@ -1149,7 +1183,7 @@ export function StartDashboard({ lifeEnabled = false }: { lifeEnabled?: boolean 
                     ? {
                         summary: occasions.upcoming[0]
                           ? `Sin acciones hoy. Próxima el ${civilDayLabel(occasions.upcoming[0].day)}: ${occasions.upcoming[0].title}`
-                          : 'Sin acciones previstas hoy.',
+                          : 'Sin acciones programadas hoy.',
                         primaryHref: occasions.upcoming[0] ? `/semana?dia=${occasions.upcoming[0].day}` : '/semana',
                         primaryLabel: 'Ver semana',
                         secondaryHref: next.secondaryHref ?? null,

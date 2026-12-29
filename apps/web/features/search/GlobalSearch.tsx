@@ -4,19 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { Button } from '@/components/ui/Button';
-import { getAccessToken } from '@/lib/auth/auth-storage';
-import { readFoundationAccess } from '@/lib/foundation-access';
-import { fetchPlansList } from '@/lib/plans-cache';
-import { useAuthSession } from '@/features/auth/auth-session-provider';
 import {
-  HELP_TOPICS,
   filterCommands,
   groupCommands,
   resolveCommandHref,
   type SearchCommand,
-  type SearchContext,
 } from './command-registry';
+import { HelpPanel } from './HelpPanel';
+import { useSearchContext } from './use-search-context';
 import styles from './GlobalSearch.module.css';
 
 export const OPEN_SEARCH_EVENT = 'mk-open-search';
@@ -27,12 +22,11 @@ export function openGlobalSearch() {
 
 export function GlobalSearch() {
   const router = useRouter();
-  const { user } = useAuthSession();
+  const { ctx, loadContext, ready } = useSearchContext();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [helpId, setHelpId] = useState<string | null>(null);
-  const [ctx, setCtx] = useState<SearchContext>({ foundationAllowed: false, draftPlanHref: null });
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
@@ -42,18 +36,6 @@ export function GlobalSearch() {
     setActive(0);
     setHelpId(null);
   }, []);
-
-  const loadContext = useCallback(async () => {
-    const token = getAccessToken();
-    const access = await readFoundationAccess(token);
-    let draftPlanHref: string | null = null;
-    if (access.allowed && token) {
-      const plans = await fetchPlansList(token, { userId: user?.id ?? null }).catch(() => []);
-      const draft = plans.find((plan) => (plan.stage ?? plan.status) === 'PREPARING' || plan.status === 'DRAFT');
-      if (draft) draftPlanHref = `/disenar/${draft.id}`;
-    }
-    setCtx({ foundationAllowed: access.allowed, draftPlanHref });
-  }, [user?.id]);
 
   useEffect(() => {
     function onOpen() {
@@ -75,7 +57,7 @@ export function GlobalSearch() {
   }, [loadContext]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || helpId) return;
     const id = window.requestAnimationFrame(() => inputRef.current?.focus());
     return () => window.cancelAnimationFrame(id);
   }, [open, helpId]);
@@ -99,8 +81,6 @@ export function GlobalSearch() {
     router.push(href);
   }
 
-  const help = helpId ? HELP_TOPICS[helpId] : null;
-
   return (
     <BottomSheet
       open={open}
@@ -110,18 +90,23 @@ export function GlobalSearch() {
           triggerRef.current?.focus();
         }
       }}
-      title={help ? help.title : 'Buscar'}
-      description={help ? undefined : 'Acciones, secciones y ayuda. No incluye notas privadas.'}
-      size="full"
+      title={helpId ? 'Ayuda' : 'Buscar'}
+      description={helpId ? undefined : 'Acciones, secciones y ayuda. No incluye notas privadas.'}
+      size={helpId ? 'default' : 'full'}
+      layout={helpId ? 'help' : 'default'}
+      contentInset={helpId ? 'panel' : 'default'}
       finalFocus={triggerRef}
+      onBack={helpId ? () => setHelpId(null) : undefined}
     >
-      {help ? (
-        <div className={styles.helpBody}>
-          <p>{help.body}</p>
-          <Button variant="secondary" onClick={() => setHelpId(null)}>
-            Volver a la búsqueda
-          </Button>
-        </div>
+      {helpId ? (
+        ready ? (
+          <HelpPanel
+            key={helpId}
+            ctx={{ ...ctx, surface: 'home', weekNeedsPrepare: ctx.weekNeedsPrepare }}
+            initialTopicId={helpId}
+            onNavigate={close}
+          />
+        ) : null
       ) : (
         <div className={styles.panel}>
           <label className={styles.searchLabel}>

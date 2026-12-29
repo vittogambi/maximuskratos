@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Revisar organización', robots: { in
 
 export default function SemanaOrganizacionPage() {
   return (
-    <Suspense fallback={<p className="mk-m-muted">Cargando…</p>}>
+    <Suspense fallback={<p className="mk-m-muted" aria-busy="true" data-route-loading="1">Cargando…</p>}>
       <OrganizationReviewScreen />
     </Suspense>
   );

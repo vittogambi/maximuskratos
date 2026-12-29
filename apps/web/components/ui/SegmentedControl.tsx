@@ -17,13 +17,15 @@ type Props = {
   options: SegmentOption[];
   name?: string;
   className?: string;
+  /** Visually hide the label; it remains the accessible name. */
+  hideLabel?: boolean;
 };
 
 /** Two to four short, exclusive options. The track width stays fixed when the selection changes. */
-export function SegmentedControl({ label, value, onChange, options, name, className }: Props) {
+export function SegmentedControl({ label, value, onChange, options, name, className, hideLabel = false }: Props) {
   return (
     <div className={cn(styles.wrap, className)}>
-      <span className={styles.label} id={name ? `${name}-label` : undefined}>{label}</span>
+      <span className={hideLabel ? 'mk-mx-sr-only' : styles.label} id={name ? `${name}-label` : undefined}>{label}</span>
       <div
         className={styles.track}
         role="radiogroup"

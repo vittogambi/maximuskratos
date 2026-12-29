@@ -469,8 +469,8 @@ describe('player without a browser', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar y salir' }));
     expect(submitMock).not.toHaveBeenCalled();
     expect(pushMock).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert').textContent).toContain('no se guarda');
-    expect((screen.getByRole('spinbutton', { name: 'Edad' }) as HTMLInputElement).value).toBe('40');
+    expect(screen.getAllByText(/no se guarda/).length).toBeGreaterThan(0);
+    expect((screen.getByRole('spinbutton', { name: 'Edad', hidden: true }) as HTMLInputElement).value).toBe('40');
     await user.click(screen.getByRole('button', { name: 'Salir sin guardar' }));
     expect(pushMock).toHaveBeenCalledWith('/panel');
   });

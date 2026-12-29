@@ -1,6 +1,233 @@
-.body {
+.shell {
+  display: grid;
+  gap: 0;
+}
+
+.shellSelect,
+.shellConfirm {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.shellConfirm {
+  animation: captureConfirmIn 180ms ease;
+}
+
+@keyframes captureConfirmIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.selectionPane,
+.confirmPane {
   display: grid;
   gap: 14px;
+}
+
+.searchField {
+  position: relative;
+  display: block;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 14px 12px 42px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  border-radius: var(--radius-control, 12px);
+  background: var(--mk-canvas, #101113);
+  color: var(--color-text);
+  font-size: 16px;
+  font-family: inherit;
+}
+
+.searchInput:focus-visible {
+  outline: none;
+  border-color: var(--color-focus, #e8cc98);
+  box-shadow: 0 0 0 3px rgba(217, 184, 123, 0.16);
+}
+
+.suggestionGroups {
+  display: grid;
+  gap: 16px;
+}
+
+.group {
+  display: grid;
+  gap: 6px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.groupList {
+  display: grid;
+  gap: 4px;
+}
+
+.suggestionRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
+}
+
+.suggestionRow:active {
+  transform: scale(0.99);
+}
+
+.suggestionIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: var(--color-text-secondary);
+}
+
+.suggestionCopy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.suggestionCopy strong {
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestionCopy span {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emptyHint {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.selectionCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  background: color-mix(in srgb, var(--mk-surface, #17191c) 88%, transparent);
+}
+
+.selectionCardMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.selectionCardIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+.selectionCardCopy {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.selectionCardCopy strong {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.selectionCardCopy span {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.changeBtn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--mk-gold, #d9b87b);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.timeContext {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+}
+
+.planCriterion {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.planCriterion span {
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .field {
@@ -9,7 +236,7 @@
 }
 
 .fieldLabel {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--color-text);
 }
@@ -29,113 +256,17 @@
   min-height: 44px;
 }
 
+.textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {
   outline: none;
   border-color: var(--color-focus, #e8cc98);
   box-shadow: 0 0 0 3px rgba(217, 184, 123, 0.16);
-}
-
-.compactTwoCol {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@media (min-width: 480px) {
-  .compactTwoCol {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.chipRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
-  background: var(--mk-surface, #17191c);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease,
-    color 140ms ease,
-    transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
-}
-
-.chip:active {
-  transform: scale(0.97);
-}
-
-.chipActive {
-  border-color: var(--mk-gold, #d9b87b);
-  background: rgba(217, 184, 123, 0.14);
-  color: var(--color-text);
-}
-
-.chipPlan {
-  border-color: rgba(128, 197, 165, 0.25);
-}
-
-.chipPlanActive {
-  border-color: var(--color-success, #80c5a5);
-  background: rgba(128, 197, 165, 0.16);
-  color: var(--color-text);
-}
-
-.selectedPlanBox {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: var(--radius-control, 12px);
-  border: 1px solid rgba(128, 197, 165, 0.3);
-  background: rgba(128, 197, 165, 0.08);
-}
-
-.selectedPlanHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.selectedPlanHead strong {
-  font-size: 0.95rem;
-  color: var(--color-text);
-}
-
-.clearSelectionBtn {
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: transparent;
-  color: var(--mk-gold, #d9b87b);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.planCriterion,
-.planSub {
-  margin: 0;
-  font-size: 0.83rem;
-  line-height: 1.4;
-  color: var(--color-text-secondary);
 }
 
 .occurrenceList {
@@ -166,7 +297,7 @@
 
 .occurrenceBtnActive {
   border-color: var(--mk-gold, #d9b87b);
-  background: rgba(217, 184, 123, 0.14);
+  background: rgba(217, 184, 123, 0.12);
 }
 
 .statusRow {
@@ -187,14 +318,13 @@
   background: var(--mk-surface, #17191c);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
   transition:
     border-color 140ms ease,
     background-color 140ms ease,
-    color 140ms ease,
     transform var(--mk-dur-press, 100ms) var(--mk-ease-out);
 }
 
@@ -204,45 +334,80 @@
 
 .statusBtnDone {
   border-color: var(--color-success, #80c5a5);
-  background: rgba(128, 197, 165, 0.16);
+  background: rgba(128, 197, 165, 0.14);
   color: var(--color-success, #80c5a5);
 }
 
 .statusBtnPartial {
   border-color: var(--mk-gold, #d9b87b);
-  background: rgba(217, 184, 123, 0.16);
+  background: rgba(217, 184, 123, 0.14);
   color: var(--mk-gold, #d9b87b);
 }
 
 .statusBtnSkipped {
-  border-color: rgba(184, 186, 192, 0.45);
-  background: rgba(184, 186, 192, 0.12);
-  color: var(--color-text);
+  border-color: color-mix(in srgb, var(--color-text) 24%, transparent);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
-.detailsToggle {
-  min-height: 44px;
-  padding: 0;
+.detailsAccordion {
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: color-mix(in srgb, var(--mk-surface, #17191c) 70%, transparent);
+  overflow: hidden;
+}
+
+.detailsAccordionTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
   border: 0;
   background: transparent;
-  color: var(--mk-gold, #d9b87b);
+  color: var(--color-text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.detailsChevron {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  transition: transform 180ms ease;
+}
+
+.detailsChevronOpen {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  transform: rotate(180deg);
+  transition: transform 180ms ease;
+}
+
+.detailsAccordionPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 180ms ease;
+}
+
+.detailsAccordionPanelOpen {
+  grid-template-rows: 1fr;
+}
+
+.detailsAccordionInner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .detailsBlock {
   display: grid;
   gap: 12px;
-}
-
-.helper {
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--color-text-secondary);
+  padding: 12px 14px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .error {
@@ -252,25 +417,33 @@
 }
 
 .footer {
-  display: grid;
-  gap: 8px;
   width: 100%;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .chip:hover {
-    border-color: color-mix(in srgb, var(--mk-gold, #d9b87b) 42%, transparent);
+  .suggestionRow:hover {
+    background: color-mix(in srgb, var(--color-text) 5%, transparent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip,
-  .statusBtn {
+  .shellSelect,
+  .shellConfirm,
+  .suggestionRow,
+  .statusBtn,
+  .detailsAccordionPanel,
+  .detailsChevron,
+  .detailsChevronOpen {
+    animation: none;
     transition: none;
   }
 
-  .chip:active,
+  .suggestionRow:active,
   .statusBtn:active {
     transform: none;
+  }
+
+  .detailsChevronOpen {
+    transform: rotate(180deg);
   }
 }

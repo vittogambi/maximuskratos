@@ -7,11 +7,12 @@ import { resolvePostAuthPath } from '@/lib/foundation-access';
 import { getAccessToken } from '@/lib/auth/auth-storage';
 
 /** Redirect authenticated users away from login/register (and similar guest-only routes). */
-export function useRequireGuest(options?: { enabled?: boolean }) {
+export function useRequireGuest(options?: { enabled?: boolean; ignoreNext?: boolean }) {
   const enabled = options?.enabled ?? true;
+  const ignoreNext = options?.ignoreNext ?? false;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get('next');
+  const next = ignoreNext ? null : searchParams.get('next');
   const { status, user } = useAuthSession();
 
   useEffect(() => {

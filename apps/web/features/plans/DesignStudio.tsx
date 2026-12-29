@@ -35,7 +35,7 @@ import styles from './DesignStudio.module.css';
 function provenanceEyebrow(handoff: DirectionExploreHandoff): string {
   switch (handoff.sourceKind) {
     case 'PURPOSE':
-      return 'Desde tu hoja de propósito';
+      return 'Desde tu elaboración de propósito';
     case 'IKIGAI':
       return 'Desde tu síntesis de IKIGAI';
     case 'REFLECTION':
@@ -197,7 +197,7 @@ function TerritoryPicker({
 
   return (
     <form
-      className="mk-ds-card mk-ds-start"
+      className={styles.entry}
       onSubmit={(event) => {
         event.preventDefault();
         if (!territory || allTerritoriesOccupied) {
@@ -214,8 +214,8 @@ function TerritoryPicker({
       }}
     >
       {drafts.length > 0 ? (
-        <section className="mk-ds-entry-block" aria-labelledby="mk-ds-drafts">
-          <h2 id="mk-ds-drafts" className="mk-ds-section-title">
+        <section className={styles.block} aria-labelledby="mk-ds-drafts">
+          <h2 id="mk-ds-drafts" className={styles.quietTitle}>
             {draftsTitle}
           </h2>
           <ul className={styles.draftList}>
@@ -233,35 +233,36 @@ function TerritoryPicker({
       ) : null}
 
       {blockedTerritory ? (
-        <p className="mk-ds-entry-note" role="status">
+        <p className={styles.note} role="status">
           {`Ya tienes un borrador en ${territoryLabel(blockedTerritory)}. Puedes continuarlo arriba, eliminarlo o elegir otro ámbito.`}
         </p>
       ) : null}
 
-      <div className="mk-ds-entry-block">
+      <div className={styles.block}>
         {drafts.length > 0 && !allTerritoriesOccupied ? (
           <>
-            <h2 id="mk-ds-new-plan" className="mk-ds-section-title">
+            <h2 id="mk-ds-new-plan" className={styles.quietTitle}>
               Crea otro plan
             </h2>
-            <p id="mk-ds-territory-hint" className="mk-ds-entry-lead">
+            <p id="mk-ds-territory-hint" className={styles.question}>
               ¿Qué ámbito quieres desarrollar?
             </p>
           </>
         ) : null}
         {drafts.length > 0 && allTerritoriesOccupied ? (
-          <p className="mk-ds-entry-lead" role="status">
+          <p className={styles.note} role="status">
             Ya tienes un borrador en cada ámbito disponible.
           </p>
         ) : null}
         {!drafts.length ? (
-          <h2 id="mk-ds-territory-only" className="mk-ds-section-title">
+          <h2 id="mk-ds-territory-only" className={styles.question}>
             ¿Qué ámbito quieres desarrollar?
           </h2>
         ) : null}
         {!allTerritoriesOccupied ? (
           <ChoiceGroup
             name="ambito"
+            className={styles.territoryGroup}
             aria-label="Ámbito del plan"
             aria-labelledby={
               drafts.length ? 'mk-ds-new-plan mk-ds-territory-hint' : 'mk-ds-territory-only'
@@ -278,9 +279,14 @@ function TerritoryPicker({
                 <ChoiceOption
                   key={row[0]}
                   value={row[0]}
+                  className={styles.territoryOption}
                   icon={
-                    <span style={{ color: identity.color, display: 'inline-flex' }} aria-hidden="true">
-                      <MkIcon concept={identity.concept} size={18} />
+                    <span
+                      className={styles.territoryIcon}
+                      style={{ color: identity.color, background: identity.bg }}
+                      aria-hidden="true"
+                    >
+                      <MkIcon concept={identity.concept} size={20} />
                     </span>
                   }
                   title={row[1]}
@@ -291,13 +297,13 @@ function TerritoryPicker({
           </ChoiceGroup>
         ) : null}
         {!allTerritoriesOccupied ? (
-          <p className="mk-ds-help mk-ds-entry-note">No necesitas completar tu exploración para empezar a diseñar un plan.</p>
+          <p className={styles.caption}>No necesitas completar tu exploración para empezar a diseñar un plan.</p>
         ) : null}
       </div>
 
-      {error ? <p className="mk-ds-error" role="alert">{error}</p> : null}
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {!allTerritoriesOccupied ? (
-        <div className="mk-ds-foot mk-ds-foot--inline">
+        <div className={styles.foot}>
           <Button variant="primary" size="lg" block type="submit" disabled={!territory} aria-describedby={territory ? undefined : 'mk-ds-pick-hint'}>
             Continuar
           </Button>
@@ -546,9 +552,9 @@ export function DesignStudio({ planId, territory: territoryFromRoute }: { planId
   }
 
   return (
-    <div className={`mk-ds mk-ds--focus mk-ds--native${onPicker ? ' mk-ds--entry' : ''}`}>
+    <div className={`mk-ds mk-ds--focus mk-ds--native${onPicker ? ` mk-ds--entry ${styles.entryPage}` : ''}`}>
       {onPicker ? (
-        <header className="mk-ds-head mk-ds-head--entry">
+        <header className={`mk-ds-head mk-ds-head--entry ${styles.entryHead}`}>
           <h1>Diseña tu plan</h1>
         </header>
       ) : (

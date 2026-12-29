@@ -20,7 +20,7 @@ export function FoundationMemberGate() {
       if (cancelled) return;
       if (access.status === 'off' || access.allowed) return;
       if (access.status === 'unauthenticated') {
-        router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
+        router.replace('/login');
         return;
       }
       if (access.status === 'mismatch' || access.status === 'error') {

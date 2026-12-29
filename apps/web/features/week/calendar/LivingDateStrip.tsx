@@ -1,40 +1,22 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { DayActivitySummaryDto } from '@/lib/calendar-summary-api';
+import { categoryColor } from '@/components/time/calendar-colors';
 import {
   formatMonthYearUpper,
   monthGridBoundsFor,
   shiftMonthIso,
   weekBoundsFor,
 } from '@/lib/calendar-summary-api';
-import { MK_EASE_OUT } from '@/components/motion/tokens';
+import { monthStartIso } from './scrollable-month';
+import { useScrollableMonthRail } from './useScrollableMonthRail';
+import { CalendarMarkersLegend } from '@/features/week/calendar/CalendarMarkersLegend';
 import { addIsoDays, longCivilDay } from '@/lib/life/life-week';
 import styles from './LivingDateStrip.module.css';
 
 const WEEKDAYS_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
-
-function dotColorClass(category: string): string {
-  switch (category) {
-    case 'sport':
-    case 'salud_fisica':
-      return styles.dotGreen;
-    case 'sleep':
-    case 'mentalidad':
-      return styles.dotViolet;
-    case 'finanzas':
-    case 'plan':
-    case 'food':
-      return styles.dotGold;
-    case 'social':
-    case 'relaciones':
-      return styles.dotRose;
-    default:
-      return styles.dotBlue;
-  }
-}
 
 function buildDayAriaLabel(iso: string, todayIso: string, summary?: DayActivitySummaryDto): string {
   const base = longCivilDay(iso);
@@ -42,7 +24,7 @@ function buildDayAriaLabel(iso: string, todayIso: string, summary?: DayActivityS
   if (!summary) return `${base}, ${rel}`;
   const parts: string[] = [base, rel];
   if (summary.plannedCount > 0) {
-    parts.push(summary.plannedCount === 1 ? '1 actividad prevista' : `${summary.plannedCount} actividades previstas`);
+    parts.push(summary.plannedCount === 1 ? '1 actividad programada' : `${summary.plannedCount} actividades programadas`);
   }
   if (summary.canRecord) {
     if (summary.completedCount > 0) parts.push(`${summary.completedCount} realizadas`);
@@ -73,6 +55,8 @@ export type LivingDateStripProps = {
   showLegend?: boolean;
   /** Hides the repeated month label and tightens the day cells. */
   density?: 'regular' | 'compact';
+  /** Vertical scroll between months when viewMode is month. */
+  scrollableMonth?: boolean;
 };
 
 export function LivingDateStrip({
@@ -89,10 +73,9 @@ export function LivingDateStrip({
   onViewModeChange,
   showLegend = true,
   density = 'regular',
+  scrollableMonth = false,
 }: LivingDateStripProps) {
   const [internalView, setInternalView] = useState<'week' | 'month'>('week');
-  const [legendExpanded, setLegendExpanded] = useState(false);
-  const reduced = useReducedMotion();
   const viewMode = controlledView ?? internalView;
   const setViewMode = useCallback(
     (next: 'week' | 'month') => {
@@ -112,16 +95,38 @@ export function LivingDateStrip({
     });
   }, [selectedDate]);
 
-  const monthGrid = useMemo(() => monthGridBoundsFor(selectedDate), [selectedDate]);
+  const [viewMonthIso, setViewMonthIso] = useState(() => monthStartIso(selectedDate));
+  const scrollableMonthActive = scrollableMonth && viewMode === 'month';
 
-  const visibleCells = viewMode === 'month' ? monthGrid.days : weekDays;
+  const onVisibleMonth = useCallback((monthIso: string) => {
+    setViewMonthIso((current) => (current === monthIso ? current : monthIso));
+  }, []);
+
+  const { scrollRef, months, registerPanel, focusMonth } = useScrollableMonthRail(
+    scrollableMonthActive,
+    selectedDate,
+    onVisibleMonth,
+  );
+
+  useEffect(() => {
+    if (viewMode === 'month') setViewMonthIso(monthStartIso(selectedDate));
+  }, [viewMode, selectedDate]);
+
+  const monthGrid = useMemo(() => monthGridBoundsFor(selectedDate), [selectedDate]);
+  const labelMonthIso = scrollableMonthActive ? viewMonthIso : selectedDate;
+
+  const visibleCells = viewMode === 'month' && !scrollableMonthActive ? monthGrid.days : weekDays;
 
   const shiftPeriod = (dir: -1 | 1) => {
+    if (viewMode === 'month' && scrollableMonthActive) {
+      focusMonth(shiftMonthIso(viewMonthIso, dir));
+      return;
+    }
     if (viewMode === 'month') {
       onSelectDate(shiftMonthIso(selectedDate, dir));
-    } else {
-      onSelectDate(addIsoDays(selectedDate, dir * 7));
+      return;
     }
+    onSelectDate(addIsoDays(selectedDate, dir * 7));
   };
 
   const handleCellKeyDown = (event: KeyboardEvent<HTMLButtonElement>, iso: string) => {
@@ -139,11 +144,80 @@ export function LivingDateStrip({
     });
   };
 
+  const renderDayCell = (cell: { iso: string; inMonth: boolean; dayNum: number }, idx: number) => {
+    const isSelected = cell.iso === selectedDate;
+    const isToday = cell.iso === todayIso;
+    const isFuture = cell.iso > todayIso;
+    const summary = summaries[cell.iso];
+    const allCats = summary ? summary.plannedCategories : [];
+    const plannedDots = allCats.slice(0, 3);
+    const extraCats = Math.max(0, allCats.length - 3);
+    const hasExecution =
+      Boolean(summary && summary.canRecord) &&
+      (summary!.completedCount > 0 ||
+        summary!.partialCount > 0 ||
+        summary!.skippedCount > 0 ||
+        summary!.notApplicableCount > 0 ||
+        summary!.unrecordedCount > 0 ||
+        summary!.reflectionCount > 0);
+
+    return (
+      <button
+        key={cell.iso}
+        ref={(el) => {
+          if (el) cellRefs.current.set(cell.iso, el);
+          else cellRefs.current.delete(cell.iso);
+        }}
+        type="button"
+        className={`${styles.day} ${isSelected ? styles.daySelected : ''} ${isToday ? styles.dayToday : ''} ${!cell.inMonth ? styles.dayOut : ''}`}
+        aria-pressed={isSelected}
+        aria-current={isToday ? 'date' : undefined}
+        aria-label={buildDayAriaLabel(cell.iso, todayIso, summary)}
+        onClick={() => onSelectDate(cell.iso)}
+        onKeyDown={(e) => handleCellKeyDown(e, cell.iso)}
+      >
+        {isSelected ? <span className={styles.selectedBg} aria-hidden="true" /> : null}
+
+        {viewMode === 'week' ? <span className={styles.dow}>{WEEKDAYS_SHORT[idx]}</span> : null}
+
+        <strong className={styles.num}>{cell.dayNum}</strong>
+
+        <span className={styles.dots} aria-hidden="true">
+          {plannedDots.map((cat, dIdx) => (
+            <i key={`${cat}-${dIdx}`} className={styles.dot} style={{ background: categoryColor(cat) }} />
+          ))}
+          {extraCats > 0 ? <span className={styles.dotExtra}>{`+${extraCats}`}</span> : null}
+        </span>
+
+        <span className={styles.status} aria-hidden="true">
+          {!isFuture && hasExecution && summary ? (
+            <>
+              {summary.completedCount > 0 ? <span className={styles.markDone}>✓</span> : null}
+              {summary.partialCount > 0 ? <span className={styles.markPartial}>◐</span> : null}
+              {summary.skippedCount > 0 ? <span className={styles.markSkipped}>−</span> : null}
+              {summary.notApplicableCount > 0 && summary.completedCount === 0 && summary.partialCount === 0 ? (
+                <span className={styles.markNa}>⊘</span>
+              ) : null}
+              {summary.unrecordedCount > 0 ? <span className={styles.markPending}>◌</span> : null}
+              {summary.reflectionCount > 0 &&
+              summary.completedCount === 0 &&
+              summary.partialCount === 0 &&
+              summary.skippedCount === 0 &&
+              summary.unrecordedCount === 0 ? (
+                <span className={styles.markReflect}>✦</span>
+              ) : null}
+            </>
+          ) : null}
+        </span>
+      </button>
+    );
+  };
+
   return (
     <div className={`${styles.wrap} ${density === 'compact' ? styles.compact : ''}`} aria-label="Calendario de días">
       <div className={styles.bar}>
         {density === 'compact' ? null : (() => {
-          const full = formatMonthYearUpper(selectedDate);
+          const full = formatMonthYearUpper(labelMonthIso);
           const parts = full.split(' ');
           const abbr = parts.length >= 2 ? `${parts[0]!.slice(0, 3)} ${parts[parts.length - 1]}` : full;
           return (
@@ -192,7 +266,7 @@ export function LivingDateStrip({
         </div>
       </div>
 
-      {viewMode === 'month' ? (
+      {viewMode === 'month' && !scrollableMonthActive ? (
         <div className={styles.weekLabels} aria-hidden="true">
           {WEEKDAYS_SHORT.map((d) => (
             <span key={d}>{d}</span>
@@ -200,91 +274,40 @@ export function LivingDateStrip({
         </div>
       ) : null}
 
+      {scrollableMonthActive ? (
+        <div ref={scrollRef} className={styles.monthScroll} role="region" aria-label="Meses del calendario" tabIndex={0}>
+          {months.map((monthIso) => {
+            const panel = monthGridBoundsFor(monthIso);
+            return (
+              <section
+                key={monthIso}
+                ref={(node) => registerPanel(monthIso, node)}
+                className={styles.monthPanel}
+                data-month-anchor={monthIso}
+                aria-label={formatMonthYearUpper(monthIso)}
+              >
+                <p className={styles.monthPanelLabel}>{formatMonthYearUpper(monthIso)}</p>
+                <div className={styles.weekLabels} aria-hidden="true">
+                  {WEEKDAYS_SHORT.map((d) => (
+                    <span key={`${monthIso}-${d}`}>{d}</span>
+                  ))}
+                </div>
+                <div className={`${styles.grid} ${styles.gridMonth}`} role="group" aria-label={`Días de ${formatMonthYearUpper(monthIso)}`}>
+                  {panel.days.map((cell, idx) => renderDayCell(cell, idx))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
       <div
         className={`${styles.grid} ${viewMode === 'month' ? styles.gridMonth : ''}`}
         role="group"
         aria-label={viewMode === 'month' ? 'Días del mes' : 'Días de la semana'}
       >
-        {visibleCells.map((cell, idx) => {
-          const isSelected = cell.iso === selectedDate;
-          const isToday = cell.iso === todayIso;
-          const isFuture = cell.iso > todayIso;
-          const summary = summaries[cell.iso];
-          const allCats = summary ? summary.plannedCategories : [];
-          const plannedDots = allCats.slice(0, 3);
-          const extraCats = Math.max(0, allCats.length - 3);
-          const hasExecution =
-            Boolean(summary && summary.canRecord) &&
-            (summary!.completedCount > 0 ||
-              summary!.partialCount > 0 ||
-              summary!.skippedCount > 0 ||
-              summary!.notApplicableCount > 0 ||
-              summary!.unrecordedCount > 0 ||
-              summary!.reflectionCount > 0);
-
-          return (
-            <button
-              key={cell.iso}
-              ref={(el) => {
-                if (el) cellRefs.current.set(cell.iso, el);
-                else cellRefs.current.delete(cell.iso);
-              }}
-              type="button"
-              className={`${styles.day} ${isSelected ? styles.daySelected : ''} ${isToday ? styles.dayToday : ''} ${!cell.inMonth ? styles.dayOut : ''}`}
-              aria-pressed={isSelected}
-              aria-current={isToday ? 'date' : undefined}
-              aria-label={buildDayAriaLabel(cell.iso, todayIso, summary)}
-              onClick={() => onSelectDate(cell.iso)}
-              onKeyDown={(e) => handleCellKeyDown(e, cell.iso)}
-            >
-              {isSelected ? (
-                <motion.span
-                  layoutId={`${layoutContext}-selected-pill`}
-                  className={styles.selectedBg}
-                  transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: MK_EASE_OUT }}
-                  aria-hidden="true"
-                />
-              ) : null}
-
-              {viewMode === 'week' ? (
-                <span className={styles.dow}>{WEEKDAYS_SHORT[idx]}</span>
-              ) : null}
-
-              <strong className={styles.num}>{cell.dayNum}</strong>
-
-              {/* Channel 1: Planning markers (discrete dots, max 3 + overflow +N; never for unquantified without days) */}
-              <span className={styles.dots} aria-hidden="true">
-                {plannedDots.map((cat, dIdx) => (
-                  <i key={`${cat}-${dIdx}`} className={`${styles.dot} ${dotColorClass(cat)}`} />
-                ))}
-                {extraCats > 0 ? <span className={styles.dotExtra}>{`+${extraCats}`}</span> : null}
-              </span>
-
-              {/* Channel 2: Execution state markers (STRICTLY hidden on future dates) */}
-              <span className={styles.status} aria-hidden="true">
-                {!isFuture && hasExecution && summary ? (
-                  <>
-                    {summary.completedCount > 0 ? <span className={styles.markDone}>✓</span> : null}
-                    {summary.partialCount > 0 ? <span className={styles.markPartial}>◐</span> : null}
-                    {summary.skippedCount > 0 ? <span className={styles.markNeutral}>−</span> : null}
-                    {summary.notApplicableCount > 0 && summary.completedCount === 0 && summary.partialCount === 0 ? (
-                      <span className={styles.markNeutral}>⊘</span>
-                    ) : null}
-                    {summary.unrecordedCount > 0 ? <span className={styles.markPending}>◌</span> : null}
-                    {summary.reflectionCount > 0 &&
-                    summary.completedCount === 0 &&
-                    summary.partialCount === 0 &&
-                    summary.skippedCount === 0 &&
-                    summary.unrecordedCount === 0 ? (
-                      <span className={styles.markReflect}>✦</span>
-                    ) : null}
-                  </>
-                ) : null}
-              </span>
-            </button>
-          );
-        })}
+        {visibleCells.map((cell, idx) => renderDayCell(cell, idx))}
       </div>
+      )}
 
       {loading ? (
         <p className={styles.loadingNote} role="status">
@@ -303,58 +326,7 @@ export function LivingDateStrip({
         </div>
       ) : null}
 
-      {showLegend ? (
-        <div className={styles.legendWrap}>
-          <div className={styles.legend}>
-            <span aria-hidden="true">
-              <b className={styles.legendDot}>●</b> Previstas
-            </span>
-            <span aria-hidden="true">
-              <b className={styles.markDone}>✓</b> Realizada
-            </span>
-            <span aria-hidden="true">
-              <b className={styles.markPartial}>◐</b> Parcial
-            </span>
-            <span aria-hidden="true">
-              <b className={styles.markPending}>◌</b> Sin registro
-            </span>
-            <button
-              type="button"
-              className={styles.legendToggle}
-              aria-expanded={legendExpanded}
-              onClick={() => setLegendExpanded((v) => !v)}
-            >
-              {legendExpanded ? 'Menos' : 'Más'}
-            </button>
-          </div>
-          <AnimatePresence initial={false}>
-            {legendExpanded ? (
-              <motion.div
-                key="legend-full"
-                className={styles.legendExtra}
-                initial={reduced ? { opacity: 1 } : { opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                transition={{ duration: reduced ? 0.01 : 0.18, ease: MK_EASE_OUT }}
-              >
-                <span>
-                  <b className={styles.markNeutral}>−</b> No realizada
-                </span>
-                <span>
-                  <b className={styles.markNeutral}>⊘</b> No correspondía
-                </span>
-                <span>
-                  <b className={styles.markReflect}>✦</b> Reflexión
-                </span>
-                <span>
-                  <b className={styles.markDone}>✓</b>
-                  <b className={styles.markPartial}>◐</b> Mixto
-                </span>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-        </div>
-      ) : null}
+      {showLegend ? <CalendarMarkersLegend showTypes={false} /> : null}
     </div>
   );
 }

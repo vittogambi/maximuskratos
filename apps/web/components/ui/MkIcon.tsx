@@ -10,13 +10,11 @@ import {
   CalendarDays,
   Clock,
   Compass,
-  Fingerprint,
   Footprints,
   HeartHandshake,
   HeartPulse,
   History,
   House,
-  LayoutGrid,
   Lightbulb,
   ListChecks,
   ListTodo,
@@ -47,8 +45,8 @@ import { LucideHelm } from '@/components/icons/lucide/helm';
 import { LucideIkigai } from '@/components/icons/lucide/ikigai';
 import { LucideLaurelWreath } from '@/components/icons/lucide/laurel-wreath';
 import { LucideMuscles } from '@/components/icons/lucide/muscles';
+import { LucideRubik } from '@/components/icons/lucide/rubik';
 import { LucideShadow } from '@/components/icons/lucide/shadow';
-import { LucideSword } from '@/components/icons/lucide/sword';
 
 /**
  * Niveles iconográficos de Maximus Kratos:
@@ -202,11 +200,11 @@ export const MK_ICON_REGISTRY: Record<MkIconConcept, MkIconEntry> = {
     source: 'components/icons/lucide/laurel-wreath.tsx',
   },
   'purpose.identity': {
-    Icon: LucideSword,
+    Icon: LucideRubik,
     isOriginalMk: true,
     level: 1,
     label: 'Identidad',
-    source: 'components/icons/lucide/sword.tsx',
+    source: 'components/icons/lucide/rubik.tsx',
   },
   'purpose.difficulties': {
     Icon: LucideShadow,
@@ -272,9 +270,9 @@ export const MK_ICON_REGISTRY: Record<MkIconConcept, MkIconEntry> = {
 
   // Destinos principales compartidos entre escritorio y móvil
   'nav.inicio': { Icon: House, level: 2, label: 'Inicio' },
-  'nav.planes': { Icon: LayoutGrid, level: 2, label: 'Planes' },
+  'nav.planes': { Icon: Route, level: 2, label: 'Planes' },
   'nav.mi_vida': { Icon: Compass, level: 2, label: 'Mi vida' },
-  'nav.recorrido': { Icon: Fingerprint, level: 2, label: 'Mi recorrido' },
+  'nav.recorrido': { Icon: History, level: 2, label: 'Mi recorrido' },
   'nav.cuenta': { Icon: UserCheck, level: 2, label: 'Cuenta' },
 
   // Nivel 3 — Iconografía específica de planes y enfoques
@@ -336,8 +334,8 @@ export const TERRITORY_IDENTITY: Record<TerritoryKey, TerritoryIdentity> = {
     code: 'SALUD_FISICA',
     label: 'Salud física',
     concept: 'territory.salud_fisica',
-    color: 'var(--color-success)',
-    bg: 'rgba(128, 197, 165, 0.14)',
+    color: 'var(--mk-health)',
+    bg: 'rgba(61, 154, 136, 0.14)',
   },
 };
 
@@ -365,23 +363,30 @@ export function territoryIconConcept(territory: string | null | undefined): MkIc
 export function purposeComponentIconConcept(key: string): MkIconConcept {
   switch (key) {
     case 'heritage':
+    case 'origen':
       return 'purpose.heritage';
     case 'vision':
       return 'purpose.vision';
     case 'values':
+    case 'valores':
       return 'purpose.values';
     case 'standards':
+    case 'estandares':
       return 'purpose.standards';
     case 'identity':
+    case 'identidad':
       return 'purpose.identity';
     case 'difficulties':
+    case 'dificultades':
       return 'purpose.difficulties';
     case 'personality':
+    case 'personalidad':
       return 'purpose.personality';
     case 'ikigai':
       return 'purpose.ikigai';
     case 'seal':
     case 'footprint':
+    case 'huella':
       return 'purpose.footprint';
     default:
       return 'tool.proposito';

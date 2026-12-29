@@ -1,0 +1,122 @@
+.body {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.block {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--color-text, #f3f0ea);
+}
+
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice,
+.choiceOn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  background: var(--mk-surface, #17191c);
+  color: var(--color-text, #f3f0ea);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choiceOn {
+  border-color: color-mix(in srgb, var(--mk-gold, #d9b87b) 52%, transparent);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 16%, transparent);
+}
+
+.choice:focus-visible,
+.choiceOn:focus-visible {
+  outline: 2px solid var(--color-focus, #e8cc98);
+  outline-offset: 2px;
+}
+
+.footer {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.total strong {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text, #f3f0ea);
+}
+
+.alert,
+.conflict,
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.alert {
+  color: var(--color-error, #e87979);
+}
+
+.conflict {
+  display: grid;
+  gap: 8px;
+  color: var(--color-text, #f3f0ea);
+}
+
+.conflict p {
+  margin: 0;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.note {
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.more {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  border: none;
+}
+
+.moreSummary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--color-text-secondary, #b8bac0);
+  list-style: none;
+}
+
+.moreSummary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover {
+    background: var(--mk-elevated, #1d2024);
+  }
+}

@@ -1,0 +1,120 @@
+.wrap {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.badge svg {
+  flex-shrink: 0;
+}
+
+.badgeDone {
+  background: color-mix(in srgb, var(--color-success, #80c5a5) 16%, transparent);
+  color: var(--color-success, #80c5a5);
+}
+
+.badgePartial {
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 16%, transparent);
+  color: var(--mk-gold, #d9b87b);
+}
+
+.badgeSkipped,
+.badgeNeutral {
+  background: var(--mk-elevated, #1d2024);
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.recordGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.markSkipWide {
+  grid-column: 1 / -1;
+}
+
+.recordGrid > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.markDone,
+.markDoneOn {
+  color: var(--color-success, #80c5a5);
+}
+
+.markPartial,
+.markPartialOn {
+  color: var(--mk-gold, #d9b87b);
+}
+
+.markSkip,
+.markSkipOn {
+  color: var(--mk-status-skipped, #d46565);
+}
+
+.markDoneOn {
+  background: color-mix(in srgb, var(--color-success, #80c5a5) 16%, var(--mk-elevated, #1d2024));
+  box-shadow: 0 0 0 1px var(--color-success, #80c5a5);
+}
+
+.markPartialOn {
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 16%, var(--mk-elevated, #1d2024));
+  box-shadow: 0 0 0 1px var(--mk-gold, #d9b87b);
+}
+
+.markSkipOn {
+  background: color-mix(in srgb, var(--mk-status-skipped, #d46565) 16%, var(--mk-elevated, #1d2024));
+  box-shadow: 0 0 0 1px var(--mk-status-skipped, #d46565);
+}
+
+.futureNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #b8bac0);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-error, #e87979);
+}
+
+.warning {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control, 12px);
+  background: var(--color-warning-bg, rgba(217, 184, 123, 0.14));
+  color: var(--color-text, #f3f0ea);
+}
+
+.warning svg {
+  margin-top: 1px;
+  color: var(--color-warning, #d9b87b);
+}
+
+.warning p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}

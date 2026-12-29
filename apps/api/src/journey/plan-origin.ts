@@ -259,7 +259,7 @@ export async function presentPlanOrigin(
     });
     sourceAccessible = Boolean(latest);
     sourceStillCurrent = Boolean(latest && (!plan.originVersionId || latest.id === plan.originVersionId));
-    href = sourceAccessible ? '/proposito/hoja' : null;
+    href = null;
   } else if (kind === 'IKIGAI_SESSION') {
     const session = await prisma.ikigaiSession.findFirst({
       where: { id: plan.originSourceId, userId },

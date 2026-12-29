@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Tu semana', robots: { index: false, 
 
 export default function SemanaRevisionPage() {
   return (
-    <Suspense fallback={<div className="mk-week-wrap"><p className="mk-mx-next__body">Cargando la revisión…</p></div>}>
+    <Suspense fallback={<div className="mk-week-wrap" aria-busy="true" data-route-loading="1"><p className="mk-mx-next__body">Cargando la revisión…</p></div>}>
       <WeekReviewScreen />
     </Suspense>
   );

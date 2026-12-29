@@ -38,7 +38,7 @@ export function MultiChoiceOptions({ options, selected, maxSelections, onToggle 
             aria-selected={isSelected}
             disabled={isDisabled}
             onClick={() => onToggle(opt.id)}
-            className={styles.option}
+            className={`dk-choice-option ${styles.option}`}
             variants={reduced ? undefined : optionListItem}
           >
             <span className={styles.mark} aria-hidden="true">

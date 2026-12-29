@@ -80,7 +80,7 @@ function ScheduleFields({
         <TextField label="Minutos cada vez" inputMode="numeric" value={String(value.minutes)} onChange={(event) => onChange({ ...value, minutes: numberOf(event.target.value, 0) })} />
       </div>
       {row?.kind === 'ONCE' && row.onceWeekStart && value.kind === 'ONCE' && value.weekStart !== row.onceWeekStart ? (
-        <p className={styles.muted}>Estaba prevista para la {weekLabel(row.onceWeekStart)}. Los registros de esa semana no cambiarán.</p>
+        <p className={styles.muted}>Estaba programada para la {weekLabel(row.onceWeekStart)}. Los registros de esa semana no cambiarán.</p>
       ) : null}
     </>
   );

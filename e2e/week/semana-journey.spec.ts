@@ -174,8 +174,6 @@ test('foundation confirm opens Semana and a date edit stays out of the routine',
 
   await page.getByRole('tab', { name: 'Día', exact: true }).click();
   await shot(page, 'm-390-dia');
-  await page.getByRole('tab', { name: 'Agenda', exact: true }).click();
-  await shot(page, 'm-390-agenda');
   await page.getByRole('tab', { name: 'Semana', exact: true }).click();
 
   await page.getByRole('button', { name: /Mostrar/ }).click();

@@ -20,12 +20,14 @@ describe('progreso total', () => {
     expect(presentProgress(pct)).toEqual({ width, text, amount });
   });
 
-  it('deja la salida fuera del indicador y muestra la pregunta local aparte', () => {
+  it('deja la salida fuera del indicador y mide el recorrido, no el módulo', () => {
     render(
       <ProgressRail
         pct={0.42}
         questionIndex={2}
         questionTotal={5}
+        passIndex={8}
+        passTotal={17}
         moduleTitle="Mentalidad e identidad"
         contextLabel="Auditoría inicial"
         exitLabel="Guardar y salir"
@@ -33,18 +35,56 @@ describe('progreso total', () => {
       />,
     );
     const bar = screen.getByRole('progressbar');
-    expect(bar.getAttribute('aria-label')).toBe('Pregunta 2 de 5. Progreso total: 0,4 %');
-    expect(bar.getAttribute('aria-valuenow')).toBe('20');
+    expect(bar.getAttribute('aria-label')).toBe('Avance del recorrido: 8 de 17');
+    expect(bar.getAttribute('aria-valuenow')).toBe(String((8 / 17) * 100));
     expect(bar.contains(screen.getByRole('button', { name: 'Guardar y salir' }))).toBe(false);
     expect(screen.getByText('Pregunta 2 de 5')).toBeTruthy();
-    expect(screen.getByText('Exploración total: 0,4 %')).toBeTruthy();
+    expect(screen.queryByText('Exploración total: 0,4 %')).toBeNull();
+  });
+
+  it('en la intro conserva el mismo denominador del recorrido', () => {
+    render(
+      <ProgressRail
+        pct={12}
+        moduleOrder={4}
+        moduleTotal={6}
+        passIndex={8}
+        passTotal={17}
+        moduleTitle="Familia"
+        contextLabel="Relaciones"
+        aside="Módulo 4 de 6"
+      />,
+    );
+    const bar = screen.getByRole('progressbar');
+    expect(bar.getAttribute('aria-label')).toBe('Avance del recorrido: 8 de 17');
+    expect(bar.getAttribute('aria-valuenow')).toBe(String((8 / 17) * 100));
+    expect(screen.getByText('Módulo 4 de 6')).toBeTruthy();
+  });
+
+  it('en la última pregunta del módulo la barra no finge el cierre del recorrido', () => {
+    render(
+      <ProgressRail
+        pct={12}
+        questionIndex={3}
+        questionTotal={3}
+        passIndex={10}
+        passTotal={17}
+        moduleTitle="Familia"
+        contextLabel="Relaciones"
+      />,
+    );
+    const bar = screen.getByRole('progressbar');
+    expect(bar.getAttribute('aria-label')).toBe('Avance del recorrido: 10 de 17');
+    expect(bar.getAttribute('aria-valuenow')).toBe(String((10 / 17) * 100));
+    expect(screen.getByText('Pregunta 3 de 3')).toBeTruthy();
   });
 
   it('no llama auditoría a una radiografía ni al perfil', () => {
     expect(questionnaireStageLabel('e-aud-s3')).toBe('Auditoría inicial');
     expect(questionnaireStageLabel('f-rad-002-s1')).toBe('Radiografía');
-    expect(questionnaireStageLabel('e-per-ikigai')).toBe('Perfil');
-    expect(questionnaireStageLabel(null)).toBe('Cuestionario inicial');
+    expect(questionnaireStageLabel('e-per-ikigai')).toBe('Exploración personal');
+    expect(questionnaireStageLabel(null, { personalDepth: true })).toBe('Exploración personal');
+    expect(questionnaireStageLabel(null)).toBe('Cuestionario');
   });
 });
 

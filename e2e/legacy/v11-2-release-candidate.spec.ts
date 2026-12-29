@@ -334,8 +334,7 @@ test.describe('MK V11.2 — Release Candidate Suite (RC01–RC06)', () => {
     await page.getByRole('button', { name: /Vista:/i }).click();
     await page.getByRole('button', { name: 'Cuadrícula', exact: true }).click();
     await expect(page.getByText('Trabajo habitual').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('Más marcadores')).toBeVisible();
-    await page.getByText('Más marcadores').click();
+    await expect(page.getByLabel('Leyenda de marcadores del calendario')).toBeVisible();
     await expect(page.getByText('No correspondía')).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'rc03-calendar-desktop-1440.png') });
 

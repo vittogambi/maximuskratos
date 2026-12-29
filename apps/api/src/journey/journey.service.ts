@@ -1778,7 +1778,7 @@ export class JourneyService {
       };
       const weekEnd = this.addDays(week, 6);
       if (!isOccasionRegistrationDay(legacy, schedules, week, weekEnd, input.day)) {
-        throw new ConflictException({ message: 'Esta acción no estaba prevista para ese día.', code: 'NOT_AN_OCCASION' });
+        throw new ConflictException({ message: 'Esta acción no estaba programada para ese día.', code: 'NOT_AN_OCCASION' });
       }
       const resolved = resolveSchedule(legacy, schedules, input.day);
       if (!prior && duplicateFixedDayRecord(resolved.kind, occurrenceKey, await this.prisma.actionRecord.findMany({
@@ -1801,7 +1801,7 @@ export class JourneyService {
       const treatAsUpdate = Boolean(prior && prior.day === input.day && prior.occurrenceKey === occurrenceKey);
       if (flexOccasionCapReached(legacy, schedules, week, weekEnd, input.day, weekRecords.length, treatAsUpdate)) {
         throw new ConflictException({
-          message: 'Ya completaste todos los registros previstos para esta semana.',
+          message: 'Ya completaste todos los registros programados para esta semana.',
           code: 'FLEX_WEEK_CAP',
         });
       }

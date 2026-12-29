@@ -36,7 +36,7 @@ export function DiagnosticIkigaiMap({
   const [step, setStep] = useState(0);
   const scale = ZOOM[step] ?? 1;
   return (
-    <div className={step === 0 ? 'dk-ik-map' : 'dk-ik-map is-zoomed'}>
+    <div className={step === 0 ? styles.map : `${styles.map} ${styles.zoomed}`}>
       <div className={styles.zoom}>
         <Button variant="secondary" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>
           Alejar
@@ -45,8 +45,8 @@ export function DiagnosticIkigaiMap({
           Acercar
         </Button>
       </div>
-      <div className="dk-ik-map__view">
-        <div className="dk-ik-map__stage" style={{ width: `${scale * 100}%` }}>
+      <div className={styles.view}>
+        <div className={styles.stage} style={{ width: `${scale * 100}%` }}>
           <IkigaiCircles
             definition={MAP_DEFINITION}
             counts={counts}

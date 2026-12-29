@@ -1,7 +1,8 @@
 .fold {
-  border-radius: var(--radius-control, 12px);
+  border-radius: var(--radius-panel, 16px);
   background: var(--mk-surface, #17191c);
   border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  box-shadow: var(--mk-elev-1);
   overflow: hidden;
 }
 
@@ -53,9 +54,10 @@
 
 .value {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--color-text, #f3f0ea);
+  font-family: var(--font-editorial, "Noto Serif", serif);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mk-editorial-ink, var(--color-text));
 }
 
 .muted {

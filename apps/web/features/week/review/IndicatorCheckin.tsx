@@ -412,7 +412,7 @@ export function IndicatorCheckin({
         {actions.length ? (
           <details className={styles.fold}>
             <summary className={styles.balanceLink}>{actionCount === 1 ? 'Ver la acción' : 'Ver las acciones'}</summary>
-            <ul className={styles.happened} aria-label="Lo previsto esta semana">
+            <ul className={styles.happened} aria-label="Lo programado esta semana">
               {actions.map((row) => (
                 <li key={row.id} className={row.needsDecision ? styles.pending : undefined}>
                   <strong>{row.title}</strong>

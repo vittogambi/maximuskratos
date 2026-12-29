@@ -73,6 +73,95 @@ function countFromOccurrences(activity: Activity, rows: OccurrenceView[]): Sched
  * without changing the template activities. Weekly hours stay on the routine
  * because they are not sessions. An absent week keeps the routine as a preview.
  */
+export function snapshotFromDatedWeek(
+  week: {
+    mode: 'REALIZED' | 'VIRTUAL' | 'FORECAST' | 'ABSENT';
+    weekStart: string;
+    activities: Array<{
+      id: string;
+      archivedAt?: string | null;
+      policy?: SnapshotResponse['activities'][number]['policy'];
+      policies?: SnapshotResponse['activities'][number]['policy'][];
+      occurrences?: SnapshotResponse['activities'][number]['occurrences'];
+      items?: Array<{
+        ref: string;
+        lineOrdinal: number;
+        habitualKey: string;
+        plannedDay: string | null;
+        plannedStart: string | null;
+        plannedEnd: string | null;
+        spansNextDay: boolean;
+        nominalMinutes: number;
+      }>;
+      figures?: SnapshotResponse['activities'][number]['figures'];
+    }>;
+  },
+  today: string,
+): SnapshotResponse {
+  return {
+    today,
+    weekStart: week.weekStart,
+    mode: week.mode === 'ABSENT' ? 'VIRTUAL' : week.mode,
+    activities: week.activities.map((activity) => {
+      const policy = activity.policy ?? activity.policies?.find((row) => row?.effectiveTo === null) ?? null;
+      const virtual = (activity.items ?? []).map((item) => ({
+        id: null,
+        persisted: false,
+        ref: item.ref,
+        slot: item.lineOrdinal,
+        habitualKey: item.habitualKey,
+        lineOrdinal: item.lineOrdinal,
+        plannedDay: item.plannedDay,
+        plannedStart: item.plannedStart,
+        plannedEnd: item.plannedEnd,
+        spansNextDay: item.spansNextDay,
+        origin: 'PROJECTED',
+        status: 'EXPECTED',
+        revision: 0,
+        nominalMinutes: item.nominalMinutes,
+        shield: null,
+      }));
+      const occs = activity.occurrences ?? virtual;
+      return {
+        id: activity.id,
+        catalogKey: null,
+        archivedAt: activity.archivedAt ?? null,
+        policyRevision: 0,
+        policy,
+        occurrences: occs.filter((row) => row.status !== 'CANCELLED'),
+        allOccurrences: occs,
+        figures: activity.figures ?? { reservedMinutes: 0, estimatedMinutes: 0, totalMinutes: 0 },
+      };
+    }),
+  };
+}
+
+export function snapshotWithCarryIn(
+  snapshot: SnapshotResponse,
+  previous: SnapshotResponse | null,
+  sundayIso: string,
+): SnapshotResponse {
+  if (!previous) return snapshot;
+  return {
+    ...snapshot,
+    activities: snapshot.activities.map((activity) => {
+      const extra = (previous.activities.find((row) => row.id === activity.id)?.occurrences ?? []).filter(
+        (row) =>
+          row.status !== 'CANCELLED' &&
+          row.plannedDay === sundayIso &&
+          row.spansNextDay &&
+          Boolean(row.plannedStart && row.plannedEnd),
+      );
+      if (extra.length === 0) return activity;
+      return {
+        ...activity,
+        occurrences: [...activity.occurrences, ...extra],
+        allOccurrences: [...activity.allOccurrences, ...extra],
+      };
+    }),
+  };
+}
+
 export function overlayWeek(activities: Activity[], snapshot: SnapshotResponse | null): Activity[] {
   if (!snapshot || snapshot.mode === 'ABSENT') return activities;
   const byId = new Map(snapshot.activities.map((row) => [row.id, row]));
@@ -157,6 +246,40 @@ export function weekSessions(activities: Activity[], snapshot: SnapshotResponse 
         start: row.plannedStart,
         end: row.plannedEnd,
         spansNextDay: row.spansNextDay,
+        revision: row.revision,
+        shield: row.shield,
+        status: row.status,
+      });
+    }
+  }
+  return sessions;
+}
+
+export function carryInOvernightSessions(
+  activities: Activity[],
+  previous: SnapshotResponse | null,
+  sundayIso: string,
+): WeekSession[] {
+  if (!previous) return [];
+  const names = new Map(activities.map((row) => [row.id, row]));
+  const sessions: WeekSession[] = [];
+  for (const activity of previous.activities) {
+    const known = names.get(activity.id);
+    for (const row of liveOccurrences(activity.occurrences)) {
+      if (row.plannedDay !== sundayIso || !row.spansNextDay || !row.plannedStart || !row.plannedEnd) continue;
+      const id = row.id ?? row.ref ?? null;
+      if (!id) continue;
+      sessions.push({
+        id,
+        activityId: activity.id,
+        name: known?.name ?? activity.policy?.title ?? 'Actividad',
+        type: known?.type ?? ((activity.policy?.typeKey as ActivityType | undefined) ?? 'other'),
+        minutes: row.nominalMinutes && row.nominalMinutes > 0 ? row.nominalMinutes : 60,
+        day: 7,
+        iso: row.plannedDay,
+        start: row.plannedStart,
+        end: row.plannedEnd,
+        spansNextDay: true,
         revision: row.revision,
         shield: row.shield,
         status: row.status,

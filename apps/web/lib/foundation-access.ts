@@ -96,13 +96,6 @@ export async function readFoundationAccess(
   return result;
 }
 
-function isExplicitWelcome(path: string | null): boolean {
-  if (!path) return false;
-  const [pathname, search] = path.split('?');
-  if (pathname !== '/bienvenida' && !pathname?.startsWith('/bienvenida/')) return false;
-  return Boolean(search && /(^|&)repaso=1(&|$)/.test(search));
-}
-
 export async function resolvePostAuthPath(
   user: Pick<MeResponse, 'role' | 'onboardingStep' | 'access'> & {
     id?: string;
@@ -118,7 +111,6 @@ export async function resolvePostAuthPath(
   if (access.status === 'off' || access.status === 'error' || access.status === 'mismatch') return base;
   if (access.allowed) {
     const explicit = safeNextPath(next);
-    if (isExplicitWelcome(explicit)) return explicit as string;
     if (explicit && explicit !== '/bienvenida' && !explicit.startsWith('/bienvenida')) return explicit;
     if (explicit === '/fundacion' || explicit?.startsWith('/fundacion/')) return '/panel';
     return '/panel';

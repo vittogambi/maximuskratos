@@ -109,10 +109,8 @@ test('V12.1 superficies de fundación y semana', async ({ page }) => {
   await expect(page.getByText('Trabajo').first()).toBeVisible({ timeout: 15_000 });
   const afterY = await calendarTop(page);
   await page.screenshot({ path: path.join(SHOT_DIR, '07-semana-dia-390.png'), fullPage: false });
-  await page.getByRole('tab', { name: 'Agenda', exact: true }).click();
-  await page.screenshot({ path: path.join(SHOT_DIR, '08-semana-agenda-390.png'), fullPage: false });
   await page.getByRole('tab', { name: 'Semana', exact: true }).click();
-  await expect(page.getByTestId('mobile-week-map')).toBeVisible();
+  await expect(page.getByTestId('week-time-grid')).toBeVisible();
   await page.screenshot({ path: path.join(SHOT_DIR, '09-semana-mapa-390.png'), fullPage: false });
 
   await page.setViewportSize({ width: 320, height: 700 });

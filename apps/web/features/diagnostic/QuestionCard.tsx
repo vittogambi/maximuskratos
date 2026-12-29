@@ -40,9 +40,8 @@ type Props = {
   onChange: (next: SelectionState) => void;
   /** While a save is in flight the draft stays visible and cannot change. */
   locked?: boolean;
-  moduleTitle?: string | null;
-  questionIndex?: number | null;
-  questionTotal?: number | null;
+  /** Personal-depth pass: editorial type, not the operational questionnaire voice. */
+  depth?: boolean;
   ikigaiMap?: { focus: IkigaiFieldKey; counts: ActivityCounts; reached: IkigaiFieldKey[]; ideas: string[] } | null;
 };
 
@@ -139,31 +138,31 @@ export function ShadowResult({
   const current = currentAmbit ? AMBIT_ALIAS[shadowName(currentAmbit)] ?? shadowName(currentAmbit) : '';
 
   return (
-    <section className="dk-shadow-result" aria-label="Resultado">
+    <section className={styles.result} aria-label="Resultado">
       {overall && overallReading ? (
-        <div className="dk-shadow-overall">
-          <p className="dk-shadow-overall__kicker">Diagnóstico sombra</p>
+        <div className={styles.overall}>
+          <p className={styles.overallKicker}>Diagnóstico sombra</p>
           <h3>{overallReading.status}</h3>
           {overallReading.note ? <p>{overallReading.note}</p> : null}
         </div>
       ) : null}
-      <p className="dk-shadow-result__title">Resultado</p>
-      <div className="dk-shadow-board">
+      <p className={styles.resultTitle}>Resultado</p>
+      <div className={styles.board}>
         {family && familyShape && familyReading ? (
-          <div className="dk-shadow-row dk-shadow-row--lead">
-            <p className="dk-shadow-name">{familyShape.quote || `${familyShape.mark}. ${familyShape.title}`}</p>
-            <p className={familyReading.empty ? 'dk-shadow-status dk-shadow-status--empty' : 'dk-shadow-status'}>{familyReading.status}</p>
-            {showNotes && familyReading.note ? <p className="dk-shadow-note">{familyReading.note}</p> : null}
+          <div className={`${styles.row} ${styles.leadRow}`}>
+            <p className={styles.name}>{familyShape.quote || `${familyShape.mark}. ${familyShape.title}`}</p>
+            <p className={familyReading.empty ? `${styles.status} ${styles.empty}` : styles.status}>{familyReading.status}</p>
+            {showNotes && familyReading.note ? <p className={styles.noteText}>{familyReading.note}</p> : null}
           </div>
         ) : null}
         {ambits.map((row) => {
           const reading = shadowReading(row.detail);
           const open = showNotes || (current !== '' && shadowName(row.label) === current);
           return (
-            <div key={row.label} className="dk-shadow-row">
-              <p className="dk-shadow-name">{row.label}</p>
-              <p className={reading.empty ? 'dk-shadow-status dk-shadow-status--empty' : 'dk-shadow-status'}>{reading.status}</p>
-              {open && reading.note ? <p className="dk-shadow-note">{reading.note}</p> : null}
+            <div key={row.label} className={styles.row}>
+              <p className={styles.name}>{row.label}</p>
+              <p className={reading.empty ? `${styles.status} ${styles.empty}` : styles.status}>{reading.status}</p>
+              {open && reading.note ? <p className={styles.noteText}>{reading.note}</p> : null}
             </div>
           );
         })}
@@ -174,13 +173,13 @@ export function ShadowResult({
 
 export function FactorResult({ lines }: { lines: { label: string; detail: string }[] }) {
   return (
-    <section className="dk-shadow-result" aria-label="Resultado general">
-      <p className="dk-shadow-result__title">Resultado general</p>
-      <div className="dk-shadow-board">
+    <section className={styles.result} aria-label="Resultado general">
+      <p className={styles.resultTitle}>Resultado general</p>
+      <div className={styles.board}>
         {lines.map((row) => (
-          <div key={row.label} className="dk-shadow-row dk-shadow-row--stack">
-            <p className="dk-shadow-name">{row.label}</p>
-            <p className={row.detail === 'Sin desarrollo' ? 'dk-shadow-note dk-shadow-status--empty' : 'dk-shadow-note'}>{row.detail}</p>
+          <div key={row.label} className={styles.row}>
+            <p className={styles.name}>{row.label}</p>
+            <p className={row.detail === 'Sin desarrollo' ? `${styles.noteText} ${styles.empty}` : styles.noteText}>{row.detail}</p>
           </div>
         ))}
       </div>
@@ -193,9 +192,7 @@ export function QuestionCard({
   selection,
   onChange,
   locked = false,
-  moduleTitle,
-  questionIndex,
-  questionTotal,
+  depth = false,
   ikigaiMap,
 }: Props) {
   const reduced = useReducedMotion();
@@ -225,47 +222,40 @@ export function QuestionCard({
     selection.selectedOrder != null &&
     selection.selectedOrder <= question.reasonThreshold;
 
-  const showLocalCount = questionIndex != null && questionTotal != null && questionTotal > 0;
-  const scaleChoice = selection.type === 'scale' && selection.selectedOrder != null ? selection.selectedOrder : null;
   const spacedAnswers = question.type !== 'SCALE_1_5'
     && question.capture?.kind !== 'archetype'
     && !(question.sourceRef && MEASURE_PICKERS[question.sourceRef]);
 
   return (
-    <div className={`dk-question${question.sourceRef && MEASURE_PICKERS[question.sourceRef] ? ' dk-question--measure' : ''}${question.capture?.kind === 'archetype' ? ' dk-question--archetype' : ''}${ikigaiMap ? ' ik-explore' : ''}`}>
+    <div className={styles.question} data-depth={depth ? 'true' : undefined}>
       {ikigaiMap ? (
         <DiagnosticIkigaiMap focus={ikigaiMap.focus} counts={ikigaiMap.counts} reached={ikigaiMap.reached} />
       ) : null}
-      <div className={ikigaiMap ? 'ik-create' : 'dk-read'}>
-      {moduleTitle ? (
-        <div className="dk-read__meta">
-          <p className="dk-read__module">{moduleTitle}</p>
-        </div>
-      ) : null}
-      <div className="dk-question__lead">
+      <div>
+      <div className={styles.lead}>
         {ikigaiMap ? (
-          <p className="ik-create__lens">
+          <p className={styles.lens}>
             {COVERAGE_LABELS[ikigaiMap.focus]}
             <span>{slot ? `${slot.index} de ${slot.total}` : ''}</span>
           </p>
         ) : null}
         {shadow ? (
           <>
-            <p className="dk-question-context">{shadow.family}</p>
-            <p className="dk-question-ambit">{shadow.ambit}</p>
+            <p className={styles.context}>{shadow.family}</p>
+            <p className={styles.ambit}>{shadow.ambit}</p>
           </>
-        ) : sectionHeading ? <p className="dk-question-context">{sectionHeading}</p> : null}
-        <h2 id="dk-question-title" tabIndex={-1} className={ikigaiMap ? 'ik-question font-body' : 'dk-question-text'}>{stem}</h2>
-        {memberHint ? <p className="dk-question-context">{memberHint}</p> : null}
+        ) : sectionHeading ? <p className={styles.context}>{sectionHeading}</p> : null}
+        <h2 id="dk-question-title" tabIndex={-1} className={`dk-question-text ${styles.title}`}>{stem}</h2>
+        {memberHint ? <p className={styles.context}>{memberHint}</p> : null}
         {slot ? (
-          <p className="dk-question-context">
+          <p className={styles.context}>
             {slot.index === 1
               ? 'Al menos una, hasta 5.'
               : 'Otra, si tienes, hasta 5. Si no, elige No puedo responder ahora.'}
           </p>
         ) : null}
         {guide && guide.help.length > 0 ? (
-          <details className={ikigaiMap ? 'ik-help' : 'dk-ik-help'}>
+          <details className={styles.help}>
             <summary>Ver ayuda</summary>
             {guide.helpLead ? <p>{guide.helpLead}</p> : null}
             <ul>
@@ -274,9 +264,9 @@ export function QuestionCard({
           </details>
         ) : null}
         {guide && guide.examples.length > 0 ? (
-          <details className={ikigaiMap ? 'ik-help' : 'dk-ik-help'}>
+          <details className={styles.help}>
             <summary>Ver ejemplos</summary>
-            <ul className="dk-ik-examples">
+            <ul>
               {guide.examples.map((item) => <li key={item}>{item}</li>)}
             </ul>
           </details>
@@ -285,7 +275,7 @@ export function QuestionCard({
           question.maxSelections != null &&
           selection.type === 'multi' && (
             <p
-              className="dk-multi-counter"
+              className={styles.multiCount}
               aria-label={`${selection.selected.length} de ${question.maxSelections} seleccionadas`}
             >
               {selection.selected.length} de {question.maxSelections}
@@ -294,7 +284,7 @@ export function QuestionCard({
       </div>
 
       <fieldset
-        className={cn('dk-question__answers', spacedAnswers && styles.answers)}
+        className={cn(styles.answers, spacedAnswers && styles.answers)}
         disabled={locked}
       >
         {question.type === 'SINGLE_CHOICE' && selection.type === 'single' && isArchetypeChoice(question.options) && (
@@ -450,8 +440,8 @@ export function QuestionCard({
               onChange={(value) => emit({ type: 'text', value })}
             />
             {ikigaiMap && ikigaiMap.ideas.length > 0 ? (
-              <div className="ik-create__own">
-                {ikigaiMap.ideas.map((idea) => <p key={idea} className="ik-text">{idea}</p>)}
+              <div className={styles.ideas}>
+                {ikigaiMap.ideas.map((idea) => <p key={idea} className={styles.idea}>{idea}</p>)}
               </div>
             ) : null}
           </>
@@ -474,7 +464,7 @@ export function QuestionCard({
 
         {question.type === 'FREE_TEXT' && selection.type === 'text' && !question.capture && (
           <motion.div
-            className="dk-free-text"
+            className={optionStyles.freeText}
             variants={reduced ? undefined : optionListItem}
             initial={reduced ? false : 'hidden'}
             animate={reduced ? undefined : 'show'}
@@ -486,9 +476,8 @@ export function QuestionCard({
           </motion.div>
         )}
 
-        {scaleChoice != null ? <p className="dk-read__choice">Tu respuesta: {scaleChoice}</p> : null}
         {!isSelectionValid(question, selection) ? (
-          <p id="dk-continue-hint" className="dk-continue-hint">{continueHint(question)}</p>
+          <p id="dk-continue-hint" className={styles.hint}>{continueHint(question)}</p>
         ) : null}
       </fieldset>
       </div>
@@ -1033,7 +1022,7 @@ function ActivityField({
           onSelect={(next) => write({ ambit, option: next, answer })}
         />
       ) : (
-        <p className="dk-question-context">Elige un ámbito para ver las ideas.</p>
+        <p className={styles.context}>Elige un ámbito para ver las ideas.</p>
       )}
       {review ? <p role="status">Revisa el desarrollo de idea. Tu respuesta específica sigue escrita.</p> : null}
       <TextAreaField

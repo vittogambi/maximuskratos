@@ -98,6 +98,13 @@ export function formatCivilDayShort(civilDay: string): string {
   return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dt);
 }
 
+export function formatCivilDayLong(civilDay: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(civilDay);
+  if (!m) return civilDay;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
+  return new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dt);
+}
+
 function isCompletedIkigai(status: string): boolean {
   return status === 'COMPLETED' || status === 'FOLLOW_UP';
 }
@@ -178,6 +185,9 @@ export function buildMemoryTimeline(input: {
     if (!civilDay) return;
     const isFoundation = snap.source === 'FOUNDATION_CONFIRMED';
     const versionNum = idx + 1;
+    const names = (snap.payload?.activities ?? [])
+      .filter((row) => row.incorporation === 'INCORPORATED' && row.title?.trim())
+      .map((row) => row.title.trim());
     events.push({
       key: `snap:${snap.id}`,
       kind: 'ROUTINE_SNAPSHOT',
@@ -186,11 +196,11 @@ export function buildMemoryTimeline(input: {
       timestamp: snap.capturedAt,
       badge: isFoundation ? 'Punto de partida' : `Versión ${versionNum} de rutina`,
       badgeTone: isFoundation ? 'gold' : 'muted',
-      title: isFoundation ? 'Reconociste tu rutina habitual' : 'Actualizaste tu rutina habitual',
-      excerpt: null,
-      meta: `${snap.activityCount} ${snap.activityCount === 1 ? 'actividad reconocida' : 'actividades reconocidas'}`,
-      href: canCompareRoutine ? '/memoria?vista=evolucion' : '/semana?vista=habitual',
-      hrefLabel: canCompareRoutine ? 'Comparar versiones' : 'Consultar rutina',
+      title: isFoundation ? 'Tu primera rutina' : 'Actualizaste tu rutina habitual',
+      excerpt: names.length > 0 ? names.join(', ') : null,
+      meta: `${snap.activityCount} ${snap.activityCount === 1 ? 'actividad incorporada' : 'actividades incorporadas'}`,
+      href: isFoundation || !canCompareRoutine ? '/semana?vista=habitual' : '/memoria?vista=historia&filtro=rutina',
+      hrefLabel: isFoundation || !canCompareRoutine ? 'Ver rutina actual' : 'Comparar versiones',
     });
   });
 
@@ -255,8 +265,8 @@ export function buildMemoryTimeline(input: {
           ? `${changed} ${changed === 1 ? 'respuesta distinta' : 'respuestas distintas'} respecto a la lectura anterior.`
           : 'Sin cambios respecto a tus respuestas anteriores.',
       meta: scope,
-      href: '/perfil',
-      hrefLabel: 'Ver Perfil Maestro',
+      href: '/explorar',
+      hrefLabel: 'Ir a Mi vida',
     });
   }
 

@@ -8,6 +8,20 @@
   color: var(--color-text, #f3f1ed);
 }
 
+.wrapEmbedded {
+  max-width: var(--mk-page-max-wide, 1120px);
+  gap: 14px;
+  padding-bottom: calc(var(--mk-tabbar-h, 72px) + env(safe-area-inset-bottom, 0px) + 28px);
+}
+
+.embeddedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
 .header {
   display: grid;
   gap: 10px;
@@ -173,6 +187,20 @@
   border: 1px solid rgba(244, 240, 232, 0.08);
   background: var(--mk-surface, #14161a);
   box-shadow: var(--mk-elev-1);
+}
+
+.focusPulse {
+  animation: focusPulse 2s ease;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mk-gold, #d9b87b) 55%, transparent);
+}
+
+@keyframes focusPulse {
+  0% {
+    background: color-mix(in srgb, var(--mk-gold, #d9b87b) 18%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 .rowCard {

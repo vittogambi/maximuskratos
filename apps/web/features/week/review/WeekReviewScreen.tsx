@@ -270,7 +270,7 @@ export function WeekReviewScreen() {
           : 'NONE';
     const adjustmentSummary =
       reviewDecision === 'ADJUST_NEXT_WEEK'
-        ? 'Ajuste previsto solo para la próxima semana. Tu rutina habitual y el pasado no cambian.'
+        ? 'Ajuste programado solo para la próxima semana. Tu rutina habitual y el pasado no cambian.'
         : reviewDecision === 'ADJUST_ROUTINE'
           ? 'Ajuste consciente de tu rutina habitual para las próximas semanas.'
           : reviewDecision === 'KEEP'

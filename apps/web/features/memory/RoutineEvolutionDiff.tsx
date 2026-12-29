@@ -144,7 +144,7 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
         <details className={styles.details}>
           <summary>
             <span>Consultar configuración registrada (solo lectura)</span>
-            <Plus size={16} color="#ddb878" aria-hidden="true" />
+            <Plus size={16} aria-hidden="true" />
           </summary>
           <ul className={styles.diffList} style={{ marginTop: 8 }}>
             {only.payload.activities.map((act) => (
@@ -171,9 +171,9 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
 
   return (
     <section className={styles.card} aria-label="Cómo ha cambiado tu rutina">
-      <p className={styles.eyebrow}>EVOLUCIÓN · CAMBIOS EN TU ORGANIZACIÓN</p>
-      <h2 className={styles.title}>Cómo ha cambiado tu rutina.</h2>
-      <p className={styles.sub}>Observa tu organización en dos momentos reales.</p>
+      <p className={styles.eyebrow}>Rutina</p>
+      <h2 className={styles.title}>Cómo ha cambiado tu rutina</h2>
+      <p className={styles.sub}>Dos momentos reales de tu organización.</p>
 
       <div className={styles.selectors}>
         <label className={styles.field}>
@@ -271,12 +271,12 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
       <details className={styles.details}>
         <summary>
           <span>Consultar horas y modalidades</span>
-          <Plus size={16} color="#ddb878" aria-hidden="true" />
+          <Plus size={16} aria-hidden="true" />
         </summary>
         <div className={styles.hoursGrid}>
           <div className={styles.countBox}>
             <span className={styles.countLabel}>Tiempo cuantificado antes</span>
-            <strong style={{ fontSize: 18, color: '#f4f1ea' }}>
+            <strong className={styles.hourValue}>
               {effectiveBefore.quantifiedMinutes > 0
                 ? formatMinutes(effectiveBefore.quantifiedMinutes)
                 : 'Sin horas indicadas'}
@@ -292,7 +292,7 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
           </div>
           <div className={styles.countBox}>
             <span className={styles.countLabel}>Tiempo cuantificado después</span>
-            <strong style={{ fontSize: 18, color: '#f4f1ea' }}>
+            <strong className={styles.hourValue}>
               {effectiveAfter.quantifiedMinutes > 0
                 ? formatMinutes(effectiveAfter.quantifiedMinutes)
                 : 'Sin horas indicadas'}
@@ -308,7 +308,7 @@ export function RoutineEvolutionDiff({ snapshots }: { snapshots: RoutineSnapshot
           </div>
         </div>
         {hasUnknown ? (
-          <p className={styles.sub} style={{ marginTop: 8 }}>
+          <p className={styles.sub}>
             Al menos una versión incluye actividades sin duración indicada; las horas muestran solo lo cuantificado y no representan el total de tu semana.
           </p>
         ) : null}

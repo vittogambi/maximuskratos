@@ -1,61 +1,61 @@
 .card {
   display: grid;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  background: #14161a;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: 0;
 }
 
 .eyebrow {
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-weight: 700;
-  color: #ddb878;
+  font-weight: 650;
+  color: var(--color-text-muted);
 }
 
 .title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: #f4f1ea;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.45rem, 4.6vw, 1.85rem);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--mk-editorial-ink);
 }
 
 .sub {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.48;
-  color: #a6a9b2;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 
 .selectors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0.75rem;
 }
 
 .field {
   display: grid;
-  gap: 6px;
+  gap: 0.35rem;
 }
 
 .label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: #a6a9b2;
+  color: var(--color-text-muted);
 }
 
 .select {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #1c1f25;
-  color: #f4f1ea;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--mk-surface);
+  color: var(--color-text);
   font-size: 16px;
   font-family: inherit;
 }
@@ -63,136 +63,122 @@
 .counts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 1rem;
+  padding: 0.25rem 0;
 }
 
 .countBox {
   display: grid;
-  gap: 6px;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.025);
+  gap: 0.25rem;
 }
 
 .countLabel {
-  font-size: 12.5px;
-  color: #a6a9b2;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
 }
 
 .countNum {
-  font-size: 30px;
-  font-weight: 700;
+  font-family: var(--font-display-metric);
+  font-size: 2rem;
+  font-weight: 650;
   line-height: 1;
-  color: #f4f1ea;
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
-.countNumChanged {
-  color: #7ac99c;
-}
-
 .diffTitle {
-  margin: 4px 0 0;
-  font-size: 15px;
+  margin: 0.35rem 0 0;
+  font-size: 0.6875rem;
   font-weight: 650;
-  color: #f4f1ea;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .diffList {
   display: grid;
   gap: 0;
   margin: 0;
-  padding: 4px 14px;
+  padding: 0;
   list-style: none;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
 }
 
 .diffRow {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  padding: 12px 0;
-}
-
-.diffRow + .diffRow {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.85rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .diffBadge {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #a6a9b2;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mk-gold) 12%, var(--mk-elevated));
+  color: var(--color-text-secondary);
 }
 
 .bucketStrip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .bucketCell {
   display: grid;
-  gap: 3px;
-  padding: 10px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(243, 240, 234, 0.085);
-  background: var(--mk-canvas, #101113);
-  text-align: center;
+  gap: 0.2rem;
+  text-align: start;
 }
 
 .bucketNum {
-  font-size: 20px;
-  font-weight: 700;
+  font-family: var(--font-display-metric);
+  font-size: 1.5rem;
+  font-weight: 650;
   line-height: 1.1;
-  color: var(--color-text, #f3f0ea);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 .bucketLabel {
-  font-size: 11px;
-  color: var(--color-text-secondary, #b8bac0);
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
 }
 
 .badgeAdded {
-  background: rgba(243, 240, 234, 0.09);
-  color: #f3f0ea;
+  color: var(--color-text);
 }
 
 .badgeRemoved {
-  background: rgba(146, 149, 157, 0.14);
-  color: #b8bac0;
+  color: var(--color-text-muted);
 }
 
 .badgeChanged {
-  background: rgba(217, 184, 123, 0.14);
-  color: #d9b87b;
+  color: var(--mk-gold);
 }
 
 .rowTitle {
   display: block;
-  font-size: 14.5px;
+  font-size: 0.9375rem;
   font-weight: 650;
-  color: #f4f1ea;
+  color: var(--color-text);
+  overflow-wrap: break-word;
 }
 
 .rowMeta {
   display: block;
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: #9b9fa9;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  overflow-wrap: break-word;
 }
 
 .details {
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  padding-top: 0.35rem;
 }
 
 .details summary {
@@ -201,9 +187,9 @@
   justify-content: space-between;
   min-height: 44px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.9375rem;
   font-weight: 650;
-  color: #f4f1ea;
+  color: var(--color-text);
   list-style: none;
 }
 
@@ -214,23 +200,31 @@
 .hoursGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 8px;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.hourValue {
+  font-family: var(--font-display-metric);
+  font-size: 1.25rem;
+  font-weight: 650;
+  color: var(--color-text);
 }
 
 .disclaimer {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(221, 184, 120, 0.24);
-  background: rgba(221, 184, 120, 0.04);
-  font-size: 13px;
-  line-height: 1.48;
-  color: #c2c5ce;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 420px) {
-  .selectors {
+  .selectors,
+  .hoursGrid {
     grid-template-columns: 1fr;
+  }
+
+  .bucketStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -205,7 +205,7 @@ export function ActivitySheet({ activity, continueTo, persistError, onClose, onC
               ) : null}
               {draft.role !== 'metric' ? (
                 <SelectField
-                  label="Ámbito diagnóstico, opcional"
+                  label="Vincular a un ámbito"
                   value={draft.territory ?? ''}
                   onChange={(event) =>
                     patchDraft({
@@ -213,7 +213,7 @@ export function ActivitySheet({ activity, continueTo, persistError, onClose, onC
                     })
                   }
                 >
-                  <option value="">Sin asignar</option>
+                  <option value="">Sin vincular</option>
                   <option value="MENTALIDAD">Mentalidad</option>
                   <option value="FINANZAS">Finanzas</option>
                   <option value="RELACIONES">Relaciones</option>

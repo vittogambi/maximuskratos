@@ -26,12 +26,13 @@ type Props = {
   /** One line under the button. The same slot exists on every screen. */
   note?: string | null;
   bodyRef?: Ref<HTMLDivElement>;
+  /** Personal-depth intros sit as a cover, not a list stuck to the top. */
+  bodyAlign?: 'start' | 'center';
 };
 
-/** Header, scrolling body, stable bottom bar. Adapts to intentional 2-col layout on desktop (>=1024px). */
+/** Header, scrolling body, stable bottom bar. */
 export function PlayerStage({
   header,
-  desktopAside,
   children,
   primary,
   back = null,
@@ -39,8 +40,8 @@ export function PlayerStage({
   describedBy,
   note,
   bodyRef,
+  bodyAlign = 'start',
 }: Props) {
-  // Keep CTA reachable above mobile virtual keyboard without breaking desktop height.
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     if (!vv) return;
@@ -62,11 +63,13 @@ export function PlayerStage({
   }, []);
 
   return (
-    <main className={cn('dk-stage', styles.stage, desktopAside && styles.stageWithAside)}>
-      {desktopAside ? <aside className={styles.desktopAside} aria-label="Contexto del cuestionario">{desktopAside}</aside> : null}
-      <div className={cn('dk-stage__header', styles.mobileHeader)}>{header}</div>
+    <main className={cn('dk-stage', styles.stage)}>
+      <div className={cn('dk-stage__header', styles.header)}>{header}</div>
       <div className={styles.mainColumn}>
-        <div className={cn('dk-stage__body', styles.body)} ref={bodyRef}>
+        <div
+          className={cn('dk-stage__body', styles.body, bodyAlign === 'center' && styles.bodyCenter)}
+          ref={bodyRef}
+        >
           <div className={styles.bodyInner}>{children}</div>
         </div>
         <div className={cn('dk-stage__nav', styles.nav)}>
@@ -108,7 +111,7 @@ export function PlayerStage({
                 {!primary.loading ? <ArrowRight size={18} aria-hidden="true" /> : null}
               </Button>
             )}
-            <p className="dk-stage__note">{note ?? ''}</p>
+            <p className={cn('dk-stage__note', styles.note)}>{note ?? ''}</p>
           </div>
         </div>
       </div>

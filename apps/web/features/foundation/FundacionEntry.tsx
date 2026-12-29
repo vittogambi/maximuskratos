@@ -60,7 +60,7 @@ export function FundacionEntry() {
     if (status === 'loading') return;
     const access = getAccessToken();
     if (!access || status === 'guest') {
-      router.replace(`/login?next=${encodeURIComponent('/fundacion')}`);
+      router.replace('/login');
       return;
     }
 
@@ -77,7 +77,7 @@ export function FundacionEntry() {
           return;
         }
         if (result.status === 'unauthenticated') {
-          router.replace(`/login?next=${encodeURIComponent('/fundacion')}`);
+          router.replace('/login');
           return;
         }
         if (result.status === 'mismatch') {

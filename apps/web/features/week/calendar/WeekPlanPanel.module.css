@@ -1,15 +1,15 @@
 .stack {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .card {
   display: grid;
-  gap: 11px;
-  padding: 15px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: var(--mk-surface, #14161a);
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-panel, 16px);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+  background: var(--mk-surface, #17191c);
 }
 
 .head {
@@ -27,15 +27,15 @@
 
 .headTitle h2 {
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 650;
-  color: var(--color-text, #f3f1ed);
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--color-text, #f3f0ea);
 }
 
 .goldLink {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--mk-gold, #d7b26d);
+  color: var(--mk-gold, #d9b87b);
   text-decoration: none;
 }
 
@@ -44,7 +44,6 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
 }
 
 .row {
@@ -52,10 +51,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 11px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  background: rgba(255, 255, 255, 0.025);
+  min-height: 52px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
+}
+
+.row:first-child {
+  border-top: 0;
+  padding-top: 2px;
 }
 
 .rowBody {
@@ -67,8 +70,8 @@
 .title {
   display: block;
   font-size: 13.5px;
-  font-weight: 620;
-  color: var(--color-text, #f3f1ed);
+  font-weight: 600;
+  color: var(--color-text, #f3f0ea);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -77,14 +80,14 @@
 .meta {
   display: block;
   font-size: 12px;
-  color: var(--color-text-secondary, #a6a9b2);
+  color: var(--color-text-secondary, #b8bac0);
 }
 
 .linkTag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #8fd4ab;
+  color: var(--color-success, #80c5a5);
 }
 
 .recBtn,
@@ -92,9 +95,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 36px;
-  padding: 0 11px;
-  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-control, 12px);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -104,15 +107,15 @@
 }
 
 .recBtn {
-  border: 1px solid rgba(215, 178, 109, 0.34);
-  background: rgba(215, 178, 109, 0.1);
-  color: var(--mk-gold, #d7b26d);
+  border: 1px solid color-mix(in srgb, var(--mk-gold, #d9b87b) 34%, transparent);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 10%, transparent);
+  color: var(--mk-gold, #d9b87b);
 }
 
 .doneBtn {
-  border: 1px solid rgba(122, 201, 156, 0.45);
-  background: rgba(122, 201, 156, 0.18);
-  color: #9ae2b8;
+  border: 1px solid color-mix(in srgb, var(--color-success, #80c5a5) 45%, transparent);
+  background: color-mix(in srgb, var(--color-success, #80c5a5) 16%, transparent);
+  color: var(--color-success, #80c5a5);
 }
 
 .disclosureBtn {
@@ -144,8 +147,8 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: rgba(215, 178, 109, 0.12);
-  color: var(--mk-gold, #d7b26d);
+  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 12%, transparent);
+  color: var(--mk-gold, #d9b87b);
   flex: 0 0 34px;
 }
 

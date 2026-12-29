@@ -198,7 +198,7 @@ function MotionLegacyOrg({
       {day ? (
         <MotionLegacyDay day={day} />
       ) : null}
-      <p className={styles.hint}>Las acciones registrables están abajo. Aquí ves compromisos, descanso y ubicaciones previstas.</p>
+      <p className={styles.hint}>Las acciones registrables están abajo. Aquí ves compromisos, descanso y ubicaciones programadas.</p>
     </>
   );
 }

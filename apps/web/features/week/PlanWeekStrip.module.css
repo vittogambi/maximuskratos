@@ -3,6 +3,15 @@
   gap: 8px;
 }
 
+.kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #92959d);
+}
+
 .planBar {
   display: flex;
   flex-wrap: wrap;
@@ -14,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 12%, transparent);
@@ -24,7 +33,6 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -36,47 +44,42 @@
 
 .card {
   display: grid;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 14px;
   border-radius: var(--radius-panel, 16px);
   background: var(--mk-surface, #17191c);
-  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
 }
 
 .headerRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
 }
 
 .titleGroup {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  gap: 2px;
   min-width: 0;
   flex: 1 1 auto;
 }
 
 .planTitle {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 640;
   color: var(--color-text, #f3f0ea);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.progressBadge {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--mk-elevated, #1d2024);
-  color: var(--mk-gold, #d9b87b);
-  font-size: 12px;
-  font-weight: 600;
+.progressCopy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary, #b8bac0);
   font-variant-numeric: tabular-nums;
 }
 
@@ -85,35 +88,6 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-}
-
-.linkBtn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 8px;
-  border-radius: var(--radius-control, 12px);
-  border: 0;
-  background: transparent;
-  color: var(--mk-gold, #d9b87b);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.closeBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
-  border-radius: var(--radius-control, 12px);
-  border: 0;
-  background: transparent;
-  color: var(--color-text-secondary, #b8bac0);
-  cursor: pointer;
 }
 
 .progressBar {
@@ -146,43 +120,41 @@
 
 .actionList {
   display: grid;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .actionItem {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-control, 12px);
-  background: var(--mk-elevated, #1d2024);
-  border: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 7%, transparent);
+  display: grid;
+  gap: 10px;
+  padding: 12px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text, #f3f0ea) 8%, transparent);
 }
 
 .actionInfo {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  flex: 1 1 200px;
 }
 
 .actionTitle {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 620;
   color: var(--color-text, #f3f0ea);
   line-height: 1.3;
 }
 
-.meta {
+.meta,
+.statusLine {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--color-text-secondary, #b8bac0);
   font-variant-numeric: tabular-nums;
+}
+
+.statusLine {
+  color: var(--color-text, #f3f0ea);
 }
 
 .actionControls {
@@ -192,51 +164,14 @@
   gap: 8px;
 }
 
-.slotBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--mk-gold, #d9b87b) 36%, transparent);
-  background: color-mix(in srgb, var(--mk-gold, #d9b87b) 12%, transparent);
-  color: var(--color-focus, #e8cc98);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 140ms ease, transform 100ms ease;
-}
-
-.slotBtn:active {
-  transform: scale(0.97);
-}
-
 .doneBadge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  min-height: 44px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-success, #80c5a5);
-}
-
-.expandBtn {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-secondary, #b8bac0);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .errorCard {
@@ -246,4 +181,8 @@
   border-radius: var(--radius-panel, 16px);
   background: var(--mk-surface, #17191c);
   border: 1px solid color-mix(in srgb, var(--color-error, #e87979) 35%, transparent);
+}
+
+.meta {
+  margin: 0;
 }

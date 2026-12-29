@@ -11,7 +11,7 @@ Base de apertura: `4422a93` (18 dic 2026). Estado actual: **RC2-E (`ca7d18e`, 22
 ### Aprobadas (18 dic 2026)
 
 - **DEC-07 (Inicio)**: `LifeHome` es la base definitiva de `/panel`, integrando continuidad (`continuidad@0.1`), retorno tras ausencia, borrador pendiente y tarjeta compacta de Autoconocimiento sin duplicar calendario ni matriz 4×3.
-- **DEC-08 (Primera entrada)**: `Registro -> Fundación -> Semana -> Inicio`, respetando enlaces profundos `?next=` explícitos al confirmar Fundación. `/bienvenida` queda opcional desde Cuenta.
+- **DEC-08 (Primera entrada)**: `Registro -> Fundación -> Semana -> Inicio`, respetando enlaces profundos `?next=` explícitos al confirmar Fundación. `/bienvenida` ya no forma parte del recorrido.
 - **DEC-09 (Evolución controlada de plan activo)**: evolución versionada de acciones, frecuencia y resultado dentro del mismo plan (`replacesActionId`, `effectiveFrom`, migración/cierre de `PlanActionActivityLink`, guardas 409 en `addAction`/`patchAction`). Un cambio completo de estrategia puede cerrar el enfoque anterior y abrir uno nuevo.
 - **DEC-10 (Sesiones protegidas `shield`)**: activación automática diferida; protecciones actuales en API y frontend preservadas.
 - **DEC-11 (Alcance inicial de acceso anticipado)**: sin cobro real de Mercado Pago ni push/correo productivo; canales externos representados de forma informativa sin prometer envío real.
