@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+# Next.js production build refuses a leftover NODE_ENV=development from the shell.
+export NODE_ENV=production
+
 echo "pre-push: building database, engines, api, and web…"
 npm run build -w @mk/database
 npm run build -w @mk/matrix-engine
